@@ -675,6 +675,10 @@ func (m *Module) handleDocSet(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errInvalidStoragePath)
 		return
 	}
+	oldTitle := ""
+	if d0, err := m.docAt(r.Context(), t.area.ID, t.path); err == nil {
+		oldTitle = d0.Title
+	}
 	tx, err := m.db.BeginTx(r.Context(), nil)
 	if err != nil {
 		m.fail(w, err)
@@ -695,6 +699,22 @@ func (m *Module) handleDocSet(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		m.fail(w, err)
 		return
+	}
+	// Geänderter Titel: Dokumente, deren Ort keine Vorlage bestimmt, heißen danach wie der Titel.
+	if req.Title != nil {
+		if d1, err := m.docByID(r.Context(), docID); err == nil && d1.Title != oldTitle {
+			a2, p2, w2, err := m.renameToTitle(r.Context(), v, d1)
+			if err != nil {
+				m.fail(w, err)
+				return
+			}
+			if p2 != "" {
+				a, p = a2, p2
+			}
+			if w2 != "" {
+				warn = w2
+			}
+		}
 	}
 	doc, err := m.docResponse(r.Context(), v, a, p)
 	if err != nil {
@@ -1510,4 +1530,48 @@ func (m *Module) inheritsStoragePath(ctx context.Context, corrID int64, tagIDs [
 		}
 	}
 	return false
+}
+
+// titleFileName macht aus einem Titel einen Dateinamen mit der Endung der Datei: Schrägstriche
+// werden "-", Steuerzeichen fallen weg, höchstens 120 Zeichen; "" ohne brauchbaren Titel.
+func titleFileName(title, current string) string {
+	base := safeSegment(strings.ReplaceAll(title, "/", "-"), 120)
+	if base == "" {
+		return ""
+	}
+	name := base + fileExt(lastSegment(current))
+	if validName(name) != nil || isHiddenName(name) {
+		return ""
+	}
+	return name
+}
+
+// renameToTitle benennt die Datei eines Dokuments nach seinem Titel um, im selben Ordner (Patrick,
+// 2026-11-30). Belegt eine andere Datei den Namen, gilt "Name (2)"; der eigene Name zählt als frei.
+// Bestimmt eine Vorlage den Ort (path_managed), hat sie Vorrang (das Nachziehen benennt dann nach
+// ihr). Ohne Schreibrecht bleibt der Name und die Antwort trägt eine Warnung.
+func (m *Module) renameToTitle(ctx context.Context, v *Viewer, d docRow) (Area, string, string, error) {
+	if d.PathManaged {
+		return Area{}, "", "", nil
+	}
+	name := titleFileName(d.Title, d.Path)
+	if name == "" || name == lastSegment(d.Path) {
+		return Area{}, "", "", nil
+	}
+	a, err := m.areas.Get(ctx, d.AreaID)
+	if err != nil {
+		return Area{}, "", "", err
+	}
+	final, err := m.placeDoc(ctx, v, d, a, a, join(parentOf(d.Path), name))
+	if err != nil {
+		if errorCode(err) == "internal" {
+			return Area{}, "", "", err
+		}
+		return Area{}, "", errorCode(err), nil
+	}
+	// placeDoc markiert den Ort als von einer Vorlage bestimmt; hier war es nur der Titel.
+	if _, err := m.db.ExecContext(ctx, "UPDATE documents SET path_managed = 0 WHERE id = ?", d.ID); err != nil {
+		return Area{}, "", "", err
+	}
+	return a, final, "", nil
 }

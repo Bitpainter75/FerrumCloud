@@ -302,3 +302,49 @@ func (e *env) storagePath(u auth.User, name, template string) int64 {
 	r.json(e.t, &sp)
 	return sp.ID
 }
+
+// TestTitleRenamesFile: ein geänderter Titel benennt die Datei im selben Ordner um, belegte Namen
+// zählen hoch; bestimmt eine Vorlage den Ort, gilt sie.
+func TestTitleRenamesFile(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	e.upload(e.anna, a.ID, "Ablage", "scan.pdf", "%PDF-1.4 eins")
+	e.upload(e.anna, a.ID, "Ablage", "Rechnung.pdf", "%PDF-1.4 schon da")
+	title := func(p, ti string) Document {
+		t.Helper()
+		r := e.do(e.anna, "POST", "/docs/item", docMetaReq{Area: a.ID, Path: p, Title: &ti})
+		if r.code != 200 {
+			t.Fatalf("set title: %d %s", r.code, r.body)
+		}
+		var d Document
+		r.json(t, &d)
+		return d
+	}
+	d := title("Ablage/scan.pdf", "Rechnung")
+	if d.Path != "Ablage/Rechnung (2).pdf" || d.PathManaged {
+		t.Fatalf("renamed: %+v", d)
+	}
+	if _, err := os.Stat(filepath.Join(e.m.areas.AbsRoot(a), "Ablage", "Rechnung.pdf")); err != nil {
+		t.Fatal("other file touched")
+	}
+	// Gleicher Titel noch einmal: der eigene Name zählt als frei, nichts wandert.
+	if d = title(d.Path, "Rechnung"); d.Path != "Ablage/Rechnung (2).pdf" {
+		t.Fatalf("unchanged: %+v", d)
+	}
+	d = title(d.Path, "Strom/Gas 2026")
+	if d.Path != "Ablage/Strom-Gas 2026.pdf" {
+		t.Fatalf("slash in title: %+v", d)
+	}
+	// Mit Vorlage bestimmt sie den Namen.
+	sp := e.storagePath(e.anna, "Datiert", "Akten/{{ title }} {{ created_year }}")
+	e.upload(e.anna, a.ID, personalInboxName, "brief.pdf", "%PDF-1.4 brief")
+	e.intake()
+	f := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/brief.pdf", Title: "Brief", Date: "2026-03-01", StoragePathID: &sp})
+	if f.code != 200 {
+		t.Fatalf("file: %d %s", f.code, f.body)
+	}
+	if d = title("Akten/Brief 2026.pdf", "Mahnung"); d.Path != "Akten/Mahnung 2026.pdf" || !d.PathManaged {
+		t.Fatalf("managed rename: %+v", d)
+	}
+}
