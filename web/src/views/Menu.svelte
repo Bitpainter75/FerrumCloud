@@ -7,27 +7,39 @@
   let open = $state(false)
   let root
   let menuEl = $state(null)
-  // Ausrichtung nach dem Öffnen: ragt das Menü über einen Rand des Fensters, klappt es zur anderen
-  // Seite bzw. nach oben (etwa beim runden Knopf unten rechts auf dem Handy).
-  let flipX = $state(false)
-  let flipY = $state(false)
+  // Das aufgeklappte Menü hängt am Ende der Seite (portal) und liegt fest über allem: so schneidet
+  // kein Rand mit overflow (Werkzeugleisten, Listen, Dialoge) es ab. Die Lage rechnet place() aus
+  // dem Knopf: darunter, bei Platzmangel darüber, nie über den Rand des Fensters.
+  let pos = $state(null)
+
+  function portal(node) {
+    document.body.appendChild(node)
+    return { destroy: () => node.remove() }
+  }
+
+  function place() {
+    if (!open || !menuEl || !root) return
+    const r = root.getBoundingClientRect()
+    const m = menuEl.getBoundingClientRect()
+    const w = window.innerWidth
+    const h = window.innerHeight
+    let left = align === 'right' ? r.right - m.width : r.left
+    left = Math.max(8, Math.min(left, w - m.width - 8))
+    let top = r.bottom + 6
+    if (top + m.height > h - 8) {
+      top = r.top - 6 - m.height >= 8 ? r.top - 6 - m.height : Math.max(8, h - m.height - 8)
+    }
+    pos = { top, left }
+  }
 
   $effect(() => {
     if (!open || !menuEl) return
-    flipX = false
-    flipY = false
-    requestAnimationFrame(() => {
-      if (!menuEl) return
-      const r = menuEl.getBoundingClientRect()
-      const w = window.innerWidth
-      const h = window.innerHeight
-      if (r.right > w - 4 || r.left < 4) flipX = true
-      if (r.bottom > h - 4 && r.top - r.height > 0) flipY = true
-    })
+    pos = null
+    requestAnimationFrame(place)
   })
 
   function onwindowclick(e) {
-    if (open && root && !root.contains(e.target)) open = false
+    if (open && root && !root.contains(e.target) && !menuEl?.contains(e.target)) open = false
   }
 
   function onkey(e) {
@@ -40,14 +52,14 @@
   }
 </script>
 
-<svelte:window onclick={onwindowclick} onkeydown={onkey} />
+<svelte:window onclick={onwindowclick} onkeydown={onkey} onresize={place} onscrollcapture={place} />
 
 <div class="menu-root" bind:this={root}>
   <button class="trigger" aria-haspopup="menu" aria-expanded={open} aria-label={label || header} onclick={() => (open = !open)}>
     {@render trigger()}
   </button>
   {#if open}
-    <div class="menu card" class:right={(align === 'right') !== flipX} class:up={flipY} role="menu" bind:this={menuEl}>
+    <div class="menu card" role="menu" bind:this={menuEl} use:portal style:top={pos ? pos.top + 'px' : '0'} style:left={pos ? pos.left + 'px' : '0'} style:visibility={pos ? 'visible' : 'hidden'}>
       {#if header}<div class="header">{header}</div>{/if}
       {#each items as it, i (i)}
         {#if it.divider}
@@ -81,23 +93,11 @@
   }
 
   .menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 60;
+    position: fixed;
+    z-index: 1000;
     min-width: 200px;
     padding: 6px;
     box-shadow: var(--shadow);
-  }
-
-  .menu.right {
-    left: auto;
-    right: 0;
-  }
-
-  .menu.up {
-    top: auto;
-    bottom: calc(100% + 6px);
   }
 
   /* Nie breiter als das Fenster. */
