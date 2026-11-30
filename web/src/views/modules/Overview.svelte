@@ -5,7 +5,9 @@
   // Kachel lädt für sich; neu geladen wird beim Zurückkehren auf die Seite und alle 60 Sekunden,
   // solange sie sichtbar ist. Vertrag in docs/uebersicht-api.md.
   import GlobalSearch from '../overview/GlobalSearch.svelte'
-  import { useSectionSearch } from '../../lib/searchstore.svelte.js'
+  import { useSectionSearch, globalSearch, focusSearch } from '../../lib/searchstore.svelte.js'
+  import SearchField from '../SearchField.svelte'
+  import SearchTile from '../overview/SearchTile.svelte'
   import '../overview/tile.css'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -18,7 +20,7 @@
   import CustomizeDialog from '../overview/CustomizeDialog.svelte'
   import { get } from '../../lib/api.js'
   import { t } from '../../lib/i18n.js'
-  import { availableTiles, visibleTiles, arrangeColumns } from '../../lib/overview.js'
+  import { availableTiles, visibleTiles, splitWide } from '../../lib/overview.js'
   import BooksTile from '../overview/BooksTile.svelte'
   import CalendarTile from '../overview/CalendarTile.svelte'
   import MailTile from '../overview/MailTile.svelte'
@@ -29,12 +31,14 @@
 
   let { me, onLogout } = $props()
 
-  const components = { inbox: InboxTile, mail: MailTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
+  const components = { search: SearchTile, inbox: InboxTile, mail: MailTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
 
   let modules = $state(null)
-  // Globale Suche: das Suchfeld oben sucht in der Übersicht über alle Bereiche.
-  let gquery = $state('')
-  $effect(() => useSectionSearch('overview', () => t('search.everywhere'), (v) => (gquery = v)))
+  // Globale Suche: in der Übersicht sucht das Suchfeld der App über alle Bereiche. Das Suchwort
+  // steht in globalSearch.query und gilt für das Feld der App (Schublade, Kopfleiste) wie für die
+  // Suchkachel; ist die Kachel an, erscheinen die Treffer nur dort, sonst über den Kacheln.
+  let gquery = $derived(globalSearch.query)
+  $effect(() => useSectionSearch('overview', () => t('search.everywhere'), () => {}))
   let version = $state(0)
   let drawer = $state(false)
   let customizing = $state(false)
@@ -47,7 +51,19 @@
   // starres Raster machte jede Reihe so hoch wie ihre höchste Kachel.
   let gridWidth = $state(0)
   // Mit fester Spaltenzahl (dashboardColumns) bestimmt das Konto die Spalte jeder Kachel.
-  let columns = $derived(arrangeColumns(shown, me?.dashboardColumns || 0, gridWidth))
+  // Steht die Suchkachel oben links, geht sie über die ganze Breite (splitWide).
+  let layout = $derived(splitWide(shown, me?.dashboardColumns || 0, gridWidth))
+  let searchTile = $derived(shown.some((tl) => tl.id === 'search'))
+
+  // Taste "/" setzt den Fokus in die Suche (Kachel vor dem Feld der App).
+  function onkey(e) {
+    const tag = e.target?.tagName
+    if (customizing || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      focusSearch()
+    }
+  }
 
   onMount(() => {
     get('/modules')
@@ -75,16 +91,23 @@
 
 </script>
 
+<svelte:window onkeydown={onkey} />
+
 <AppFrame {me} {onLogout} bind:drawer>
   {#snippet toolbar()}
     <h1 class="title">{t('overview.title')}</h1>
+    {#if !searchTile}
+      <!-- Ohne Suchkachel: am Rechner hat die Übersicht keine Leiste, also das Suchfeld hier
+           (auf dem Handy steht es in der Schublade). -->
+      <div class="topsearch"><SearchField /></div>
+    {/if}
     <span class="tools">
       <button class="plain" onclick={() => version++} title={t('overview.reload')} aria-label={t('overview.reload')}><Icon name="refresh" size={18} /></button>
       <button class="customize" onclick={() => (customizing = true)} disabled={!modules}><Icon name="settings" size={18} /><span>{t('overview.customize')}</span></button>
     </span>
   {/snippet}
 
-  {#if gquery.trim().length >= 2}
+  {#if !searchTile && gquery.trim().length >= 2}
     <GlobalSearch query={gquery} {modules} />
   {/if}
 
@@ -97,12 +120,16 @@
       <button class="accent" onclick={() => (customizing = true)}>{t('overview.customize')}</button>
     </div>
   {:else}
+    {#if layout.wide}
+      {@const Wide = components[layout.wide.id]}
+      <div class="wide"><Wide {version} {modules} /></div>
+    {/if}
     <div class="grid" bind:clientWidth={gridWidth}>
-      {#each columns as col, ci (ci)}
+      {#each layout.columns as col, ci (ci)}
         <div class="col">
           {#each col as tl (tl.id)}
             {@const Tile = components[tl.id]}
-            <Tile {version} />
+            <Tile {version} {modules} />
           {/each}
         </div>
       {/each}
@@ -148,6 +175,16 @@
     gap: 6px;
   }
 
+  .topsearch {
+    flex: 0 1 420px;
+    min-width: 160px;
+    margin-left: 12px;
+  }
+
+  .wide {
+    margin-bottom: var(--gap-edge, 14px);
+  }
+
   .grid {
     display: flex;
     align-items: flex-start;
@@ -180,6 +217,13 @@
   /* Auf dem Handy nur das Symbol, damit Titel und Knöpfe in eine Zeile passen. */
   @media (max-width: 600px) {
     .customize span {
+      display: none;
+    }
+  }
+
+  /* Auf dem Handy steht das Suchfeld der App in der Schublade. */
+  @media (max-width: 900px) {
+    .topsearch {
       display: none;
     }
   }

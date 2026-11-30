@@ -18,7 +18,11 @@ export const maxColumns = 4
 // erscheint nur, wenn der Server dieses Modul anbietet (null = immer, braucht den Server nicht).
 // off: in der Vorgabe ausgeschaltet. Die Helfer-Kacheln sind es, damit sie bei bestehenden Konten
 // nicht plötzlich erscheinen; im Dialog "Anpassen" lassen sie sich einschalten.
+// top: fehlt die Kachel in einer gespeicherten Anordnung, kommt sie eingeschaltet an den Anfang
+// statt ans Ende (die Suche soll auch bei bestehenden Konten oben stehen). wide: steht die Kachel
+// oben links, geht sie über die ganze Breite (splitWide).
 export const tiles = [
+  { id: 'search', icon: 'search', module: 'files', admin: false, top: true, wide: true },
   { id: 'inbox', icon: 'folder-up', module: 'files', admin: false },
   { id: 'mail', icon: 'mail', module: 'mail', admin: false },
   { id: 'calendar', icon: 'calendar', module: 'calendar', admin: false },
@@ -49,7 +53,8 @@ export function availableTiles(isAdmin, modules) {
 // layoutOf liefert die vollständige Anordnung [{id, on}] für den Dialog: zuerst die gespeicherten
 // Einträge in ihrer Reihenfolge (unbekannte oder nicht verfügbare fallen heraus, doppelte zählen
 // einmal), dann alle verfügbaren, die noch fehlen, an ihrer Vorgabe-Stelle am Ende; eingeschaltet,
-// außer die Kachel ist in der Vorgabe aus (off).
+// außer die Kachel ist in der Vorgabe aus (off). Fehlende Kacheln mit top kommen an den Anfang,
+// bei gespeicherten Spalten in Spalte 1.
 export function layoutOf(saved, available) {
   const avail = new Set(available.map((tl) => tl.id))
   const out = []
@@ -60,10 +65,14 @@ export function layoutOf(saved, available) {
     const col = Number.isInteger(e.col) && e.col > 0 && e.col <= maxColumns ? e.col : 0
     out.push(col ? { id: e.id, on: e.on !== false, col } : { id: e.id, on: e.on !== false })
   }
+  const withCols = out.some((e) => e.col)
+  const head = []
   for (const tl of available) {
-    if (!seen.has(tl.id)) out.push({ id: tl.id, on: !tl.off })
+    if (seen.has(tl.id)) continue
+    if (tl.top && out.length) head.push(withCols ? { id: tl.id, on: !tl.off, col: 1 } : { id: tl.id, on: !tl.off })
+    else out.push({ id: tl.id, on: !tl.off })
   }
-  return out
+  return [...head, ...out]
 }
 
 // visibleTiles: die eingeschalteten Kacheln in der Reihenfolge des Kontos, als Einträge aus tiles.
@@ -145,6 +154,23 @@ export function arrangeColumns(shown, fixed, width) {
   const merged = Array.from({ length: n }, () => [])
   cols.forEach((c, i) => merged[i % n].push(...c))
   return merged
+}
+
+// splitWide verteilt wie arrangeColumns, zieht aber eine Kachel mit wide heraus, wenn sie oben
+// links steht (ohne feste Spalten die erste, sonst die erste der ersten Spalte): sie erscheint
+// dann über die ganze Breite über den Spalten. Sonst bleibt sie eine gewöhnliche Kachel.
+export function splitWide(shown, fixed, width) {
+  const list = shown || []
+  if (!fixed) {
+    if (list[0]?.wide) return { wide: list[0], columns: arrangeColumns(list.slice(1), 0, width) }
+    return { wide: null, columns: arrangeColumns(list, 0, width) }
+  }
+  const columns = arrangeColumns(list, fixed, width)
+  if (columns[0]?.[0]?.wide) {
+    const wide = columns[0][0]
+    return { wide, columns: [columns[0].slice(1), ...columns.slice(1)] }
+  }
+  return { wide: null, columns }
 }
 
 // usedShare ist der belegte Anteil in Prozent (0 bis 100), für Speicherbalken.

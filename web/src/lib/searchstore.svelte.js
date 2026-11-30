@@ -55,10 +55,12 @@ export function setSearchText(q) {
   globalSearch.query = q
 }
 
-// focusSearch setzt den Fokus in das sichtbare Suchfeld (Taste "/").
+// focusSearch setzt den Fokus in das sichtbare Suchfeld (Taste "/"); ein sichtbares Feld mit
+// data-search-primary (Suchkachel der Übersicht) geht vor.
 export function focusSearch() {
   if (typeof document === 'undefined') return
-  for (const el of document.querySelectorAll('input[data-global-search]')) {
+  const fields = [...document.querySelectorAll('input[data-search-primary]'), ...document.querySelectorAll('input[data-global-search]')]
+  for (const el of fields) {
     if (el.offsetParent !== null) {
       el.focus()
       el.select?.()
