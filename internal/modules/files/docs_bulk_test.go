@@ -196,7 +196,8 @@ func TestDocBulk(t *testing.T) {
 	}
 
 	// Ablegen in einen Zielordner, dann Löschen in den Papierkorb.
-	done, errs = bulk(map[string]any{"ids": []int64{ids["eins.pdf"], ids["fremd.pdf"]}, "action": "file", "targetPath": "Ablage"})
+	sp := e.storagePath(e.anna, "Ablage", "Ablage/{{ original_name }}")
+	done, errs = bulk(map[string]any{"ids": []int64{ids["eins.pdf"], ids["fremd.pdf"]}, "action": "file", "storagePathId": sp})
 	if done != 1 || len(errs) != 1 {
 		t.Fatalf("file: %d %+v", done, errs)
 	}

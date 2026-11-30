@@ -58,3 +58,16 @@ export function layoutOf(view, pref) {
 export function storagePathName(list, id) {
   return (list || []).find((s) => s.id === id)?.name || ''
 }
+
+// autoStoragePath: welcher Speicherpfad beim Ablegen ohne ausdrückliche Wahl gilt, in der
+// Reihenfolge des Servers: am Dokument, aus dem Vorschlag einer Regel, am Korrespondenten, am
+// ersten Schlagwort (nach Namen) mit Speicherpfad. 0 heißt: keiner, dann wird nicht abgelegt.
+export function autoStoragePath(doc, correspondentId, tagIds, data) {
+  if (doc?.storagePathId) return doc.storagePathId
+  if (doc?.suggestion?.storagePathId) return doc.suggestion.storagePathId
+  const corr = (data?.correspondents || []).find((c) => c.id === correspondentId)
+  if (corr?.storagePathId) return corr.storagePathId
+  const tags = (data?.tags || []).filter((x) => (tagIds || []).includes(x.id) && x.storagePathId)
+  tags.sort((a, b) => a.name.localeCompare(b.name))
+  return tags[0]?.storagePathId || 0
+}

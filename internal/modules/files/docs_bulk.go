@@ -109,12 +109,13 @@ type docBulkReq struct {
 	TagIDs          []int64 `json:"tagIds"`
 	CorrespondentID int64   `json:"correspondentId"`
 	Date            string  `json:"date"`
-	// Ablegen: mit UseSuggestion gilt der Vorschlag des Dokuments (Zielordner, Angaben), sonst
-	// TargetAreaID und TargetPath; ohne beides bleibt die Datei, wo sie ist.
+	// Ablegen: immer über einen Speicherpfad (StoragePathID, sonst der des Dokuments bzw. die
+	// Vorgabe); mit UseSuggestion füllt der Vorschlag leere Angaben. TargetAreaID und TargetPath
+	// zählen nicht mehr.
 	UseSuggestion bool   `json:"useSuggestion"`
 	TargetAreaID  int64  `json:"targetAreaId"`
 	TargetPath    string `json:"targetPath"`
-	// StoragePathID für "setStoragePath" (0 entfernt ihn).
+	// StoragePathID für "setStoragePath" (0 entfernt ihn) und "file" (0: der des Dokuments).
 	StoragePathID int64 `json:"storagePathId"`
 }
 
@@ -173,6 +174,11 @@ func (m *Module) handleDocBulk(w http.ResponseWriter, r *http.Request) {
 	case "setDate":
 		if !validDocDate(req.Date) {
 			m.fail(w, errInvalidDate)
+			return
+		}
+	case "file":
+		if req.StoragePathID != 0 && !m.storagePathVisible(ctx, v.User.ID, req.StoragePathID) {
+			m.fail(w, errInvalidStoragePath)
 			return
 		}
 	case "setStoragePath":
@@ -246,8 +252,11 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 		if d.Status != "inbox" {
 			return errNotInInbox
 		}
-		fr := docFileReq{Area: a.ID, Path: d.Path, Title: d.Title, CorrespondentID: d.CorrespondentID, Date: d.Date,
-			TargetAreaID: req.TargetAreaID, TargetPath: req.TargetPath}
+		fr := docFileReq{Area: a.ID, Path: d.Path, Title: d.Title, CorrespondentID: d.CorrespondentID, Date: d.Date}
+		if req.StoragePathID != 0 {
+			sp := req.StoragePathID
+			fr.StoragePathID = &sp
+		}
 		tags, err := m.docTags(ctx, d.ID, visible)
 		if err != nil {
 			return err
@@ -267,12 +276,6 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 			if len(fr.TagIDs) == 0 {
 				fr.TagIDs = filterIDs(d.Sug.TagIDs, visible)
 			}
-			fr.TargetAreaID, fr.TargetPath = d.Sug.TargetAreaID, d.Sug.TargetPath
-		} else {
-			// Ein ausdrücklich gewählter Zielordner oder "an Ort und Stelle" gilt vor jedem
-			// Speicherpfad.
-			zero := int64(0)
-			fr.StoragePathID = &zero
 		}
 		_, _, err = m.fileDoc(ctx, v, fr)
 		return err

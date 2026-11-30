@@ -2,11 +2,11 @@
   // Ein Dokument im Eingang: Vorschaubild, daneben der Vorschlag aus Regeln und Datumserkennung,
   // alles direkt änderbar. "Ablegen" übernimmt die Angaben und verschiebt die Datei in den
   // Zielordner; "Später" lässt sie für diesmal liegen.
+  import { autoStoragePath, storagePathName } from '../../lib/storagepaths.js'
   import { untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import TagPicker from './TagPicker.svelte'
   import CorrespondentPicker from './CorrespondentPicker.svelte'
-  import MoveDialog from '../files/MoveDialog.svelte'
   import PdfEditor from '../files/PdfEditor.svelte'
   import { pdfTools, isPdf } from '../../lib/pdf.js'
   import { fileDoc, reprocessDoc, docTitle, formatDocDate, bulkDocs } from '../../lib/docs.js'
@@ -30,10 +30,8 @@
       correspondentId: doc.correspondentId || s.correspondentId || 0,
       date: doc.date || s.date || '',
       tagIds: doc.tagIds?.length ? doc.tagIds : s.tagIds || [],
-      targetAreaId: s.targetAreaId || doc.areaId,
-      targetPath: s.targetPath || '',
-      // Speicherpfad: auto (am Dokument, aus Regel, Korrespondent oder Schlagwort), none (keiner,
-      // es gilt der Zielordner) oder eine Nummer.
+      // Speicherpfad: auto (am Dokument, aus Regel, Korrespondent oder Schlagwort) oder eine
+      // Nummer. Abgelegt wird nur über einen Speicherpfad; er bestimmt Ordner und Dateinamen.
       storage: doc.storagePathId || s.storagePathId || 'auto',
     }
   })
@@ -41,17 +39,16 @@
   let correspondentId = $state(init.correspondentId)
   let date = $state(init.date)
   let tagIds = $state(init.tagIds)
-  let targetAreaId = $state(init.targetAreaId)
-  let targetPath = $state(init.targetPath)
   let storage = $state(init.storage)
 
   let busy = $state(false)
   let error = $state('')
-  let choosing = $state(false)
   let thumbFailed = $state(false)
 
   let suggested = $derived((doc.suggestion?.ruleIds || []).length > 0)
-  let targetArea = $derived(areas.find((a) => a.id === targetAreaId))
+  // Speicherpfad, der beim Ablegen gilt; ohne einen geht Ablegen nicht.
+  let autoSP = $derived(autoStoragePath(doc, correspondentId, tagIds, docData))
+  let effectiveSP = $derived(storage === 'auto' ? autoSP : Number(storage) || 0)
   let canWrite = $derived(doc.level >= 2)
   // Seiten bearbeiten (drehen, löschen, teilen) bei PDF, wenn der Server qpdf hat.
   let pdfOk = $state(false)
@@ -70,9 +67,7 @@
         correspondentId,
         date,
         tagIds,
-        targetAreaId: targetPath ? targetAreaId : 0,
-        targetPath,
-        storagePathId: storage === 'auto' ? undefined : storage === 'none' ? 0 : Number(storage),
+        storagePathId: storage === 'auto' ? undefined : Number(storage),
       })
       onfiled?.(filed)
     } catch (err) {
@@ -155,24 +150,18 @@
       <span class="lbl">{t('docs.tags')}</span>
       <TagPicker value={tagIds} disabled={!canWrite} onchange={(ids) => (tagIds = ids)} />
     </div>
-    <div class="target">
-      <span class="lbl">{t('docs.target')}</span>
-      <button class="pick" disabled={!canWrite} onclick={() => (choosing = true)}>
-        <Icon name="folder" size={18} />
-        <span>{targetPath ? areaLabel(targetArea) + ' / ' + targetPath : t('docs.stayHere')}</span>
-      </button>
-      {#if targetPath && canWrite}<button class="plain" title={t('docs.stayHere')} onclick={() => (targetPath = '')}><Icon name="close" size={16} /></button>{/if}
-    </div>
-    {#if docData.storagePaths.length}
-      <label class="storage">
-        <span class="lbl">{t('storage.ofDocument')}</span>
-        <select bind:value={storage} disabled={!canWrite}>
-          <option value="auto">{t('storage.auto')}</option>
-          <option value="none">{t('storage.noneUseFolder')}</option>
-          {#each docData.storagePaths as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
-        </select>
-      </label>
-    {/if}
+    <label class="storage" class:missing={!effectiveSP}>
+      <span class="lbl">{t('storage.ofDocument')}</span>
+      <select bind:value={storage} disabled={!canWrite}>
+        {#if autoSP}
+          <option value="auto">{t('storage.autoNamed', { name: storagePathName(docData.storagePaths, autoSP) })}</option>
+        {:else}
+          <option value="auto" disabled>{t('storage.choose')}</option>
+        {/if}
+        {#each docData.storagePaths as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
+      </select>
+    </label>
+    {#if !effectiveSP && canWrite}<p class="dim small">{docData.storagePaths.length ? t('storage.requiredHint') : t('storage.noneYetHint')}</p>{/if}
     {#if date && !doc.date && doc.suggestion?.date === date}<p class="dim small">{t('docs.dateDetected', { date: formatDocDate(date) })}</p>{/if}
     {#if error}<p class="error small">{error}</p>{/if}
     <div class="actions">
@@ -180,7 +169,7 @@
       {#if pdfOk && canWrite && isPdf(doc.path)}<button onclick={() => (editingPages = true)}><Icon name="pages" size={16} /> {t('pdf.edit')}</button>{/if}
       <button onclick={() => navigate(calendarLink({ doc: { area: doc.areaId, path: doc.path } }))} title={t('calendar.fromDocument')}><Icon name="calendar" size={16} /> {t('calendar.fromDocumentShort')}</button>
       <button onclick={() => onlater?.(doc)}>{t('docs.later')}</button>
-      {#if canWrite}<button class="accent" disabled={busy} onclick={file}><Icon name="check" size={16} /> {t('docs.file')}</button>{/if}
+      {#if canWrite}<button class="accent" disabled={busy || !effectiveSP} onclick={file}><Icon name="check" size={16} /> {t('docs.file')}</button>{/if}
     </div>
   </div>
 </article>
@@ -198,25 +187,6 @@
   />
 {/if}
 
-{#if choosing}
-  <MoveDialog
-    {areas}
-    startArea={targetAreaId}
-    startPath={targetPath}
-    copy={false}
-    count={1}
-    title={t('docs.chooseTarget')}
-    confirmLabel={t('docs.useFolder')}
-    onclose={() => (choosing = false)}
-    onconfirm={(a, p) => {
-      targetAreaId = a
-      targetPath = p
-      // Ein ausdrücklich gewählter Ordner gilt vor jedem Speicherpfad.
-      storage = 'none'
-      choosing = false
-    }}
-  />
-{/if}
 
 <style>
   .inbox-card {
@@ -320,39 +290,6 @@
     margin: 0;
   }
 
-  .target {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .target .lbl {
-    flex-basis: 100%;
-  }
-
-  .pick {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    max-width: 100%;
-    text-align: left;
-  }
-
-  .pick span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .plain {
-    display: inline-flex;
-    padding: 4px;
-    border: none;
-    background: none;
-    color: var(--text-dim);
-  }
-
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -421,5 +358,10 @@
     display: flex;
     flex-direction: column;
     margin: 0;
+  }
+
+  /* Ohne Speicherpfad kein Ablegen: das Feld zeigt es. */
+  .storage.missing select {
+    border-color: var(--danger);
   }
 </style>

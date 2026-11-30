@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 )
 
 // TestDocsWithRowsFromBeforeMigration29 legt Dokumente nur mit den Spalten von vor Migration 29
@@ -136,13 +138,12 @@ func TestStoragePathFilingAndNeverOverwrite(t *testing.T) {
 	if moved, _, p, err := e.m.refileDoc(context.Background(), v, d2.ID); err != nil || moved || p != d2.Path {
 		t.Fatalf("refile unchanged: %v %v %q", moved, err, p)
 	}
-	// Ausdrücklich ohne Speicherpfad gilt der Zielordner wie bisher.
+	// Ohne Speicherpfad wird nicht abgelegt (auch nicht ausdrücklich mit 0 und Zielordner).
 	e.upload(e.anna, a.ID, personalInboxName, "brief.pdf", "%PDF-1.4 brief")
 	e.intake()
 	zero := int64(0)
-	d3 := e.fileWith(a, personalInboxName+"/brief.pdf", docFileReq{Title: "Brief", TargetPath: "Post", StoragePathID: &zero})
-	if d3.Path != "Post/brief.pdf" || d3.PathManaged {
-		t.Fatalf("folder filing: %+v", d3)
+	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/brief.pdf", Title: "Brief", TargetPath: "Post", StoragePathID: &zero}); r.code != 400 || !strings.Contains(string(r.body), "storage_path_required") {
+		t.Fatalf("filing without storage path: %d %s", r.code, r.body)
 	}
 	// Fremde Speicherpfade gibt es nicht.
 	if r := e.do(e.ben, "PUT", fmt.Sprintf("/docs/storagepaths/%d", sp.ID), storagePathReq{Name: "x", Template: "{{title}}"}); r.code != 404 {
@@ -288,4 +289,16 @@ func TestDuplicates(t *testing.T) {
 	if total, _ := e.docs(e.anna, "duplicates=1"); total != 1 {
 		t.Fatalf("duplicates filter: %d", total)
 	}
+}
+
+// storagePath legt einen privaten Speicherpfad an und gibt seine Nummer zurück.
+func (e *env) storagePath(u auth.User, name, template string) int64 {
+	e.t.Helper()
+	r := e.do(u, "POST", "/docs/storagepaths", storagePathReq{Name: name, Private: true, Template: template})
+	if r.code != 201 {
+		e.t.Fatalf("create storage path: %d %s", r.code, r.body)
+	}
+	var sp StoragePath
+	r.json(e.t, &sp)
+	return sp.ID
 }

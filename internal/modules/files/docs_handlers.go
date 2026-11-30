@@ -717,14 +717,15 @@ type docFileReq struct {
 	TargetAreaID    int64   `json:"targetAreaId"`
 	TargetPath      string  `json:"targetPath"`
 	// StoragePathID: fehlt die Angabe, gilt der Speicherpfad des Dokuments, sonst der aus dem
-	// Vorschlag, sonst die Vorgabe an Korrespondent oder Schlagwort. 0 heißt ausdrücklich keiner:
-	// dann gilt der Zielordner wie bisher. Mit Speicherpfad bestimmt dessen Vorlage Ordner und
-	// Dateiname, der Zielordner zählt nicht.
+	// Vorschlag, sonst die Vorgabe an Korrespondent oder Schlagwort. Abgelegt wird nur noch über
+	// einen Speicherpfad (Patrick, 2026-11-30): seine Vorlage bestimmt Ordner und Dateiname; ohne
+	// einen (auch 0) gibt es 400 storage_path_required. TargetAreaID und TargetPath zählen nicht
+	// mehr.
 	StoragePathID *int64 `json:"storagePathId"`
 }
 
-// handleDocFile legt ein Dokument ab: Angaben setzen, in den Zielordner verschieben, Status
-// "filed". Ohne Zielordner bleibt die Datei, wo sie ist.
+// handleDocFile legt ein Dokument ab: Angaben setzen, nach dem Speicherpfad verschieben und
+// benennen, Status "filed".
 func (m *Module) handleDocFile(w http.ResponseWriter, r *http.Request) {
 	var req docFileReq
 	if err := readBody(w, r, &req); err != nil {
@@ -762,11 +763,13 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 	}
 
 	// Speicherpfad: ausdrücklich gewählt, am Dokument, aus dem Vorschlag oder (nach dem Setzen
-	// der Angaben) als Vorgabe an Korrespondent oder Schlagwort.
-	storageMode := req.StoragePathID == nil || *req.StoragePathID != 0
+	// der Angaben) als Vorgabe an Korrespondent oder Schlagwort. Ohne einen wird nicht abgelegt.
 	var spID int64
 	if req.StoragePathID != nil {
 		spID = *req.StoragePathID
+		if spID == 0 {
+			return Area{}, "", errStoragePathRequired
+		}
 		if !m.storagePathVisible(ctx, v.User.ID, spID) {
 			return Area{}, "", errInvalidStoragePath
 		}
@@ -776,31 +779,8 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 			spID = d0.Sug.StoragePathID
 		}
 	}
-
-	// Zielordner vorab prüfen, damit nichts geändert wird, wenn das Ablegen nicht gehen kann.
-	moveTo := false
-	var dst target
-	if !storageMode && (req.TargetPath != "" || (req.TargetAreaID != 0 && req.TargetAreaID != src.area.ID)) {
-		dstArea := req.TargetAreaID
-		if dstArea == 0 {
-			dstArea = src.area.ID
-		}
-		clean, err := cleanRel(req.TargetPath)
-		if err != nil {
-			return Area{}, "", err
-		}
-		for _, part := range strings.Split(clean, "/") {
-			if clean != "" && validName(part) != nil {
-				return Area{}, "", errBadName
-			}
-		}
-		if dst, err = m.resolve(ctx, v, dstArea, clean, Write); err != nil {
-			return Area{}, "", err
-		}
-		if lvl := v.Level(src.area, parentOf(src.path)); lvl < Write {
-			return Area{}, "", errForbidden
-		}
-		moveTo = !(dst.area.ID == src.area.ID && dst.path == parentOf(src.path))
+	if spID == 0 && !m.inheritsStoragePath(ctx, req.CorrespondentID, req.TagIDs) {
+		return Area{}, "", errStoragePathRequired
 	}
 
 	visible, err := m.visibleTagSet(ctx, v.User.ID)
@@ -821,7 +801,7 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 		tx.Rollback()
 		return Area{}, "", err
 	}
-	if req.StoragePathID != nil || spID != 0 {
+	if spID != 0 {
 		if _, err := tx.ExecContext(ctx, "UPDATE documents SET storage_path_id = ? WHERE id = ?", nullID(spID), docID); err != nil {
 			tx.Rollback()
 			return Area{}, "", err
@@ -831,56 +811,23 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 		return Area{}, "", err
 	}
 
-	finalArea, finalPath := src.area, src.path
-	if storageMode {
-		d, err := m.docByID(ctx, docID)
-		if err != nil {
-			return Area{}, "", err
-		}
-		info, err := m.loadDocInfo(ctx, d, nil)
-		if err != nil {
-			return Area{}, "", err
-		}
-		if dstArea, want, ok := m.storageTarget(ctx, info); ok {
-			p, err := m.placeDoc(ctx, v, d, src.area, dstArea, want)
-			if err != nil {
-				return Area{}, "", err
-			}
-			finalArea, finalPath = dstArea, p
-		} else if req.TargetPath != "" || (req.TargetAreaID != 0 && req.TargetAreaID != src.area.ID) {
-			// Ohne Speicherpfad gilt der Zielordner wie bisher.
-			r2 := req
-			zero := int64(0)
-			r2.StoragePathID = &zero
-			r2.Title, r2.CorrespondentID, r2.Date, r2.TagIDs = d.Title, d.CorrespondentID, d.Date, tags
-			return m.fileDoc(ctx, v, r2)
-		}
+	d, err := m.docByID(ctx, docID)
+	if err != nil {
+		return Area{}, "", err
 	}
-	if moveTo {
-		srcRoot, err := m.areas.Open(src.area)
-		if err != nil {
-			return Area{}, "", err
-		}
-		defer srcRoot.Close()
-		dstRoot := srcRoot
-		if dst.area.ID != src.area.ID {
-			if dstRoot, err = m.areas.Open(dst.area); err != nil {
-				return Area{}, "", err
-			}
-			defer dstRoot.Close()
-		}
-		if err := checkNoSymlink(dstRoot, dst.path); err != nil {
-			return Area{}, "", err
-		}
-		if err := ensureDir(dstRoot, dst.path); err != nil {
-			return Area{}, "", err
-		}
-		name := uniqueName(lastSegment(src.path), func(n string) bool { return exists(dstRoot, join(dst.path, n)) })
-		finalArea, finalPath = dst.area, join(dst.path, name)
-		if err := m.relocate(ctx, v, srcRoot, src.area, src.path, dstRoot, dst.area, finalPath); err != nil {
-			return Area{}, "", err
-		}
+	info, err := m.loadDocInfo(ctx, d, nil)
+	if err != nil {
+		return Area{}, "", err
 	}
+	dstArea, want, ok := m.storageTarget(ctx, info)
+	if !ok {
+		return Area{}, "", errStoragePathRequired
+	}
+	finalPath, err := m.placeDoc(ctx, v, d, src.area, dstArea, want)
+	if err != nil {
+		return Area{}, "", err
+	}
+	finalArea := dstArea
 	if _, err := m.db.ExecContext(ctx, "UPDATE documents SET status = 'filed', filed_at = ? WHERE id = ?", m.now().Unix(), docID); err != nil {
 		return Area{}, "", err
 	}
@@ -1541,4 +1488,26 @@ func (m *Module) indexedText(ctx context.Context, a Area, p string) string {
 	m.db.QueryRowContext(ctx, `SELECT files_fts.body FROM files_fts JOIN files f ON f.id = files_fts.rowid
 		WHERE f.area_id = ? AND f.path = ?`, a.ID, p).Scan(&body)
 	return body
+}
+
+var errStoragePathRequired = apiError{http.StatusBadRequest, "storage_path_required"}
+
+// inheritsStoragePath sagt, ob ein Dokument mit diesem Korrespondenten oder diesen Schlagworten
+// einen Speicherpfad als Vorgabe bekommt (wie loadDocInfo ihn bestimmt).
+func (m *Module) inheritsStoragePath(ctx context.Context, corrID int64, tagIDs []int64) bool {
+	var n int64
+	if corrID != 0 {
+		m.db.QueryRowContext(ctx, "SELECT ifnull(storage_path_id, 0) FROM correspondents WHERE id = ?", corrID).Scan(&n)
+		if n != 0 {
+			return true
+		}
+	}
+	for _, id := range tagIDs {
+		n = 0
+		m.db.QueryRowContext(ctx, "SELECT ifnull(storage_path_id, 0) FROM tags WHERE id = ?", id).Scan(&n)
+		if n != 0 {
+			return true
+		}
+	}
+	return false
 }

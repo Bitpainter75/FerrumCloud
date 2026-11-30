@@ -326,8 +326,13 @@ func TestFileDocument(t *testing.T) {
 	e.upload(e.anna, a.ID, "Ablage", "scan.pdf", "%PDF-1.4 schon da")
 	e.intake()
 
+	// Ohne Speicherpfad wird nicht abgelegt.
+	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/scan.pdf", TargetPath: "Ablage"}); r.code != 400 {
+		t.Fatalf("file without storage path: %d %s", r.code, r.body)
+	}
+	sp := e.storagePath(e.anna, "Ablage", "Ablage/{{ original_name }}")
 	r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/scan.pdf", Title: "Mobilfunk",
-		CorrespondentID: corr.ID, Date: "2026-01-15", TagIDs: []int64{tag.ID}, TargetPath: "Ablage"})
+		CorrespondentID: corr.ID, Date: "2026-01-15", TagIDs: []int64{tag.ID}, StoragePathID: &sp})
 	if r.code != 200 {
 		t.Fatalf("file: %d %s", r.code, r.body)
 	}
@@ -370,8 +375,9 @@ func TestFileDocument(t *testing.T) {
 	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: d.Path, Date: "15.01.2026"}); r.code != 400 {
 		t.Fatalf("invalid date: %d", r.code)
 	}
-	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: d.Path, TargetPath: "../raus"}); r.code != 400 {
-		t.Fatalf("target outside: %d", r.code)
+	zero := int64(0)
+	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: d.Path, StoragePathID: &zero}); r.code != 400 {
+		t.Fatalf("explicitly without storage path: %d", r.code)
 	}
 }
 
@@ -615,7 +621,8 @@ func TestReprocess(t *testing.T) {
 	if _, d := e.doc(e.anna, a.ID, personalInboxName+"/x.pdf"); d.Suggestion.Date != "2026-02-01" {
 		t.Fatalf("after reprocess: %+v", d)
 	}
-	e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/x.pdf"})
+	sp := e.storagePath(e.anna, "Hier", personalInboxName+"/{{ original_name }}")
+	e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/x.pdf", StoragePathID: &sp})
 	if r := e.do(e.anna, "POST", "/docs/reprocess", locReq{Area: a.ID, Path: personalInboxName + "/x.pdf"}); r.code != 409 {
 		t.Fatalf("reprocess filed document: %d", r.code)
 	}
