@@ -1,0 +1,145 @@
+package push
+
+import (
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Die Sätze einer Push-Nachricht baut der Server, nicht der Service Worker: der Worker hat die
+// Texte der Oberfläche nicht, und eine Nachricht soll auch dann richtig dastehen, wenn FerrumCloud
+// gerade nicht offen ist. Gleicher Wortlaut wie in der Glocke der App (notify.* in den
+// Locale-Dateien). Sprache: die des Kontos, sonst die des Browsers beim Abonnieren; bekannt sind
+// Deutsch und Englisch, alles andere bekommt Englisch.
+
+func normalizeLang(lang string) string {
+	base := strings.ToLower(strings.SplitN(strings.TrimSpace(lang), "-", 2)[0])
+	if base == pushLangDE {
+		return pushLangDE
+	}
+	return pushLangEN
+}
+
+// MessageFor baut die Nachricht zu einem Hinweis. kind und die Bedeutung von title und body wie
+// in internal/notify.
+func MessageFor(lang, kind, title, body, link string) Message {
+	de := normalizeLang(lang) == pushLangDE
+	pick := func(en, deText string) string {
+		if de {
+			return deText
+		}
+		return en
+	}
+	m := Message{Title: title, Body: body, Link: link, Tag: "ferrumnix-" + kind}
+	switch kind {
+	case "inbox":
+		count, _ := strconv.Atoi(strings.TrimSpace(body))
+		if count < 1 {
+			count = 1
+		}
+		m.Title = pick("New in ", "Neu in ") + title
+		if count == 1 {
+			m.Body = pick("A new document is waiting to be filed.", "Ein neues Dokument wartet aufs Ablegen.")
+		} else {
+			m.Body = strconv.Itoa(count) + pick(" new documents are waiting to be filed.", " neue Dokumente warten aufs Ablegen.")
+		}
+	case "ocr_failed":
+		m.Title = pick("Text recognition failed for ", "Texterkennung fehlgeschlagen: ") + title
+	case "mail_failed":
+		m.Title = pick("Fetching mail failed for ", "Mailabruf fehlgeschlagen: ") + title
+		if body == "mail_connect_failed" {
+			m.Body = pick("Could not connect to the mail server.", "Keine Verbindung zum Mailserver.")
+		}
+	case "backup_failed":
+		m.Title = pick("Backup failed: ", "Sicherung fehlgeschlagen: ") + title
+	case "backup_warning":
+		m.Title = pick("Backup finished with warnings: ", "Sicherung mit Warnungen: ") + title
+	case "watch_release":
+		m.Title = pick("New release of ", "Neue Version von ") + title
+	case "watch_change":
+		m.Title = pick("Page changed: ", "Seite geändert: ") + title
+		if m.Body == "" {
+			m.Body = pick("The watched page has changed.", "Die beobachtete Seite hat sich geändert.")
+		}
+	case "watch_failed":
+		m.Title = pick("Watch failed: ", "Beobachten fehlgeschlagen: ") + title
+	case "music_convert_done":
+		// title: Zielordner, body: Zahl umgewandelter Titel.
+		m.Title = pick("Conversion finished: ", "Umwandlung fertig: ") + title
+		m.Body = strings.TrimSpace(body) + pick(" tracks converted.", " Titel umgewandelt.")
+	case "music_convert_failed":
+		// title: Zielordner, body: "fertig|fehlgeschlagen".
+		done, failed, _ := strings.Cut(body, "|")
+		m.Title = pick("Conversion with errors: ", "Umwandlung mit Fehlern: ") + title
+		m.Body = strings.TrimSpace(done) + pick(" converted, ", " umgewandelt, ") + strings.TrimSpace(failed) + pick(" failed.", " fehlgeschlagen.")
+	case "docs_refiled":
+		// title: Zahl verschobener Dokumente, body: Zahl derer, die nicht gingen.
+		moved, _ := strconv.Atoi(strings.TrimSpace(title))
+		failed, _ := strconv.Atoi(strings.TrimSpace(body))
+		m.Title = pick("Documents moved by storage path: ", "Dokumente nach Speicherpfad verschoben: ") + strconv.Itoa(moved)
+		m.Body = ""
+		if failed > 0 {
+			m.Body = strconv.Itoa(failed) + pick(" could not be moved (missing write permission or conflict).", " ließen sich nicht verschieben (Schreibrecht fehlt oder Konflikt).")
+		}
+	case "lyrion_mirror":
+		// title: Name des Lyrion-Servers, body: "kopiert|entfernt|fehlgeschlagen|Zustand".
+		parts := strings.Split(body, "|")
+		for len(parts) < 4 {
+			parts = append(parts, "")
+		}
+		switch parts[3] {
+		case "failed":
+			m.Title = pick("Mirroring favorites failed: ", "Spiegeln der Favoriten fehlgeschlagen: ") + title
+			m.Body = ""
+		case "cancelled":
+			m.Title = pick("Mirroring favorites cancelled: ", "Spiegeln der Favoriten abgebrochen: ") + title
+			m.Body = pick("Copied: ", "Kopiert: ") + parts[0]
+		default:
+			m.Title = pick("Favorites mirrored: ", "Favoriten gespiegelt: ") + title
+			m.Body = pick("Copied: ", "Kopiert: ") + parts[0] + pick(", removed: ", ", entfernt: ") + parts[1]
+			if parts[2] != "" && parts[2] != "0" {
+				m.Body += pick(", failed: ", ", fehlgeschlagen: ") + parts[2]
+			}
+		}
+	case "diag_hang":
+		m.Title = pick("FerrumCloud is stuck", "FerrumCloud hängt")
+	case "recovery_code_used":
+		m.Title = pick("Recovery code used", "Wiederherstellungscode verwendet")
+		left, _ := strconv.Atoi(strings.TrimSpace(body))
+		m.Body = pick("Someone signed in to your account with a recovery code. Codes left: ", "Jemand hat sich mit einem Wiederherstellungscode angemeldet. Übrige Codes: ") + strconv.Itoa(left)
+	case "calendar_reminder":
+		// body: Beginn als RFC 3339 oder, ganztägig, als JJJJ-MM-TT.
+		if t, err := time.Parse(time.RFC3339, strings.TrimSpace(body)); err == nil {
+			m.Body = pick("Starts ", "Beginn: ") + t.Format(pick("2006-01-02 15:04", "02.01.2006, 15:04"))
+		} else if t, err := time.Parse("2006-01-02", strings.TrimSpace(body)); err == nil {
+			m.Body = pick("All day on ", "Ganztägig am ") + t.Format(pick("2006-01-02", "02.01.2006"))
+		}
+	case "calendar_birthday":
+		// body: Art|Datum|Alter (Alter 0: unbekannt).
+		parts := strings.Split(body, "|")
+		age := 0
+		if len(parts) == 3 {
+			age, _ = strconv.Atoi(parts[2])
+		}
+		if len(parts) > 0 && parts[0] == "anniversary" {
+			m.Title = pick("Anniversary tomorrow: ", "Morgen Jahrestag: ") + title
+		} else {
+			m.Title = pick("Birthday tomorrow: ", "Morgen Geburtstag: ") + title
+		}
+		m.Body = ""
+		if age > 0 {
+			m.Body = pick("Turns ", "Wird ") + strconv.Itoa(age)
+			if len(parts) > 0 && parts[0] == "anniversary" {
+				m.Body = strconv.Itoa(age) + pick(" years", " Jahre")
+			}
+		}
+	case "test":
+		m.Title = "FerrumCloud"
+		m.Body = pick("Push notifications work on this device.", "Benachrichtigungen funktionieren auf diesem Gerät.")
+	}
+	if m.Link == "" || !strings.HasPrefix(m.Link, "/") || strings.HasPrefix(m.Link, "//") {
+		// Nur Adressen innerhalb von FerrumCloud; ein Klick soll nie woandershin führen.
+		m.Link = "/"
+	}
+	return m
+}

@@ -1,0 +1,291 @@
+package files
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestDocsWithRowsFromBeforeMigration29 legt Dokumente nur mit den Spalten von vor Migration 29
+// an (wie sie in einer vorhandenen Datenbank stehen) und fragt Liste und Zahlen ab: die neuen
+// Spalten haben Vorgaben bzw. NULL und dürfen die Abfragen nicht brechen.
+func TestDocsWithRowsFromBeforeMigration29(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	e.upload(e.anna, a.ID, "Ablage", "alt.pdf", "%PDF-1.4 alt")
+	e.upload(e.anna, a.ID, personalInboxName, "neu.pdf", "%PDF-1.4 neu")
+	if _, err := e.db.Exec(`INSERT INTO documents(area_id, path, status, ocr_state, added_at, filed_at, title)
+		VALUES(?, 'Ablage/alt.pdf', 'filed', 'none', 1, 1, 'Alt')`, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	var inbox int64
+	e.db.QueryRow("SELECT id FROM inboxes WHERE area_id = ?", a.ID).Scan(&inbox)
+	if _, err := e.db.Exec(`INSERT INTO documents(area_id, path, status, inbox_id, ocr_state, added_at)
+		VALUES(?, ?, 'inbox', ?, 'done', 2)`, a.ID, personalInboxName+"/neu.pdf", inbox); err != nil {
+		t.Fatal(err)
+	}
+	if total, _ := e.docs(e.anna, ""); total != 2 {
+		t.Fatalf("all documents: %d", total)
+	}
+	if total, _ := e.docs(e.anna, "status=inbox&limit=5"); total != 1 {
+		t.Fatalf("inbox documents: %d", total)
+	}
+	if total, _ := e.docs(e.anna, fmt.Sprintf("inbox=%d", inbox)); total != 1 {
+		t.Fatalf("by inbox: %d", total)
+	}
+	if r := e.do(e.anna, "GET", "/docs/facets", nil); r.code != 200 {
+		t.Fatalf("facets: %d %s", r.code, r.body)
+	}
+	if r, d := e.doc(e.anna, a.ID, "Ablage/alt.pdf"); r.code != 200 || d.Title != "Alt" || d.PathManaged || d.DuplicateOf != nil {
+		t.Fatalf("old document: %d %+v", r.code, d)
+	}
+}
+
+func TestStorageTemplates(t *testing.T) {
+	for _, c := range []struct {
+		tpl string
+		ok  bool
+	}{
+		{"Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}", true},
+		{"{{correspondent}}/{year}/{title}", true},
+		{"{{ CREATED_MONTH_NAME }}/{{tag_list}}/{{owner_username}}/{{original_name}}", true},
+		{"{{ unknown }}", false},
+		{"{nope}/{{title}}", false},
+		{"{{title}", false},
+		{"", false},
+	} {
+		if err := validateTemplate(c.tpl); (err == nil) != c.ok {
+			t.Errorf("validateTemplate(%q) = %v", c.tpl, err)
+		}
+	}
+	v := docValues{Correspondent: "Stadt/Werke", Title: "Rechnung", Created: "2026-03-07", Tags: []string{"strom", "Abo"},
+		Owner: "anna", OriginalName: "scan"}
+	for _, c := range []struct{ tpl, dir, base string }{
+		{"Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}", "Patrick/Stadt-Werke/2026", "Rechnung"},
+		{"{correspondent}/{year}-{month}/{title}", "Stadt-Werke/2026-03", "Rechnung"},
+		{"{{created_month_name}}/{{created_month_name_short}}_{{created_year_short}}/{{tag_list}}", "March/Mar_26", "Abo,strom"},
+		{"{{document_type}}/{{ title }}", "none", "Rechnung"},
+		{"../{{title}}/./x", "Rechnung", "x"},
+		{"{{ original_name }}", "", "scan"},
+	} {
+		dir, base := renderStoragePath(c.tpl, v)
+		if dir != c.dir || base != c.base {
+			t.Errorf("renderStoragePath(%q) = %q, %q; want %q, %q", c.tpl, dir, base, c.dir, c.base)
+		}
+	}
+	// Leere Angaben ergeben "none" wie in paperless.
+	if dir, base := renderStoragePath("{{correspondent}}/{{title}}", docValues{Created: "2026-01-01"}); dir != "none" || base != "none" {
+		t.Errorf("empty values: %q %q", dir, base)
+	}
+}
+
+// storageEnv legt für anna einen Speicherpfad, einen Korrespondenten und ein Dokument im Eingang an.
+func storageEnv(t *testing.T) (*env, Area, StoragePath, Correspondent) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	r := e.do(e.anna, "POST", "/docs/storagepaths", storagePathReq{Name: "Rechnungen", Private: true,
+		Template: "Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}"})
+	if r.code != 201 {
+		t.Fatalf("create storage path: %d %s", r.code, r.body)
+	}
+	var sp StoragePath
+	r.json(t, &sp)
+	return e, a, sp, e.createCorr(e.anna, "Telekom")
+}
+
+func (e *env) fileWith(a Area, p string, req docFileReq) Document {
+	e.t.Helper()
+	req.Area, req.Path = a.ID, p
+	r := e.do(e.anna, "POST", "/docs/file", req)
+	if r.code != 200 {
+		e.t.Fatalf("file %s: %d %s", p, r.code, r.body)
+	}
+	var d Document
+	r.json(e.t, &d)
+	return d
+}
+
+func TestStoragePathFilingAndNeverOverwrite(t *testing.T) {
+	e, a, sp, corr := storageEnv(t)
+	e.upload(e.anna, a.ID, personalInboxName, "scan.pdf", "%PDF-1.4 erste")
+	e.upload(e.anna, a.ID, personalInboxName, "scan2.pdf", "%PDF-1.4 zweite")
+	e.intake()
+	id := sp.ID
+	d := e.fileWith(a, personalInboxName+"/scan.pdf", docFileReq{Title: "Mobilfunk", CorrespondentID: corr.ID, Date: "2026-01-15",
+		StoragePathID: &id})
+	if d.Path != "Patrick/Telekom/2026/Mobilfunk.pdf" || !d.PathManaged || d.StoragePathID != sp.ID || d.Status != "filed" {
+		t.Fatalf("filed: %+v", d)
+	}
+	// Gleicher Name, anderer Inhalt: nie überschreiben, hochzählen.
+	d2 := e.fileWith(a, personalInboxName+"/scan2.pdf", docFileReq{Title: "Mobilfunk", CorrespondentID: corr.ID, Date: "2026-02-15",
+		StoragePathID: &id})
+	if d2.Path != "Patrick/Telekom/2026/Mobilfunk (2).pdf" {
+		t.Fatalf("second: %+v", d2)
+	}
+	data, _ := os.ReadFile(filepath.Join(e.m.areas.AbsRoot(a), "Patrick/Telekom/2026/Mobilfunk.pdf"))
+	if string(data) != "%PDF-1.4 erste" {
+		t.Fatalf("first file overwritten: %q", data)
+	}
+	// Nachziehen ohne Änderung lässt "Mobilfunk (2)" stehen, statt weiterzuwandern.
+	v, _ := e.m.access.ViewerFor(context.Background(), e.anna)
+	if moved, _, p, err := e.m.refileDoc(context.Background(), v, d2.ID); err != nil || moved || p != d2.Path {
+		t.Fatalf("refile unchanged: %v %v %q", moved, err, p)
+	}
+	// Ausdrücklich ohne Speicherpfad gilt der Zielordner wie bisher.
+	e.upload(e.anna, a.ID, personalInboxName, "brief.pdf", "%PDF-1.4 brief")
+	e.intake()
+	zero := int64(0)
+	d3 := e.fileWith(a, personalInboxName+"/brief.pdf", docFileReq{Title: "Brief", TargetPath: "Post", StoragePathID: &zero})
+	if d3.Path != "Post/brief.pdf" || d3.PathManaged {
+		t.Fatalf("folder filing: %+v", d3)
+	}
+	// Fremde Speicherpfade gibt es nicht.
+	if r := e.do(e.ben, "PUT", fmt.Sprintf("/docs/storagepaths/%d", sp.ID), storagePathReq{Name: "x", Template: "{{title}}"}); r.code != 404 {
+		t.Fatalf("ben changes anna's storage path: %d", r.code)
+	}
+}
+
+func TestStoragePathPrecedenceAndRefile(t *testing.T) {
+	e, a, sp, corr := storageEnv(t)
+	ctx := context.Background()
+	// Vorgabe am Korrespondenten: braucht einen Administrator; der Speicherpfad muss für ihn
+	// sichtbar sein, also gemeinsam.
+	r := e.do(e.admin, "POST", "/docs/storagepaths", storagePathReq{Name: "Firma", Template: "Firmen/{{correspondent}}/{{title}}"})
+	if r.code != 201 {
+		t.Fatalf("shared storage path: %d %s", r.code, r.body)
+	}
+	var shared StoragePath
+	r.json(t, &shared)
+	if r := e.do(e.admin, "POST", fmt.Sprintf("/docs/correspondents/%d", corr.ID), correspondentReq{StoragePathID: &shared.ID}); r.code != 200 {
+		t.Fatalf("correspondent storage path: %d %s", r.code, r.body)
+	}
+	e.upload(e.anna, a.ID, personalInboxName, "a.pdf", "%PDF a")
+	e.intake()
+	d := e.fileWith(a, personalInboxName+"/a.pdf", docFileReq{Title: "Vertrag", CorrespondentID: corr.ID})
+	if d.Path != "Firmen/Telekom/Vertrag.pdf" || !d.PathManaged {
+		t.Fatalf("correspondent default: %+v", d)
+	}
+	// Dokument vor Korrespondent.
+	r = e.do(e.anna, "POST", "/docs/item", docMetaReq{Area: a.ID, Path: d.Path, StoragePathID: &sp.ID, Date: strPtr("2025-05-01")})
+	if r.code != 200 {
+		t.Fatalf("set storage path: %d %s", r.code, r.body)
+	}
+	r.json(t, &d)
+	if d.Path != "Patrick/Telekom/2025/Vertrag.pdf" {
+		t.Fatalf("document storage path: %+v", d)
+	}
+	// Recht für ben auf die Datei zieht mit.
+	if r := e.do(e.anna, "POST", "/acl", aclReq{Area: a.ID, Path: d.Path, PrincipalType: PrincipalUser, PrincipalID: e.ben.ID, Level: Read}); r.code != 200 {
+		t.Fatalf("grant: %d %s", r.code, r.body)
+	}
+	// Titel ändern: zieht nach.
+	r = e.do(e.anna, "POST", "/docs/item", docMetaReq{Area: a.ID, Path: d.Path, Title: strPtr("Vertrag neu")})
+	r.json(t, &d)
+	if d.Path != "Patrick/Telekom/2025/Vertrag neu.pdf" {
+		t.Fatalf("after title: %+v", d)
+	}
+	if r, _ := e.doc(e.ben, a.ID, d.Path); r.code != 200 {
+		t.Fatalf("ben lost his right after refile: %d", r.code)
+	}
+	// Massenbearbeitung: anderer Korrespondent.
+	other := e.createCorr(e.anna, "Vodafone")
+	r = e.do(e.anna, "POST", "/docs/bulk", docBulkReq{IDs: []int64{d.ID}, Action: "setCorrespondent", CorrespondentID: other.ID})
+	if r.code != 200 {
+		t.Fatalf("bulk: %d %s", r.code, r.body)
+	}
+	_, d = e.doc(e.anna, a.ID, "Patrick/Vodafone/2025/Vertrag neu.pdf")
+	if d.ID == 0 {
+		t.Fatal("bulk did not refile")
+	}
+	// Vorlage ändern: Nachziehen im Hintergrund, mit Vorschau.
+	r = e.do(e.anna, "GET", fmt.Sprintf("/docs/storagepaths/%d/affected?template=%s", sp.ID, "Archiv%2F%7B%7Btitle%7D%7D"), nil)
+	var aff Affected
+	r.json(t, &aff)
+	if aff.Count != 1 || aff.Examples[0].To != "Archiv/Vertrag neu.pdf" {
+		t.Fatalf("affected: %d %s", r.code, r.body)
+	}
+	if r := e.do(e.anna, "PUT", fmt.Sprintf("/docs/storagepaths/%d", sp.ID), storagePathReq{Name: sp.Name, Template: "Archiv/{{title}}"}); r.code != 200 {
+		t.Fatalf("update storage path: %d %s", r.code, r.body)
+	}
+	e.m.refileWG.Wait()
+	if _, d = e.doc(e.anna, a.ID, "Archiv/Vertrag neu.pdf"); d.ID == 0 {
+		t.Fatal("template change did not refile")
+	}
+	// Von Hand verschoben: bleibt, wo es ist.
+	if r := e.do(e.anna, "POST", "/move", moveReq{Area: a.ID, Paths: []string{"Archiv/Vertrag neu.pdf"}, ToArea: a.ID, ToPath: "Patrick"}); r.code != 200 || !strings.Contains(string(r.body), `"done":1`) {
+		t.Fatalf("move: %d %s", r.code, r.body)
+	}
+	r = e.do(e.anna, "POST", "/docs/item", docMetaReq{Area: a.ID, Path: "Patrick/Vertrag neu.pdf", Title: strPtr("Anders")})
+	r.json(t, &d)
+	if d.Path != "Patrick/Vertrag neu.pdf" || d.PathManaged || d.Title != "Anders" {
+		t.Fatalf("manually moved document moved again: %+v", d)
+	}
+	// Ohne Schreibrecht zieht nichts nach.
+	e.db.Exec("UPDATE documents SET path_managed = 1 WHERE id = ?", d.ID)
+	vb, _ := e.m.access.ViewerFor(ctx, e.ben)
+	if _, _, _, err := e.m.refileDoc(ctx, vb, d.ID); err == nil || errorCode(err) != "refile_forbidden" {
+		t.Fatalf("ben refiles: %v", err)
+	}
+}
+
+func TestCorrespondentRenameRefiles(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.admin)
+	e.inboxes(e.admin)
+	r := e.do(e.admin, "POST", "/docs/storagepaths", storagePathReq{Name: "K", Template: "{{correspondent}}/{{title}}"})
+	var sp StoragePath
+	r.json(t, &sp)
+	corr := e.createCorr(e.admin, "Alt GmbH")
+	e.upload(e.admin, a.ID, personalInboxName, "x.pdf", "%PDF x")
+	e.intake()
+	r = e.do(e.admin, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/x.pdf", Title: "Brief",
+		CorrespondentID: corr.ID, StoragePathID: &sp.ID})
+	if r.code != 200 {
+		t.Fatalf("file: %d %s", r.code, r.body)
+	}
+	r = e.do(e.admin, "GET", fmt.Sprintf("/docs/correspondents/%d/affected?name=Neu+AG", corr.ID), nil)
+	var aff Affected
+	r.json(t, &aff)
+	if aff.Count != 1 {
+		t.Fatalf("affected by rename: %s", r.body)
+	}
+	e.do(e.admin, "POST", fmt.Sprintf("/docs/correspondents/%d", corr.ID), correspondentReq{Name: "Neu AG"})
+	e.m.refileWG.Wait()
+	if _, d := e.doc(e.admin, a.ID, "Neu AG/Brief.pdf"); d.ID == 0 {
+		t.Fatal("rename did not refile")
+	}
+}
+
+func TestDuplicates(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	b := e.personal(e.ben)
+	e.inboxes(e.anna)
+	e.inboxes(e.ben)
+	e.upload(e.anna, a.ID, personalInboxName, "eins.pdf", "%PDF gleicher Inhalt")
+	e.intake()
+	e.upload(e.anna, a.ID, personalInboxName, "zwei.pdf", "%PDF gleicher Inhalt")
+	e.upload(e.anna, a.ID, personalInboxName, "drei.pdf", "%PDF anderer Inhalt")
+	e.upload(e.ben, b.ID, personalInboxName, "fremd.pdf", "%PDF gleicher Inhalt")
+	e.intake()
+	_, first := e.doc(e.anna, a.ID, personalInboxName+"/eins.pdf")
+	_, dup := e.doc(e.anna, a.ID, personalInboxName+"/zwei.pdf")
+	if dup.DuplicateOf == nil || dup.DuplicateOf.ID != first.ID {
+		t.Fatalf("duplicate not detected: %+v", dup)
+	}
+	if _, other := e.doc(e.anna, a.ID, personalInboxName+"/drei.pdf"); other.DuplicateOf != nil {
+		t.Fatalf("different content marked: %+v", other)
+	}
+	// Ben erfährt nichts über Annas Datei.
+	if _, fremd := e.doc(e.ben, b.ID, personalInboxName+"/fremd.pdf"); fremd.DuplicateOf != nil {
+		t.Fatalf("ben learns about anna's file: %+v", fremd)
+	}
+	if total, _ := e.docs(e.anna, "duplicates=1"); total != 1 {
+		t.Fatalf("duplicates filter: %d", total)
+	}
+}

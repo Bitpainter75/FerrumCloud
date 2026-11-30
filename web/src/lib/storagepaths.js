@@ -1,0 +1,60 @@
+// Hilfen für Speicherpfade und die Kachelansicht der Sicht Dokumente (ohne Oberfläche, mit Vitest).
+
+// Platzhalter zum Einfügen in eine Vorlage, in der Schreibweise von paperless. Die bisherigen
+// {correspondent} {year} {month} {day} {title} {filename} gelten weiter.
+export const placeholders = [
+  'correspondent',
+  'title',
+  'created',
+  'created_year',
+  'created_year_short',
+  'created_month',
+  'created_month_name',
+  'created_month_name_short',
+  'created_day',
+  'added',
+  'added_year',
+  'added_month',
+  'added_day',
+  'tag_list',
+  'owner_username',
+  'original_name',
+  'document_type',
+]
+
+// placeholderToken ist der Text, der beim Einfügen entsteht.
+export const placeholderToken = (name) => `{{ ${name} }}`
+
+// insertAt setzt token an der Auswahl (start bis end) ein und gibt Text und neue Schreibmarke
+// zurück.
+export function insertAt(text, start, end, token) {
+  const s = Math.max(0, Math.min(start ?? text.length, text.length))
+  const e = Math.max(s, Math.min(end ?? s, text.length))
+  return { text: text.slice(0, s) + token + text.slice(e), caret: s + token.length }
+}
+
+// Kachelgrößen der Sicht Dokumente: Breite einer Kachel in Pixeln.
+export const tileSizes = { small: 170, medium: 220, large: 270 }
+
+export function tileWidth(size) {
+  return tileSizes[size] || tileSizes.medium
+}
+
+// layoutOf bestimmt die Ansichtsart: eine gespeicherte Ansicht bringt ihre eigene mit, sonst
+// gilt die gemerkte (viewprefs: grid ist Kacheln, list ist Tabelle), sonst die Tabelle.
+// docsPrefKey: Schlüssel, unter dem die Darstellung gemerkt wird; Eingänge getrennt von
+// "Alle Dokumente".
+export function docsPrefKey(inbox) {
+  return inbox ? 'docs:inbox' : 'docs'
+}
+
+export function layoutOf(view, pref) {
+  if (view?.filter?.layout === 'tiles' || view?.filter?.layout === 'table') return view.filter.layout
+  if (pref?.view === 'grid') return 'tiles'
+  return 'table'
+}
+
+// storagePathName liefert den Namen eines Speicherpfads aus der Liste ("" ohne).
+export function storagePathName(list, id) {
+  return (list || []).find((s) => s.id === id)?.name || ''
+}

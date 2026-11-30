@@ -1,0 +1,647 @@
+package music
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
+	"path"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+)
+
+// album ist ein Ordner mit Musik.
+type album struct {
+	ID       string   `json:"id"`
+	AreaID   int64    `json:"area"`
+	AreaName string   `json:"areaName,omitempty"`
+	Dir      string   `json:"dir"`
+	Title    string   `json:"title"`
+	Artist   string   `json:"artist"`
+	Year     int      `json:"year"`
+	Tracks   int      `json:"tracks"`
+	Duration float64  `json:"duration"`
+	Cover    bool     `json:"cover"`
+	Genres   []string `json:"genres"`
+	AddedAt  int64    `json:"addedAt"`
+	tracks   []track
+	coverRef coverRef
+}
+
+// coverRef sagt, woher das Cover eines Albums kommt: ein Bild im Ordner oder eingebettet in
+// einen Titel.
+type coverRef struct {
+	area     int64
+	path     string
+	embedded bool
+}
+
+type library struct {
+	albums []*album
+	byID   map[string]*album
+}
+
+// albumID ist stabil: Hash aus Bereich und Ordner.
+func albumID(area int64, dir string) string {
+	sum := sha256.Sum256([]byte(strconv.FormatInt(area, 10) + "\x00" + dir))
+	return hex.EncodeToString(sum[:8])
+}
+
+// coverNames sind übliche Namen für Cover-Bilder im Ordner, in dieser Reihenfolge.
+var coverNames = []string{"cover", "folder", "front", "album"}
+var coverExts = []string{".jpg", ".jpeg", ".png", ".webp"}
+
+// libraryFor baut die Bibliothek des Kontos aus seinen Musikordnern (roots.go), kurz
+// zwischengespeichert. complete ist false, wenn noch Angaben fehlen (der Hintergrund-Job füllt
+// sie auf). Ohne Musikordner ist sie leer.
+func (m *Module) libraryFor(ctx context.Context, u auth.User) (*library, bool, error) {
+	m.mu.Lock()
+	if c, ok := m.cache[u.ID]; ok && m.now().Sub(c.at) < libCacheTTL {
+		m.mu.Unlock()
+		return c.lib, c.complete, nil
+	}
+	m.mu.Unlock()
+	roots, err := m.activeRoots(ctx, u)
+	if err != nil {
+		return nil, false, err
+	}
+	var list []files.MediaFile
+	if len(roots) > 0 {
+		all, err := m.lib.MediaFiles(ctx, u, audioExts, maxLibraryTracks, rootPlaces(roots))
+		if err != nil {
+			return nil, false, err
+		}
+		list = filterRoots(all, roots)
+	}
+	lib, complete, err := m.assemble(ctx, u, list)
+	if err != nil {
+		return nil, false, err
+	}
+	m.mu.Lock()
+	m.cache[u.ID] = libCache{at: m.now(), lib: lib, complete: complete}
+	m.mu.Unlock()
+	return lib, complete, nil
+}
+
+// folderAlbum baut das Album eines lesbaren Ordners unabhängig von den Musikordnern: der Player
+// braucht Reihenfolge, Angaben und Cover auch für Musik, die nicht in der Bibliothek steht
+// (Abspielen aus der Ablage). Nicht zwischengespeichert; fehlende Angaben werden wie bei der
+// Bibliothek bis zu 40 je Anfrage gleich gelesen.
+func (m *Module) folderAlbum(ctx context.Context, u auth.User, area int64, dir string) (*album, bool, error) {
+	dir = albumDirFor(dir)
+	list, err := m.albumFiles(ctx, u, area, dir)
+	if err != nil {
+		return nil, false, err
+	}
+	audio := list[:0:0]
+	for _, f := range list {
+		if isAudio(f.Name) {
+			audio = append(audio, f)
+		}
+	}
+	if len(audio) == 0 {
+		return nil, false, errNotFound
+	}
+	lib, complete, err := m.assemble(ctx, u, audio)
+	if err != nil {
+		return nil, false, err
+	}
+	a := lib.byID[albumID(area, dir)]
+	if a == nil {
+		return nil, false, errNotFound
+	}
+	return a, complete, nil
+}
+
+// albumAt liefert das Album eines Ordners: aus der Bibliothek, sonst über folderAlbum.
+func (m *Module) albumAt(ctx context.Context, u auth.User, area int64, dir string) (*album, bool, error) {
+	dir = albumDirFor(dir)
+	lib, complete, err := m.libraryFor(ctx, u)
+	if err != nil {
+		return nil, false, err
+	}
+	if a := lib.byID[albumID(area, dir)]; a != nil {
+		return a, complete, nil
+	}
+	return m.folderAlbum(ctx, u, area, dir)
+}
+
+// assemble ergänzt die Angaben der Dateien und fasst sie zu Alben zusammen.
+func (m *Module) assemble(ctx context.Context, u auth.User, list []files.MediaFile) (*library, bool, error) {
+	areas := map[int64]bool{}
+	for _, f := range list {
+		areas[f.AreaID] = true
+	}
+	known, err := m.loadMeta(ctx, areas)
+	if err != nil {
+		return nil, false, err
+	}
+	var stale []files.MediaFile
+	tracks := make([]track, 0, len(list))
+	for _, f := range list {
+		k, ok := known[metaKey(f.AreaID, f.Path)]
+		t := track{AreaID: f.AreaID, AreaName: f.AreaName, Path: f.Path, Name: f.Name, Mtime: f.Mtime, Size: f.Size}
+		if ok && k.Mtime == f.Mtime && k.Size == f.Size {
+			k.AreaName, k.Name, k.known = f.AreaName, f.Name, true
+			t = k
+		} else {
+			stale = append(stale, f)
+		}
+		tracks = append(tracks, t)
+	}
+	// Ein paar fehlende Angaben gleich nachlesen; den Rest macht der Hintergrund-Job.
+	if len(stale) > 0 {
+		head := stale
+		if len(head) > inlineProbeLimit {
+			head = head[:inlineProbeLimit]
+		}
+		got := m.probeMany(ctx, head, inlineProbeBudget)
+		for i := range tracks {
+			if tracks[i].known {
+				continue
+			}
+			if g, ok := got[metaKey(tracks[i].AreaID, tracks[i].Path)]; ok {
+				g.AreaName, g.Name = tracks[i].AreaName, tracks[i].Name
+				tracks[i] = g
+			}
+		}
+	}
+	complete := true
+	for i := range tracks {
+		if !tracks[i].known {
+			complete = false
+		}
+		tracks[i].Playable = playable(tracks[i].Name, tracks[i].Codec)
+	}
+	return m.groupAlbums(ctx, u, tracks), complete, nil
+}
+
+func (m *Module) dropLibCache() {
+	m.mu.Lock()
+	m.cache = map[int64]libCache{}
+	m.mu.Unlock()
+}
+
+// groupAlbums fasst die Titel je Ordner zu Alben zusammen.
+func (m *Module) groupAlbums(ctx context.Context, u auth.User, tracks []track) *library {
+	byDir := map[string]*album{}
+	var order []*album
+	for _, t := range tracks {
+		dir, disc := albumDirOf(t.Path)
+		if disc > 0 {
+			t.Disc = disc
+		}
+		key := strconv.FormatInt(t.AreaID, 10) + "\x00" + dir
+		a := byDir[key]
+		if a == nil {
+			a = &album{ID: albumID(t.AreaID, dir), AreaID: t.AreaID, AreaName: t.AreaName, Dir: dir}
+			byDir[key] = a
+			order = append(order, a)
+		}
+		a.tracks = append(a.tracks, t)
+	}
+	lib := &library{byID: map[string]*album{}}
+	for _, a := range order {
+		sortTracks(a.tracks)
+		a.Tracks = len(a.tracks)
+		titles, artists, genres := map[string]int{}, map[string]int{}, map[string]bool{}
+		hasAlbumArtist := map[string]int{}
+		for _, t := range a.tracks {
+			a.Duration += t.Duration
+			if t.Mtime > a.AddedAt {
+				a.AddedAt = t.Mtime
+			}
+			if t.Album != "" {
+				titles[t.Album]++
+			}
+			if t.AlbumArtist != "" {
+				hasAlbumArtist[t.AlbumArtist]++
+			}
+			if t.Artist != "" {
+				artists[t.Artist]++
+			}
+			if t.Genre != "" {
+				genres[t.Genre] = true
+			}
+			if t.Year > 0 && (a.Year == 0 || t.Year < a.Year) {
+				a.Year = t.Year
+			}
+			if t.hasCover && a.coverRef.path == "" {
+				a.coverRef = coverRef{area: t.AreaID, path: t.Path, embedded: true}
+			}
+		}
+		a.Title = mostCommon(titles)
+		if a.Title == "" {
+			a.Title = path.Base(a.Dir)
+			if a.Dir == "" {
+				a.Title = a.AreaName
+			}
+		}
+		a.Artist = mostCommon(hasAlbumArtist)
+		if a.Artist == "" {
+			if len(artists) > 1 && float64(maxCount(artists)) < 0.6*float64(a.Tracks) {
+				a.Artist = "Various Artists"
+			} else {
+				a.Artist = mostCommon(artists)
+			}
+		}
+		a.Genres = sortedKeys(genres)
+		lib.albums = append(lib.albums, a)
+		lib.byID[a.ID] = a
+	}
+	// Cover-Bilder mit üblichem Namen im Ordner gehen eingebetteten vor. Eine Abfrage über den
+	// Index für alle Alben; ein beliebiges erstes Bild im Ordner sucht erst /cover.
+	named := m.namedCovers(ctx, u)
+	for _, a := range lib.albums {
+		if p, ok := named[strconv.FormatInt(a.AreaID, 10)+"\x00"+a.Dir]; ok {
+			a.coverRef = coverRef{area: a.AreaID, path: p}
+		}
+		a.Cover = a.coverRef.path != ""
+	}
+	return lib
+}
+
+// namedCovers findet Bilder wie cover.jpg oder folder.png, je Ordner das nach coverNames
+// beste.
+func (m *Module) namedCovers(ctx context.Context, u auth.User) map[string]string {
+	var suffixes []string
+	for _, n := range coverNames {
+		for _, e := range coverExts {
+			suffixes = append(suffixes, n+e)
+		}
+	}
+	roots, err := m.activeRoots(ctx, u)
+	if err != nil || len(roots) == 0 {
+		return nil
+	}
+	list, err := m.lib.MediaFiles(ctx, u, suffixes, maxLibraryTracks, rootPlaces(roots))
+	if err != nil {
+		return nil
+	}
+	rank := map[string]int{}
+	out := map[string]string{}
+	for _, f := range list {
+		lower := strings.ToLower(f.Name)
+		r := -1
+		for i, n := range coverNames {
+			for _, e := range coverExts {
+				if lower == n+e {
+					r = i
+				}
+			}
+		}
+		if r < 0 {
+			continue
+		}
+		// Ein Bild in einem CD-Ordner gilt für das ganze Album, eines im Albumordner selbst geht
+		// bei gleichem Namen vor.
+		dir := parentDir(f.Path)
+		ad := albumDirFor(dir)
+		r *= 2
+		if ad != dir {
+			r++
+		}
+		key := strconv.FormatInt(f.AreaID, 10) + "\x00" + ad
+		if old, ok := rank[key]; !ok || r < old {
+			rank[key] = r
+			out[key] = f.Path
+		}
+	}
+	return out
+}
+
+// folderCover sucht ein Bild im Ordner: erst die üblichen Namen, sonst das erste Bild.
+func (m *Module) folderCover(ctx context.Context, u auth.User, area int64, dir string) (coverRef, bool) {
+	list, err := m.albumFiles(ctx, u, area, dir)
+	if err != nil {
+		return coverRef{}, false
+	}
+	var firstImage string
+	for _, name := range coverNames {
+		for _, f := range list {
+			lower := strings.ToLower(f.Name)
+			for _, ext := range coverExts {
+				if lower == name+ext {
+					return coverRef{area: area, path: f.Path}, true
+				}
+			}
+		}
+	}
+	for _, f := range list {
+		ext := strings.ToLower(path.Ext(f.Name))
+		for _, e := range coverExts {
+			if ext == e && firstImage == "" {
+				firstImage = f.Path
+			}
+		}
+	}
+	if firstImage != "" {
+		return coverRef{area: area, path: firstImage}, true
+	}
+	return coverRef{}, false
+}
+
+func sortTracks(ts []track) {
+	sort.SliceStable(ts, func(i, j int) bool {
+		if ts[i].Disc != ts[j].Disc {
+			return ts[i].Disc < ts[j].Disc
+		}
+		if ts[i].Track != ts[j].Track {
+			if ts[i].Track == 0 || ts[j].Track == 0 {
+				return ts[j].Track == 0 && ts[i].Track != 0
+			}
+			return ts[i].Track < ts[j].Track
+		}
+		return strings.ToLower(ts[i].Name) < strings.ToLower(ts[j].Name)
+	})
+}
+
+func parentDir(p string) string {
+	i := strings.LastIndexByte(p, '/')
+	if i < 0 {
+		return ""
+	}
+	return p[:i]
+}
+
+func mostCommon(m map[string]int) string {
+	best, n := "", 0
+	for k, c := range m {
+		if c > n || (c == n && k < best) {
+			best, n = k, c
+		}
+	}
+	return best
+}
+
+func maxCount(m map[string]int) int {
+	n := 0
+	for _, c := range m {
+		n = max(n, c)
+	}
+	return n
+}
+
+func sortedKeys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// --- Wege ---
+
+func (m *Module) handleAlbums(w http.ResponseWriter, r *http.Request) {
+	u := userOf(r)
+	lib, complete, err := m.libraryFor(r.Context(), u)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	us, err := m.loadStats(r.Context(), u.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	q := r.URL.Query()
+	// Mit area und dir: genau das Album dieses Ordners (für "Zum Album" und die Reihenfolge beim
+	// Abspielen aus der Ablage), auch außerhalb der Musikordner.
+	if q.Has("area") && q.Has("dir") {
+		area, _ := strconv.ParseInt(q.Get("area"), 10, 64)
+		a, comp, err := m.albumAt(r.Context(), u, area, q.Get("dir"))
+		if err != nil {
+			m.fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"album": us.album(a), "tracks": us.trackList(a.tracks), "complete": comp})
+		return
+	}
+	needle := strings.ToLower(strings.TrimSpace(q.Get("q")))
+	artist := q.Get("artist")
+	f := trackFilterFrom(q)
+	list := make([]albumView, 0, len(lib.albums))
+	for _, a := range lib.albums {
+		if artist != "" && !strings.EqualFold(a.Artist, artist) {
+			continue
+		}
+		if needle != "" && !albumMatches(a, needle) {
+			continue
+		}
+		av := us.album(a)
+		if !albumMatchesFilter(av, f) {
+			continue
+		}
+		list = append(list, av)
+	}
+	switch by := q.Get("sort"); by {
+	case "played", "rating", "recentPlayed", "random":
+		sortAlbumViews(list, by, q.Get("order") == "desc")
+	default:
+		ptrs := make([]*album, len(list))
+		for i := range list {
+			ptrs[i] = &list[i].album
+		}
+		idx := map[*album]stat{}
+		for i := range list {
+			idx[ptrs[i]] = list[i].stat
+		}
+		sortAlbums(ptrs, by, q.Get("order") == "desc")
+		sorted := make([]albumView, len(ptrs))
+		for i, p := range ptrs {
+			sorted[i] = albumView{album: *p, stat: idx[p]}
+		}
+		list = sorted
+	}
+	offset, end := pageOf(q, len(list))
+	writeJSON(w, http.StatusOK, map[string]any{"items": list[offset:end], "total": len(list), "complete": complete})
+}
+
+func albumMatches(a *album, needle string) bool {
+	if strings.Contains(strings.ToLower(a.Title), needle) || strings.Contains(strings.ToLower(a.Artist), needle) {
+		return true
+	}
+	for _, t := range a.tracks {
+		if strings.Contains(strings.ToLower(t.Artist), needle) {
+			return true
+		}
+	}
+	return false
+}
+
+// sortAlbums: added (neueste zuerst als Vorgabe), artist, album, year.
+func sortAlbums(list []*album, by string, desc bool) {
+	less := func(a, b *album) bool {
+		switch by {
+		case "artist":
+			if !strings.EqualFold(a.Artist, b.Artist) {
+				return strings.ToLower(a.Artist) < strings.ToLower(b.Artist)
+			}
+			if a.Year != b.Year {
+				return a.Year < b.Year
+			}
+			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
+		case "album":
+			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
+		case "year":
+			if a.Year != b.Year {
+				return a.Year < b.Year
+			}
+			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
+		default:
+			// Neueste zuerst; desc kehrt um.
+			return a.AddedAt > b.AddedAt
+		}
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		if desc {
+			return less(list[j], list[i])
+		}
+		return less(list[i], list[j])
+	})
+}
+
+func (m *Module) handleAlbum(w http.ResponseWriter, r *http.Request) {
+	u := userOf(r)
+	lib, complete, err := m.libraryFor(r.Context(), u)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	a := lib.byID[r.PathValue("id")]
+	if a == nil {
+		m.fail(w, errNotFound)
+		return
+	}
+	us, err := m.loadStats(r.Context(), u.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"album": us.album(a), "tracks": us.trackList(a.tracks), "complete": complete})
+}
+
+// handleArtists zählt Alben (nach Interpret des Albums) und Titel (nach Interpret des Titels
+// oder Album-Interpret) je Interpret; auch Interpreten, die nur auf Samplern vorkommen.
+func (m *Module) handleArtists(w http.ResponseWriter, r *http.Request) {
+	lib, _, err := m.libraryFor(r.Context(), userOf(r))
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	type artist struct {
+		Name   string `json:"name"`
+		Albums int    `json:"albums"`
+		Tracks int    `json:"tracks"`
+	}
+	byKey := map[string]*artist{}
+	get := func(name string) *artist {
+		key := strings.ToLower(strings.TrimSpace(name))
+		if key == "" {
+			return nil
+		}
+		a := byKey[key]
+		if a == nil {
+			a = &artist{Name: strings.TrimSpace(name)}
+			byKey[key] = a
+		}
+		return a
+	}
+	for _, al := range lib.albums {
+		if a := get(al.Artist); a != nil {
+			a.Albums++
+		}
+		for _, t := range al.tracks {
+			name := t.Artist
+			if name == "" {
+				name = t.AlbumArtist
+			}
+			if a := get(name); a != nil {
+				a.Tracks++
+			}
+		}
+	}
+	out := make([]artist, 0, len(byKey))
+	for _, a := range byKey {
+		out = append(out, *a)
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (m *Module) handleSearch(w http.ResponseWriter, r *http.Request) {
+	needle := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	if needle == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"albums": []*album{}, "tracks": []track{}})
+		return
+	}
+	u := userOf(r)
+	lib, _, err := m.libraryFor(r.Context(), u)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	us, err := m.loadStats(r.Context(), u.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	albums := []albumView{}
+	tracks := []trackView{}
+	for _, a := range lib.albums {
+		if albumMatches(a, needle) && len(albums) < 100 {
+			albums = append(albums, us.album(a))
+		}
+		for _, t := range a.tracks {
+			if len(tracks) >= 100 {
+				break
+			}
+			if strings.Contains(strings.ToLower(t.Title), needle) || strings.Contains(strings.ToLower(t.Artist), needle) ||
+				strings.Contains(strings.ToLower(t.Album), needle) || strings.Contains(strings.ToLower(t.Name), needle) {
+				tracks = append(tracks, us.track(t))
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"albums": albums, "tracks": tracks})
+}
+
+// handleTrack liefert die Angaben eines einzelnen Titels (aus der Ablage oder dem gespeicherten
+// Zustand des Players), mit Leserecht; fehlen sie im Zwischenspeicher, werden sie gleich gelesen.
+func (m *Module) handleTrack(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	area, _ := strconv.ParseInt(q.Get("area"), 10, 64)
+	p := q.Get("path")
+	if !isAudio(p) {
+		m.fail(w, errNotFound)
+		return
+	}
+	f, st, mf, err := m.lib.OpenMedia(r.Context(), userOf(r), area, p)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	f.Close()
+	mf.Mtime, mf.Size = st.ModTime().Unix(), st.Size()
+	known, err := m.loadMetaOne(r.Context(), mf.AreaID, mf.Path)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t := known
+	if !known.known || known.Mtime != mf.Mtime || known.Size != mf.Size {
+		t = m.probeAndStore(r.Context(), mf)
+	}
+	t.AreaID, t.Path, t.Name, t.Mtime, t.Size = mf.AreaID, mf.Path, mf.Name, mf.Mtime, mf.Size
+	t.Playable = playable(t.Name, t.Codec)
+	us, err := m.loadStats(r.Context(), userOf(r).ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, us.track(t))
+}

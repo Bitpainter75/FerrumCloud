@@ -1,0 +1,269 @@
+// Beobachten: Aufrufe des Moduls watch und Hilfen ohne Svelte, damit sie testbar sind.
+// Vertrag in docs/beobachten-api.md. Alles ist privat: jedes Konto sieht nur seine eigenen
+// Beobachtungen.
+import { api, get } from './api.js'
+
+const base = '/m/watch'
+
+// --- Beobachtungen ---
+export const listWatches = () => get(`${base}/watches`)
+export const createWatch = (body) => api('POST', `${base}/watches`, body)
+export const updateWatch = (id, body) => api('PUT', `${base}/watches/${id}`, body)
+export const deleteWatch = (id) => api('DELETE', `${base}/watches/${id}`)
+export const checkWatch = (id) => api('POST', `${base}/watches/${id}/check`, {})
+export const markSeen = (id) => api('POST', `${base}/watches/${id}/seen`, {})
+export const listEvents = (id, limit = 50) => get(`${base}/watches/${id}/events?limit=${limit}`)
+export const listSnapshots = (id) => get(`${base}/watches/${id}/snapshots`)
+export const getSnapshot = (id, sid) => get(`${base}/watches/${id}/snapshots/${sid}`)
+export const previewPage = (page) => api('POST', `${base}/preview`, { page })
+export const previewRelease = (repo, prerelease) => api('POST', `${base}/releases/preview`, { repo, prerelease: !!prerelease })
+export const getSummary = () => get(`${base}/summary`)
+
+// --- Adressen in der App ---
+
+// watchPath ist die Adresse der Seite, mit Nummer die einer Beobachtung (Link aus Hinweisen).
+export const watchPath = (id = null) => (id ? `${base}/${id}` : base)
+
+// parseWatchRest zerlegt den Rest der Adresse hinter /m/watch: eine Nummer öffnet die
+// Beobachtung, alles andere zeigt die Liste.
+export function parseWatchRest(rest = '') {
+  const [path] = String(rest || '').split('?')
+  const parts = path.split('/').filter(Boolean)
+  if (/^\d+$/.test(parts[0] || '') && Number(parts[0]) > 0) return { id: Number(parts[0]) }
+  return { id: null }
+}
+
+// Filter der Liste.
+export const filters = ['all', 'release', 'page', 'error']
+
+export function filterWatches(list, filter) {
+  if (filter === 'release' || filter === 'page') return list.filter((w) => w.kind === filter)
+  if (filter === 'error') return list.filter((w) => !!w.lastError)
+  return list
+}
+
+// --- GitHub ---
+
+const ownerRe = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
+const nameRe = /^[A-Za-z0-9._-]{1,100}$/
+
+// parseRepo macht aus "owner/name" oder einer eingefügten GitHub-Adresse (auch mit /releases,
+// .git, Schrägstrich am Ende oder als git@github.com:owner/name.git) die Form "owner/name".
+// Was sich nicht deuten lässt, ergibt einen leeren Text.
+export function parseRepo(input) {
+  let s = String(input || '').trim()
+  if (!s) return ''
+  s = s.replace(/^git@github\.com:/i, '')
+  s = s.replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '')
+  s = s.split(/[?#]/)[0]
+  const parts = s.split('/').filter(Boolean)
+  if (parts.length < 2) return ''
+  const owner = parts[0]
+  const name = parts[1].replace(/\.git$/i, '')
+  if (!ownerRe.test(owner) || !nameRe.test(name) || name === '.' || name === '..') return ''
+  return `${owner}/${name}`
+}
+
+export const releasesUrl = (repo) => `https://github.com/${repo}/releases`
+
+// --- Muster für Dateinamen ---
+
+// patternRegExp übersetzt ein Muster wie bei path.Match in Go: * steht für beliebig viele
+// Zeichen außer "/", ? für genau eines, [abc] und [^a-z] für Zeichenklassen. Groß und klein
+// zählen gleich. Ein kaputtes Muster ergibt null.
+export function patternRegExp(pattern) {
+  const p = String(pattern || '')
+  let out = ''
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i]
+    if (c === '*') out += '[^/]*'
+    else if (c === '?') out += '[^/]'
+    else if (c === '\\') {
+      if (i + 1 >= p.length) return null
+      out += escapeRe(p[++i])
+    } else if (c === '[') {
+      const end = p.indexOf(']', i + 2)
+      if (end < 0) return null
+      let body = p.slice(i + 1, end)
+      let neg = false
+      if (body.startsWith('^')) {
+        neg = true
+        body = body.slice(1)
+      }
+      if (!body) return null
+      out += '[' + (neg ? '^/' : '') + body.replace(/[\\\]]/g, '\\$&') + ']'
+      i = end
+    } else out += escapeRe(c)
+  }
+  try {
+    return new RegExp('^' + out + '$', 'i')
+  } catch {
+    return null
+  }
+}
+
+function escapeRe(c) {
+  return c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+}
+
+export function matchPattern(pattern, name) {
+  const re = patternRegExp(pattern)
+  return !!re && re.test(String(name || ''))
+}
+
+// matchesAny: passt der Dateiname zu einem der Muster? Leere Muster zählen nicht.
+export function matchesAny(patterns, name) {
+  return (patterns || []).some((p) => p.trim() && matchPattern(p.trim(), name))
+}
+
+export const maxPatterns = 10
+
+// splitPatterns zerlegt eine Eingabe (Zeilen oder Kommas) in Muster ohne Leerraum und Doppelte.
+export function splitPatterns(text) {
+  const seen = new Set()
+  const out = []
+  for (const raw of String(text || '').split(/[\n,]/)) {
+    const p = raw.trim()
+    if (!p || seen.has(p.toLowerCase())) continue
+    seen.add(p.toLowerCase())
+    out.push(p)
+  }
+  return out
+}
+
+// --- Abstand ---
+
+export const intervals = [15, 30, 60, 180, 360, 720, 1440]
+export const defaultInterval = 60
+
+// intervalText zeigt den Abstand kurz: "alle 15 Min.", "alle 6 Std.", "täglich".
+export function intervalText(minutes, t) {
+  const m = Number(minutes) || 0
+  if (m >= 1440 && m % 1440 === 0) return m === 1440 ? t('watch.every.day') : t('watch.every.days', { n: m / 1440 })
+  if (m >= 60 && m % 60 === 0) return m === 60 ? t('watch.every.hour') : t('watch.every.hours', { n: m / 60 })
+  return t('watch.every.minutes', { n: m })
+}
+
+// intervalChoices: die festen Stufen, dazu ein abweichender gespeicherter Wert.
+export function intervalChoices(current) {
+  const c = Number(current) || 0
+  return c && !intervals.includes(c) ? [...intervals, c].sort((a, b) => a - b) : intervals
+}
+
+// --- Namen und Anzeige ---
+
+export function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '')
+  } catch {
+    return ''
+  }
+}
+
+// suggestName schlägt einen Namen vor: bei Releases der Name des Repos, bei Seiten der Host.
+export function suggestName(kind, value) {
+  if (kind === 'release') {
+    const repo = parseRepo(value)
+    return repo ? repo.split('/')[1] : ''
+  }
+  return hostOf(value)
+}
+
+export function isHttpUrl(s) {
+  try {
+    const u = new URL(String(s || '').trim())
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password && !!u.hostname
+  } catch {
+    return false
+  }
+}
+
+// Zustand einer Beobachtung für Punkt und Filter.
+export function watchState(w) {
+  if (!w.enabled) return 'paused'
+  if (w.lastError) return 'error'
+  if (!w.lastCheck) return 'new'
+  return 'ok'
+}
+
+// --- Formular ---
+
+export const keywordModes = ['any', 'appears', 'disappears']
+
+export function emptyWatch(kind = 'release', interval = defaultInterval) {
+  return {
+    kind,
+    name: '',
+    enabled: true,
+    intervalMinutes: interval,
+    release: { repo: '', prerelease: false, assetPatterns: [], download: false, area: 0, path: '', subfolderPerVersion: true },
+    page: { url: '', selector: '', keyword: '', keywordMode: 'any' },
+    fetchLatest: false,
+  }
+}
+
+// watchForm macht aus einer gespeicherten Beobachtung die Werte des Formulars.
+export function watchForm(w, interval = defaultInterval) {
+  const f = emptyWatch(w?.kind || 'release', interval)
+  if (!w) return f
+  f.name = w.name || ''
+  f.enabled = w.enabled !== false
+  f.intervalMinutes = w.intervalMinutes || interval
+  if (w.release) f.release = { ...f.release, ...w.release, assetPatterns: [...(w.release.assetPatterns || [])] }
+  if (w.page) f.page = { ...f.page, ...w.page }
+  return f
+}
+
+// watchBody baut den Körper für POST und PUT: nur der Teil der gewählten Art.
+export function watchBody(f) {
+  const body = {
+    kind: f.kind,
+    name: f.name.trim() || suggestName(f.kind, f.kind === 'release' ? f.release.repo : f.page.url),
+    enabled: !!f.enabled,
+    intervalMinutes: Number(f.intervalMinutes) || defaultInterval,
+    release: null,
+    page: null,
+  }
+  if (f.kind === 'release') {
+    const r = f.release
+    body.release = {
+      repo: parseRepo(r.repo),
+      prerelease: !!r.prerelease,
+      assetPatterns: splitPatterns((r.assetPatterns || []).join('\n')),
+      download: !!r.download,
+      area: r.download ? Number(r.area) || 0 : 0,
+      path: r.download ? r.path || '' : '',
+      subfolderPerVersion: !!r.subfolderPerVersion,
+    }
+    if (f.fetchLatest) body.fetchLatest = true
+  } else {
+    const p = f.page
+    body.page = {
+      url: p.url.trim(),
+      selector: p.selector.trim(),
+      keyword: p.keyword.trim(),
+      keywordMode: p.keyword.trim() ? p.keywordMode : 'any',
+    }
+  }
+  return body
+}
+
+// watchErrors nennt die Felder, die so nicht gespeichert werden können.
+export function watchErrors(f) {
+  const bad = []
+  if (f.kind === 'release') {
+    if (!parseRepo(f.release.repo)) bad.push('repo')
+    const pats = splitPatterns((f.release.assetPatterns || []).join('\n'))
+    if (pats.length > maxPatterns || pats.some((p) => !patternRegExp(p))) bad.push('patterns')
+    if (f.release.download) {
+      if (!pats.length) bad.push('patterns')
+      if (!f.release.area) bad.push('target')
+    }
+  } else {
+    if (!isHttpUrl(f.page.url)) bad.push('url')
+    if (!keywordModes.includes(f.page.keywordMode)) bad.push('keywordMode')
+  }
+  const m = Number(f.intervalMinutes)
+  if (!Number.isInteger(m) || m < 15 || m > 1440) bad.push('interval')
+  return [...new Set(bad)]
+}

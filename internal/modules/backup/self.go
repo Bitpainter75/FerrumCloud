@@ -1,0 +1,111 @@
+package backup
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// FerrumCloud selbst sichern: das Datenverzeichnis mit Ablage, secret.key und einem frischen
+// Schnappschuss der Datenbank. Die laufende Datenbank (ferrumnix.db samt -wal und -shm) bleibt
+// draußen, weil sie während des Laufs in einem halben Zustand sein kann; der Schnappschuss
+// entsteht unmittelbar vor borg create mit VACUUM INTO und ist in sich stimmig.
+
+// selfSnapshotName ist der Ort des Schnappschusses relativ zum Datenverzeichnis.
+const selfSnapshotName = "backup/self/ferrumnix.db"
+
+// dataDir ist das Datenverzeichnis von FerrumCloud (m.dir ist <data>/backup).
+func (m *Module) dataDir() string { return filepath.Dir(m.dir) }
+
+// selfExcludes sind die Ausschlüsse beim Sichern des Datenverzeichnisses. "pp:" ist in Borg ein
+// Pfadpräfix nach ganzen Pfadteilen: pp:/data/ferrumnix.db trifft nicht ferrumnix.db-wal.
+func (m *Module) selfExcludes() []string {
+	d := m.dataDir()
+	rel := []string{
+		"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "ferrumnix.db-journal",
+		"cache", "logs", "backup/cache", "backup/base", "backup/tmp", "backup/.tmp",
+	}
+	out := make([]string, 0, len(rel))
+	for _, r := range rel {
+		out = append(out, "pp:"+filepath.Join(d, r))
+	}
+	return out
+}
+
+// hasSelf sagt, ob ein Ziel das Datenverzeichnis sichert.
+func (m *Module) hasSelf(paths []string) bool {
+	d := m.dataDir()
+	for _, p := range paths {
+		if p == d {
+			return true
+		}
+	}
+	return false
+}
+
+// snapshotSelf schreibt einen frischen Schnappschuss der Datenbank nach
+// <data>/backup/self/ferrumnix.db: erst unter einem Zwischennamen, dann umbenannt, damit nie ein
+// halber Schnappschuss in eine Sicherung gerät.
+func (m *Module) snapshotSelf(ctx context.Context) (string, error) {
+	dst := filepath.Join(m.dataDir(), selfSnapshotName)
+	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+		return "", err
+	}
+	tmp := dst + ".tmp"
+	os.Remove(tmp)
+	// VACUUM INTO nimmt keinen Platzhalter für den Dateinamen; der Pfad stammt aus der
+	// Konfiguration, einfache Anführungszeichen werden verdoppelt.
+	q := "VACUUM INTO '" + strings.ReplaceAll(tmp, "'", "''") + "'"
+	if _, err := m.db.ExecContext(ctx, q); err != nil {
+		os.Remove(tmp)
+		return "", fmt.Errorf("database snapshot: %w", err)
+	}
+	if err := os.Chmod(tmp, 0o600); err != nil {
+		os.Remove(tmp)
+		return "", err
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		os.Remove(tmp)
+		return "", err
+	}
+	return dst, nil
+}
+
+// secretKeyFile sagt, ob der Schlüssel für Geheimnisse als Datei im Datenverzeichnis liegt.
+// Kommt er aus FERRUMCLOUD_SECRET_KEY, steckt er in keiner Sicherung und muss getrennt
+// aufbewahrt werden.
+func (m *Module) secretKeyFile() bool {
+	st, err := os.Lstat(filepath.Join(m.dataDir(), "secret.key"))
+	return err == nil && st.Mode().IsRegular()
+}
+
+// selfProtected sagt, ob ein eingeschalteter Plan FerrumCloud selbst sichert.
+func (m *Module) selfProtected(plans []Plan) bool {
+	for _, p := range plans {
+		if p.Enabled && p.Selection.FerrumCloud {
+			return true
+		}
+	}
+	return false
+}
+
+// prepareSelf läuft vor borg create, wenn ein Ziel das Datenverzeichnis sichert: frischer
+// Schnappschuss und Hinweise im Protokoll.
+func (m *Module) prepareSelf(ctx context.Context, lr *liveRun) error {
+	dst, err := m.snapshotSelf(ctx)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return err
+		}
+		m.logLine(lr, "error", err.Error())
+		return err
+	}
+	m.logLine(lr, "info", "database snapshot "+dst)
+	if !m.secretKeyFile() {
+		m.logLine(lr, "warning", "secret.key is not a file in the data directory (key from FERRUMCLOUD_SECRET_KEY): keep the key separately, it is not in this backup")
+	}
+	return nil
+}

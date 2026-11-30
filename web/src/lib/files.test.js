@@ -1,0 +1,185 @@
+import { describe, it, expect } from 'vitest'
+import {
+  fileKind,
+  canPreview,
+  joinPath,
+  parentPath,
+  baseName,
+  isWithin,
+  fileUrl,
+  crumbs,
+  entryPointFor,
+  routeFor,
+  parseRest,
+  snippetParts,
+  kindRoute,
+  docsRoute,
+  sortEntries,
+  hasThumb,
+  thumbUrl,
+  zipMultiUrl,
+  downloadUrlFor,
+  canDropInto,
+} from './files.js'
+
+describe('fileKind', () => {
+  it('maps extensions case-insensitively', () => {
+    expect(fileKind('Bild.JPG')).toBe('image')
+    expect(fileKind('notiz.md')).toBe('markdown')
+    expect(fileKind('rechnung.pdf')).toBe('pdf')
+    expect(fileKind('film.webm')).toBe('video')
+    expect(fileKind('setup.exe')).toBe('other')
+    expect(fileKind('.bashrc')).toBe('other')
+    expect(fileKind('README')).toBe('other')
+  })
+
+  it('knows what the viewer can show', () => {
+    expect(canPreview('a.png')).toBe(true)
+    expect(canPreview('a.zip')).toBe(false)
+    expect(canPreview('a.docx')).toBe(false)
+  })
+})
+
+describe('paths', () => {
+  it('joins and splits', () => {
+    expect(joinPath('', 'a')).toBe('a')
+    expect(joinPath('a/b', 'c')).toBe('a/b/c')
+    expect(parentPath('a/b/c')).toBe('a/b')
+    expect(parentPath('a')).toBe('')
+    expect(baseName('a/b/c.txt')).toBe('c.txt')
+    expect(isWithin('a/b', 'a')).toBe(true)
+    expect(isWithin('ab', 'a')).toBe(false)
+    expect(isWithin('x', '')).toBe(true)
+  })
+
+  it('builds file urls', () => {
+    expect(fileUrl(3, 'a b/c.pdf')).toBe('/api/m/files/file?area=3&path=a+b%2Fc.pdf')
+    expect(fileUrl(3, 'x', true)).toContain('download=1')
+  })
+})
+
+describe('crumbs', () => {
+  it('marks parts above the entry point as unreachable', () => {
+    expect(crumbs('Familie/Rezepte/Kuchen', 'Familie/Rezepte')).toEqual([
+      { name: 'Familie', path: 'Familie', reachable: false },
+      { name: 'Rezepte', path: 'Familie/Rezepte', reachable: true },
+      { name: 'Kuchen', path: 'Familie/Rezepte/Kuchen', reachable: true },
+    ])
+    expect(crumbs('', '')).toEqual([])
+    expect(crumbs('a', '').every((c) => c.reachable)).toBe(true)
+  })
+
+  it('picks the deepest matching entry point', () => {
+    const area = { entryPoints: ['Familie', 'Arbeit/Projekt'] }
+    expect(entryPointFor(area, 'Arbeit/Projekt/x')).toBe('Arbeit/Projekt')
+    expect(entryPointFor(area, 'Familie')).toBe('Familie')
+    expect(entryPointFor({ entryPoints: [''] }, 'a/b')).toBe('')
+  })
+})
+
+describe('routes', () => {
+  it('round-trips areas and paths with special characters', () => {
+    const r = routeFor(7, 'Ordner mit Leerzeichen/ä#?%.txt')
+    expect(r).toBe('/m/files/7/Ordner%20mit%20Leerzeichen/%C3%A4%23%3F%25.txt')
+    expect(parseRest(r.slice('/m/files/'.length))).toEqual({ area: 7, path: 'Ordner mit Leerzeichen/ä#?%.txt' })
+    expect(routeFor(2, '')).toBe('/m/files/2')
+    expect(parseRest('2')).toEqual({ area: 2, path: '' })
+  })
+
+  it('rejects broken input', () => {
+    expect(parseRest('')).toEqual({ area: null, path: '' })
+    expect(parseRest('abc/x')).toEqual({ area: null, path: '' })
+    expect(parseRest('3/%E0%A4%A')).toEqual({ area: 3, path: '' })
+  })
+})
+
+describe('filters and sorting', () => {
+  it('parses filter routes', () => {
+    expect(parseRest('kind/image')).toEqual({ area: null, path: '', kind: 'image' })
+    expect(parseRest('kind/unbekannt')).toEqual({ area: null, path: '' })
+    expect(parseRest('shares')).toEqual({ area: null, path: '', shares: true })
+    // "Meine Seiten" gibt es nicht mehr (Veröffentlichen gehört zum Wiki): alte Adresse führt zur Ablage.
+    expect(parseRest('sites')).toEqual({ area: null, path: '' })
+    expect(parseRest('docs')).toEqual({ area: null, path: '', docs: true, inbox: null, view: null })
+    expect(parseRest('docs?inbox=7')).toEqual({ area: null, path: '', docs: true, inbox: 7, view: null })
+    expect(parseRest('docs?inbox=x')).toEqual({ area: null, path: '', docs: true, inbox: null, view: null })
+    expect(parseRest('docs?view=3')).toEqual({ area: null, path: '', docs: true, inbox: null, view: 3 })
+    expect(parseRest(docsRoute(4).slice('/m/files/'.length)).inbox).toBe(4)
+    expect(docsRoute()).toBe('/m/files/docs')
+    expect(docsRoute(null, null, { tag: 5 })).toBe('/m/files/docs?tag=5')
+    expect(parseRest('docs?tag=5').tag).toBe(5)
+    expect(parseRest('docs?correspondent=9').correspondent).toBe(9)
+    expect(parseRest('docs?tag=x').tag).toBeUndefined()
+    expect(parseRest('3/a?x=1')).toEqual({ area: 3, path: 'a' })
+    expect(parseRest(kindRoute('audio').slice('/m/files/'.length)).kind).toBe('audio')
+  })
+
+  it('sorts folders first, names naturally', () => {
+    const list = [
+      { name: 'b10.txt', isDir: false, mtime: 1, size: 5 },
+      { name: 'B2.txt', isDir: false, mtime: 3, size: 1 },
+      { name: 'z', isDir: true, mtime: 0, size: 0 },
+      { name: 'a', isDir: true, mtime: 9, size: 0 },
+    ]
+    expect(sortEntries(list).map((e) => e.name)).toEqual(['a', 'z', 'B2.txt', 'b10.txt'])
+    expect(sortEntries(list, 'name', true).map((e) => e.name)).toEqual(['z', 'a', 'b10.txt', 'B2.txt'])
+    expect(sortEntries(list, 'mtime', true).map((e) => e.name)).toEqual(['a', 'z', 'B2.txt', 'b10.txt'])
+    expect(sortEntries(list, 'size').map((e) => e.name)).toEqual(['a', 'z', 'B2.txt', 'b10.txt'])
+  })
+
+  it('knows which files get thumbnails', () => {
+    expect(hasThumb('a.jpg')).toBe(true)
+    expect(hasThumb('a.pdf')).toBe(true)
+    expect(hasThumb('a.txt')).toBe(false)
+    expect(thumbUrl(1, 'x y.jpg', 512)).toBe('/api/m/files/thumb?area=1&path=x+y.jpg&size=512')
+    expect(thumbUrl(1, 'a.jpg', 256, 1700000000)).toBe('/api/m/files/thumb?area=1&path=a.jpg&size=256&v=1700000000')
+  })
+})
+
+describe('snippetParts', () => {
+  it('splits highlighted parts without producing html', () => {
+    expect(snippetParts('ein \x02Rezept\x03 mit <b>')).toEqual([
+      { text: 'ein ', mark: false },
+      { text: 'Rezept', mark: true },
+      { text: ' mit <b>', mark: false },
+    ])
+    expect(snippetParts('')).toEqual([])
+    expect(snippetParts('\x02offen')).toEqual([{ text: 'offen', mark: true }])
+  })
+})
+
+describe('selection', () => {
+  it('builds the zip url for several items', () => {
+    expect(zipMultiUrl(4, 'Urlaub', ['a b.jpg', 'Tag 1'])).toBe('/api/m/files/zipmulti?area=4&path=Urlaub&item=a+b.jpg&item=Tag+1')
+  })
+
+  it('downloads a single file directly and everything else as zip', () => {
+    const file = { name: 'a.pdf', path: 'x/a.pdf', isDir: false }
+    const dir = { name: 'b', path: 'x/b', isDir: true }
+    expect(downloadUrlFor(1, 'x', [file])).toBe('/api/m/files/file?area=1&path=x%2Fa.pdf&download=1')
+    expect(downloadUrlFor(1, 'x', [dir])).toContain('/zipmulti?')
+    expect(downloadUrlFor(1, 'x', [file, dir])).toBe('/api/m/files/zipmulti?area=1&path=x&item=a.pdf&item=b')
+  })
+})
+
+describe('canDropInto', () => {
+  const drag = { area: 1, paths: ['Fotos/a.jpg', 'Fotos/Juni'] }
+
+  it('accepts other folders and other areas', () => {
+    expect(canDropInto(drag, 1, 'Archiv')).toBe(true)
+    expect(canDropInto(drag, 1, '')).toBe(true)
+    expect(canDropInto(drag, 2, 'Fotos')).toBe(true)
+  })
+
+  it('refuses the item itself, its inside and the folder it already lies in', () => {
+    expect(canDropInto(drag, 1, 'Fotos/Juni')).toBe(false)
+    expect(canDropInto(drag, 1, 'Fotos/Juni/Tag 1')).toBe(false)
+    expect(canDropInto(drag, 1, 'Fotos')).toBe(false)
+    expect(canDropInto({ area: 1, paths: ['Fotos/a.jpg', 'b.txt'] }, 1, 'Fotos')).toBe(true)
+  })
+
+  it('refuses empty drags', () => {
+    expect(canDropInto(null, 1, 'x')).toBe(false)
+    expect(canDropInto({ area: 1, paths: [] }, 1, 'x')).toBe(false)
+  })
+})

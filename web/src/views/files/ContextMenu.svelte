@@ -1,0 +1,117 @@
+<script>
+  // Kontextmenü an der Stelle des Rechtsklicks. Ohne Position (langes Drücken auf dem Handy)
+  // erscheint es als Blatt am unteren Rand.
+  import Icon from '../Icon.svelte'
+
+  let { x = null, y = null, title = '', items, onclose } = $props()
+  let el = $state()
+  let pos = $state({ left: 0, top: 0 })
+
+  // Im Fenster halten: rechts oder unten zu knapp, dann zur anderen Seite aufklappen.
+  $effect(() => {
+    if (!el || x === null) return
+    const r = el.getBoundingClientRect()
+    pos = {
+      left: Math.max(8, Math.min(x, innerWidth - r.width - 8)),
+      top: Math.max(8, y + r.height > innerHeight - 8 ? y - r.height : y),
+    }
+  })
+
+  function onkey(e) {
+    if (e.key === 'Escape') onclose()
+  }
+</script>
+
+<svelte:window onkeydown={onkey} onresize={onclose} />
+
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<div class="scrim" class:sheet={x === null} role="presentation" onclick={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose() }}>
+  <div
+    bind:this={el}
+    class="menu card"
+    class:sheet={x === null}
+    role="menu"
+    tabindex="-1"
+    style:left={x === null ? null : pos.left + 'px'}
+    style:top={x === null ? null : pos.top + 'px'}
+    onclick={(e) => e.stopPropagation()}
+  >
+    {#if title}<div class="title">{title}</div>{/if}
+    {#each items as it, i (i)}
+      {#if it.divider}
+        <div class="divider"></div>
+      {:else if it.href}
+        <a class="item" class:danger={it.danger} href={it.href} role="menuitem" onclick={onclose}><Icon name={it.icon} size={18} /><span>{it.label}</span></a>
+      {:else}
+        <button class="item" class:danger={it.danger} role="menuitem" onclick={() => { onclose(); it.action() }}><Icon name={it.icon} size={18} /><span>{it.label}</span></button>
+      {/if}
+    {/each}
+  </div>
+</div>
+
+<style>
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+  }
+
+  .scrim.sheet {
+    background: rgb(0 0 0 / 0.45);
+  }
+
+  .menu {
+    position: fixed;
+    min-width: 220px;
+    padding: 6px;
+    box-shadow: var(--shadow);
+  }
+
+  .menu.sheet {
+    inset: auto 0 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .title {
+    padding: 10px 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .sheet .item {
+    padding: 13px 12px;
+  }
+
+  .item:hover {
+    background: var(--surface-2);
+  }
+
+  .item.danger {
+    color: var(--danger);
+  }
+
+  .divider {
+    height: 1px;
+    margin: 4px 0;
+    background: var(--border);
+  }
+</style>

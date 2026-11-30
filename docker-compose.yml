@@ -1,0 +1,25 @@
+# FerrumCloud im Heimnetz. Hinter einem Reverse Proxy mit HTTPS die beiden Schalter unten auf
+# true setzen und FERRUMCLOUD_PUBLIC_URL auf die Adresse von außen.
+# Update: "docker compose pull" und "docker compose up -d". Selbst bauen statt ziehen:
+# "docker compose build" (nimmt den Quelltext dieses Ordners).
+services:
+  ferrumcloud:
+    build:
+      context: .
+    image: ghcr.io/bitpainter75/ferrumcloud:latest
+    container_name: ferrumcloud
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      # Benutzer und Gruppe, als die FerrumCloud läuft und Dateien anlegt.
+      PUID: "1000"
+      PGID: "1000"
+      # Zeitzone für Zeitstempel in Dateinamen und Zeitpläne.
+      TZ: "Europe/Berlin"
+      FERRUMCLOUD_SECURE_COOKIES: "false"
+      FERRUMCLOUD_TRUST_PROXY: "false"
+      # FERRUMCLOUD_NAME: "FerrumCloud"
+      # FERRUMCLOUD_PUBLIC_URL: "https://nix.example.de"

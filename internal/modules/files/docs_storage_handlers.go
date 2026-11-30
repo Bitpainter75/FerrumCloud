@@ -1,0 +1,279 @@
+package files
+
+import (
+	"database/sql"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// HTTP-Wege der Speicherpfade (docs_storage.go).
+
+type storagePathReq struct {
+	Name     string `json:"name"`
+	Template string `json:"template"`
+	AreaID   int64  `json:"areaId"`
+	Private  bool   `json:"private"`
+}
+
+func (m *Module) handleStoragePaths(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	list, err := m.visibleStoragePaths(r.Context(), v.User.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+// validateStoragePath prüft Name, Vorlage und Bereich (0 oder ein Bereich, den das Konto sieht).
+func (m *Module) validateStoragePath(r *http.Request, v *Viewer, req *storagePathReq) error {
+	req.Name = strings.TrimSpace(req.Name)
+	req.Template = strings.TrimSpace(req.Template)
+	if !validLabel(req.Name) {
+		return errInvalidLabel
+	}
+	if err := validateTemplate(req.Template); err != nil {
+		return err
+	}
+	if req.AreaID != 0 {
+		a, err := m.areas.Get(r.Context(), req.AreaID)
+		if err != nil || len(v.EntryPoints(a)) == 0 {
+			return errInvalidStoragePath
+		}
+	}
+	return nil
+}
+
+func (m *Module) handleStoragePathCreate(w http.ResponseWriter, r *http.Request) {
+	var req storagePathReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := m.validateStoragePath(r, v, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	var owner sql.NullInt64
+	if req.Private {
+		owner = nullID(v.User.ID)
+	}
+	res, err := m.db.ExecContext(r.Context(), `INSERT INTO storage_paths(name, owner_id, area_id, template, created_at)
+		VALUES(?, ?, ?, ?, ?)`, req.Name, owner, req.AreaID, req.Template, m.now().Unix())
+	if err != nil {
+		m.fail(w, uniqueErr(err, errStorageNameTaken))
+		return
+	}
+	id, _ := res.LastInsertId()
+	sp, err := m.storagePathByID(r.Context(), id)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, sp)
+}
+
+// storagePathForChange lädt einen Speicherpfad, den das Konto ändern darf: eigene private immer,
+// gemeinsame nur als Administrator. Fremde private gibt es für es nicht.
+func (m *Module) storagePathForChange(r *http.Request, v *Viewer) (StoragePath, error) {
+	sp, err := m.storagePathByID(r.Context(), pathID(r))
+	if err != nil {
+		return StoragePath{}, err
+	}
+	if sp.Private && sp.ownerID != v.User.ID {
+		return StoragePath{}, errNotFound
+	}
+	if !sp.Private && !v.User.IsAdmin {
+		return StoragePath{}, errForbidden
+	}
+	return sp, nil
+}
+
+func (m *Module) handleStoragePathUpdate(w http.ResponseWriter, r *http.Request) {
+	var req storagePathReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	sp, err := m.storagePathForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	req.Private = sp.Private
+	if err := m.validateStoragePath(r, v, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	if _, err := m.db.ExecContext(r.Context(), "UPDATE storage_paths SET name = ?, template = ?, area_id = ? WHERE id = ?",
+		req.Name, req.Template, req.AreaID, sp.ID); err != nil {
+		m.fail(w, uniqueErr(err, errStorageNameTaken))
+		return
+	}
+	if req.Template != sp.Template || req.AreaID != sp.AreaID {
+		m.refileAll(v)
+	}
+	sp, err = m.storagePathByID(r.Context(), sp.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sp)
+}
+
+func (m *Module) handleStoragePathDelete(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	sp, err := m.storagePathForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	// Die Verweise an Dokumenten, Korrespondenten, Schlagworten und Regeln fallen über
+	// ON DELETE SET NULL weg; die Dateien bleiben, wo sie sind.
+	if _, err := m.db.ExecContext(r.Context(), "DELETE FROM storage_paths WHERE id = ?", sp.ID); err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type storagePreviewReq struct {
+	Template string `json:"template"`
+	DocID    int64  `json:"docId"`
+}
+
+// handleStoragePathPreview füllt eine Vorlage mit den Angaben eines Dokuments (das das Konto
+// lesen darf) oder mit Beispielwerten und zeigt den Pfad, der entstünde.
+func (m *Module) handleStoragePathPreview(w http.ResponseWriter, r *http.Request) {
+	var req storagePreviewReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := validateTemplate(req.Template); err != nil {
+		writeJSON(w, http.StatusOK, map[string]string{"path": "", "error": "invalid_storage_template"})
+		return
+	}
+	vals := docValues{Correspondent: "Stadtwerke", Title: "Rechnung 2026-11", Created: "2026-11-30",
+		Added: time.Date(2026, 11, 30, 9, 0, 0, 0, time.Local), Tags: []string{"Rechnung", "Strom"},
+		Owner: v.User.Username, OriginalName: "scan_0042", Filename: "scan_0042"}
+	ext := ".pdf"
+	if req.DocID != 0 {
+		if d, err := m.docByID(r.Context(), req.DocID); err == nil {
+			if info, err := m.loadDocInfo(r.Context(), d, nil); err == nil && v.Level(info.area, d.Path) >= Read {
+				vals = info.values()
+				ext = fileExt(lastSegment(d.Path))
+			}
+		}
+	}
+	dir, base := renderStoragePath(req.Template, vals)
+	if base == "" {
+		writeJSON(w, http.StatusOK, map[string]string{"path": "", "error": "invalid_storage_template"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"path": join(dir, base+ext)})
+}
+
+// handleStoragePathAffected zählt, welche Dokumente eine geänderte Vorlage (template, areaId)
+// verschieben würde, bevor sie gespeichert ist.
+func (m *Module) handleStoragePathAffected(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	sp, err := m.storagePathForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	ov := &overrides{templates: map[int64]string{}, areas: map[int64]int64{}}
+	if t := strings.TrimSpace(r.URL.Query().Get("template")); t != "" {
+		if err := validateTemplate(t); err != nil {
+			m.fail(w, err)
+			return
+		}
+		ov.templates[sp.ID] = t
+	}
+	if s := r.URL.Query().Get("areaId"); s != "" {
+		id, _ := strconv.ParseInt(s, 10, 64)
+		ov.areas[sp.ID] = id
+	}
+	m.writeAffected(w, r, v, ov)
+}
+
+// handleCorrespondentAffected: Vorschau für einen neuen Namen oder Speicherpfad.
+func (m *Module) handleCorrespondentAffected(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	id := pathID(r)
+	ov := &overrides{corrNames: map[int64]string{}, corrSP: map[int64]int64{}}
+	if n := strings.TrimSpace(r.URL.Query().Get("name")); n != "" {
+		ov.corrNames[id] = n
+	}
+	if s := r.URL.Query().Get("storagePathId"); s != "" {
+		sp, _ := strconv.ParseInt(s, 10, 64)
+		ov.corrSP[id] = sp
+	}
+	m.writeAffected(w, r, v, ov)
+}
+
+// handleTagAffected: Vorschau für einen neuen Namen oder Speicherpfad eines Schlagworts.
+func (m *Module) handleTagAffected(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.tagForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	ov := &overrides{tagNames: map[int64]string{}, tagSP: map[int64]int64{}}
+	if n := strings.TrimSpace(r.URL.Query().Get("name")); n != "" {
+		ov.tagNames[t.ID] = n
+	}
+	if s := r.URL.Query().Get("storagePathId"); s != "" {
+		sp, _ := strconv.ParseInt(s, 10, 64)
+		ov.tagSP[t.ID] = sp
+	}
+	m.writeAffected(w, r, v, ov)
+}
+
+func (m *Module) writeAffected(w http.ResponseWriter, r *http.Request, v *Viewer, ov *overrides) {
+	aff, _, err := m.affectedBy(r.Context(), v, ov)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, aff)
+}

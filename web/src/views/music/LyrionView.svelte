@@ -1,0 +1,494 @@
+<script>
+  // Bibliothek eines Lyrion-Servers im Stil der Musik-Ansicht: Album-Raster mit Suche beim
+  // Tippen, Sortierung, Filter Favoriten und Interpret, Stern je Album (Favorit auf dem Server),
+  // Album-Ansicht mit Titeln. Abgespielt wird im Browser über den Player oder, wenn ein Gerät
+  // dieses Servers gewählt ist, auf dem Gerät.
+  import { untrack } from 'svelte'
+  import Icon from '../Icon.svelte'
+  import CoverArt from './CoverArt.svelte'
+  import LyrionMirrorDialog from './LyrionMirrorDialog.svelte'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { formatTime } from '../../lib/music.js'
+  import { getLyrionAlbums, getLyrionArtists, getLyrionAlbum, setLyrionFavorite, rescan, getServerStatus, trackFromLyrion } from '../../lib/lyrion.js'
+  import { player, playList, enqueue } from '../../lib/player.svelte.js'
+  import { playAlbumOn, addAlbumOn } from '../../lib/lyrionremote.svelte.js'
+  import DevicePicker from './DevicePicker.svelte'
+
+  let { server, albumId = '', artistId = '' } = $props()
+
+  const PAGE = 200
+  let q = $state('')
+  let sort = $state('added')
+  let desc = $state(false)
+  let fav = $state(false)
+  let artist = $state('')
+  let artists = $state([])
+  let albums = $state([])
+  let total = $state(0)
+  let loading = $state(false)
+  let error = $state('')
+  let message = $state('')
+  let album = $state(null) // {album, tracks}
+  let mirror = $state(false)
+  let run = 0
+  let loadedFor = '' // Server und Interpret, für die das Raster geladen ist
+
+  async function load(more = false) {
+    const n = ++run
+    loading = true
+    try {
+      const res = await getLyrionAlbums(server.id, { q, sort, desc, fav, artist, offset: more ? albums.length : 0, limit: PAGE })
+      if (n !== run) return
+      albums = more ? [...albums, ...(res.items || [])] : res.items || []
+      total = res.total || 0
+      error = ''
+    } catch (err) {
+      if (n === run) error = errorText(err)
+    } finally {
+      if (n === run) loading = false
+    }
+  }
+
+  async function openAlbum(id) {
+    try {
+      const res = await getLyrionAlbum(server.id, id)
+      album = { album: res.album, tracks: (res.tracks || []).map((tr) => trackFromLyrion(server.id, tr)) }
+      error = ''
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  // Wechsel von Server oder Album aus der Adresse.
+  $effect(() => {
+    const id = server.id
+    const a = albumId
+    const ar = artistId
+    untrack(() => {
+      message = ''
+      if (a) openAlbum(a)
+      else {
+        album = null
+        if (loadedFor !== id + ':' + ar) {
+          loadedFor = id + ':' + ar
+          artist = ar
+          albums = []
+          load()
+        }
+        getLyrionArtists(id)
+          .then((r) => (artists = r || []))
+          .catch(() => (artists = []))
+      }
+    })
+  })
+
+  let timer
+  function onsearch() {
+    clearTimeout(timer)
+    timer = setTimeout(() => load(), 250)
+  }
+
+  function go(params) {
+    navigate('/music?' + new URLSearchParams({ lyrion: String(server.id), ...params }))
+  }
+
+  let onDevice = $derived(!!player.remote && player.remote.server === server.id)
+
+  async function play(id, start = 0, shuffle = false) {
+    if (onDevice && !shuffle) return playAlbumOn(id, start)
+    let tracks = album && album.album.id === id ? album.tracks : null
+    if (!tracks) {
+      try {
+        const res = await getLyrionAlbum(server.id, id)
+        tracks = (res.tracks || []).map((tr) => trackFromLyrion(server.id, tr))
+      } catch (err) {
+        error = errorText(err)
+        return
+      }
+    }
+    if (player.remote && !onDevice) message = t('lyrion.otherServerDevice')
+    playList(tracks, start, { shuffle })
+  }
+
+  async function queueAlbum(id) {
+    if (onDevice) return addAlbumOn(id)
+    const res = await getLyrionAlbum(server.id, id).catch(() => null)
+    if (res) enqueue((res.tracks || []).map((tr) => trackFromLyrion(server.id, tr)))
+  }
+
+  async function toggleFav(a) {
+    const on = !a.favorite
+    const patch = (list) => list.map((x) => (x.id === a.id ? { ...x, favorite: on } : x))
+    albums = fav && !on ? albums.filter((x) => x.id !== a.id) : patch(albums)
+    if (album && album.album.id === a.id) album = { ...album, album: { ...album.album, favorite: on } }
+    try {
+      await setLyrionFavorite(server.id, a.id, on)
+    } catch (err) {
+      error = errorText(err)
+      load()
+    }
+  }
+
+  async function refresh() {
+    try {
+      await rescan(server.id)
+      message = t('lyrion.rescanStarted')
+      watchRescan()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  // Nach dem Auffrischen nachsehen, bis der Server fertig ist, dann die Liste neu laden.
+  let rescanTimer
+  function watchRescan() {
+    clearTimeout(rescanTimer)
+    rescanTimer = setTimeout(async () => {
+      const st = await getServerStatus(server.id).catch(() => null)
+      if (st && st.rescanning) return watchRescan()
+      message = st ? t('lyrion.rescanDone') : ''
+      getLyrionAlbums(server.id, { limit: 1, fresh: true })
+        .catch(() => null)
+        .then(() => load())
+    }, 3000)
+  }
+
+  let albumTotal = $derived((album?.tracks || []).reduce((s, x) => s + (Number(x.duration) || 0), 0))
+  let curId = $derived(player.remote ? player.remoteTrack?.trackId : player.queue[player.index]?.trackId)
+</script>
+
+{#if error}<p class="error">{error}</p>{/if}
+{#if message}<p class="dim">{message}</p>{/if}
+
+{#if album}
+  {@const a = album.album}
+  <section class="albumview">
+    <button class="plain back" onclick={() => history.back()}><Icon name="chevron-left" size={16} /> {t('music.back')}</button>
+    <div class="ahead">
+      <span class="acover"><CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={512} /></span>
+      <div class="ainfo">
+        <h2>{a.title}</h2>
+        {#if a.artistId}<button class="link artist" onclick={() => go({ artist: a.artistId })}>{a.artist}</button>{:else}<p class="artist">{a.artist}</p>{/if}
+        <p class="dim">{[a.year || '', t('music.tracksCount', { n: album.tracks.length }), formatTime(albumTotal), server.name].filter(Boolean).join(' · ')}</p>
+        <div class="abtns">
+          <button class="primary" onclick={() => play(a.id, 0)}><Icon name="play" size={16} /> {onDevice ? t('lyrion.playOnDevice', { name: player.remote.name }) : t('music.playAll')}</button>
+          <button onclick={() => play(a.id, 0, true)}><Icon name="shuffle" size={16} /> {t('music.shufflePlay')}</button>
+          <button onclick={() => queueAlbum(a.id)}><Icon name="queue-music" size={16} /> {t('music.addQueue')}</button>
+          <button class:on={a.favorite} onclick={() => toggleFav(a)}><Icon name="star" weight={a.favorite ? 'fill' : 'regular'} size={16} /> {a.favorite ? t('lyrion.unfavorite') : t('lyrion.favorite')}</button>
+        </div>
+      </div>
+    </div>
+    <div class="tracks">
+      {#each album.tracks as tr, i (tr.trackId)}
+        <div class="trow" class:cur={curId === tr.trackId}>
+          <span class="no dim">{tr.disc && tr.disc > 1 ? tr.disc + '.' : ''}{tr.track || i + 1}</span>
+          <button class="tname" onclick={() => play(a.id, i)}>
+            <span>{tr.title}</span>
+            {#if tr.artist && tr.artist !== a.artist}<span class="dim small">{' '}{tr.artist}</span>{/if}
+          </button>
+          <span class="tech dim small">{[tr.codec ? tr.codec.toUpperCase() : '', tr.sampleRate ? Math.round(tr.sampleRate / 100) / 10 + ' kHz' : ''].filter(Boolean).join(' · ')}</span>
+          <span class="dur dim">{formatTime(tr.duration)}</span>
+          {#if !onDevice}<button class="ib" title={t('music.addQueue')} aria-label={t('music.addQueue')} onclick={() => enqueue([tr])}><Icon name="plus" size={14} /></button>{/if}
+        </div>
+      {/each}
+    </div>
+  </section>
+{:else}
+  <div class="tools">
+    <input class="search" type="search" bind:value={q} oninput={onsearch} placeholder={t('lyrion.search')} aria-label={t('lyrion.search')} />
+    <select bind:value={sort} onchange={() => load()} aria-label={t('music.sort')}>
+      {#each ['added', 'artist', 'album', 'year'] as s (s)}<option value={s}>{t('lyrion.sort.' + s)}</option>{/each}
+    </select>
+    <button class="icon-btn" title={t('music.order')} aria-label={t('music.order')} onclick={() => ((desc = !desc), load())}>
+      <Icon name={desc ? 'chevron-up' : 'chevron-down'} size={18} />
+    </button>
+    <button class="chipbtn" class:on={fav} aria-pressed={fav} onclick={() => ((fav = !fav), load())}><Icon name="star" weight={fav ? 'fill' : 'regular'} size={16} /> {t('lyrion.favorites')}</button>
+    <select bind:value={artist} onchange={() => load()} aria-label={t('lyrion.artist')}>
+      <option value="">{t('lyrion.allArtists')}</option>
+      {#each artists as ar (ar.id)}<option value={ar.id}>{ar.name}</option>{/each}
+    </select>
+    <span class="grow"></span>
+    <!-- Wiedergabe auf: Gerät wählen, auch ohne dass schon etwas läuft (wie in FerrumKix). -->
+    <DevicePicker down labeled />
+    <button class="plain" onclick={refresh} title={t('lyrion.rescanHint')}><Icon name="refresh" size={16} /> {t('lyrion.rescan')}</button>
+    <button class="plain" onclick={() => (mirror = true)}><Icon name="download" size={16} /> {t('lyrion.mirror')}</button>
+  </div>
+
+  {#if loading && !albums.length}
+    <p class="dim">{t('app.loading')}</p>
+  {:else if !albums.length && !error}
+    <div class="empty card"><Icon name="disc" size={44} /><p>{q || fav || artist ? t('music.noneFiltered') : t('lyrion.noAlbums')}</p></div>
+  {:else if albums.length}
+    <p class="dim small">{t('music.albumsCount', { n: total })}</p>
+    <div class="grid">
+      {#each albums as a (a.id)}
+        <div class="tile">
+          <button class="tcover" onclick={() => go({ lalbum: a.id })} title={a.title}>
+            <CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={256} />
+            <span class="tplay" role="button" tabindex="-1" aria-label={t('music.play')} onclick={(e) => { e.stopPropagation(); play(a.id, 0) }} onkeydown={() => {}}><Icon name="play" size={20} /></span>
+          </button>
+          <button class="star" class:on={a.favorite} title={a.favorite ? t('lyrion.unfavorite') : t('lyrion.favorite')} aria-label={a.favorite ? t('lyrion.unfavorite') : t('lyrion.favorite')} aria-pressed={a.favorite} onclick={() => toggleFav(a)}>
+            <Icon name="star" weight={a.favorite ? 'fill' : 'regular'} size={16} />
+          </button>
+          <strong class="tt">{a.title}</strong>
+          <span class="dim small tt">{a.artist}{a.year ? ' · ' + a.year : ''}</span>
+        </div>
+      {/each}
+    </div>
+    {#if albums.length < total}
+      <p class="more"><button onclick={() => load(true)} disabled={loading}>{t('lyrion.more')}</button></p>
+    {/if}
+  {/if}
+{/if}
+
+{#if mirror}
+  <LyrionMirrorDialog {server} onclose={() => (mirror = false)} />
+{/if}
+
+<style>
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .search {
+    width: min(260px, 60vw);
+  }
+
+  .tools select {
+    width: auto;
+    max-width: 200px;
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .chipbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chipbtn.on,
+  .abtns .on {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 18px;
+  }
+
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .tcover {
+    position: relative;
+    aspect-ratio: 1;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
+  }
+
+  .tplay {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .tcover:hover .tplay {
+    display: flex;
+  }
+
+  .star {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    padding: 6px;
+    border: none;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.45);
+    color: #fff;
+    opacity: 0;
+  }
+
+  .tile:hover .star,
+  .star.on,
+  .star:focus-visible {
+    opacity: 1;
+  }
+
+  .star.on {
+    color: #facc15;
+  }
+
+  @media (hover: none) {
+    .star {
+      opacity: 1;
+    }
+  }
+
+  .tt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .more {
+    margin: 16px 0;
+    text-align: center;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px;
+    color: var(--text-dim);
+  }
+
+  .albumview .back {
+    margin-bottom: 10px;
+  }
+
+  .ahead {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .acover {
+    width: min(240px, 60vw);
+    aspect-ratio: 1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .ainfo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ainfo h2 {
+    margin: 0;
+  }
+
+  .artist {
+    margin: 0;
+    align-self: flex-start;
+    font-size: 1.05rem;
+  }
+
+  .abtns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .abtns button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tracks {
+    display: flex;
+    flex-direction: column;
+    margin-top: 18px;
+  }
+
+  .trow {
+    display: grid;
+    grid-template-columns: 36px 1fr auto 56px 30px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+
+  .trow:hover {
+    background: var(--surface-2);
+  }
+
+  .trow.cur .tname {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .no {
+    text-align: right;
+  }
+
+  .tname {
+    min-width: 0;
+    overflow: hidden;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--text);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dur {
+    text-align: right;
+  }
+
+  .ib {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text);
+  }
+
+  .ib:hover {
+    background: var(--surface-3, var(--border));
+  }
+
+  @media (max-width: 700px) {
+    .tech {
+      display: none;
+    }
+
+    .trow {
+      grid-template-columns: 30px 1fr 50px 30px;
+    }
+  }
+</style>

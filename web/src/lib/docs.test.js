@@ -1,0 +1,100 @@
+import { describe, it, expect } from 'vitest'
+import { fillTemplate, formatDocDate, docTitle, nextTagColor, tagPalette, textOn, emptyRule, byId, notificationText } from './docs.js'
+
+describe('fillTemplate', () => {
+  const values = { correspondent: 'Stadtwerke', date: '2026-03-14', title: 'Rechnung März', filename: 'scan.pdf' }
+
+  it('fills the known placeholders', () => {
+    expect(fillTemplate('Dokumente/{correspondent}/{year}', values)).toBe('Dokumente/Stadtwerke/2026')
+    expect(fillTemplate('{year}-{month}-{day} {title}', values)).toBe('2026-03-14 Rechnung März')
+    expect(fillTemplate('{filename}', values)).toBe('scan.pdf')
+  })
+
+  it('drops empty parts and keeps unknown placeholders', () => {
+    expect(fillTemplate('{correspondent}/{year}', { date: '' })).toBe('')
+    expect(fillTemplate('/Post//{correspondent}/', { correspondent: 'Bank' })).toBe('Post/Bank')
+    expect(fillTemplate('{unbekannt}/x', values)).toBe('{unbekannt}/x')
+  })
+
+  it('never lets a value add folders', () => {
+    expect(fillTemplate('{correspondent}', { correspondent: 'A/B' })).toBe('A-B')
+  })
+})
+
+describe('display helpers', () => {
+  it('formats document dates', () => {
+    expect(formatDocDate('2026-03-14', 'de-DE')).toBe('14.03.2026')
+    expect(formatDocDate('', 'de-DE')).toBe('')
+    expect(formatDocDate('14.03.2026', 'de-DE')).toBe('')
+  })
+
+  it('falls back to the file name for the title', () => {
+    expect(docTitle({ title: 'Vertrag', name: 'x.pdf' })).toBe('Vertrag')
+    expect(docTitle({ title: '', name: 'scan 01.pdf' })).toBe('scan 01')
+    expect(docTitle({ title: '', name: '.hidden' })).toBe('.hidden')
+  })
+
+  it('picks unused tag colors', () => {
+    expect(nextTagColor([])).toBe(tagPalette[0])
+    expect(nextTagColor([{ color: tagPalette[0].toUpperCase() }])).toBe(tagPalette[1])
+  })
+
+  it('chooses readable text on a color', () => {
+    expect(textOn('#ffffff')).toBe('#111827')
+    expect(textOn('#1b2128')).toBe('#ffffff')
+    expect(textOn('kaputt')).toBe('#ffffff')
+  })
+
+  it('creates complete empty rules and lookup tables', () => {
+    const r = emptyRule()
+    for (const k of ['name', 'shared', 'enabled', 'match', 'contentContains', 'filenameContains', 'correspondentId', 'tagIds', 'targetAreaId', 'targetPathTemplate', 'titleTemplate']) {
+      expect(k in r).toBe(true)
+    }
+    expect(byId([{ id: 2, n: 'a' }])[2].n).toBe('a')
+    expect(byId(null)).toEqual({})
+  })
+})
+
+describe('notificationText', () => {
+  const tr = (k, p) => k + (p ? JSON.stringify(p) : '')
+  it('builds calendar reminders and birthdays', () => {
+    const r = notificationText({ kind: 'calendar_reminder', title: 'Zahnarzt', body: '2026-11-30T09:00:00+01:00' }, tr)
+    expect(r.title).toBe('Zahnarzt')
+    expect(r.body.startsWith('notify.calendarStarts')).toBe(true)
+    expect(notificationText({ kind: 'calendar_reminder', title: 'Urlaub', body: '2026-12-24' }, tr).body.startsWith('notify.calendarAllDay')).toBe(true)
+    expect(notificationText({ kind: 'calendar_birthday', title: 'Oma', body: 'birthday|2026-12-01|86' }, tr)).toEqual({ title: 'notify.calendarBirthdayTitle{"name":"Oma"}', body: 'calendar.turns{"n":86}' })
+    expect(notificationText({ kind: 'calendar_birthday', title: 'Wir', body: 'anniversary|2026-12-01|0' }, tr)).toEqual({ title: 'notify.calendarAnniversaryTitle{"name":"Wir"}', body: '' })
+  })
+
+  it('builds sentences per kind', () => {
+    expect(notificationText({ kind: 'inbox', title: 'Eingang', body: '1' }, tr)).toEqual({ title: 'notify.inboxTitle{"name":"Eingang"}', body: 'notify.inboxOne' })
+    expect(notificationText({ kind: 'inbox', title: 'Post', body: '3' }, tr).body).toBe('notify.inboxMany{"n":3}')
+    expect(notificationText({ kind: 'ocr_failed', title: 'a.pdf', body: 'boom' }, tr)).toEqual({ title: 'notify.ocrFailedTitle{"name":"a.pdf"}', body: 'boom' })
+    expect(notificationText({ kind: 'docs_refiled', title: '4', body: '1' }, tr)).toEqual({ title: 'notify.refiledTitle{"n":4}', body: 'notify.refiledFailed{"n":1}' })
+    expect(notificationText({ kind: 'docs_refiled', title: '2', body: '0' }, tr).body).toBe('')
+    expect(notificationText({ kind: 'backup_failed', title: 'NAS', body: 'kaputt' }, tr)).toEqual({ title: 'notify.backupFailedTitle{"name":"NAS"}', body: 'kaputt' })
+    expect(notificationText({ kind: 'backup_warning', title: 'NAS', body: 'w' }, tr).title).toBe('notify.backupWarningTitle{"name":"NAS"}')
+    expect(notificationText({ kind: 'watch_release', title: 'app', body: 'v1.2' }, tr)).toEqual({ title: 'notify.watchReleaseTitle{"name":"app"}', body: 'v1.2' })
+    expect(notificationText({ kind: 'watch_change', title: 'Shop', body: '' }, tr)).toEqual({ title: 'notify.watchChangeTitle{"name":"Shop"}', body: 'notify.watchChangeBody' })
+    expect(notificationText({ kind: 'watch_failed', title: 'Shop', body: 'timeout' }, tr).title).toBe('notify.watchFailedTitle{"name":"Shop"}')
+    expect(notificationText({ kind: 'neu', title: 'x', body: 'y' }, tr)).toEqual({ title: 'x', body: 'y' })
+  })
+})
+
+describe('notificationText recovery', () => {
+  const tr = (k, p) => k + (p ? JSON.stringify(p) : '')
+  it('names the codes left after a recovery code was used', () => {
+    expect(notificationText({ kind: 'recovery_code_used', title: '', body: '7' }, tr)).toEqual({
+      title: 'notify.recoveryUsedTitle',
+      body: 'notify.recoveryUsedBody{"n":7}',
+    })
+  })
+})
+
+describe('notificationText for mail errors', () => {
+  const tr = (k) => k
+  it('translates the uniform connection error and keeps other texts', () => {
+    expect(notificationText({ kind: 'mail_failed', title: 'GMX', body: 'mail_connect_failed' }, tr).body).toBe('error.mail_connect_failed')
+    expect(notificationText({ kind: 'mail_failed', title: 'GMX', body: 'login failed' }, tr).body).toBe('login failed')
+  })
+})

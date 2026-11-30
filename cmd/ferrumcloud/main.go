@@ -1,0 +1,387 @@
+// FerrumCloud: eine Browser-Anwendung für den eigenen Homeserver.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"syscall"
+	"time"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumCloud/internal/config"
+	"github.com/Bitpainter75/FerrumCloud/internal/dav"
+	"github.com/Bitpainter75/FerrumCloud/internal/diag"
+	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/accounts"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/backup"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/bookmarks"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/calendar"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/contacts"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/lyrion"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/mail"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/music"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/settingspage"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/system"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/watch"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/widgets"
+	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+	"github.com/Bitpainter75/FerrumCloud/internal/push"
+	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
+	"github.com/Bitpainter75/FerrumCloud/internal/server"
+	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumCloud/web"
+)
+
+// version wird beim Bauen aus der Datei VERSION gesetzt (-ldflags "-X main.version=...").
+var version = "dev"
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "ferrumcloud:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	if len(os.Args) > 1 && os.Args[1] == recoverCommand {
+		return runRecover(os.Args[2:], os.Getenv, os.Stdout)
+	}
+	cfg, err := config.Load(os.Args[1:], os.Getenv)
+	if err != nil {
+		return err
+	}
+	baseHandler := slog.NewTextHandler(os.Stderr, nil)
+	log := slog.New(baseHandler)
+
+	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
+		return err
+	}
+	dbPath := filepath.Join(cfg.DataDir, "ferrumnix.db")
+	db, err := store.Open(dbPath)
+	if err != nil {
+		// Häufigster Grund im Container: der Datenordner ist für den Benutzer (PUID, PGID) nicht
+		// beschreibbar, etwa wegen der ACL eines Synology-Ordners. Ordner und Benutzer nennen.
+		return fmt.Errorf("open database %s as uid %d gid %d: %w (the data folder must be writable for this user)", dbPath, os.Getuid(), os.Getgid(), err)
+	}
+	defer db.Close()
+
+	// Diagnose (internal/diag): ab hier geht jede Meldung zusätzlich ins Log unter data/logs,
+	// sobald ein Administrator es einschaltet; der Hänger-Wächter läuft immer.
+	diagnostics := diag.New(cfg.DataDir, db, baseHandler)
+	diagnostics.CaptureCrashes()
+	log = slog.New(diagnostics.Handler())
+
+	users := auth.NewUsers(db)
+	sessions := auth.NewSessions(db, auth.DefaultSessionTTL)
+
+	sched := jobs.New(diagnostics.Recorder(jobs.SQLRecorder{DB: db}), log)
+	diagnostics.SetJobs(sched.Status)
+	if err := sched.Add(jobs.Job{
+		Name:     "session-cleanup",
+		Interval: time.Hour,
+		Run: func(ctx context.Context) (string, error) {
+			n, err := sessions.DeleteExpired(ctx)
+			return fmt.Sprintf("%d expired sessions removed", n), err
+		},
+	}); err != nil {
+		return err
+	}
+
+	// Reihenfolge der Anmeldung ist die Reihenfolge in der Navigation: die Ablage zuerst.
+	notifications := notify.New(db)
+	// Hänger meldet die Diagnose allen Administratoren (Glocke und Push).
+	diagnostics.SetNotifier(func(ctx context.Context, kind, title, body string) error {
+		rows, err := db.QueryContext(ctx, "SELECT id FROM users WHERE is_admin = 1")
+		if err != nil {
+			return err
+		}
+		var ids []int64
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err == nil {
+				ids = append(ids, id)
+			}
+		}
+		rows.Close()
+		for _, id := range ids {
+			if err := notifications.Create(ctx, id, kind, title, body, "/m/system"); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	filesModule := files.New(db, cfg.DataDir, log)
+	filesModule.SetNotifier(notifications)
+	// Schlüssel für gespeicherte Geheimnisse (Kennwörter der Postfächer): aus der Umgebung oder
+	// aus data/secret.key, nie aus der Datenbank. Muss mitgesichert werden.
+	secretBox, err := secrets.Load(cfg.DataDir, os.Getenv)
+	if err != nil {
+		return fmt.Errorf("secret key: %w", err)
+	}
+	filesModule.SetSecrets(secretBox)
+	// TOTP-Geheimnisse verschlüsselt; ältere Klartextwerte werden hier einmal umgeschlüsselt.
+	users.SetSecrets(secretBox)
+	if n, err := users.SealPlainTOTP(context.Background()); err != nil {
+		return fmt.Errorf("seal totp secrets: %w", err)
+	} else if n > 0 {
+		log.Info("totp secrets encrypted", "accounts", n)
+	}
+	// Web-Push: jeder neue Hinweis geht zusätzlich an die Geräte des Kontos, die Push erlaubt
+	// haben. Der private VAPID-Schlüssel liegt mit derselben Box verschlüsselt in der Datenbank.
+	pushService := push.New(db, log)
+	pushService.SetSecrets(secretBox)
+	notifications.SetHook(pushService.OnNotification)
+	for _, j := range filesModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
+	// Sicherung mit Borg (nur Administratoren): Passphrasen und SSH-Schlüssel mit derselben Box,
+	// Wiederherstellung in die Ablage über deren eigene Prüfungen.
+	backupModule := backup.New(db, cfg.DataDir, log)
+	backupModule.SetSecrets(secretBox)
+	backupModule.SetNotifier(notifications)
+	backupModule.SetRestorer(filesModule, files.ErrorStatus)
+	for _, j := range backupModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
+
+	// Beobachten (jedes Konto für sich): Hinweise über dieselben Wege, Release-Dateien über die
+	// Prüfungen der Ablage.
+	watchModule := watch.New(db, log)
+	watchModule.SetNotifier(notifications)
+	watchModule.SetFiles(filesModule)
+	for _, j := range watchModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
+
+	reg := modules.NewRegistry()
+	if err := reg.Add(filesModule); err != nil {
+		return err
+	}
+	bookmarksModule := bookmarks.New(db, log)
+	if err := reg.Add(bookmarksModule); err != nil {
+		return err
+	}
+	// Musik: Alben aus den Ordnern der Ablage, Dateien und Rechte über deren Prüfungen.
+	// Abgespielt wird im Browser; der Server liefert Dateien und wandelt bei Bedarf um.
+	musicModule := music.New(db, cfg.DataDir, log)
+	musicModule.SetLibrary(filesModule)
+	musicModule.SetNotifier(notifications)
+	musicModule.SetVersion(version)
+	musicModule.SetMetaKicker(func() { _ = sched.RunNow("music-meta") })
+	for _, j := range musicModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
+	if err := reg.Add(musicModule); err != nil {
+		return err
+	}
+	// Lyrion Media Server (jedes Konto für sich): Bibliothek durchsuchen, im Browser abspielen,
+	// Geräte fernsteuern, Favoriten in die Ablage spiegeln. Kennwörter mit derselben Box.
+	lyrionModule := lyrion.New(db, log)
+	lyrionModule.SetSecrets(secretBox)
+	lyrionModule.SetNotifier(notifications)
+	lyrionModule.SetFiles(filesModule)
+	lyrionModule.SetCacheDir(filepath.Join(cfg.DataDir, "cache", "lyrion"))
+	if err := reg.Add(lyrionModule); err != nil {
+		return err
+	}
+	// Helfer-Kacheln der Übersicht: Einstellungen je Konto und Wetter (nur der Server fragt an).
+	widgetsModule := widgets.New(db, log)
+	widgetsModule.SetVersion(version)
+	if err := reg.Add(widgetsModule); err != nil {
+		return err
+	}
+	// Mail-Client: liest direkt vom IMAP-Server und sendet über SMTP; die Postfächer und ihre
+	// Zugangsdaten bleiben im Modul files, gemeinsam mit dem Abruf in den Eingang.
+	mailModule := mail.New(db, log)
+	mailModule.SetAccounts(filesModule)
+	// Schreiben (Etappe 2): Anhänge aus der Ablage über deren Rechte, hochgeladene Anhänge in
+	// einem eigenen Zwischenordner, den ein Job nach 24 Stunden leert.
+	mailModule.SetLibrary(filesModule)
+	mailModule.SetUploadDir(filepath.Join(cfg.DataDir, "tmp", "mail"))
+	for _, j := range mailModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
+	if err := reg.Add(mailModule); err != nil {
+		return err
+	}
+	if err := reg.Add(watchModule); err != nil {
+		return err
+	}
+	if err := reg.Add(backupModule); err != nil {
+		return err
+	}
+	systemModule := system.New(sched, version)
+	// Systemkachel der Übersicht: Platz der Datenablage und der eingebundenen Bereiche.
+	systemModule.SetHealth(db, func(ctx context.Context) ([]system.Volume, error) {
+		vols, err := filesModule.Volumes(ctx)
+		out := make([]system.Volume, len(vols))
+		for i, v := range vols {
+			out[i] = system.Volume{AreaID: v.AreaID, Name: v.Name, Dir: v.Dir}
+		}
+		return out, err
+	})
+	if err := reg.Add(systemModule); err != nil {
+		return err
+	}
+	// Einstellungen der Installation (internal/settings): Mindestlänge der Kennwörter für die
+	// Kontenverwaltung, die Wege des Dialogs im Server, die Seite als Modul "settings".
+	installSettings := settings.New(db)
+	accountsModule := accounts.New(users, auth.NewGroups(db), log)
+	accountsModule.SetUserFiles(filesModule)
+	accountsModule.SetPasswordPolicy(func(ctx context.Context) int {
+		return installSettings.IntValue(ctx, settings.MinPasswordLength)
+	})
+	if err := reg.Add(accountsModule); err != nil {
+		return err
+	}
+	if err := reg.Add(settingspage.New()); err != nil {
+		return err
+	}
+
+	// CardDAV und CalDAV (internal/dav): Anmeldung nur mit App-Kennwort, Sperre nach
+	// Fehlversuchen über denselben Limiter wie die Anmeldung (eigener Schlüssel "dav:").
+	// Kontakte und Kalender melden ihre Backends hier an (docs/dav-api.md).
+	limiter := auth.NewLimiter(10, 15*time.Minute)
+	appPasswords := auth.NewAppPasswords(db)
+	davServer := dav.New(dav.Options{
+		Users:        users,
+		AppPasswords: appPasswords,
+		Limiter:      limiter,
+		TOTPRequired: func(ctx context.Context, u auth.User) bool {
+			return u.TOTPRequired() || (!u.TOTPEnabled && installSettings.BoolValue(ctx, settings.TOTPForAll))
+		},
+		Log: log,
+	})
+	contactsModule := contacts.New(db, log)
+	davServer.SetCardDAV(contacts.NewCardDAV(contactsModule))
+	if err := reg.Add(contactsModule); err != nil {
+		return err
+	}
+	// Kalender: CalDAV über dieselbe Grundlage, Erinnerungen über Glocke und Push, Verweise auf
+	// Dokumente über die Prüfungen der Ablage, Geburtstage aus den Kontakten.
+	calendarModule := calendar.New(db, log)
+	calendarModule.SetNotifier(notifications)
+	calendarModule.SetDocuments(filesModule)
+	calendarModule.SetBirthdays(func(ctx context.Context, userID int64, from, to time.Time) ([]calendar.Birthday, error) {
+		list, err := contactsModule.Birthdays(ctx, userID, from, to)
+		out := make([]calendar.Birthday, 0, len(list))
+		for _, b := range list {
+			out = append(out, calendar.Birthday{ContactID: strconv.FormatInt(b.ContactID, 10), Name: b.Name, Kind: b.Kind, Month: b.Month, Day: b.Day, Year: b.Year})
+		}
+		return out, err
+	})
+	davServer.SetCalDAV(calendar.NewCalDAV(calendarModule))
+	// Querverbindungen des Mail-Clients (Etappe 3): Anhänge und Mails in die Ablage, Kontakte
+	// als Adressbuch, Einladungen zu Terminen in beide Richtungen.
+	mailModule.SetFiling(filesModule)
+	mailModule.SetContacts(contactsModule)
+	mailModule.SetCalendar(calendarModule)
+	calendarModule.SetInviter(mailModule)
+	for _, j := range calendarModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
+	if err := reg.Add(calendarModule); err != nil {
+		return err
+	}
+
+	static, err := web.Dist()
+	if err != nil {
+		return err
+	}
+
+	srv := server.New(server.Options{
+		Users:         users,
+		Sessions:      sessions,
+		Limiter:       limiter,
+		Modules:       reg,
+		Notify:        notifications,
+		Push:          pushService,
+		Settings:      installSettings,
+		Static:        static,
+		Version:       version,
+		SecureCookies: cfg.SecureCookies,
+		TrustProxy:    cfg.TrustProxy,
+		Log:           log,
+		Diag:          diagnostics,
+		DAV:           davServer.Handler(),
+		AppPasswords:  appPasswords,
+		// Lesezeichen-Abgleich mit Floccus über die Linkwarden-Schnittstelle unter /linkwarden/.
+		Linkwarden: bookmarksModule.LinkwardenRoutes(),
+	})
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	diagnostics.Start(ctx)
+	diagnostics.WatchSignal(ctx)
+	sched.Start(ctx)
+	filesModule.Start(ctx)
+	mailModule.Start(ctx)
+	backupModule.Start(ctx)
+	watchModule.Start(ctx)
+	musicModule.Start(ctx)
+
+	httpSrv := &http.Server{
+		Addr:              cfg.Listen,
+		Handler:           srv.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	errCh := make(chan error, 1)
+	go func() { errCh <- httpSrv.ListenAndServe() }()
+	log.Info("FerrumCloud started", "version", version, "listen", cfg.Listen, "data", cfg.DataDir)
+
+	select {
+	case err := <-errCh:
+		if !errors.Is(err, http.ErrServerClosed) {
+			stop()
+			sched.Wait()
+			backupModule.Wait()
+			watchModule.Wait()
+			musicModule.Wait()
+			lyrionModule.Wait()
+			return err
+		}
+	case <-ctx.Done():
+	}
+
+	log.Info("shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err = httpSrv.Shutdown(shutdownCtx)
+	stop()
+	sched.Wait()
+	// Laufende Sicherungen haben mit stop() ein SIGINT bekommen; warten, bis Borg beendet ist
+	// (höchstens 30 Sekunden je Aufruf, dann hart).
+	backupModule.Wait()
+	// Laufende Prüfungen und Downloads brechen mit stop() ab; halbe Dateien bleiben nur im
+	// internen Ordner und werden dort entfernt.
+	watchModule.Wait()
+	// Spiegelungen von Lyrion-Favoriten brechen ab; geschriebene Dateien bleiben gemerkt.
+	lyrionModule.Wait()
+	// Laufende Umwandlungen der Musik brechen ab; Zwischendateien bleiben nur im internen Ordner.
+	musicModule.Wait()
+	// Hinweise der letzten Jobs noch als Push hinausschicken (jeder Versand hat ein Zeitlimit).
+	pushService.Wait()
+	return err
+}

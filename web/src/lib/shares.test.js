@@ -1,0 +1,30 @@
+import { describe, it, expect } from 'vitest'
+import { shareLink, shareToken, publicUrls, expiresAtFor, isExpired } from './shares.js'
+
+describe('share links', () => {
+  it('builds and parses the public link', () => {
+    expect(shareLink('abcDEF123_-xyz', 'https://nix.example')).toBe('https://nix.example/s/abcDEF123_-xyz')
+    expect(shareToken('/s/abcDEF123_-xyz')).toBe('abcDEF123_-xyz')
+    expect(shareToken('/s/abcDEF123_-xyz/')).toBe('abcDEF123_-xyz')
+    expect(shareToken('/s/kurz')).toBeNull()
+    expect(shareToken('/s/../etc')).toBeNull()
+    expect(shareToken('/m/files')).toBeNull()
+  })
+
+  it('builds public urls', () => {
+    const u = publicUrls('tok12345')
+    expect(u.info).toBe('/api/p/files/s/tok12345')
+    expect(u.file('a b/c.jpg')).toBe('/api/p/files/s/tok12345/file?path=a+b%2Fc.jpg')
+    expect(u.download('')).toBe('/api/p/files/s/tok12345/file?path=&download=1')
+    expect(u.thumb('x.png', 512)).toBe('/api/p/files/s/tok12345/thumb?path=x.png&size=512')
+  })
+
+  it('computes expiry', () => {
+    const now = Date.UTC(2026, 10, 29, 12, 0, 0)
+    expect(expiresAtFor(0, now)).toBe(0)
+    expect(expiresAtFor(7, now)).toBe(now / 1000 + 7 * 86400)
+    expect(isExpired({ expiresAt: 0 }, now)).toBe(false)
+    expect(isExpired({ expiresAt: now / 1000 - 1 }, now)).toBe(true)
+    expect(isExpired({ expiresAt: now / 1000 + 60 }, now)).toBe(false)
+  })
+})

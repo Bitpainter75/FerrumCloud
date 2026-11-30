@@ -1,0 +1,227 @@
+// Service Worker von FerrumCloud: Web-Push und "Offline lesen".
+//
+// Offline: Nichts wird allgemein zwischengespeichert. Der Service Worker beantwortet ohne Netz
+// nur, was ein Konto ausdrücklich offline verfügbar gemacht hat oder was als Mail-Ordner
+// automatisch offline gehalten wird (Datenspeicher je Konto, von der Seite über lib/offline.js
+// befüllt), und nur unter genau der gespeicherten (normierten) Adresse, dazu das Gerüst der App,
+// damit sie überhaupt startet. Mit
+// Netz gilt immer der Server (Netz zuerst, kurze Frist); markierte Antworten werden dabei
+// aufgefrischt. Öffentliche Wege werden nie gespeichert. Die Regeln stehen in
+// src/lib/offlinecore.js und kommen beim Bau als sw-core.js hierher.
+//
+// Push: Die Sätze der Nachricht baut der Server in der Sprache des Kontos.
+
+const SHELL_VERSION = '__FNX_SHELL_VERSION__'
+const NET_TIMEOUT = 4000
+const NAV_TIMEOUT = 8000
+
+let core = null
+try {
+  importScripts('/sw-core.js')
+  core = self
+} catch {
+  // Ohne Kern (etwa beim Entwickeln mit Vite) bleibt es bei Push.
+  core = null
+}
+
+const origin = self.location.origin
+
+async function currentUser() {
+  if (!core) return ''
+  const meta = await caches.open(META_CACHE)
+  const res = await meta.match(USER_KEY)
+  return res ? (await res.text()).trim() : ''
+}
+
+async function offlineInUse() {
+  const user = await currentUser()
+  if (!user) return false
+  const keys = await caches.keys()
+  return keys.includes(dataCacheName(user))
+}
+
+// cacheShell legt das Gerüst der App für die aktuelle Version ab; einzelne Fehler stören nicht.
+async function cacheShell() {
+  if (!core) return
+  let list
+  try {
+    const res = await fetch('/sw-assets.json', { cache: 'no-store' })
+    if (!res.ok) return
+    list = await res.json()
+  } catch {
+    return
+  }
+  const cache = await caches.open(shellCacheName(SHELL_VERSION))
+  await Promise.all(
+    (list.assets || []).map(async (u) => {
+      try {
+        const r = await fetch(u, { cache: 'no-cache' })
+        if (r.ok) await cache.put(u, r)
+      } catch {
+        // nächster Versuch beim nächsten Markieren
+      }
+    }),
+  )
+}
+
+async function dropOldShells(keep) {
+  const keys = await caches.keys()
+  let had = false
+  for (const k of keys) {
+    if (k.startsWith(SHELL_PREFIX) && k !== keep) {
+      had = true
+      await caches.delete(k)
+    }
+  }
+  return had
+}
+
+async function clearAllData() {
+  const keys = await caches.keys()
+  for (const k of keys) if (k.startsWith(DATA_PREFIX) || k === META_CACHE) await caches.delete(k)
+}
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting()
+  event.waitUntil(
+    (async () => {
+      if (await offlineInUse()) await cacheShell()
+    })(),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      if (core) {
+        const had = await dropOldShells(shellCacheName(SHELL_VERSION))
+        if (had && (await offlineInUse())) await cacheShell()
+      }
+      await self.clients.claim()
+    })(),
+  )
+})
+
+self.addEventListener('message', (event) => {
+  const type = event.data && event.data.type
+  if (type === 'shell') event.waitUntil(cacheShell())
+  else if (type === 'clear') event.waitUntil(clearAllData())
+})
+
+function withTimeout(request, ms = NET_TIMEOUT) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), ms)
+  return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(timer))
+}
+
+// fromStore kennzeichnet eine Antwort aus dem Offline-Speicher, damit die Oberfläche "Offline,
+// nur lesen" anzeigt.
+async function fromStore(res) {
+  const headers = new Headers(res.headers)
+  headers.set(OFFLINE_HEADER, '1')
+  return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers })
+}
+
+async function handleNavigate(request) {
+  const name = shellCacheName(SHELL_VERSION)
+  // Ohne gespeichertes Gerüst (nie etwas offline markiert) wie ohne Service Worker.
+  if (!(await caches.has(name))) return fetch(request)
+  try {
+    return await withTimeout(request, NAV_TIMEOUT)
+  } catch (err) {
+    const cache = await caches.open(name)
+    const hit = (await cache.match('/index.html')) || (await cache.match('/'))
+    if (hit) return hit
+    throw err
+  }
+}
+
+async function handleShell(request) {
+  const name = shellCacheName(SHELL_VERSION)
+  if (!(await caches.has(name))) return fetch(request)
+  const cache = await caches.open(name)
+  const url = new URL(request.url).pathname
+  const hit = await cache.match(url)
+  if (hit) return hit
+  const res = await fetch(request)
+  if (res.ok && url.startsWith('/assets/')) cache.put(url, res.clone())
+  return res
+}
+
+async function handleApi(request) {
+  const user = await currentUser()
+  const path = new URL(request.url).pathname
+  if (!user) return fetch(request)
+  const cache = await caches.open(dataCacheName(user))
+  const key = normalizeUrl(request.url, origin)
+  const stored = await cache.match(key)
+  if (!stored) {
+    const res = await fetch(request)
+    // Sitzung abgelaufen oder abgemeldet: Offline-Daten dieses Geräts gehören niemandem mehr.
+    if (res.status === 401 && path === '/api/me') await clearAllData()
+    return res
+  }
+  try {
+    const res = await withTimeout(request)
+    if (res.status === 401) {
+      await clearAllData()
+      return res
+    }
+    if (res.ok && !request.headers.has('Range')) await cache.put(key, res.clone())
+    return res
+  } catch {
+    return fromStore(stored)
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  if (!core) return
+  const req = event.request
+  const kind = classify(req.method, req.url, req.mode, origin)
+  if (kind === 'pass') return
+  if (kind === 'navigate') event.respondWith(handleNavigate(req))
+  else if (kind === 'shell') event.respondWith(handleShell(req))
+  else if (kind === 'api') event.respondWith(handleApi(req))
+})
+
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { title: 'FerrumCloud', body: event.data ? event.data.text() : '' }
+  }
+  const title = data.title || 'FerrumCloud'
+  const link = typeof data.link === 'string' && data.link.startsWith('/') && !data.link.startsWith('//') ? data.link : '/'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag || undefined,
+      renotify: !!data.tag,
+      data: { link },
+    }),
+  )
+})
+
+// Klick auf eine Nachricht: ein offenes FerrumCloud nach vorn holen und dorthin führen, sonst eins
+// öffnen.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const link = (event.notification.data && event.notification.data.link) || '/'
+  const target = new URL(link, self.location.origin).href
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const w of windows) {
+        if (new URL(w.url).origin === self.location.origin) {
+          await w.focus()
+          if ('navigate' in w) return w.navigate(target)
+          return undefined
+        }
+      }
+      return self.clients.openWindow(target)
+    })(),
+  )
+})

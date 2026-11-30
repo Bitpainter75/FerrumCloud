@@ -1,0 +1,176 @@
+<script>
+  // Übersicht: die wichtigsten Angaben aus allen Teilen der App auf einen Blick, als Kacheln.
+  // Welche Kacheln erscheinen und in welcher Reihenfolge, legt jedes Konto selbst fest
+  // (users.dashboard); Kacheln für Administratoren und zu fehlenden Modulen fallen weg. Jede
+  // Kachel lädt für sich; neu geladen wird beim Zurückkehren auf die Seite und alle 60 Sekunden,
+  // solange sie sichtbar ist. Vertrag in docs/uebersicht-api.md.
+  import '../overview/tile.css'
+  import { onMount } from 'svelte'
+  import AppFrame from '../AppFrame.svelte'
+  import Icon from '../Icon.svelte'
+  import InboxTile from '../overview/InboxTile.svelte'
+  import WatchTile from '../overview/WatchTile.svelte'
+  import BackupTile from '../overview/BackupTile.svelte'
+  import RecentTile from '../overview/RecentTile.svelte'
+  import SystemTile from '../overview/SystemTile.svelte'
+  import CustomizeDialog from '../overview/CustomizeDialog.svelte'
+  import { get } from '../../lib/api.js'
+  import { t } from '../../lib/i18n.js'
+  import { availableTiles, visibleTiles, arrangeColumns } from '../../lib/overview.js'
+  import BooksTile from '../overview/BooksTile.svelte'
+  import CalendarTile from '../overview/CalendarTile.svelte'
+  import ClockTile from '../overview/ClockTile.svelte'
+  import WeatherTile from '../overview/WeatherTile.svelte'
+  import NoteTile from '../overview/NoteTile.svelte'
+  import CalcTile from '../overview/CalcTile.svelte'
+
+  let { me, onLogout } = $props()
+
+  const components = { inbox: InboxTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
+
+  let modules = $state(null)
+  let version = $state(0)
+  let drawer = $state(false)
+  let customizing = $state(false)
+
+  let available = $derived(availableTiles(!!me?.isAdmin, modules))
+  let shown = $derived(visibleTiles(me?.dashboard, available))
+
+  // Spalten wie eine Pinnwand: Breite messen, Zahl der Spalten daraus, Kacheln der Reihe nach
+  // von links nach rechts verteilen; in jeder Spalte folgt die nächste direkt darunter. Ein
+  // starres Raster machte jede Reihe so hoch wie ihre höchste Kachel.
+  let gridWidth = $state(0)
+  // Mit fester Spaltenzahl (dashboardColumns) bestimmt das Konto die Spalte jeder Kachel.
+  let columns = $derived(arrangeColumns(shown, me?.dashboardColumns || 0, gridWidth))
+
+  onMount(() => {
+    get('/modules')
+      .then((list) => (modules = list || []))
+      .catch(() => (modules = []))
+
+    const tick = setInterval(() => {
+      if (document.visibilityState === 'visible') version++
+    }, 60000)
+    const onvis = () => {
+      if (document.visibilityState === 'visible') version++
+    }
+    document.addEventListener('visibilitychange', onvis)
+    return () => {
+      clearInterval(tick)
+      document.removeEventListener('visibilitychange', onvis)
+    }
+  })
+
+  function saved(dashboard, cols) {
+    me.dashboard = dashboard
+    me.dashboardColumns = cols
+    customizing = false
+  }
+
+</script>
+
+<AppFrame {me} {onLogout} bind:drawer>
+  {#snippet toolbar()}
+    <h1 class="title">{t('overview.title')}</h1>
+    <span class="tools">
+      <button class="plain" onclick={() => version++} title={t('overview.reload')} aria-label={t('overview.reload')}><Icon name="refresh" size={18} /></button>
+      <button class="customize" onclick={() => (customizing = true)} disabled={!modules}><Icon name="settings" size={18} /><span>{t('overview.customize')}</span></button>
+    </span>
+  {/snippet}
+
+  {#if modules === null}
+    <p class="dim">{t('app.loading')}</p>
+  {:else if shown.length === 0}
+    <div class="empty card">
+      <Icon name="dashboard" size={44} />
+      <p>{t('overview.empty')}</p>
+      <button class="accent" onclick={() => (customizing = true)}>{t('overview.customize')}</button>
+    </div>
+  {:else}
+    <div class="grid" bind:clientWidth={gridWidth}>
+      {#each columns as col, ci (ci)}
+        <div class="col">
+          {#each col as tl (tl.id)}
+            {@const Tile = components[tl.id]}
+            <Tile {version} />
+          {/each}
+        </div>
+      {/each}
+    </div>
+  {/if}
+</AppFrame>
+
+{#if customizing}
+  <CustomizeDialog {me} {available} onclose={() => (customizing = false)} onsaved={saved} />
+{/if}
+
+<style>
+
+  .title {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .plain {
+    display: inline-flex;
+    padding: 8px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .plain:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .customize {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .grid {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap-edge, 14px);
+  }
+
+  .col {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--gap-edge, 14px);
+    min-width: 0;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 60px 16px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  .empty p {
+    margin: 0;
+  }
+
+  /* Auf dem Handy nur das Symbol, damit Titel und Knöpfe in eine Zeile passen. */
+  @media (max-width: 600px) {
+    .customize span {
+      display: none;
+    }
+  }
+</style>

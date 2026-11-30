@@ -1,0 +1,93 @@
+// Gemeinsame Navigation aller linken Leisten: welche Einträge es gibt (nach den Modulen des
+// Servers) und welcher gerade aktiv ist (nach der Route). Ohne Svelte, damit testbar.
+import { overviewPath } from './overview.js'
+import { booksPath } from './books.js'
+import { calendarPath } from './calendar.js'
+import { mailPath } from './mailclient.js'
+import { bookmarksPath } from './bookmarks.js'
+import { watchPath } from './watch.js'
+import { docsRoute } from './files.js'
+import { wikiRoute } from './wiki.js'
+import { backupPath } from './backup.js'
+
+// activeNav bestimmt aus einer zerlegten Route (parseRoute) den aktiven Eintrag.
+export function activeNav(route) {
+  if (!route) return ''
+  switch (route.view) {
+    case 'home':
+      return 'files'
+    case 'overview':
+    case 'books':
+    case 'music':
+    case 'contacts':
+    case 'mail':
+    case 'calendar':
+      return route.view
+    case 'wiki':
+      return 'wiki:' + route.id
+    case 'module': {
+      if (route.id === 'files') {
+        const rest = route.rest || ''
+        if (!rest.startsWith('docs')) return 'files'
+        // Eingang und gespeicherte Ansicht haben eigene Einträge; Filter aus der Leiste gehören
+        // zu "Alle Dokumente".
+        const q = new URLSearchParams(rest.split('?')[1] || '')
+        if (q.get('inbox')) return 'docs:inbox:' + q.get('inbox')
+        if (q.get('view')) return 'docs:view:' + q.get('view')
+        return 'docs'
+      }
+      return route.id
+    }
+    default:
+      return ''
+  }
+}
+
+export { overviewPath }
+
+// railEntries liefert die Einträge der Symbolleiste ganz links (Gestaltung "Werkbank"): je
+// Abschnitt ein Symbol. Wikis sind ein Eintrag mit Liste (menu), Dokumente tragen die Zahl
+// neuer Dokumente aller Eingänge. admin: Backup nur für Administratoren (der Server meldet das
+// Modul ohnehin nur ihnen).
+export function railEntries(mods, wikis = [], { docs = null } = {}) {
+  const has = (id) => !!mods && mods.includes(id)
+  const out = [
+    { id: 'overview', icon: 'dashboard', label: 'overview.title', path: overviewPath },
+    { id: 'files', icon: 'folder', label: 'files.myFiles', path: '/' },
+    {
+      id: 'docs',
+      icon: 'file-text',
+      label: 'docs.section',
+      path: docsRoute(),
+      count: (docs?.inboxes || []).reduce((n, i) => n + (i.count || 0), 0),
+    },
+  ]
+  if (has('mail')) out.push({ id: 'mail', icon: 'mail', label: 'mailclient.title', path: mailPath, badge: 'mail' })
+  if (has('calendar')) out.push({ id: 'calendar', icon: 'calendar', label: 'calendar.title', path: calendarPath })
+  if (has('contacts')) out.push({ id: 'contacts', icon: 'contacts', label: 'contacts.title', path: '/contacts' })
+  const list = wikis || []
+  if (list.length) {
+    out.push({
+      id: 'wiki',
+      icon: 'book-open',
+      label: 'nav.wikis',
+      path: wikiRoute(list[0].id),
+      menu: list.map((w) => ({ id: w.id, text: w.alias, path: wikiRoute(w.id), published: !!w.site })),
+    })
+  }
+  if (mods) out.push({ id: 'books', icon: 'book', label: 'books.title', path: booksPath })
+  if (has('music')) out.push({ id: 'music', icon: 'music', label: 'music.title', path: '/music' })
+  if (has('bookmarks')) out.push({ id: 'bookmarks', icon: 'bookmark', label: 'bookmarks.title', path: bookmarksPath(null) })
+  if (has('watch')) out.push({ id: 'watch', icon: 'eye', label: 'watch.title', path: watchPath(), badge: 'watch' })
+  if (has('backup')) out.push({ id: 'backup', icon: 'backup', label: 'module.backup', path: backupPath('') })
+  return out
+}
+
+// railActive ordnet den aktiven Eintrag der Navigation (activeNav) einem Eintrag der
+// Symbolleiste zu: alle Dokument-Ansichten gehören zu "docs", jedes Wiki zu "wiki".
+export function railActive(active) {
+  if (!active) return ''
+  if (active === 'docs' || active.startsWith('docs:')) return 'docs'
+  if (active.startsWith('wiki:')) return 'wiki'
+  return active
+}

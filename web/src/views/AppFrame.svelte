@@ -1,0 +1,485 @@
+<script>
+  // Rahmen jeder Seite: links die Leiste (auf dem Handy als ausklappbare Schublade), oben die
+  // Kopfleiste mit dem Werkzeugteil der Seite, rechts Hinweise, Erscheinungsbild, Verwaltung und
+  // Konto.
+  import Resizer from './Resizer.svelte'
+  import { panelWidth } from '../lib/panels.svelte.js'
+  import Icon from './Icon.svelte'
+  import Menu from './Menu.svelte'
+  import NotificationBell from './NotificationBell.svelte'
+  import AppearanceDialog from './AppearanceDialog.svelte'
+  import AboutDialog from './AboutDialog.svelte'
+  import PushDialog from './PushDialog.svelte'
+  import RecoveryDialog from './RecoveryDialog.svelte'
+  import RecoveryBanner from './RecoveryBanner.svelte'
+  import OfflineDialog from './OfflineDialog.svelte'
+  import AppPasswordsDialog from './AppPasswordsDialog.svelte'
+  import { offline, forgetAll, pendingWrites } from '../lib/offlinestore.svelte.js'
+  import { askConfirm } from '../lib/ask.svelte.js'
+  import { t, languages, setLanguage } from '../lib/i18n.js'
+  import { post } from '../lib/api.js'
+  import { navigate, route } from '../lib/router.svelte.js'
+  import { untrack } from 'svelte'
+  import SearchField from './SearchField.svelte'
+  import WorkbenchRail from './WorkbenchRail.svelte'
+  import WorkbenchStatus from './WorkbenchStatus.svelte'
+  import { activeNav, railActive, railEntries } from '../lib/appnav.js'
+  import { nav } from '../lib/navstate.svelte.js'
+  import { wikiData } from '../lib/wikistore.svelte.js'
+  import { docData } from '../lib/docstore.svelte.js'
+
+  // navPanel: Name der Leistenbreite (panels.svelte.js); die Wiki-Ansicht hat eine eigene.
+  let { me, onLogout, sidebar, toolbar, children, drawer = $bindable(false), navPanel = 'nav' } = $props()
+
+  // Bei jedem Wechsel der Route schließt die Schublade auf dem Handy, auch wenn die Navigation
+  // aus dem gemeinsamen Block (AppNav) kam, der von der Schublade nichts weiß.
+  $effect(() => {
+    route.current
+    untrack(() => (drawer = false))
+  })
+
+  // Offener Dialog: "appearance", "about", "push", "recovery" oder null.
+  let dialog = $state(null)
+
+  async function logout() {
+    // Offline gespeicherte Inhalte gehören nicht auf ein abgemeldetes Gerät. Noch nicht gesendete
+    // Schreibvorgänge (etwa Lesestand) gingen dabei verloren: vorher fragen.
+    const pending = pendingWrites()
+    if (pending && !(await askConfirm(t('offline.logoutPending', { n: pending })))) return
+    await forgetAll().catch(() => {})
+    await post('/logout').catch(() => {})
+    onLogout()
+  }
+
+  // Schreibknöpfe mit data-write sind ausgegraut, solange die Oberfläche offline liest.
+  $effect(() => {
+    document.body.classList.toggle('fnx-offline', offline.active)
+  })
+
+  function go(path) {
+    drawer = false
+    navigate(path)
+  }
+
+  let adminItems = $derived(
+    me.isAdmin
+      ? [
+          { icon: 'settings', label: t('module.settings'), action: () => go('/m/settings') },
+          { icon: 'users', label: t('module.accounts'), action: () => go('/m/accounts') },
+          { icon: 'server', label: t('module.system'), action: () => go('/m/system') },
+        ]
+      : [],
+  )
+  // Sprache als Einstellung des Kontos: gilt auf jedem Gerät. "Wie der Browser" löscht die
+  // eigene Wahl.
+  async function chooseLanguage(code) {
+    try {
+      const res = await post('/me/settings', { language: code })
+      me.language = res.language
+      setLanguage(res.language)
+    } catch {
+      // Nicht gespeichert: die bisherige Sprache bleibt.
+    }
+  }
+
+  let rail = $derived(railEntries(nav.modules, wikiData.list, { docs: docData }))
+  let railHere = $derived(railActive(activeNav(route.current)))
+  let sectionLabel = $derived(rail.find((e) => e.id === railHere)?.label || '')
+  // Untere Leiste auf dem Handy: die ersten Abschnitte, dazu "Mehr" (Schublade mit allen).
+  let tabs = $derived(rail.filter((e) => ['overview', 'files', 'docs', 'mail'].includes(e.id)))
+
+  let userItems = $derived([
+    { icon: 'palette', label: t('appearance.title'), action: () => (dialog = 'appearance') },
+    { icon: 'bell', label: t('push.title'), action: () => (dialog = 'push') },
+    { icon: 'download', label: t('offline.title'), action: () => (dialog = 'offline') },
+    ...(me.totpEnabled ? [{ icon: 'key', label: t('recovery.title'), action: () => (dialog = 'recovery') }] : []),
+    { icon: 'devices', label: t('apppw.title'), action: () => (dialog = 'apppw') },
+    { icon: 'info', label: t('about.title'), action: () => (dialog = 'about') },
+    { section: t('frame.language') },
+    { icon: 'globe', label: t('frame.languageBrowser'), active: !me.language, action: () => chooseLanguage('') },
+    ...languages.map((l) => ({ icon: 'globe', label: l.name, active: me.language === l.code, action: () => chooseLanguage(l.code) })),
+    { divider: true },
+    { icon: 'logout', label: t('nav.logout'), action: logout },
+  ])
+</script>
+
+<div class="frame" style="--nav-width: {panelWidth(navPanel)}px">
+  <aside class="rail-col"><WorkbenchRail /></aside>
+  <aside class="side" class:open={drawer} class:empty={!sidebar}>
+    <Resizer name={navPanel} side="left" label={t('panel.resize')} />
+    <div class="side-head"><SearchField /></div>
+    <div class="drawer-grid"><WorkbenchRail grid onpick={() => (drawer = false)} /></div>
+    {#if sectionLabel}<div class="section-label">{t(sectionLabel)}</div>{/if}
+    <div class="side-body">{@render sidebar?.()}</div>
+  </aside>
+  {#if drawer}
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <div class="scrim" role="presentation" onclick={() => (drawer = false)}></div>
+  {/if}
+
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn burger" onclick={() => (drawer = !drawer)} aria-label="menu"><Icon name="menu" /></button>
+      <div class="msearch"><SearchField /></div>
+      <div class="tools">{@render toolbar?.()}</div>
+      <div class="right">
+        {#if offline.active}
+          <button class="offline-chip" title={t('offline.readOnlyHint')} onclick={() => (dialog = 'offline')}>{t('offline.readOnly')}</button>
+        {/if}
+        {#if offline.job}
+          <button class="offline-job" title={t('offline.downloading')} onclick={() => (dialog = 'offline')}>
+            <Icon name="download" size={16} />{offline.job.total ? Math.round((100 * offline.job.done) / offline.job.total) + ' %' : '...'}
+          </button>
+        {/if}
+        <NotificationBell />
+        <button class="icon-btn" title={t('appearance.title')} aria-label={t('appearance.title')} onclick={() => (dialog = 'appearance')}>
+          <Icon name="palette" />
+        </button>
+        {#if adminItems.length}
+          <Menu items={adminItems} align="right">
+            {#snippet trigger()}<span class="icon-btn" title={t('frame.admin')}><Icon name="settings" /></span>{/snippet}
+          </Menu>
+        {/if}
+        <Menu items={userItems} align="right" header={me.username}>
+          {#snippet trigger()}<span class="avatar" title={me.username}>{me.username.slice(0, 1).toUpperCase()}</span>{/snippet}
+        </Menu>
+      </div>
+    </header>
+    <RecoveryBanner {me} onopen={() => (dialog = 'recovery')} />
+    <main class="content">{@render children?.()}</main>
+  </div>
+</div>
+
+<div class="wb-status"><WorkbenchStatus /></div>
+  <nav class="tabbar" aria-label={t('nav.all')}>
+    {#each tabs as e (e.id)}
+      <button class:here={railHere === e.id} onclick={() => go(e.path)}>
+        <Icon name={e.icon} size={22} /><span>{t(e.label)}</span>
+      </button>
+    {/each}
+    <button class:here={drawer} onclick={() => (drawer = !drawer)}>
+      <Icon name="more" size={22} /><span>{t('nav.more')}</span>
+    </button>
+  </nav>
+
+{#if dialog === 'appearance'}
+  <AppearanceDialog {me} onclose={() => (dialog = null)} />
+{:else if dialog === 'about'}
+  <AboutDialog onclose={() => (dialog = null)} />
+{:else if dialog === 'push'}
+  <PushDialog onclose={() => (dialog = null)} />
+{:else if dialog === 'recovery'}
+  <RecoveryDialog {me} onclose={() => (dialog = null)} />
+{:else if dialog === 'offline'}
+  <OfflineDialog onclose={() => (dialog = null)} />
+{:else if dialog === 'apppw'}
+  <AppPasswordsDialog {me} onclose={() => (dialog = null)} />
+{/if}
+
+<style>
+  .offline-chip {
+    padding: 4px 10px;
+    border: 1px solid var(--warning, #d97706);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--warning, #d97706);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .offline-job {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+  }
+
+  .frame {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    /* Platz für Player-Leiste (--player-space setzt PlayerHost, sonst 0) und Statusleiste. */
+    padding-bottom: calc(var(--player-space, 0px) + var(--statusbar, 0px));
+  }
+
+  .side {
+    position: sticky;
+    top: 0;
+    height: calc(100vh - var(--player-space, 0px));
+    height: calc(100dvh - var(--player-space, 0px));
+    /* Breite verstellbar (Griff an der Kante); höchstens 30 % des Fensters, damit die Mitte
+       auch bei schmalem Fenster breit genug bleibt. */
+    width: min(var(--nav-width), 30vw);
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 12px var(--gap-edge);
+    overflow: hidden;
+  }
+
+  .side-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    margin-top: 6px;
+  }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--topbar);
+    padding: 0 16px 0 4px;
+    background: var(--bg);
+  }
+
+  .tools {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    padding: 8px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .icon-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-left: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .burger {
+    display: none;
+  }
+
+  /* Die Seite füllt die Höhe bis zum unteren Rand; so endet ihre Fläche auf derselben Linie
+     wie die linke Leiste. */
+  .content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px var(--gap-edge) 4px;
+  }
+
+  .scrim {
+    display: none;
+  }
+
+  /* Gestaltung "Werkbank": Symbolleiste links, Bereichsleiste mit Kopf, Statusleiste unten. */
+  .rail-col {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    width: var(--rail, 64px);
+    height: calc(100dvh - var(--player-space, 0px) - var(--statusbar, 0px));
+    flex: none;
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .side {
+    height: calc(100dvh - var(--player-space, 0px) - var(--statusbar, 0px));
+    padding-top: 0;
+    border-right: 1px solid var(--border);
+    background: var(--input);
+  }
+
+  /* Suchfeld ganz oben, auf Höhe der Kopfleiste; darunter der Name des Abschnitts. */
+  .side-head {
+    display: flex;
+    align-items: center;
+    height: var(--topbar);
+    flex: none;
+  }
+
+  .section-label {
+    margin: 10px 10px 2px;
+    color: var(--text-dim);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Seiten ohne eigene Leiste (Übersicht): auf dem Rechner keine leere Spalte. */
+  .side.empty {
+    display: none;
+  }
+
+  .msearch {
+    display: none;
+  }
+
+  .drawer-grid,
+  .tabbar {
+    display: none;
+  }
+
+  .top {
+    padding-left: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .content {
+    padding-top: 12px;
+    padding-left: 16px;
+  }
+
+  .wb-status {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--player-space, 0px);
+    z-index: 30;
+  }
+
+  @media (max-width: 900px) {
+    .rail-col,
+    .wb-status,
+    .side-head,
+    .section-label {
+      display: none;
+    }
+
+    .side.empty {
+      display: flex;
+    }
+
+    .msearch {
+      display: block;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .frame {
+      padding-bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px));
+    }
+
+    .drawer-grid {
+      display: block;
+      padding-top: env(safe-area-inset-top);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .side {
+      height: auto;
+      padding-top: 12px;
+    }
+
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+      height: var(--bottom-nav, 60px);
+      padding-bottom: env(safe-area-inset-bottom);
+      box-sizing: border-box;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .tabbar button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 48px;
+      border: none;
+      background: none;
+      color: var(--text-dim);
+      font-size: 0.7rem;
+    }
+
+    .tabbar button.here {
+      color: var(--accent);
+    }
+
+    .side {
+      position: fixed;
+      inset: 0 auto calc(var(--player-space, 0px) + var(--bottom-nav, 0px)) 0;
+      height: auto;
+      z-index: 45;
+      width: min(300px, 85vw);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      transform: translateX(-105%);
+      transition: transform 0.18s ease;
+    }
+
+    .side.open {
+      transform: none;
+    }
+
+    .scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      background: rgb(0 0 0 / 0.45);
+    }
+
+    .burger {
+      display: inline-flex;
+    }
+
+    .top {
+      padding: 0 8px;
+      padding-top: env(safe-area-inset-top);
+      height: calc(var(--topbar) + env(safe-area-inset-top));
+    }
+
+    .content {
+      padding: 0 10px calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+</style>

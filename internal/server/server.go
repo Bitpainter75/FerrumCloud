@@ -1,0 +1,343 @@
+// Package server verbindet alles zum HTTP-Server: Ersteinrichtung, Anmeldung mit zweitem
+// Faktor, die Module unter /api/m/<id>/ und das Frontend für alle übrigen Pfade.
+package server
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
+	"log/slog"
+	"mime"
+	"net"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumCloud/internal/diag"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+	"github.com/Bitpainter75/FerrumCloud/internal/push"
+	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+)
+
+const (
+	sessionCookie = "fnx_session"
+	// csrfHeader muss jede Anfrage tragen, die etwas ändert. Ein fremder Browser-Tab kann
+	// eigene Kopfzeilen nur nach einer CORS-Vorabfrage senden, und die beantwortet FerrumCloud
+	// nie zustimmend. Zusammen mit SameSite=Strict am Cookie ist das der Schutz gegen CSRF.
+	csrfHeader = "X-FerrumNix"
+	issuer     = "FerrumCloud"
+)
+
+// Options sind die Bausteine, aus denen der Server entsteht.
+type Options struct {
+	Users    *auth.Users
+	Sessions *auth.Sessions
+	Limiter  *auth.Limiter
+	Modules  *modules.Registry
+	Notify   *notify.Store
+	// Push schickt Hinweise als Web-Push an Geräte; ohne ihn gibt es die Wege unter /api/push nicht.
+	Push *push.Service
+	// Settings sind die Einstellungen der Installation; ohne sie gelten die Vorgaben.
+	Settings *settings.Store
+	Static   fs.FS
+	// Version der laufenden Fassung, für die Seite "Über FerrumCloud".
+	Version       string
+	SecureCookies bool
+	TrustProxy    bool
+	Log           *slog.Logger
+	Now           func() time.Time
+	// Diag ist die Diagnose (internal/diag): Wächter für laufende Anfragen, Log, Wege für
+	// Administratoren. Ohne sie gibt es nichts davon.
+	Diag *diag.Diag
+	// DAV beantwortet CardDAV und CalDAV unter /dav/ und /.well-known/ (internal/dav). Ohne ihn
+	// gibt es diese Wege nicht. Dort gilt keine CSRF-Kopfzeile: angemeldet wird nur mit
+	// App-Kennwort über HTTP Basic, Cookies zählen nicht.
+	DAV http.Handler
+	// AppPasswords sind die App-Kennwörter für den DAV (Wege unter /api/me/app-passwords).
+	AppPasswords *auth.AppPasswords
+	// Linkwarden ist der Lesezeichen-Abgleich mit Floccus (Linkwarden-Schnittstelle) unter
+	// /linkwarden/. Wie am DAV gilt dort keine CSRF-Kopfzeile: angemeldet wird nur mit einem
+	// App-Kennwort als Bearer-Token, Cookies zählen nicht. Braucht AppPasswords.
+	Linkwarden http.Handler
+}
+
+type Server struct {
+	o Options
+}
+
+// Das PWA-Manifest kennt nicht jede Typtabelle des Systems; ohne Eintrag käme es als
+// unbekannter Typ, und manche Browser übernehmen es dann nicht.
+func init() {
+	mime.AddExtensionType(".webmanifest", "application/manifest+json")
+}
+
+func New(o Options) *Server {
+	if o.Log == nil {
+		o.Log = slog.New(slog.DiscardHandler)
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Limiter == nil {
+		o.Limiter = auth.NewLimiter(10, 15*time.Minute)
+	}
+	if o.Modules == nil {
+		o.Modules = modules.NewRegistry()
+	}
+	return &Server{o: o}
+}
+
+// Handler gibt den vollständigen HTTP-Handler zurück.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("GET /api/setup", s.handleSetupState)
+	mux.HandleFunc("POST /api/setup", s.handleSetup)
+	mux.HandleFunc("POST /api/login", s.handleLogin)
+	mux.HandleFunc("POST /api/logout", s.handleLogout)
+	mux.HandleFunc("GET /api/instance", s.handleInstance)
+	mux.HandleFunc("GET /api/instance/logo", s.handleLogo)
+	if s.o.Settings != nil {
+		mux.Handle("GET /api/admin/settings", s.requireUser(false, http.HandlerFunc(s.handleAdminSettingsGet)))
+		mux.Handle("PUT /api/admin/settings", s.requireUser(false, http.HandlerFunc(s.handleAdminSettingsPut)))
+		mux.Handle("PUT /api/admin/settings/logo", s.requireUser(false, http.HandlerFunc(s.handleLogoPut)))
+		mux.Handle("DELETE /api/admin/settings/logo", s.requireUser(false, http.HandlerFunc(s.handleLogoDelete)))
+	}
+
+	mux.Handle("GET /api/me", s.requireUser(true, http.HandlerFunc(s.handleMe)))
+	mux.Handle("POST /api/me/settings", s.requireUser(true, http.HandlerFunc(s.handleSettings)))
+	mux.Handle("GET /api/about", s.requireUser(false, http.HandlerFunc(s.handleAbout)))
+	mux.Handle("POST /api/me/totp/setup", s.requireUser(true, http.HandlerFunc(s.handleTOTPSetup)))
+	mux.Handle("POST /api/me/totp/enable", s.requireUser(true, http.HandlerFunc(s.handleTOTPEnable)))
+	mux.Handle("POST /api/me/recovery-codes", s.requireUser(false, http.HandlerFunc(s.handleRecoveryCodes)))
+	mux.Handle("GET /api/modules", s.requireUser(false, http.HandlerFunc(s.handleModules)))
+	if s.o.Notify != nil {
+		mux.Handle("GET /api/notifications", s.requireUser(false, http.HandlerFunc(s.handleNotifications)))
+		mux.Handle("POST /api/notifications/read", s.requireUser(false, http.HandlerFunc(s.handleNotificationsRead)))
+	}
+	s.pushRoutes(mux)
+	s.diagRoutes(mux)
+	s.davRoutes(mux)
+	s.linkwardenRoutes(mux)
+
+	for _, m := range s.o.Modules.All() {
+		info := m.Info()
+		prefix := "/api/m/" + info.ID
+		h := http.StripPrefix(prefix, m.Routes())
+		if info.AdminOnly {
+			h = requireAdmin(h)
+		}
+		mux.Handle(prefix+"/", s.requireUser(false, h))
+
+		// Wege ohne Anmeldung (Freigabelinks). Die CSRF-Prüfung oben gilt auch hier.
+		if pm, ok := m.(modules.PublicModule); ok {
+			pprefix := "/api/p/" + info.ID
+			mux.Handle(pprefix+"/", s.withRequestInfo(http.StripPrefix(pprefix, pm.PublicRoutes())))
+		}
+	}
+
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusNotFound, "not_found")
+	})
+	mux.Handle("/", spaHandler(s.o.Static))
+
+	h := securityHeaders(csrf(mux))
+	if s.o.Diag != nil {
+		h = s.o.Diag.Middleware(h)
+	}
+	return h
+}
+
+// securityHeaders setzt die Kopfzeilen, die für jede Antwort gelten.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		// Skripte nur aus der App selbst ('self', ohne blob: und ohne inline): Buchseiten des
+		// E-Book-Lesers laufen als blob:-Iframes und erben diese Richtlinie, Skripte aus Büchern
+		// laufen damit nicht. Für die Buchseiten erlaubt sind nur Rahmen, Stile, Schriften und
+		// Medien aus blob: (Inhalte des Buchs im Browser), nie aus dem Netz.
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin")
+		h.Set("X-Frame-Options", "DENY")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func csrf(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+		default:
+			if strings.HasPrefix(r.URL.Path, "/api/") && r.Header.Get(csrfHeader) != "1" {
+				writeError(w, http.StatusForbidden, "csrf")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// requireUser lässt nur angemeldete Konten durch. allowWithoutTOTP öffnet den Weg für ein
+// Konto, das seinen zweiten Faktor erst noch einrichten muss; alle anderen Wege bleiben ihm
+// bis dahin verschlossen.
+func (s *Server) requireUser(allowWithoutTOTP bool, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie(sessionCookie)
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		u, err := s.o.Sessions.Lookup(r.Context(), c.Value)
+		if err != nil {
+			if !errors.Is(err, auth.ErrNotFound) {
+				s.o.Log.Error("session lookup failed", "error", err)
+			}
+			writeError(w, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		if !allowWithoutTOTP && s.totpRequired(r.Context(), u) {
+			writeError(w, http.StatusForbidden, "totp_setup_required")
+			return
+		}
+		diag.SetUser(r.Context(), u.ID)
+		next.ServeHTTP(w, r.WithContext(auth.WithUser(r.Context(), u)))
+	})
+}
+
+// withRequestInfo reicht Absenderadresse und Cookie-Einstellung an öffentliche Wege weiter,
+// damit Module sie nicht selbst (und womöglich falsch) bestimmen. Trägt die Anfrage eine gültige
+// Sitzung, steht das Konto zusätzlich im Kontext (auth.UserFrom), ohne dass sie verlangt wird:
+// so können öffentliche Wege Inhalte "nur für Konten" anbieten. Ein Konto, das seinen zweiten
+// Faktor noch einrichten muss, gilt dabei als nicht angemeldet.
+func (s *Server) withRequestInfo(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := modules.WithRequestInfo(r.Context(), modules.RequestInfo{ClientIP: s.clientIP(r), SecureCookies: s.o.SecureCookies})
+		if c, err := r.Cookie(sessionCookie); err == nil && s.o.Sessions != nil {
+			if u, err := s.o.Sessions.Lookup(ctx, c.Value); err == nil && !s.totpRequired(ctx, u) {
+				ctx = auth.WithUser(ctx, u)
+				diag.SetUser(ctx, u.ID)
+			}
+		}
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func requireAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if u, ok := auth.UserFrom(r.Context()); !ok || !u.IsAdmin {
+			writeError(w, http.StatusForbidden, "forbidden")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// clientIP ist die Adresse, nach der Fehlversuche gezählt werden. Hinter einem Reverse Proxy
+// zählt der letzte Eintrag in X-Forwarded-For: den hat der eigene Proxy angehängt, alle davor
+// kann der Aufrufer frei erfinden.
+func (s *Server) clientIP(r *http.Request) string {
+	if s.o.TrustProxy {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
+				return ip
+			}
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+func (s *Server) setSessionCookie(w http.ResponseWriter, token string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Secure:   s.o.SecureCookies,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
+
+// spaHandler liefert die Dateien des Frontends aus. Pfade ohne Datei bekommen index.html,
+// damit die Oberfläche ihre eigenen Adressen (etwa /m/system) selbst auflösen kann.
+func spaHandler(fsys fs.FS) http.Handler {
+	if fsys == nil {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "frontend not built", http.StatusServiceUnavailable)
+		})
+	}
+	files := http.FileServerFS(fsys)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		if p == "" {
+			p = "index.html"
+		}
+		if st, err := fs.Stat(fsys, p); err == nil && !st.IsDir() {
+			if strings.HasPrefix(p, "assets/") {
+				// Vite hängt einen Inhaltshash an diese Dateinamen; sie ändern sich nie.
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+			files.ServeHTTP(w, r)
+			return
+		}
+		// Veröffentlichte Seiten (/p/<slug>/...) haben ein eigenes, schlankes Leselayout. Fehlt
+		// es im Bau, gilt wie überall die App.
+		var data []byte
+		var err error
+		if p == "p" || strings.HasPrefix(p, "p/") {
+			data, err = fs.ReadFile(fsys, "site.html")
+		}
+		if data == nil {
+			data, err = fs.ReadFile(fsys, "index.html")
+		}
+		if err != nil {
+			http.Error(w, "frontend not built", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(data)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, code string) {
+	writeJSON(w, status, map[string]string{"error": code})
+}
+
+// readJSON liest einen JSON-Körper von höchstens 64 KiB. Unbekannte Felder sind ein Fehler,
+// damit Tippfehler im Frontend auffallen statt still ignoriert zu werden.
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return false
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return false
+	}
+	return true
+}

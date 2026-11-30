@@ -1,0 +1,106 @@
+package files
+
+import (
+	"context"
+	"database/sql"
+)
+
+// Rechte, Freigabelinks und veröffentlichte Seiten gelöschter Einträge (Migration 17).
+//
+// Beim Löschen werden sie in die Tabellen trash_acl, trash_shares und trash_sites kopiert und
+// danach aus den aktiven Tabellen entfernt (dropPaths). Solange der Eintrag im Papierkorb liegt,
+// wirkt also nichts davon, und ein neuer Eintrag gleichen Namens erbt nichts. Beim
+// Wiederherstellen kommen sie an den tatsächlichen Zielpfad zurück. Freigabelinks behalten
+// ihren Schlüssel, ihr Ablaufdatum und ihr Kennwort; ob der Besitzer den Ort noch lesen darf,
+// prüfen die öffentlichen Wege bei jedem Abruf ohnehin.
+
+// parkRecords kopiert Rechte, Freigaben und Seiten unter p an den Papierkorbeintrag.
+func parkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, p string) error {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO trash_acl(trash_id, path, principal_type, principal_id, level)
+		SELECT ?, path, principal_type, principal_id, level FROM acl WHERE area_id = ? AND `+pathMatch,
+		trashID, areaID, p, p, p); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO trash_shares(trash_id, orig_id, token, path, is_dir, owner_id,
+		password_hash, allow_download, expires_at, created_at, views, last_viewed_at)
+		SELECT ?, id, token, path, is_dir, owner_id, password_hash, allow_download, expires_at, created_at,
+		views, last_viewed_at FROM shares WHERE area_id = ? AND `+pathMatch,
+		trashID, areaID, p, p, p); err != nil {
+		return err
+	}
+	// Markierte Wikis darunter (Migration 19).
+	if _, err := tx.ExecContext(ctx, `INSERT INTO trash_wikis(trash_id, path, alias, owner_id, created_at)
+		SELECT ?, path, alias, owner_id, created_at FROM wikis WHERE area_id = ? AND `+pathMatch,
+		trashID, areaID, p, p, p); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO trash_sites(trash_id, orig_id, slug, path, kind, title, subtitle,
+		accent, theme, logo, visibility, password_hash, owner_id, created_at, updated_at)
+		SELECT ?, id, slug, path, kind, title, subtitle, accent, theme, logo, visibility, password_hash,
+		owner_id, created_at, updated_at FROM sites WHERE area_id = ? AND `+pathMatch,
+		trashID, areaID, p, p, p)
+	return err
+}
+
+// unparkRecords holt die geparkten Zeilen eines Papierkorbeintrags zurück, mit from (dem alten
+// Pfad) durch dst ersetzt. Am Ziel hat dropStale vorher aufgeräumt. Eine Freigabe bekommt ihre
+// alte Nummer zurück, wenn sie frei ist (Cookies freigeschalteter Kennwörter gelten dann
+// weiter), sonst eine neue. Seiten, deren Adresse inzwischen vergeben ist, bleiben weg; ihre
+// Adressen kommen zurück. Die geparkten Zeilen selbst löscht der Aufrufer mit dem
+// Papierkorbeintrag.
+func unparkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, from, dst string) ([]string, error) {
+	const newPath = "? || substr(path, length(?) + 1)"
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO acl(area_id, path, principal_type, principal_id, level)
+		SELECT ?, `+newPath+`, principal_type, principal_id, level FROM trash_acl WHERE trash_id = ?`,
+		areaID, dst, from, trashID); err != nil {
+		return nil, err
+	}
+	// Ein Schlüssel ist zufällig und eindeutig; OR IGNORE schützt nur gegen den theoretischen
+	// Fall, dass derselbe Schlüssel inzwischen wieder vergeben wurde.
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shares(id, token, area_id, path, is_dir, owner_id,
+		password_hash, allow_download, expires_at, created_at, views, last_viewed_at)
+		SELECT CASE WHEN EXISTS (SELECT 1 FROM shares s WHERE s.id = t.orig_id) THEN NULL ELSE t.orig_id END,
+		t.token, ?, ? || substr(t.path, length(?) + 1), t.is_dir, t.owner_id, t.password_hash,
+		t.allow_download, t.expires_at, t.created_at, t.views, t.last_viewed_at
+		FROM trash_shares t WHERE t.trash_id = ?`, areaID, dst, from, trashID); err != nil {
+		return nil, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO wikis(area_id, path, alias, owner_id, created_at)
+		SELECT ?, `+newPath+`, alias, owner_id, created_at FROM trash_wikis WHERE trash_id = ?`,
+		areaID, dst, from, trashID); err != nil {
+		return nil, err
+	}
+	// Erst die Adressen merken, die vergeben sind, dann die übrigen Seiten zurückholen. Alle
+	// Zeilen werden gelesen, bevor die nächste Anfrage läuft (nur eine Verbindung).
+	rows, err := tx.QueryContext(ctx, `SELECT t.slug FROM trash_sites t
+		WHERE t.trash_id = ? AND EXISTS (SELECT 1 FROM sites s WHERE s.slug = t.slug) ORDER BY t.slug`, trashID)
+	if err != nil {
+		return nil, err
+	}
+	skipped := []string{}
+	for rows.Next() {
+		var slug string
+		if err := rows.Scan(&slug); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		skipped = append(skipped, slug)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO sites(id, slug, area_id, path, kind, title, subtitle, accent,
+		theme, logo, visibility, password_hash, owner_id, created_at, updated_at)
+		SELECT CASE WHEN EXISTS (SELECT 1 FROM sites s WHERE s.id = t.orig_id) THEN NULL ELSE t.orig_id END,
+		t.slug, ?, ? || substr(t.path, length(?) + 1), t.kind, t.title, t.subtitle, t.accent, t.theme,
+		t.logo, t.visibility, t.password_hash, t.owner_id, t.created_at, t.updated_at
+		FROM trash_sites t
+		WHERE t.trash_id = ? AND NOT EXISTS (SELECT 1 FROM sites s WHERE s.slug = t.slug)`,
+		areaID, dst, from, trashID); err != nil {
+		return nil, err
+	}
+	return skipped, nil
+}

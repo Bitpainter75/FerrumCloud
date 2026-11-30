@@ -1,0 +1,84 @@
+<script>
+  // Wurzel der Oberfläche: entscheidet anhand des Servers, ob Ersteinrichtung, Anmeldung,
+  // Einrichtung des zweiten Faktors oder die eigentliche Anwendung zu sehen ist. Ein
+  // Freigabelink (/s/<token>) braucht nichts davon und zeigt sofort die öffentliche Seite.
+  import { onMount } from 'svelte'
+  import { get, ApiError } from './lib/api.js'
+  import { t, setLanguage } from './lib/i18n.js'
+  import { applyAppearance, appearanceOf } from './lib/theme.js'
+  import { shareToken } from './lib/shares.js'
+  import { instance, loadInstance } from './lib/instance.svelte.js'
+  import { offline, startOffline } from './lib/offlinestore.svelte.js'
+  import Setup from './views/Setup.svelte'
+  import Login from './views/Login.svelte'
+  import TotpSetup from './views/TotpSetup.svelte'
+  import Shell from './views/Shell.svelte'
+  import SharePage from './views/SharePage.svelte'
+  import AskHost from './views/AskHost.svelte'
+
+  const token = shareToken(location.pathname)
+
+  let phase = $state('loading')
+  let me = $state(null)
+
+  async function refresh() {
+    phase = 'loading'
+    try {
+      const setup = await get('/setup')
+      if (setup.needed) {
+        phase = 'setup'
+        return
+      }
+      me = await get('/me')
+      // Offline lesen: Konto merken, gespeicherte Einträge laden, Warteschlange senden. Kam die
+      // Antwort aus dem Offline-Speicher, startet die Oberfläche im Modus "nur lesen".
+      startOffline(me, offline.active).catch(() => {})
+      // Sprache des Kontos; ohne eigene Wahl die Vorgabe der Installation, sonst die des Browsers.
+      setLanguage(me.language || instance.defaultLanguage)
+      // Erscheinungsbild des Kontos, ohne eigene Wahl die Vorgabe der Installation; der Browser
+      // hatte schon den zuletzt bekannten Stand gesetzt.
+      applyAppearance(appearanceOf(me, instance.defaultTheme, instance.defaultAccent))
+      phase = me.totpRequired ? 'totp' : 'app'
+    } catch (e) {
+      phase = e instanceof ApiError && e.status === 401 ? 'login' : 'error'
+    }
+  }
+
+  onMount(async () => {
+    if (token) return
+    // Name und Vorgaben der Installation zuerst: die Anmeldeseite zeigt den Namen schon.
+    await loadInstance()
+    // Noch nie ein Erscheinungsbild gewählt (auch nicht auf diesem Gerät): Vorgabe der Installation.
+    let known = false
+    try {
+      known = !!localStorage.getItem('fnx-appearance')
+    } catch {
+      known = false
+    }
+    if (!known) applyAppearance(appearanceOf(null, instance.defaultTheme, instance.defaultAccent))
+    refresh()
+  })
+</script>
+
+{#if token}
+  <SharePage {token} />
+{:else if phase === 'loading'}
+  <div class="page-center"><p class="dim">{t('app.loading')}</p></div>
+{:else if phase === 'setup'}
+  <Setup onDone={refresh} />
+{:else if phase === 'login'}
+  <Login onDone={refresh} />
+{:else if phase === 'totp'}
+  <TotpSetup onDone={refresh} />
+{:else if phase === 'app'}
+  <Shell {me} onLogout={refresh} />
+{:else}
+  <div class="page-center">
+    <div class="card">
+      <p class="error">{t('app.error')}</p>
+      <button onclick={refresh}>{t('app.retry')}</button>
+    </div>
+  </div>
+{/if}
+
+<AskHost />

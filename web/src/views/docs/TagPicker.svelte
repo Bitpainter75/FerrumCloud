@@ -1,0 +1,168 @@
+<script>
+  // Auswahl mehrerer Schlagworte: gewählte als Chips, darunter ein Suchfeld mit Treffern. Gibt es
+  // den eingetippten Namen noch nicht, lässt er sich gleich anlegen (gemeinsam oder privat).
+  import TagChips from './TagChips.svelte'
+  import { docData, addTag } from '../../lib/docstore.svelte.js'
+  import { textOn } from '../../lib/docs.js'
+  import { t, errorText } from '../../lib/i18n.js'
+
+  let { value = [], onchange, disabled = false } = $props()
+
+  let query = $state('')
+  let open = $state(false)
+  let error = $state('')
+  let root
+
+  let matches = $derived(
+    docData.tags
+      .filter((x) => !value.includes(x.id) && x.name.toLowerCase().includes(query.trim().toLowerCase()))
+      .slice(0, 12),
+  )
+  let exact = $derived(docData.tags.some((x) => x.name.toLowerCase() === query.trim().toLowerCase()))
+
+  function add(id) {
+    onchange([...value, id])
+    query = ''
+  }
+
+  function remove(id) {
+    onchange(value.filter((x) => x !== id))
+  }
+
+  async function create(isPrivate) {
+    error = ''
+    try {
+      const tag = await addTag(query, isPrivate)
+      add(tag.id)
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function onkey(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (matches.length) add(matches[0].id)
+      else if (query.trim() && !exact) create(false)
+    } else if (e.key === 'Backspace' && !query && value.length) {
+      remove(value[value.length - 1])
+    } else if (e.key === 'Escape') {
+      open = false
+    }
+  }
+
+  function onwindowclick(e) {
+    if (open && root && !root.contains(e.target)) open = false
+  }
+</script>
+
+<svelte:window onclick={onwindowclick} />
+
+<div class="picker" bind:this={root} class:disabled>
+  <div class="field">
+    <TagChips ids={value} small onremove={disabled ? null : remove} />
+    {#if !disabled}
+      <input
+        bind:value={query}
+        placeholder={value.length ? '' : t('docs.addTag')}
+        onfocus={() => (open = true)}
+        oninput={() => (open = true)}
+        onkeydown={onkey}
+        aria-label={t('docs.addTag')}
+      />
+    {/if}
+  </div>
+  {#if open && !disabled && (matches.length || (query.trim() && !exact))}
+    <div class="drop card">
+      {#each matches as tag (tag.id)}
+        <button type="button" class="opt" onclick={() => add(tag.id)}>
+          <span class="dot" style:background={tag.color} style:color={textOn(tag.color)}></span>
+          {tag.name}
+          {#if tag.private}<span class="dim small">{t('docs.private')}</span>{/if}
+        </button>
+      {/each}
+      {#if query.trim() && !exact}
+        <button type="button" class="opt new" onclick={() => create(false)}>{t('docs.createTag', { name: query.trim() })}</button>
+        <button type="button" class="opt new" onclick={() => create(true)}>{t('docs.createPrivateTag', { name: query.trim() })}</button>
+      {/if}
+    </div>
+  {/if}
+  {#if error}<p class="error small">{error}</p>{/if}
+</div>
+
+<style>
+  .picker {
+    position: relative;
+  }
+
+  .field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-height: 38px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input);
+  }
+
+  .disabled .field {
+    background: none;
+    border-style: dashed;
+  }
+
+  .field input {
+    flex: 1;
+    min-width: 90px;
+    width: auto;
+    margin: 0;
+    padding: 4px 2px;
+    border: none;
+    background: none;
+  }
+
+  .drop {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .opt:hover {
+    background: var(--surface-2);
+  }
+
+  .opt.new {
+    color: var(--accent);
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex: none;
+  }
+
+  .small {
+    font-size: 0.78rem;
+  }
+</style>

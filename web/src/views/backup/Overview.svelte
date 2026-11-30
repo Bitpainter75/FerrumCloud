@@ -1,0 +1,226 @@
+<script>
+  // Übersicht der Sicherungen: je Plan eine Kachel mit Zustand, letztem und nächstem Lauf, Alter
+  // des neuesten Archivs und Größe; laufende Läufe mit Fortschritt; die letzten Läufe. Läuft
+  // etwas, wird alle zwei Sekunden nachgeladen, sonst alle 30 Sekunden.
+  import { onMount, onDestroy } from 'svelte'
+  import Icon from '../Icon.svelte'
+  import RunDialog from './RunDialog.svelte'
+  import { getOverview, runPlan, planState, latestRun, dotClass, runClass, when, relativeTime, scheduleText, backupPath } from '../../lib/backup.js'
+  import { formatBytes } from '../../lib/format.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+
+  let data = $state(null)
+  let error = $state('')
+  let info = $state('')
+  let openRun = $state(null)
+  let now = $state(Date.now())
+  let timer
+  let stopped = false
+
+  async function load() {
+    clearTimeout(timer)
+    try {
+      data = await getOverview()
+      error = ''
+    } catch (err) {
+      error = errorText(err)
+    }
+    now = Date.now()
+    if (stopped) return
+    const busy = data && (data.plans.some((p) => p.running) || data.recentRuns.some((r) => r.status === 'running'))
+    timer = setTimeout(load, busy ? 2000 : 30000)
+  }
+
+  onMount(load)
+  onDestroy(() => {
+    stopped = true
+    clearTimeout(timer)
+  })
+
+  async function start(plan) {
+    info = ''
+    try {
+      const res = await runPlan(plan.id)
+      openRun = { id: res.runId, title: plan.name }
+      load()
+    } catch (err) {
+      error = err?.code === 'running' ? t('backup.alreadyRunning') : errorText(err)
+    }
+  }
+
+  // reposOf sind die Repositorys eines Plans: das eine bei "single", alle zugehörigen bei
+  // "perFolder".
+  function reposOf(plan) {
+    const repos = data?.repositories || []
+    return plan.mode === 'single' ? repos.filter((r) => r.id === plan.repositoryId) : repos.filter((r) => r.planId === plan.id)
+  }
+
+  function summary(plan) {
+    const rs = reposOf(plan)
+    return {
+      count: rs.length,
+      newest: rs.reduce((m, r) => Math.max(m, r.newestArchiveAt || 0), 0),
+      original: rs.reduce((s, r) => s + (r.sizeOriginal || 0), 0),
+      dedup: rs.reduce((s, r) => s + (r.sizeDeduplicated || 0), 0),
+      archives: rs.reduce((s, r) => s + (r.archives || 0), 0),
+    }
+  }
+
+  let lang = $derived(currentLanguage())
+  let planName = $derived(Object.fromEntries((data?.plans || []).map((p) => [p.id, p.name])))
+  let running = $derived((data?.recentRuns || []).filter((r) => r.status === 'running'))
+  let finished = $derived((data?.recentRuns || []).filter((r) => r.status !== 'running'))
+
+  // runLabel benennt einen Lauf: Plan (bei Prüfung und Probe mit Art dahinter), sonst die Art.
+  function runLabel(r) {
+    const kind = r.kind || 'backup'
+    const name = planName[r.planId]
+    if (kind === 'backup') return name || t('backup.restore.title')
+    const k = t('backup.run.kind.' + kind)
+    return name ? name + ' / ' + k : r.repository ? r.repository + ' / ' + k : k
+  }
+
+  function go(e, page) {
+    e.preventDefault()
+    navigate(backupPath(page))
+  }
+</script>
+
+{#if error}<p class="error">{error}</p>{/if}
+{#if info}<p class="bk-info">{info}</p>{/if}
+
+{#if data}
+  {#if !data.borgFound}
+    <p class="bk-note danger">{t('backup.borgMissing')}</p>
+  {:else if data.borgVersion}
+    <p class="dim bk-small" style="margin: 0 0 12px">{t('backup.borgVersion', { version: data.borgVersion })}</p>
+  {/if}
+
+  {#if !data.selfProtected}
+    <p class="bk-note danger">
+      <strong>{t('backup.self.missingTitle')}</strong><br />{t('backup.self.missing')}
+      <a href={backupPath('plans', 'new=1')} onclick={(e) => go(e, 'plans?new=1')}>{t('backup.plan.add')}</a>
+    </p>
+  {:else if !data.secretKeyFile}
+    <p class="bk-note warn">{t('backup.self.envKey')}</p>
+  {/if}
+  <p class="dim bk-small" style="margin: 0 0 12px">
+    <Icon name="info" size={14} /> <a href={backupPath('guide')} onclick={(e) => go(e, 'guide')}>{t('backup.guide.title')}</a>
+  </p>
+
+  {#if running.length}
+    <h2>{t('backup.runningNow')}</h2>
+    <div class="bk-list" style="margin-bottom: 20px">
+      {#each running as r (r.id)}
+        <button class="card bk-row running-row" onclick={() => (openRun = { id: r.id, title: planName[r.planId] })}>
+          <span class="bk-dot running"></span>
+          <span class="bk-row-text">
+            <strong>{runLabel(r)}</strong>
+            <span class="dim bk-small">{t('backup.run.step.' + r.step)}{r.repository ? ' / ' + r.repository : ''}</span>
+            {#if r.progress}
+              <span class="bk-small">{t('backup.progressLine', { files: r.progress.files ?? 0, size: formatBytes(r.progress.originalSize ?? 0) })}</span>
+              {#if r.progress.path}<span class="bk-mono dim">{r.progress.path}</span>{/if}
+            {/if}
+            <span class="bk-progress"><span></span></span>
+          </span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+
+  <div class="bk-head">
+    <h2>{t('backup.nav.plans')}</h2>
+    <a href={backupPath('plans')} onclick={(e) => go(e, 'plans')}>{t('backup.managePlans')}</a>
+  </div>
+
+  {#if data.plans.length === 0}
+    <div class="card bk-empty">
+      <p>{t('backup.noPlans')}</p>
+      <p class="dim bk-small">{t('backup.noPlansHint')}</p>
+      <div class="bk-actions" style="justify-content: center">
+        <button onclick={() => navigate(backupPath('keys'))}><Icon name="key" size={16} /> {t('backup.nav.keys')}</button>
+        <button onclick={() => navigate(backupPath('repositories'))}><Icon name="archive" size={16} /> {t('backup.nav.repositories')}</button>
+        <button class="accent" onclick={() => navigate(backupPath('plans', 'new=1'))}><Icon name="plus" size={16} /> {t('backup.plan.add')}</button>
+      </div>
+    </div>
+  {:else}
+    <div class="bk-tiles">
+      {#each data.plans as plan (plan.id)}
+        {@const st = planState(plan, data.recentRuns, now)}
+        {@const sum = summary(plan)}
+        <div class="card bk-tile">
+          <div class="bk-tile-head">
+            <span class="bk-dot {dotClass(st)}" title={t('backup.state.' + st)}></span>
+            <strong>{plan.name}</strong>
+            <span class="dim bk-small">{t('backup.state.' + st)}</span>
+          </div>
+          <dl class="bk-facts">
+            <dt>{t('backup.lastRun')}</dt>
+            <dd>{plan.lastRun ? relativeTime(plan.lastRun, lang, now) : t('backup.state.never')}</dd>
+            <dt>{t('backup.nextRun')}</dt>
+            <dd>{plan.enabled && plan.nextRun ? relativeTime(plan.nextRun, lang, now) : scheduleText(plan.schedule, t, lang)}</dd>
+            <dt>{t('backup.newestArchive')}</dt>
+            <dd>{sum.newest ? relativeTime(sum.newest, lang, now) : '-'}</dd>
+            <dt>{t('backup.size.original')}</dt>
+            <dd>{formatBytes(sum.original)}</dd>
+            <dt>{t('backup.size.deduplicated')}</dt>
+            <dd>{formatBytes(sum.dedup)}</dd>
+            <dt>{t('backup.archives')}</dt>
+            <dd>{sum.archives}{plan.mode === 'perFolder' ? ' ' + t('backup.inRepos', { n: sum.count }) : ''}</dd>
+            <dt>{t('backup.check.last')}</dt>
+            <dd>
+              {#if plan.lastCheck}
+                {@const lc = latestRun(plan.id, data.recentRuns, 'check')}
+                {relativeTime(plan.lastCheck, lang, now)}{#if lc && lc.status !== 'ok'}{' '}<span class:error={lc.status === 'failed'}>({t('backup.run.status.' + lc.status)})</span>{/if}
+              {:else}{t('backup.check.never')}{/if}
+            </dd>
+          </dl>
+          {#if st === 'error' && plan.lastError}<p class="error bk-small" style="margin: 0">{plan.lastError}</p>{/if}
+          <div class="bk-actions">
+            <button class="accent" disabled={plan.running || !data.borgFound} onclick={() => start(plan)}>
+              <Icon name="play" size={16} /> {t('backup.runNow')}
+            </button>
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
+  <h2>{t('backup.recentRuns')}</h2>
+  <div class="bk-list">
+    {#each finished as r (r.id)}
+      <button class="card bk-row run-row" onclick={() => (openRun = { id: r.id, title: planName[r.planId] })}>
+        <span class="bk-dot {runClass(r.status)}"></span>
+        <span class="bk-row-text">
+          <strong>{runLabel(r)}</strong>
+          <span class="dim bk-small">{when(r.startedAt)}{r.repository ? ' / ' + r.repository : ''}</span>
+          {#if r.message}<span class="bk-small" class:error={r.status === 'failed'}>{r.message}</span>{/if}
+        </span>
+        <span class="dim bk-small">{t('backup.run.status.' + r.status)}</span>
+      </button>
+    {:else}
+      <p class="dim">{t('backup.noRuns')}</p>
+    {/each}
+  </div>
+{:else if !error}
+  <p class="dim">{t('app.loading')}</p>
+{/if}
+
+{#if openRun}
+  <RunDialog runId={openRun.id} title={openRun.title} onclose={() => (openRun = null)} onchange={load} />
+{/if}
+
+<style>
+  .run-row,
+  .running-row {
+    width: 100%;
+    text-align: left;
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  .run-row .error {
+    margin: 0;
+  }
+</style>

@@ -1,0 +1,161 @@
+<script>
+  // Abschnitt "Dokument" in der Detailleiste: Titel, Korrespondent, Datum und Schlagworte einer
+  // Datei. Mit Schreibrecht änderbar; jede Änderung wird sofort gespeichert. Eine Datei ohne
+  // Dokumenteintrag wird beim ersten Speichern zum Dokument.
+  import { untrack } from 'svelte'
+  import TagPicker from './TagPicker.svelte'
+  import CorrespondentPicker from './CorrespondentPicker.svelte'
+  import { getDoc, updateDoc } from '../../lib/docs.js'
+  import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
+  import { t, errorText } from '../../lib/i18n.js'
+
+  let { area, path } = $props()
+
+  let doc = $state(null)
+  let title = $state('')
+  let error = $state('')
+  let saving = $state(false)
+
+  let canWrite = $derived(doc && doc.level >= 2)
+  // Zieht ein Speicherpfad das Dokument beim Speichern woanders hin, zeigt die Leiste den neuen
+  // Ort; weitere Änderungen gehen an ihn.
+  let moved = $derived(doc && doc.id && (doc.areaId !== area || doc.path !== path))
+
+  $effect(() => {
+    doc = null
+    error = ''
+    const key = area + ':' + path
+    // Listen laden, ohne dass ihr Fertigwerden diese Abfrage noch einmal auslöst.
+    untrack(ensureDocData)
+    getDoc(area, path)
+      .then((d) => {
+        if (key !== area + ':' + path) return
+        doc = d
+        title = d.title || ''
+      })
+      .catch(() => {
+        // Ohne Sicht Dokumente auf dem Server bleibt der Abschnitt einfach weg.
+      })
+  })
+
+  async function save(fields) {
+    if (!canWrite) return
+    saving = true
+    error = ''
+    try {
+      doc = await updateDoc(doc.areaId ?? area, doc.path ?? path, fields)
+      title = doc.title || ''
+    } catch (err) {
+      error = errorText(err)
+    } finally {
+      saving = false
+    }
+  }
+
+  function saveTitle() {
+    if (doc && title !== (doc.title || '')) save({ title })
+  }
+</script>
+
+{#if doc}
+  <h4>
+    {t('docs.document')}
+    {#if doc.status === 'inbox'}<span class="badge">{t('docs.statusInbox')}</span>{/if}
+    {#if doc.ocr === 'pending'}<span class="badge dim">{t('docs.ocrPending')}</span>{/if}
+    {#if doc.ocr === 'failed'}<span class="badge bad">{t('docs.ocrFailed')}</span>{/if}
+  </h4>
+  <div class="meta">
+    <label>{t('docs.title')}
+      <input bind:value={title} disabled={!canWrite} placeholder={t('docs.titleHint')} onblur={saveTitle} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+    </label>
+    <div class="field">
+      <span class="lbl">{t('docs.correspondent')}</span>
+      <CorrespondentPicker value={doc.correspondentId} disabled={!canWrite} onchange={(id) => save({ correspondentId: id })} />
+    </div>
+    <label>{t('docs.date')}
+      <input type="date" value={doc.date} disabled={!canWrite} onchange={(e) => save({ date: e.currentTarget.value })} />
+    </label>
+    <div class="field">
+      <span class="lbl">{t('docs.tags')}</span>
+      <TagPicker value={doc.tagIds} disabled={!canWrite} onchange={(ids) => save({ tagIds: ids })} />
+    </div>
+    {#if docData.storagePaths.length}
+      <label>{t('storage.ofDocument')}
+        <select value={doc.storagePathId || 0} disabled={!canWrite} onchange={(e) => save({ storagePathId: Number(e.currentTarget.value) })}>
+          <option value={0}>{t('storage.noneChosen')}</option>
+          {#each docData.storagePaths as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    {#if moved}<p class="dim small">{t('storage.movedTo', { path: doc.path })}</p>{/if}
+    {#each doc.warnings || [] as w (w)}<p class="error small">{t('error.' + w)}</p>{/each}
+    {#if saving}<p class="dim small">{t('editor.saving')}</p>{/if}
+    {#if error}<p class="error small">{error}</p>{/if}
+  </div>
+{/if}
+
+<style>
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 14px 8px;
+    font-size: 0.95rem;
+  }
+
+  .badge {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .badge.dim {
+    background: var(--surface-2);
+    color: var(--text-dim);
+  }
+
+  .badge.bad {
+    background: color-mix(in srgb, var(--danger) 20%, transparent);
+    color: var(--danger);
+  }
+
+  .meta {
+    padding: 0 14px;
+  }
+
+  .meta label,
+  .field {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+
+  .lbl {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .meta select {
+    display: block;
+    margin-top: 4px;
+  }
+
+  .meta input {
+    margin-top: 4px;
+    padding: 8px 10px;
+  }
+
+  .meta input:disabled {
+    background: none;
+    border-style: dashed;
+  }
+
+  .small {
+    font-size: 0.8rem;
+    margin: 0;
+  }
+</style>

@@ -1,0 +1,212 @@
+<script>
+  // Meine Freigaben: alle eigenen Links mit Aufrufen und Ablauf. Hier lassen sie sich kopieren,
+  // ändern und zurückziehen.
+  import { instance } from '../../lib/instance.svelte.js'
+  import { onMount } from 'svelte'
+  import Icon from '../Icon.svelte'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { askConfirm, askText } from '../../lib/ask.svelte.js'
+  import { formatDateTime } from '../../lib/format.js'
+  import { listShares, updateShare, deleteShare, shareLink, copyText, allowedExpiry, expiresAtFor, isExpired } from '../../lib/shares.js'
+  import { parentPath } from '../../lib/files.js'
+
+  let { onopen } = $props()
+
+  let shares = $state(null)
+  let error = $state('')
+  let copied = $state(0)
+
+  async function load() {
+    try {
+      shares = await listShares()
+      error = ''
+    } catch (err) {
+      error = errorText(err)
+      shares = []
+    }
+  }
+  onMount(load)
+
+  async function update(s, body) {
+    try {
+      await updateShare(s.id, { expiresAt: s.expiresAt, allowDownload: s.allowDownload, ...body })
+      await load()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function remove(s) {
+    if (!(await askConfirm(t('share.deleteConfirm'), { danger: true }))) return
+    try {
+      await deleteShare(s.id)
+      await load()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function copy(s) {
+    if (await copyText(shareLink(s.token))) {
+      copied = s.id
+      setTimeout(() => (copied = 0), 2000)
+    }
+  }
+
+  async function setPassword(s) {
+    const pw = await askText(t('share.newPassword'), '', { password: true })
+    if (pw === null) return
+    update(s, pw ? { password: pw } : { clearPassword: true })
+  }
+
+  const when = (s) => formatDateTime(new Date(s * 1000).toISOString())
+</script>
+
+{#if error}<p class="error">{error}</p>{/if}
+{#if shares && shares.length === 0}
+  <div class="empty dim">
+    <Icon name="share" size={44} />
+    <p>{t('share.none')}</p>
+  </div>
+{/if}
+{#each shares || [] as s (s.id)}
+  <div class="share" class:expired={isExpired(s)}>
+    <button class="what" onclick={() => onopen(s.areaId, s.isDir ? s.path : parentPath(s.path))}>
+      <Icon name={s.isDir ? 'folder' : 'file'} />
+      <span class="text">
+        <strong>{s.name}</strong>
+        <span class="dim small">{s.areaName} / {s.path}</span>
+      </span>
+    </button>
+    <div class="meta dim small">
+      <span>{isExpired(s) ? t('share.expired') : s.expiresAt ? t('share.until', { date: when(s.expiresAt) }) : t('share.forever')}</span>
+      <span>{t('share.views', { n: s.views })}</span>
+      {#if s.lastViewedAt}<span>{t('share.lastViewed', { date: when(s.lastViewedAt) })}</span>{/if}
+    </div>
+    <div class="controls">
+      <select title={t('share.validFor')} onchange={(e) => update(s, { expiresAt: expiresAtFor(Number(e.currentTarget.value)) })}>
+        <option value="" selected disabled>{t('share.extend')}</option>
+        {#each allowedExpiry(instance.shareMaxDays) as d (d)}<option value={d}>{d === 0 ? t('share.forever') : t('share.days', { n: d })}</option>{/each}
+      </select>
+      <label class="check"><input type="checkbox" checked={s.allowDownload} onchange={(e) => update(s, { allowDownload: e.currentTarget.checked })} />{t('share.allowDownload')}</label>
+      <button title={t('share.password')} class:on={s.hasPassword} onclick={() => setPassword(s)}><Icon name="lock" size={18} /></button>
+      <button title={t('share.copy')} onclick={() => copy(s)}><Icon name={copied === s.id ? 'check' : 'copy'} size={18} /></button>
+      <button title={t('share.delete')} onclick={() => remove(s)}><Icon name="trash" size={18} /></button>
+    </div>
+  </div>
+{/each}
+
+<style>
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 80px 16px;
+    text-align: center;
+  }
+
+  .share {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'what controls' 'meta controls';
+    gap: 4px 12px;
+    align-items: center;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .share.expired .what {
+    opacity: 0.55;
+  }
+
+  .what {
+    grid-area: what;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    border: none;
+    background: none;
+    padding: 0;
+    text-align: left;
+    color: var(--text);
+  }
+
+  .what :global(svg) {
+    flex: none;
+    color: var(--accent);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .text span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding-left: 36px;
+  }
+
+  .small {
+    font-size: 0.8rem;
+  }
+
+  .controls {
+    grid-area: controls;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .controls select {
+    padding: 6px 8px;
+    font-size: 0.88rem;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--text);
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .check input {
+    width: auto;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .controls button {
+    padding: 6px 8px;
+  }
+
+  .controls button.on {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .share {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'what' 'meta' 'controls';
+    }
+
+    .controls {
+      flex-wrap: wrap;
+      padding-left: 36px;
+    }
+  }
+</style>

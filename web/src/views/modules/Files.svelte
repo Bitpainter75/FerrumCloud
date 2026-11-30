@@ -1,0 +1,2202 @@
+<script>
+  // Die Ablage. Aufbau angelehnt an gängige Cloud-Oberflächen: links Ordnerbaum und Filter,
+  // oben "Neu" und die Suche, in der Mitte Ordner als Kacheln und Dateien als Karten mit
+  // Vorschau (oder als Liste), rechts auf Wunsch die Details. Die Adresse
+  // /m/files/<Bereich>/<Pfad> bzw. /m/files/kind/<Art> hält den Ort fest.
+  import { instance } from '../../lib/instance.svelte.js'
+  import { offline, isMarked, mark, unmark } from '../../lib/offlinestore.svelte.js'
+  import { onMount, untrack } from 'svelte'
+  import { onDestroy } from 'svelte'
+  import FolderTabs from '../files/FolderTabs.svelte'
+  import { globalSearch, setSearchText, focusSearch } from '../../lib/searchstore.svelte.js'
+  import { setPageStatus } from '../../lib/statusbar.svelte.js'
+  import { loadTabs, saveTabs, initialTabs, addTab, closeTab, activateTab, updateActive, pruneTabs, activeTab } from '../../lib/foldertabs.js'
+  import AppFrame from '../AppFrame.svelte'
+  import Icon from '../Icon.svelte'
+  import Menu from '../Menu.svelte'
+  import Dialog from '../files/Dialog.svelte'
+  import Viewer from '../files/Viewer.svelte'
+  import AclDialog from '../files/AclDialog.svelte'
+  import MoveDialog from '../files/MoveDialog.svelte'
+  import TrashDialog from '../files/TrashDialog.svelte'
+  import AreaAdmin from '../files/AreaAdmin.svelte'
+  import FileSidebar from '../files/FileSidebar.svelte'
+  import ItemGrid from '../files/ItemGrid.svelte'
+  import ItemList from '../files/ItemList.svelte'
+  import Details from '../files/Details.svelte'
+  import ContextMenu from '../files/ContextMenu.svelte'
+  import Editor from '../files/Editor.svelte'
+  import ShareDialog from '../files/ShareDialog.svelte'
+  import SharesList from '../files/SharesList.svelte'
+  import DocsView from '../docs/DocsView.svelte'
+  import { parseSearch, addToken, removeToken } from '../../lib/docsearch.js'
+  import BookmarkIcon from '../bookmarks/BookmarkIcon.svelte'
+  import { listBookmarks, hostOf, linkHref } from '../../lib/bookmarks.js'
+  import { fileKind, filterKinds } from '../../lib/files.js'
+  import { coarsePointer } from '../files/press.js'
+  import { startDrag, currentDrag, endDrag, finePointer } from '../files/dnd.js'
+  import { iconFor } from '../files/icons.js'
+  import { get, post } from '../../lib/api.js'
+  import { docData } from '../../lib/docstore.svelte.js'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { askConfirm, askText } from '../../lib/ask.svelte.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { loadPref, savePref } from '../../lib/theme.js'
+  import { viewKeyFor, resolveViewPref, cachedPrefs, loadPrefs, rememberPref, forgetPrefs } from '../../lib/viewprefs.js'
+  import { uploadFile, relativeName, filesFromDrop } from '../../lib/upload.js'
+  import ConflictDialog from '../files/ConflictDialog.svelte'
+  import PdfEditor from '../files/PdfEditor.svelte'
+  import PdfMergeDialog from '../files/PdfMergeDialog.svelte'
+  import FilePane from '../files/FilePane.svelte'
+  import { fkeys, keyAction, cleanTargetPath, loadDualState, saveDualState, tabSwitches } from '../../lib/dualpane.js'
+  import { menuKeys } from '../../lib/filemenu.js'
+  import { isAudioName, isTagEditable, musicActionLink, audioFilesOf, folderTracks, albumOrder } from '../../lib/music.js'
+  import { playList, enqueue } from '../../lib/player.svelte.js'
+  import { calendarLink } from '../../lib/calendar.js'
+  import { pdfTools, isPdf } from '../../lib/pdf.js'
+  import { archiveSupported, archiveBaseName, extractArchive, createArchive } from '../../lib/archive.js'
+  import { findConflicts, resolveConflicts, uploadItem, uploadParams, moveErrors } from '../../lib/conflicts.js'
+  import { askConflict } from '../../lib/conflicts.svelte.js'
+  import { wikiData, refreshWikis } from '../../lib/wikistore.svelte.js'
+  import { createWiki, wikiRoute } from '../../lib/wiki.js'
+  import {
+    joinPath,
+    parentPath,
+    baseName,
+    crumbs,
+    entryPointFor,
+    routeFor,
+    docsRoute,
+    parseRest,
+    fileUrl,
+    zipUrl,
+    downloadUrlFor,
+    canDropInto,
+    snippetParts,
+    sortEntries,
+    Level,
+  } from '../../lib/files.js'
+
+  let { me, onLogout, rest } = $props()
+
+  let areas = $state([])
+  let entries = $state([])
+  let kindHits = $state([])
+  let level = $state(0)
+  let loading = $state(false)
+  let error = $state('')
+  let selected = $state(new Set())
+  let anchor = null
+
+  // Ansicht und Sortierung gelten je Ordner (lib/viewprefs.js); die bisher im Browser gemerkte
+  // Wahl ist die Vorgabe für Ordner ohne eigenen Eintrag.
+  const viewDefault = { view: loadPref('view', 'grid'), sort: loadPref('sortBy', 'name'), desc: loadPref('sortDesc', false) }
+  let view = $state(viewDefault.view)
+  let sortBy = $state(viewDefault.sort)
+  let sortDesc = $state(viewDefault.desc)
+  let showDetails = $state(loadPref('details', false))
+
+  let query = $state('')
+  let hits = $state(null)
+  // Filter nach Art in der Suche (image, video, audio, document), leer heißt alle.
+  let searchKind = $state('')
+  const searchKindIcons = { image: 'image', video: 'video', audio: 'audio', document: 'file-text' }
+  let bookmarkHits = $state([])
+  let searchTimer
+  // Das Suchfeld sitzt im Rahmen (SearchField); die Ablage übernimmt bei jeder Eingabe das Wort.
+  $effect(() => {
+    globalSearch.seq
+    untrack(() => {
+      query = globalSearch.query
+      onSearchInput()
+    })
+  })
+
+  let uploads = $state([])
+  let dragging = $state(false)
+  let viewer = $state(null)
+  let editor = $state(null)
+  let pendingOpen = null
+  let pendingEdit = false
+  let dialog = $state(null)
+  let ctx = $state(null)
+  let drawer = $state(false)
+  let treeVersion = $state(0)
+  let fileInput = $state()
+  let folderInput = $state()
+
+  let loc = $derived(parseRest(rest))
+  let area = $derived(areas.find((a) => a.id === loc.area))
+  let dir = $derived(loc.path)
+  let entry = $derived(entryPointFor(area, dir))
+  let inFolder = $derived(!loc.kind && !loc.shares && !loc.docs)
+  let canWrite = $derived(inFolder && level >= Level.write)
+  let canManage = $derived(inFolder && level >= Level.manage)
+
+  function areaLabel(a) {
+    if (!a) return ''
+    if (a.own) return t('files.myFiles')
+    if (a.kind === 'personal') return t('files.sharedBy', { name: a.ownerName })
+    return a.name
+  }
+
+  // Einheitliche Einträge für Raster, Liste, Details und Betrachter.
+  let items = $derived(
+    loc.kind
+      ? kindHits.map((h) => ({
+          key: h.areaId + ':' + h.path,
+          name: h.name,
+          isDir: false,
+          size: h.size,
+          mtime: h.mtime,
+          area: h.areaId,
+          path: h.path,
+          place: [areaLabel(areas.find((a) => a.id === h.areaId)) || h.areaName, parentPath(h.path)].filter(Boolean).join(' / '),
+        }))
+      : sortEntries(entries, sortBy, sortDesc).map((e) => ({
+          key: e.name,
+          name: e.name,
+          isDir: e.isDir,
+          size: e.size,
+          mtime: e.mtime,
+          area: loc.area,
+          path: joinPath(dir, e.name),
+        })),
+  )
+  let fileItems = $derived(items.filter((i) => !i.isDir))
+  let selectedItems = $derived(items.filter((i) => selected.has(i.key)))
+  let detailItem = $derived(selectedItems.length === 1 ? selectedItems[0] : null)
+
+  async function loadAreas() {
+    areas = await get('/m/files/areas').catch((err) => {
+      error = errorText(err)
+      return []
+    })
+  }
+
+  onMount(loadAreas)
+
+  // PDF-Werkzeuge gibt es nur, wenn der Server qpdf hat.
+  let pdfOk = $state(false)
+  onMount(() => pdfTools().then((r) => (pdfOk = !!r.available)))
+
+  // --- Zwei Fenster (Norton Commander) ---
+
+  // Zustand je Browser: an oder aus, Ort beider Hälften, aktive Hälfte, Detailleiste. Auf schmalen
+  // Bildschirmen (Handy) gibt es die Ansicht nicht; der gemerkte Zustand gilt dort nicht.
+  let dual = $state(loadDualState())
+  let narrow = $state(typeof matchMedia !== 'undefined' && matchMedia('(max-width: 900px)').matches)
+  let paneRefs = $state([null, null])
+  let paneTokens = $state([0, 0])
+  let paneCursors = $state([null, null])
+
+  onMount(() => {
+    if (typeof matchMedia === 'undefined') return
+    const mq = matchMedia('(max-width: 900px)')
+    const on = () => (narrow = mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  })
+
+  let dualShown = $derived(dual.on && !narrow && inFolder && hits === null && areas.length > 0)
+
+  function setDual(patch) {
+    dual = { ...dual, ...patch }
+    saveDualState(dual)
+  }
+
+  // --- Reiter für offene Ordner (nur Gestaltung "Werkbank") ---
+
+  // Zustand je Browser (lib/foldertabs.js). Nur in Ordneransichten der einfachen Ansicht, nicht
+  // in Suche, Dokumenten, Freigaben, der Zwei-Fenster-Ansicht und auf schmalen Bildschirmen.
+  let folderTabs = $state(loadTabs())
+  let tabsShown = $derived(inFolder && hits === null && !dualShown && !narrow && !!area)
+
+  function setTabs(s) {
+    folderTabs = s
+    saveTabs(s)
+  }
+
+  // Der aktive Reiter folgt der Navigation; Reiter verschwundener Bereiche fallen weg.
+  $effect(() => {
+    if (!tabsShown) return
+    const here = { area: loc.area, path: dir }
+    const ids = areas.map((a) => a.id)
+    untrack(() => {
+      const s = updateActive(pruneTabs(folderTabs, ids) ?? initialTabs(here), here)
+      if (s !== folderTabs) setTabs(s)
+    })
+  })
+
+  function tabTitle(tab) {
+    return tab.path ? baseName(tab.path) : areaLabel(areas.find((a) => a.id === tab.area)) || '?'
+  }
+
+  function tabHint(tab) {
+    return [areaLabel(areas.find((a) => a.id === tab.area)), tab.path].filter(Boolean).join(' / ')
+  }
+
+  function tabActivate(id) {
+    const s = activateTab(folderTabs, id)
+    if (s === folderTabs) return
+    setTabs(s)
+    const tab = activeTab(s)
+    go(tab.area, tab.path)
+  }
+
+  function tabClose(id) {
+    const wasActive = folderTabs.active === id
+    const s = closeTab(folderTabs, id)
+    if (s === folderTabs) return
+    setTabs(s)
+    if (wasActive) {
+      const tab = activeTab(s)
+      go(tab.area, tab.path)
+    }
+  }
+
+  // Mittelklick auf einen Ordner: neuer Reiter im Hintergrund.
+  function tabAux(e, it) {
+    if (!it.isDir) return
+    e.preventDefault()
+    openInTab(it, false)
+  }
+
+  function tabAdd() {
+    setTabs(addTab(folderTabs, { area: loc.area, path: dir }))
+  }
+
+  // Einen Ordner in einem neuen Reiter öffnen: im Hintergrund (Mittelklick, Strg+Klick) oder
+  // gleich dorthin (Kontextmenü). Bei voller Leiste geschieht nichts.
+  function openInTab(it, activate) {
+    const s = addTab(folderTabs, { area: it.area, path: it.path }, activate)
+    if (s === folderTabs) return
+    setTabs(s)
+    if (activate) go(it.area, it.path)
+  }
+
+  // --- Statusleiste (zeigt nur der Rahmen der Werkbank, gesetzt wird sie immer) ---
+
+  $effect(() => {
+    if (hits !== null) setPageStatus([{ text: t('files.status.hits', { n: hits.length + bookmarkHits.length }) }])
+    else if (inFolder && area) {
+      const list = [{ text: items.length === 1 ? t('files.status.itemOne') : t('files.status.items', { n: items.length }) }]
+      if (selected.size) list.push({ text: t('files.status.selected', { n: selected.size }), tone: 'accent' })
+      setPageStatus(list)
+    } else setPageStatus([])
+  })
+
+  onDestroy(() => setPageStatus([]))
+
+  // validLoc: ein gemerkter Ort zählt nur, wenn es den Bereich (noch) gibt.
+  function validLoc(l) {
+    if (l && areas.some((a) => a.id === l.area)) return l
+    return { area: loc.area, path: dir }
+  }
+
+  // Einschalten: die linke Hälfte zeigt den aktuellen Ordner, die rechte ihren gemerkten Ort.
+  function toggleDual() {
+    if (dual.on) {
+      setDual({ on: false })
+      return
+    }
+    setDual({ on: true, active: 0, panes: [{ area: loc.area, path: dir }, validLoc(dual.panes[1])] })
+  }
+
+  function locatePane(i, areaId, path) {
+    const panes = [...dual.panes]
+    panes[i] = { area: areaId, path }
+    setDual({ panes, active: i })
+    drawer = false
+  }
+
+  function refreshPanes() {
+    paneTokens = [paneTokens[0] + 1, paneTokens[1] + 1]
+    treeVersion++
+  }
+
+  let activeLoc = $derived(dualShown ? validLoc(dual.panes[dual.active]) : null)
+  let dualDetail = $derived(dualShown ? paneCursors[dual.active] : null)
+
+  function activePane() {
+    return paneRefs[dual.active]
+  }
+
+  // Ort, auf den eine Aktion wirkt: der Ordner der einfachen Ansicht oder einer Hälfte, mit dessen
+  // Rechten und dem, was danach neu geladen wird. So nutzen beide Ansichten dieselben Aktionen und
+  // dasselbe Kontextmenü.
+  function simplePlace() {
+    return { area: loc.area, dir, canWrite, canManage, after: refresh, side: null }
+  }
+
+  function panePlace(side) {
+    const l = validLoc(dual.panes[side])
+    const pane = paneRefs[side]
+    return { area: l.area, dir: l.path, canWrite: !!pane?.canWrite(), canManage: !!pane?.canManage(), after: refreshPanes, side }
+  }
+
+  // Wo "Neu" und Hochladen hinwirken: in der Zwei-Fenster-Ansicht die aktive Hälfte.
+  function currentPlace() {
+    return dualShown ? panePlace(dual.active) : simplePlace()
+  }
+
+  // Kopieren (F5) und Verschieben (F6) in die andere Hälfte, mit Rückfrage wie im Commander: das
+  // Ziel ist der Ordner der anderen Hälfte und lässt sich ändern; belegte Namen klärt der
+  // Konfliktdialog in transfer.
+  async function dualTransfer(copy) {
+    const src = activePane()
+    const list = src?.getTargets() ?? []
+    if (!list.length) return
+    if (!copy && !src.canWrite()) {
+      error = t('files.dual.noWrite')
+      return
+    }
+    const from = validLoc(dual.panes[dual.active])
+    const to = validLoc(dual.panes[1 - dual.active])
+    const label = areaLabel(areas.find((a) => a.id === to.area))
+    const text = await askText(t(copy ? 'files.dual.copyTo' : 'files.dual.moveTo', { n: list.length, area: label }), '/' + to.path)
+    if (text === null || text === undefined) return
+    const target = cleanTargetPath(text)
+    if (target === null) {
+      error = t('files.dual.badPath')
+      return
+    }
+    await transfer(from.area, list.map((i) => i.path), to.area, target, copy, refreshPanes)
+    src.clearMarks()
+  }
+
+  async function dualRename() {
+    const src = activePane()
+    const it = src?.getCursorItem()
+    if (!it || !src.canWrite()) return
+    const name = await askText(t('files.rename'), it.name)
+    if (!name?.trim() || name === it.name) return
+    try {
+      await post('/m/files/rename', { area: it.area, path: it.path, name: name.trim() })
+    } catch (err) {
+      error = errorText(err)
+    }
+    refreshPanes()
+  }
+
+  async function dualMkdir() {
+    const src = activePane()
+    if (!src?.canWrite()) return
+    const here = validLoc(dual.panes[dual.active])
+    const name = await askText(t('files.newFolder'), '')
+    if (!name?.trim()) return
+    try {
+      await post('/m/files/mkdir', { area: here.area, path: here.path, name: name.trim() })
+    } catch (err) {
+      error = errorText(err)
+    }
+    refreshPanes()
+  }
+
+  async function dualDelete() {
+    const src = activePane()
+    const list = src?.getTargets() ?? []
+    if (!list.length || !src.canWrite()) return
+    await remove(list, panePlace(dual.active))
+  }
+
+  function dualOpenFile(it, files) {
+    if (isAudioName(it.name)) {
+      playAudioFrom(it, files)
+      return
+    }
+    const i = files.findIndex((f) => f.key === it.key)
+    viewer = { items: files, index: Math.max(0, i) }
+  }
+
+  function dualView() {
+    const src = activePane()
+    const it = src?.getCursorItem()
+    if (!it) return
+    if (it.isDir) src.openCursor()
+    else dualOpenFile(it, src.getFileItems())
+  }
+
+  function dualEdit() {
+    const src = activePane()
+    const it = src?.getCursorItem()
+    if (!it) return
+    if (editable(it) && src.canWrite()) editor = { area: it.area, path: it.path }
+    else dualView()
+  }
+
+  function dualDrop(drag, toArea, toPath, copy) {
+    if (!canDropInto(drag, toArea, toPath)) return
+    transfer(drag.area, drag.paths, toArea, toPath, copy, refreshPanes)
+  }
+
+  function dualContext(e, it, side) {
+    setDual({ active: side })
+    ctx = { x: e.clientX ?? null, y: e.clientY ?? null, item: it, dual: side }
+  }
+
+  // Kontextmenü einer Hälfte: dasselbe wie in der einfachen Ansicht (menuItems), mit Ort, Rechten
+  // und Markierungen dieser Hälfte; dazu Kopieren und Verschieben in die andere Hälfte.
+  function dualMenu(it, side) {
+    const pane = paneRefs[side]
+    const list = pane?.getTargets() ?? [it]
+    const multi = list.length > 1 && list.some((x) => x.key === it.key)
+    return menuItems(it, multi ? list : [it], multi, panePlace(side), {
+      open: () => (it.isDir ? locatePane(side, it.area, it.path) : dualOpenFile(it, pane.getFileItems())),
+      details: () => setDual({ details: true }),
+      dual: true,
+    })
+  }
+
+  function runDual(action) {
+    const pane = activePane()
+    switch (action) {
+      case 'switch':
+        setDual({ active: 1 - dual.active })
+        break
+      case 'down':
+        pane?.move(1)
+        break
+      case 'up':
+        pane?.move(-1)
+        break
+      case 'pagedown':
+        pane?.move(15)
+        break
+      case 'pageup':
+        pane?.move(-15)
+        break
+      case 'first':
+        pane?.move(-Infinity)
+        break
+      case 'last':
+        pane?.move(Infinity)
+        break
+      case 'open':
+        pane?.openCursor()
+        break
+      case 'parent':
+        pane?.goParent()
+        break
+      case 'mark':
+        pane?.markCursor()
+        break
+      case 'rename':
+        dualRename()
+        break
+      case 'view':
+        dualView()
+        break
+      case 'edit':
+        dualEdit()
+        break
+      case 'copy':
+        dualTransfer(true)
+        break
+      case 'move':
+        dualTransfer(false)
+        break
+      case 'mkdir':
+        dualMkdir()
+        break
+      case 'delete':
+        dualDelete()
+        break
+    }
+  }
+
+  // Tastatur der Zwei-Fenster-Ansicht. Nicht, wenn ein Feld, ein Dialog (auch Rückfragen und der
+  // Konfliktdialog) oder ein Menü den Fokus hat. F-Tasten des Browsers (F5 neu laden, F3 suchen)
+  // werden hier abgefangen.
+  function dualKey(e) {
+    const el = e.target
+    const tag = el?.tagName
+    if (dialog || viewer || editor || ctx || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+    if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) return
+    if (e.key === 'Escape') {
+      activePane()?.clearMarks()
+      return
+    }
+    if (e.key === '/') {
+      e.preventDefault()
+      focusSearch()
+      return
+    }
+    const action = keyAction(e)
+    if (!action) return
+    // Tab wechselt die Hälfte nur aus einer Hälfte heraus; auf Knöpfen gilt Tab wie üblich.
+    if (action === 'switch' && !tabSwitches(document.activeElement)) return
+    e.preventDefault()
+    runDual(action)
+  }
+
+  // Nach Bearbeiten, Teilen oder Zusammenführen: Liste neu laden und die erste neue Datei wählen.
+  function pdfDone(paths) {
+    dialog = null
+    refresh()
+    if (dualShown) refreshPanes()
+    if (paths?.length === 1) selected = new Set([baseName(paths[0])])
+  }
+
+  // Ort aus der Adresse: Schnellfilter laden, Ordner laden oder zum eigenen Bereich springen.
+  $effect(() => {
+    const l = loc
+    if (areas.length === 0) return
+    if (l.shares || l.docs) {
+      loading = false
+      return
+    }
+    if (l.kind) {
+      untrack(() => loadKind(l.kind))
+      return
+    }
+    if (!l.area || !areas.some((a) => a.id === l.area)) {
+      const own = areas.find((a) => a.own) ?? areas[0]
+      navigate(routeFor(own.id, own.entryPoints[0]))
+      return
+    }
+    untrack(() => {
+      if (l.open) pendingOpen = l.open
+      load()
+    })
+  })
+
+  async function load() {
+    loading = true
+    try {
+      const q = new URLSearchParams({ area: String(loc.area), path: loc.path })
+      const res = await get(`/m/files/list?${q}`)
+      entries = res.entries
+      level = res.level
+      error = ''
+      selected = new Set([...selected].filter((k) => res.entries.some((e) => e.name === k)))
+      if (pendingOpen) {
+        const name = pendingOpen
+        const edit = pendingEdit
+        pendingOpen = null
+        pendingEdit = false
+        const i = fileItems.findIndex((f) => f.name === name)
+        if (i >= 0 && edit) editor = { area: fileItems[i].area, path: fileItems[i].path }
+        else if (i >= 0) viewer = { items: fileItems, index: i }
+      }
+    } catch (err) {
+      entries = []
+      level = 0
+      error = errorText(err)
+    } finally {
+      loading = false
+    }
+  }
+
+  async function loadKind(kind) {
+    loading = true
+    selected = new Set()
+    try {
+      kindHits = await get(`/m/files/bykind?kind=${kind}&limit=300`)
+      error = ''
+    } catch (err) {
+      kindHits = []
+      error = errorText(err)
+    } finally {
+      loading = false
+    }
+  }
+
+  function refresh() {
+    treeVersion++
+    if (loc.kind) loadKind(loc.kind)
+    else load()
+  }
+
+  function go(areaId, path) {
+    viewer = null
+    hits = null
+    query = ''
+    setSearchText('')
+    drawer = false
+    selected = new Set()
+    navigate(routeFor(areaId, path))
+  }
+
+  // Eine Seite (Markdown) öffnen, die irgendwo in der Ablage liegt: in ihren Ordner wechseln
+  // und sie dort im Betrachter oder Editor zeigen.
+  function openPath(areaId, path, edit = false) {
+    editor = null
+    viewer = null
+    const parent = parentPath(path)
+    pendingOpen = baseName(path)
+    pendingEdit = edit
+    if (areaId === loc.area && parent === dir) load()
+    else go(areaId, parent)
+  }
+
+  function editable(it) {
+    const k = fileKind(it.name)
+    return !it.isDir && (k === 'markdown' || k === 'text')
+  }
+
+  // Ein Dokument aus der Ansicht Dokumente im Betrachter zeigen; blättern geht durch die Liste.
+  function openDoc(doc, list) {
+    const viewItems = list.map((d) => ({ key: d.areaId + ':' + d.path, name: d.name, size: d.size, mtime: d.mtime, area: d.areaId, path: d.path }))
+    const i = viewItems.findIndex((x) => x.area === doc.areaId && x.path === doc.path)
+    viewer = { items: viewItems, index: Math.max(0, i) }
+  }
+
+  // Schlüssel der Ansicht für die aktuelle Seite: Ordner, Schnellfilter, Suche, Freigaben.
+  let viewKey = $derived(viewKeyFor(loc, hits !== null))
+  let viewKeyId = $derived(viewKey.area + '|' + viewKey.path)
+
+  function applyViewPref(k) {
+    const p = resolveViewPref(cachedPrefs(k.area), k.area, k.path, viewDefault)
+    view = p.view
+    sortBy = p.sort
+    sortDesc = p.desc
+  }
+
+  // Beim Wechsel der Seite die gültige Ansicht setzen; die Einträge eines Bereichs werden einmal
+  // geladen und danach aus dem Speicher aufgelöst.
+  $effect(() => {
+    const id = viewKeyId
+    const k = untrack(() => viewKey)
+    untrack(() => {
+      if (cachedPrefs(k.area)) applyViewPref(k)
+      else {
+        applyViewPref(k)
+        loadPrefs(k.area).then(() => {
+          if (viewKeyId === id) applyViewPref(k)
+        })
+      }
+    })
+  })
+
+  function storeViewPref() {
+    rememberPref(viewKey.area, viewKey.path, { view, sort: sortBy, desc: sortDesc })
+  }
+
+  function setView(v) {
+    view = v
+    storeViewPref()
+  }
+
+  function setSort(by) {
+    if (sortBy === by) sortDesc = !sortDesc
+    else {
+      sortBy = by
+      sortDesc = by !== 'name'
+    }
+    storeViewPref()
+  }
+
+  // "Für Unterordner übernehmen": die Ansicht dieses Ordners gilt dann für alles darunter.
+  async function viewForSubfolders() {
+    storeViewPref()
+    await forgetPrefs(viewKey.area, viewKey.path, 'below')
+  }
+
+  // "Auf Vorgabe zurücksetzen": Einträge dieses Ordners und darunter entfernen.
+  async function viewReset() {
+    const k = viewKey
+    await forgetPrefs(k.area, k.path, 'all')
+    applyViewPref(k)
+  }
+
+  function toggleDetails() {
+    showDetails = !showDetails
+    savePref('details', showDetails)
+  }
+
+  // --- Auswahl und Öffnen ---
+
+  // Audiodateien spielen über die Player-Leiste statt im Betrachter: alle Audiodateien der Liste,
+  // ab der geöffneten.
+  // Die Reihenfolge ist die des Albums (Tracknummer), nicht die Sortierung der Ansicht.
+  async function playAudioFrom(it, list) {
+    const audio = list.filter((f) => !f.isDir && isAudioName(f.name) && parentPath(f.path) === parentPath(it.path))
+    const files = audio.map((f) => audioFilesOf([{ name: f.name, size: f.size, mtime: f.mtime }], f.area, parentPath(f.path))[0])
+    const tracks = await albumOrder(it.area, parentPath(it.path), files)
+    playList(tracks, Math.max(0, tracks.findIndex((t) => t.path === it.path)))
+  }
+
+  async function playFolder(it, add = false) {
+    try {
+      const tracks = await folderTracks(it.area, it.path)
+      if (!tracks.length) {
+        error = t('music.noAudioInFolder')
+        return
+      }
+      if (add) enqueue(tracks)
+      else playList(tracks, 0)
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function open(it) {
+    if (it.isDir) {
+      go(it.area, it.path)
+      return
+    }
+    if (isAudioName(it.name)) {
+      playAudioFrom(it, fileItems)
+      return
+    }
+    const i = fileItems.findIndex((f) => f.key === it.key)
+    viewer = { items: fileItems, index: Math.max(0, i) }
+  }
+
+  function clickItem(e, it) {
+    // Werkbank: Strg+Klick auf einen Ordner öffnet ihn in einem neuen Reiter.
+    if (tabsShown && it.isDir && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+      openInTab(it, false)
+      return
+    }
+    // Finger: ein Tipp öffnet, außer es läuft gerade eine Auswahl.
+    if (coarsePointer() && selected.size === 0) {
+      open(it)
+      return
+    }
+    const s = new Set(selected)
+    if (e.shiftKey && anchor !== null) {
+      const keys = items.map((i) => i.key)
+      const a = keys.indexOf(anchor)
+      const b = keys.indexOf(it.key)
+      if (a >= 0 && b >= 0) for (const k of keys.slice(Math.min(a, b), Math.max(a, b) + 1)) s.add(k)
+    } else if (e.ctrlKey || e.metaKey || coarsePointer()) {
+      s.has(it.key) ? s.delete(it.key) : s.add(it.key)
+      anchor = it.key
+    } else {
+      s.clear()
+      s.add(it.key)
+      anchor = it.key
+    }
+    selected = s
+  }
+
+  function contextItem(e, it) {
+    e.preventDefault()
+    if (!selected.has(it.key)) {
+      selected = new Set([it.key])
+      anchor = it.key
+    }
+    ctx = { x: e.clientX, y: e.clientY, item: it }
+  }
+
+  function longpressItem(it) {
+    if (!selected.has(it.key)) selected = new Set([...selected, it.key])
+    ctx = { x: null, y: null, item: it }
+  }
+
+  function moreItem(e, it) {
+    if (!selected.has(it.key)) selected = new Set([it.key])
+    const r = e.currentTarget.getBoundingClientRect()
+    ctx = coarsePointer() ? { x: null, y: null, item: it } : { x: r.left, y: r.bottom + 4, item: it }
+  }
+
+  function backgroundClick(e) {
+    if (e.target === e.currentTarget) selected = new Set()
+  }
+
+  // --- Auswahl ---
+
+  // Kästchen eines Eintrags: schaltet nur diesen um, öffnet nie.
+  function toggleItem(it) {
+    const s = new Set(selected)
+    s.has(it.key) ? s.delete(it.key) : s.add(it.key)
+    selected = s
+    anchor = it.key
+  }
+
+  function selectAll() {
+    selected = new Set(items.map((i) => i.key))
+  }
+
+  function invertSelection() {
+    selected = new Set(items.filter((i) => !selected.has(i.key)).map((i) => i.key))
+  }
+
+  function toggleAll() {
+    if (items.length > 0 && items.every((i) => selected.has(i.key))) selected = new Set()
+    else selectAll()
+  }
+
+  // Herunterladen der Auswahl: eine Datei direkt, sonst alles als eine ZIP-Datei. In den
+  // Schnellfiltern liegen die Einträge in verschiedenen Ordnern, dort geht nur eine einzelne Datei.
+  let canDownloadSelection = $derived(
+    inFolder ? selectedItems.length > 0 : selectedItems.length === 1 && !selectedItems[0].isDir,
+  )
+
+  function downloadSelection() {
+    const list = selectedItems
+    if (list.length === 0) return
+    location.href = inFolder ? downloadUrlFor(loc.area, dir, list) : fileUrl(list[0].area, list[0].path, true)
+  }
+
+  // --- Ziehen und Ablegen ---
+
+  let dropCrumb = $state(null)
+
+  // transfer verschiebt oder kopiert Einträge in einen Ordner. Vorher fragt es den Server nach
+  // belegten Namen und lässt im Konfliktdialog entscheiden; Abbrechen tut gar nichts.
+  // after: was danach neu geladen wird (Vorgabe die einfache Ansicht, in der Zwei-Fenster-Ansicht
+  // beide Hälften).
+  async function transfer(fromArea, paths, toArea, toPath, copy, after = refresh) {
+    let resolutions = {}
+    try {
+      const conflicts = await findConflicts(toArea, toPath, paths.map((p) => ({ area: fromArea, path: p })))
+      if (conflicts.length) {
+        const res = await resolveConflicts(conflicts, (c, i, n) => askConflict(c, i, n))
+        if (!res) return
+        resolutions = res
+      }
+    } catch (err) {
+      error = errorText(err)
+      return
+    }
+    const res = await post('/m/files/move', { area: fromArea, paths, toArea, toPath, copy, resolutions }).catch((err) => {
+      error = errorText(err)
+      return null
+    })
+    const msg = moveErrors(res, baseName, t)
+    if (msg) error = msg
+    selected = new Set()
+    after()
+  }
+
+  // Gezogene Einträge in einen Ordner verschieben, mit STRG (am Mac Befehlstaste) kopieren.
+  async function dropOnto(e, toArea, toPath) {
+    const drag = currentDrag(e)
+    endDrag()
+    if (!drag || !canDropInto(drag, toArea, toPath)) return
+    await transfer(drag.area, drag.paths, toArea, toPath, e.ctrlKey || e.metaKey)
+  }
+
+  // Für Raster und Liste: gezogen wird ein nicht ausgewählter Eintrag allein, sonst die Auswahl.
+  let itemDnd = $derived(
+    inFolder
+      ? {
+          draggable: finePointer(),
+          start: (e, it) => {
+            const list = selected.has(it.key) ? selectedItems : [it]
+            startDrag(e, { area: loc.area, paths: list.map((i) => i.path) })
+          },
+          accepts: (e, it) => canDropInto(currentDrag(e), it.area, it.path),
+          drop: (e, it) => dropOnto(e, it.area, it.path),
+          end: endDrag,
+        }
+      : null,
+  )
+
+  // Für den Ordnerbaum links.
+  const treeDrop = {
+    accepts: (e, areaId, path) => canDropInto(currentDrag(e), areaId, path),
+    drop: (e, areaId, path) => dropOnto(e, areaId, path),
+  }
+
+  function crumbDragover(e, path) {
+    if (!canDropInto(currentDrag(e), loc.area, path)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = e.ctrlKey || e.metaKey ? 'copy' : 'move'
+    dropCrumb = path
+  }
+
+  function crumbDrop(e, path) {
+    if (dropCrumb !== path) return
+    e.preventDefault()
+    dropCrumb = null
+    dropOnto(e, loc.area, path)
+  }
+
+  // Papierkorb des gerade offenen Bereichs; ohne Bereich (Dokumente, Suche, Freigaben, Übersicht
+  // einer Art) der eigene. Vorher tat der Eintrag dort gar nichts.
+  function openTrash() {
+    drawer = false
+    const target = area || areas.find((a) => a.own)
+    if (target) dialog = { kind: 'trash', area: target }
+  }
+
+  // --- Suche ---
+
+  function onSearchInput() {
+    clearTimeout(searchTimer)
+    if (!query.trim()) {
+      hits = null
+      searchKind = ''
+      return
+    }
+    searchTimer = setTimeout(search, 300)
+  }
+
+  // Filterwörter im Suchfeld (tag:Name, von:Name) aus der Sicht Dokumente; als Chips über den
+  // Treffern, entfernbar. Berechnet aus der Eingabe, ohne eigenen Zustand.
+  let searchParsed = $derived(parseSearch(query, docData.tags, docData.correspondents))
+
+  function setSearch(text) {
+    query = text
+    setSearchText(text)
+    onSearchInput()
+  }
+
+  async function search() {
+    const input = query
+    const parsed = parseSearch(input, docData.tags, docData.correspondents)
+    const q = parsed.q
+    const filtered = parsed.tags.length > 0 || parsed.correspondent > 0
+    if (!q && !filtered && !searchKind) {
+      hits = parsed.unknown.length ? [] : null
+      bookmarkHits = []
+      return
+    }
+    // Lesezeichen gehören zur gemeinsamen Suche; fehlt das Modul oder scheitert es, bleibt die
+    // Gruppe einfach weg. Mit Filtern der Sicht Dokumente passen Lesezeichen nie.
+    const marks = q && !filtered && !searchKind ? listBookmarks({ q, limit: 5 }).then((r) => r.items, () => []) : Promise.resolve([])
+    const params = new URLSearchParams({ q })
+    for (const id of parsed.tags) params.append('tag', String(id))
+    if (parsed.correspondent) params.set('correspondent', String(parsed.correspondent))
+    if (searchKind) params.set('kind', searchKind)
+    try {
+      const found = await get(`/m/files/search?${params}`)
+      const bm = await marks
+      if (input !== query) return
+      bookmarkHits = bm
+      hits = found
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function toggleSearchKind(k) {
+    searchKind = searchKind === k ? '' : k
+    search()
+  }
+
+  function openHit(h) {
+    if (h.isDir) {
+      go(h.areaId, h.path)
+      return
+    }
+    pendingOpen = baseName(h.path)
+    go(h.areaId, parentPath(h.path))
+  }
+
+  // --- Wiki ---
+
+  // markWiki markiert einen Ordner als Wiki; der Anzeigename ist frei wählbar (Vorgabe Ordnername).
+  async function markWiki(it) {
+    const alias = await askText(t('wiki.alias'), it.name)
+    if (alias === null || alias === undefined) return
+    try {
+      const wk = await createWiki(it.area, it.path, alias.trim() || it.name)
+      await refreshWikis()
+      navigate(wikiRoute(wk.id))
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  // --- Hochladen ---
+
+  // Jeder Eintrag hat eine Nummer; geändert wird immer über die beobachtete Liste (uploads), nie
+  // über das ursprüngliche Objekt, sonst merkt Svelte die Änderung nicht. Drei Dateien laufen
+  // gleichzeitig, der Index wird nach jeder fertigen Datei (gebündelt) aufgefrischt.
+  let uploadSeq = 0
+  let uploadTimer
+  let refreshTimer
+
+  function patchUpload(id, fields) {
+    const it = uploads.find((u) => u.id === id)
+    if (it) Object.assign(it, fields)
+  }
+
+  function clearUploads() {
+    uploads = uploads.filter((u) => u.state === 'running' || u.state === 'queued')
+  }
+
+  // upload lädt Dateien in einen Ordner (Vorgabe: der Ort von "Neu", in der Zwei-Fenster-Ansicht
+  // die aktive Hälfte); after lädt danach neu.
+  async function upload(list, place = currentPlace()) {
+    const target = { area: place.area, dir: place.dir }
+    // Konflikte vor dem Start klären; übersprungene Dateien kommen gar nicht erst in die Liste.
+    const all = [...list].map((file) => ({ file, name: relativeName(file) }))
+    let resolutions = {}
+    try {
+      const conflicts = await findConflicts(target.area, target.dir, all.map((x) => uploadItem(x.file, x.name)))
+      if (conflicts.length) {
+        const byName = new Map(all.map((x) => [x.name, x.file]))
+        const res = await resolveConflicts(conflicts, (c, i, n) => askConflict(c, i, n, byName.get(c.key)))
+        if (!res) return
+        resolutions = res
+      }
+    } catch (err) {
+      error = errorText(err)
+      return
+    }
+    const chosen = []
+    for (const x of all) {
+      const params = uploadParams(resolutions[x.name])
+      if (params) chosen.push({ ...x, params })
+    }
+    if (!chosen.length) return
+    const queued = chosen.map(({ file, name, params }) => ({ id: ++uploadSeq, file, params, name, size: file.size || 0, progress: 0, state: 'queued', error: '' }))
+    uploads = [...uploads, ...queued.map(({ file, params, ...rest }) => rest)]
+    clearTimeout(uploadTimer)
+    const files = new Map(queued.map((q) => [q.id, q.file]))
+    const paramsOf = new Map(queued.map((q) => [q.id, q.params]))
+    const ids = queued.map((q) => q.id)
+    async function worker() {
+      while (ids.length) {
+        const id = ids.shift()
+        const it = uploads.find((u) => u.id === id)
+        if (!it) continue // inzwischen aus der Liste entfernt
+        patchUpload(id, { state: 'running' })
+        try {
+          await uploadFile({
+            area: target.area,
+            dir: target.dir,
+            name: it.name,
+            file: files.get(id),
+            ...paramsOf.get(id),
+            onProgress: (p) => patchUpload(id, { progress: p }),
+          })
+          patchUpload(id, { progress: 1, state: 'done' })
+        } catch (err) {
+          patchUpload(id, { state: 'error', error: errorText(err) })
+        }
+        files.delete(id)
+        if (place.side !== null) {
+          clearTimeout(refreshTimer)
+          refreshTimer = setTimeout(place.after, 400)
+        } else if (target.area === loc.area && target.dir === dir) {
+          clearTimeout(refreshTimer)
+          refreshTimer = setTimeout(refresh, 400)
+        }
+      }
+    }
+    await Promise.all([worker(), worker(), worker()])
+    // Ohne Fehler und ohne weitere laufende Uploads verschwindet das Panel nach kurzer Zeit.
+    if (!uploads.some((u) => u.state === 'running' || u.state === 'queued' || u.state === 'error')) {
+      uploadTimer = setTimeout(() => (uploads = uploads.filter((u) => u.state !== 'done')), 4000)
+    }
+  }
+
+  let uploadStats = $derived.by(() => {
+    let total = 0
+    let loaded = 0
+    let done = 0
+    let failed = 0
+    for (const u of uploads) {
+      const size = u.size || 1
+      total += size
+      loaded += size * (u.state === 'done' ? 1 : u.progress)
+      if (u.state === 'done') done++
+      if (u.state === 'error') failed++
+    }
+    const active = uploads.some((u) => u.state === 'running' || u.state === 'queued')
+    return { done, failed, count: uploads.length, share: total ? loaded / total : 0, active }
+  })
+
+  function pick(e) {
+    if (e.currentTarget.files?.length) upload(e.currentTarget.files, currentPlace())
+    e.currentTarget.value = ''
+  }
+
+  function dragover(e) {
+    // In der Zwei-Fenster-Ansicht nehmen die Hälften die Dateien selbst an.
+    if (dualShown || !canWrite || !e.dataTransfer?.types?.includes('Files')) return
+    e.preventDefault()
+    dragging = true
+  }
+
+  async function drop(e) {
+    if (dualShown || !canWrite) return
+    e.preventDefault()
+    dragging = false
+    const list = await filesFromDrop(e.dataTransfer)
+    if (list.length) upload(list)
+  }
+
+  // Dateien aus dem System auf eine Hälfte gezogen: in deren Ordner bzw. den Ordner unter dem Zeiger.
+  async function paneUpload(side, dataTransfer, to) {
+    setDual({ active: side })
+    const list = await filesFromDrop(dataTransfer)
+    if (!list.length) return
+    const p = panePlace(side)
+    upload(list, { ...p, area: to.area, dir: to.path })
+  }
+
+  // --- Aktionen ---
+
+  let nameValue = $state('')
+
+  function askName(kind, current = '', place = currentPlace()) {
+    nameValue = current || (kind === 'newfile' ? t('files.newNoteName') : '')
+    dialog = { kind, current, place }
+  }
+
+  async function submitName(e) {
+    e.preventDefault()
+    const d = dialog
+    const p = d.place ?? simplePlace()
+    dialog = null
+    try {
+      if (d.kind === 'mkdir') await post('/m/files/mkdir', { area: p.area, path: p.dir, name: nameValue })
+      else if (d.kind === 'newfile') {
+        const name = /\.[a-z0-9]+$/i.test(nameValue) ? nameValue : nameValue + '.md'
+        const res = await uploadFile({ area: p.area, dir: p.dir, name, file: new Blob([''], { type: 'text/markdown' }) })
+        // Neue Seite gleich zum Schreiben öffnen.
+        editor = { area: p.area, path: res.path }
+      } else await post('/m/files/rename', { area: p.area, path: joinPath(p.dir, d.current), name: nameValue })
+      p.after()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function remove(list, place = simplePlace()) {
+    const msg = list.length === 1 ? t('files.deleteOne', { name: list[0].name }) : t('files.deleteMany', { n: list.length })
+    if (!(await askConfirm(msg, { danger: true, okLabel: t('files.delete') }))) return
+    const res = await post('/m/files/delete', { area: place.area, paths: list.map((i) => i.path) }).catch((err) => {
+      error = errorText(err)
+      return null
+    })
+    if (res?.errors?.length) error = t('files.someFailed', { n: res.errors.length })
+    selected = new Set()
+    if (place.side !== null) paneRefs[place.side]?.clearMarks()
+    place.after()
+  }
+
+  async function moveTo(list, copy, toArea, toPath, place = simplePlace()) {
+    dialog = null
+    await transfer(place.area, list.map((i) => i.path), toArea, toPath, copy, place.after)
+  }
+
+  // --- Archive ---
+
+  // extractHere entpackt ein Archiv in einen neuen Ordner daneben.
+  async function extractHere(it, place = simplePlace()) {
+    try {
+      const res = await extractArchive(it.area, it.path)
+      place.after()
+      if (res.skipped?.length) error = t('archive.skipped', { n: res.skipped.length })
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  // saveZip legt die Auswahl als ZIP im aktuellen Ordner ab; der Name wird abgefragt.
+  async function saveZip(list, place = simplePlace()) {
+    if (!list.length) return
+    const suggestion = list.length === 1 ? archiveBaseName(list[0].name).replace(/\.[^.]+$/, '') || list[0].name : baseName(place.dir) || t('archive.defaultName')
+    const name = await askText(t('archive.zipName'), suggestion)
+    if (!name?.trim()) return
+    try {
+      await createArchive(place.area, list.map((i) => i.path), place.dir, name)
+      place.after()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  // Offline lesen: Datei oder Ordner (mit Unterordnern) auf diesem Gerät speichern.
+  function offlineItemOf(it) {
+    return { kind: it.isDir ? 'folder' : 'file', area: it.area, path: it.path, name: it.name, mtime: it.mtime, size: it.size }
+  }
+
+  async function toggleOffline(it) {
+    const item = offlineItemOf(it)
+    if (isMarked(item)) return unmark(item)
+    if (it.isDir && !(await askConfirm(t('offline.confirmFolder', { name: it.name })))) return
+    if (!(await mark(item))) error = t('offline.failed')
+  }
+
+  // Einträge des Kontextmenüs der einfachen Ansicht, je nach Auswahl und Rechten.
+  function menuFor(it) {
+    const multi = selectedItems.length > 1 && selected.has(it.key)
+    const list = multi ? selectedItems : [it]
+    return menuItems(it, list, multi, simplePlace(), { open: () => open(it), details: () => openDetails(it), kind: loc.kind })
+  }
+
+  // menuItems baut das Kontextmenü für einen Ort (einfache Ansicht oder Hälfte). Welche Einträge
+  // erscheinen, entscheidet menuKeys (lib/filemenu.js); hier stehen nur die Aktionen dazu.
+  function menuItems(it, list, multi, place, o) {
+    const wk = it.isDir ? wikiData.list.find((w) => w.areaId === it.area && w.path === it.path) : null
+    const keys = menuKeys({
+      multi,
+      isDir: it.isDir,
+      editable: editable(it),
+      canWrite: place.canWrite,
+      canManage: place.canManage,
+      sharesEnabled: instance.sharesEnabled,
+      pdfOk,
+      isPdf: isPdf(it.name),
+      allPdf: list.length > 1 && list.every((x) => !x.isDir && isPdf(x.name)),
+      isArchive: archiveSupported(it.name),
+      offline: offline.supported,
+      wiki: wk ? 'open' : place.canManage ? 'mark' : '',
+      kind: o.kind,
+      dual: !!o.dual,
+      isAudio: !it.isDir && isAudioName(it.name),
+      tagEditable: !it.isDir && isTagEditable(it.name),
+      tabs: tabsShown && !o.dual && !o.kind,
+    })
+    const areaObj = areas.find((a) => a.id === place.area)
+    const entries = {
+      open: { icon: it.isDir ? 'folder' : 'file', label: t('files.open'), action: o.open },
+      newTab: { icon: 'layers', label: t('files.tabs.openNew'), action: () => openInTab(it, true) },
+      edit: { icon: 'pen', label: t('editor.edit'), action: () => (editor = { area: it.area, path: it.path }) },
+      play: { icon: 'play', label: t('music.play'), action: () => playAudioFrom(it, list.length > 1 ? list : fileItems) },
+      queue: { icon: 'queue-music', label: t('music.addQueue'), action: () => enqueue(audioFilesOf([{ name: it.name, size: it.size, mtime: it.mtime }], it.area, parentPath(it.path))) },
+      playFolder: { icon: 'play', label: t('music.playFolder'), action: () => playFolder(it) },
+      queueFolder: { icon: 'queue-music', label: t('music.addQueue'), action: () => playFolder(it, true) },
+      musicTags: { icon: 'tag', label: t('tags.action'), action: () => navigate(musicActionLink('tags', it)) },
+      musicConvert: { icon: 'convert', label: t('convert.action'), action: () => navigate(musicActionLink('convert', it)) },
+      download: { icon: 'download', label: t('files.download'), href: fileUrl(it.area, it.path, true) },
+      downloadZip: { icon: 'archive', label: t('files.downloadZip'), href: zipUrl(it.area, it.path) },
+      showInFolder: { icon: 'folder', label: t('files.showInFolder'), action: () => go(it.area, parentPath(it.path)) },
+      rename: { icon: 'edit', label: t('files.rename'), action: () => askName('rename', it.name, place) },
+      copyOther: { icon: 'copy', label: t('files.dual.copyOther'), action: () => dualTransfer(true) },
+      moveOther: { icon: 'move', label: t('files.dual.moveOther'), action: () => dualTransfer(false) },
+      move: { icon: 'move', label: t('files.move'), action: () => (dialog = { kind: 'move', list, copy: false, place }) },
+      copy: { icon: 'copy', label: t('files.copy'), action: () => (dialog = { kind: 'move', list, copy: true, place }) },
+      share: { icon: 'share', label: t('share.action'), action: () => (dialog = { kind: 'share', item: it }) },
+      rights: { icon: 'lock', label: t('files.rights'), action: () => (dialog = { kind: 'acl', path: it.path, area: areaObj }) },
+      openWiki: { icon: 'book', label: t('wiki.openWiki'), action: () => wk && navigate(wikiRoute(wk.id)) },
+      markWiki: { icon: 'book', label: t('wiki.mark'), action: () => markWiki(it) },
+      pdfEdit: { icon: 'pages', label: t('pdf.edit'), action: () => (dialog = { kind: 'pdf', item: it }) },
+      pdfMerge: { icon: 'merge', label: t('pdf.merge'), action: () => (dialog = { kind: 'pdfmerge', list, place }) },
+      extract: { icon: 'folder-up', label: t('archive.extractHere'), action: () => extractHere(it, place) },
+      saveZip: { icon: 'archive', label: t('archive.saveZip'), action: () => saveZip(list, place) },
+      event: { icon: 'calendar', label: t('calendar.fromDocument'), action: () => navigate(calendarLink({ doc: { area: it.area, path: it.path } })) },
+      offline: { icon: 'download', label: isMarked(offlineItemOf(it)) ? t('offline.unmark') : t('offline.mark'), action: () => toggleOffline(it) },
+      details: { icon: 'info', label: t('files.details'), action: o.details },
+      delete: { icon: 'trash', label: t('files.delete'), danger: true, action: () => remove(list, place) },
+    }
+    return keys.map((k) => (k === '-' ? { divider: true } : entries[k]))
+  }
+
+  function openDetails(it) {
+    selected = new Set([it.key])
+    showDetails = true
+    savePref('details', true)
+  }
+
+  // Tastatur: Entf löscht, Eingabe öffnet, STRG+A wählt alles, ESC hebt die Auswahl auf,
+  // "/" springt in die Suche. Nicht, wenn gerade ein Feld oder Dialog den Fokus hat.
+  function onkey(e) {
+    if (dualShown) {
+      dualKey(e)
+      return
+    }
+    const tag = e.target?.tagName
+    if (dialog || viewer || editor || ctx || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    if (e.key === '/') {
+      e.preventDefault()
+      focusSearch()
+    } else if (e.key === 'Escape') selected = new Set()
+    else if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey) && !hits && !loc.shares && !loc.docs) {
+      e.preventDefault()
+      selectAll()
+    } else if (e.key === 'Delete' && canWrite && selectedItems.length) remove(selectedItems)
+    else if (e.key === 'Enter' && selectedItems.length === 1) open(selectedItems[0])
+  }
+
+  let newItems = $derived([
+    { icon: 'upload', label: t('files.uploadFiles'), action: () => fileInput?.click() },
+    { icon: 'folder-up', label: t('files.uploadFolder'), action: () => folderInput?.click() },
+    { divider: true },
+    { icon: 'folder-plus', label: t('files.newFolder'), action: () => askName('mkdir') },
+    { icon: 'file-plus', label: t('files.newNote'), action: () => askName('newfile') },
+    // Den offenen Ordner (auch die Wurzel eines Bereichs) als Wiki markieren oder öffnen.
+    ...(inFolder && loc.area && !dualShown
+      ? (() => {
+          const wk = wikiData.list.find((w) => w.areaId === loc.area && w.path === dir)
+          if (wk) return [{ divider: true }, { icon: 'book', label: t('wiki.openWiki'), action: () => navigate(wikiRoute(wk.id)) }]
+          if (canManage) return [{ divider: true }, { icon: 'book', label: t('wiki.markHere'), action: () => markWiki({ area: loc.area, path: dir, name: dir ? dir.split('/').pop() : areaLabel(areas.find((a) => a.id === loc.area)) || '' }) }]
+          return []
+        })()
+      : []),
+  ])
+
+  let sortItems = $derived([
+    ...['name', 'mtime', 'size'].map((by) => ({
+      icon: sortBy === by ? (sortDesc ? 'chevron-down' : 'chevron-right') : 'sort',
+      label: t('files.sortBy.' + by),
+      active: sortBy === by,
+      action: () => setSort(by),
+    })),
+    { divider: true },
+    ...(inFolder && !hits ? [{ icon: 'folder', label: t('files.viewApplyBelow'), action: viewForSubfolders }] : []),
+    { icon: 'refresh', label: t('files.viewReset'), action: viewReset },
+  ])
+</script>
+
+<svelte:window onkeydown={onkey} />
+
+<input type="file" multiple hidden bind:this={fileInput} onchange={pick} />
+<input type="file" webkitdirectory hidden bind:this={folderInput} onchange={pick} />
+
+<AppFrame {me} {onLogout} bind:drawer>
+  {#snippet sidebar()}
+    <FileSidebar
+      {areas}
+      current={activeLoc ?? { area: loc.area, path: dir }}
+      kind={loc.kind}
+      version={treeVersion}
+      isAdmin={me.isAdmin}
+      onnavigate={(a, p) => (dualShown ? locatePane(dual.active, a, p) : go(a, p))}
+      sharesActive={!!loc.shares}
+      docs={loc.docs ? { inbox: loc.inbox, view: loc.view, tag: loc.tag ?? null, correspondent: loc.correspondent ?? null } : null}
+      ondocs={(inbox, view, filter) => { viewer = null; hits = null; drawer = false; selected = new Set(); navigate(docsRoute(inbox, view, filter)) }}
+      onshares={() => { viewer = null; hits = null; drawer = false; navigate('/m/files/shares') }}
+      ontrash={() => openTrash()}
+      onareas={() => { drawer = false; dialog = { kind: 'areas' } }}
+      dropTarget={treeDrop}
+    />
+  {/snippet}
+
+
+  <div class="layout" role="region" ondragover={dragover} ondragleave={() => (dragging = false)} ondrop={drop}>
+    <div class="main-col" class:selecting={selected.size > 0 && !hits && !loc.shares && !loc.docs}>
+      {#if dualShown}
+        <div class="bar dual-bar">
+          {#if canWrite}
+          <span class="new-desktop" data-write>
+            <Menu items={newItems} label={t('files.new')}>
+              {#snippet trigger()}<span class="new-btn"><Icon name="plus" size={20} /><span>{t('files.new')}</span></span>{/snippet}
+            </Menu>
+          </span>
+        {/if}
+          <span class="dual-title"><Icon name="columns" size={18} />{t('files.dual.title')}</span>
+          <span class="grow"></span>
+          <div class="seg card">
+            <button title={t('files.refresh')} onclick={refreshPanes}><Icon name="refresh" size={18} /></button>
+            <button title={t('files.details')} class:on={dual.details} onclick={() => setDual({ details: !dual.details })}><Icon name="info" size={18} /></button>
+            <button title={t('files.dual.off')} class="on" onclick={toggleDual}><Icon name="columns" size={18} /><span class="lbl">{t('files.dual.off')}</span></button>
+          </div>
+        </div>
+        {#if error}
+          <p class="error">{error} <button class="plain" onclick={() => (error = '')}><Icon name="close" size={14} /></button></p>
+        {/if}
+        <div class="dual">
+          {#each [0, 1] as side (side)}
+            {@const l = validLoc(dual.panes[side])}
+            <FilePane
+              bind:this={paneRefs[side]}
+              area={l.area}
+              path={l.path}
+              {areas}
+              active={dual.active === side}
+              token={paneTokens[side]}
+              {areaLabel}
+              onactivate={() => dual.active !== side && setDual({ active: side })}
+              onlocate={(a, p) => locatePane(side, a, p)}
+              onopenfile={dualOpenFile}
+              oncontext={(e, it) => dualContext(e, it, side)}
+              ondropitems={dualDrop}
+              onuploadfiles={(dt, to) => paneUpload(side, dt, to)}
+              oncursor={(it) => (paneCursors[side] = it)}
+            />
+          {/each}
+        </div>
+        <div class="fkeys card" role="toolbar" aria-label={t('files.dual.keys')}>
+          {#each fkeys as k (k.key)}
+            <button onclick={() => runDual(k.action)}><kbd>{k.key.slice(1)}</kbd>{t('files.dual.key.' + k.action)}</button>
+          {/each}
+          <button onclick={() => runDual('switch')}><kbd>Tab</kbd>{t('files.dual.key.switch')}</button>
+        </div>
+      {:else}
+      <div class="bar">
+        {#if canWrite}
+          <span class="new-desktop" data-write>
+            <Menu items={newItems} label={t('files.new')}>
+              {#snippet trigger()}<span class="new-btn"><Icon name="plus" size={20} /><span>{t('files.new')}</span></span>{/snippet}
+            </Menu>
+          </span>
+        {/if}
+        <div class="crumbs card">
+          {#if loc.docs && !hits}
+            <span class="crumb-ico"><Icon name={loc.inbox ? 'folder-up' : 'file-text'} size={18} /></span>
+            <strong>{loc.inbox ? (docData.inboxes.find((i) => i.id === loc.inbox)?.name ?? t('docs.inbox')) : loc.view ? (docData.views.find((v) => v.id === loc.view)?.name ?? t('docviews.view')) : loc.tag ? (docData.tags.find((x) => x.id === loc.tag)?.name ?? t('docs.all')) : loc.correspondent ? (docData.correspondents.find((x) => x.id === loc.correspondent)?.name ?? t('docs.all')) : t('docs.all')}</strong>
+          {:else if loc.shares}
+            <span class="crumb-ico"><Icon name="share" size={18} /></span>
+            <strong>{t('share.mine')}</strong>
+          {:else if loc.kind}
+            <span class="crumb-ico"><Icon name="search" size={18} /></span>
+            <strong>{t('files.kind.filter.' + loc.kind)}</strong>
+          {:else if hits}
+            <span class="crumb-ico"><Icon name="search" size={18} /></span>
+            <strong>{t('files.results', { n: hits.length + bookmarkHits.length })}</strong>
+          {:else}
+            <span class="crumb-ico"><Icon name={area?.own ? 'home' : area?.kind === 'mount' ? 'hdd' : area?.kind === 'personal' ? 'share' : 'folder'} size={18} /></span>
+            <button
+              class="crumb"
+              class:drop={dropCrumb === entry}
+              disabled={entry !== '' || dir === ''}
+              onclick={() => go(loc.area, entry)}
+              ondragover={(e) => crumbDragover(e, entry)}
+              ondragleave={() => (dropCrumb = null)}
+              ondrop={(e) => crumbDrop(e, entry)}>{areaLabel(area)}</button
+            >
+            {#each crumbs(dir, entry) as c (c.path)}
+              <Icon name="chevron-right" size={14} />
+              <button
+                class="crumb"
+                class:drop={dropCrumb === c.path}
+                disabled={!c.reachable || c.path === dir}
+                onclick={() => go(loc.area, c.path)}
+                ondragover={(e) => c.reachable && crumbDragover(e, c.path)}
+                ondragleave={() => (dropCrumb = null)}
+                ondrop={(e) => crumbDrop(e, c.path)}>{c.name}</button
+              >
+            {/each}
+          {/if}
+        </div>
+        {#if !loc.docs || hits}
+        <div class="seg card">
+          <button title={t('files.refresh')} onclick={refresh}><Icon name="refresh" size={18} /></button>
+          {#if canManage}<button title={t('files.rights')} onclick={() => (dialog = { kind: 'acl', path: dir })}><Icon name="lock" size={18} /></button>{/if}
+          <button title={t('files.details')} class:on={showDetails} onclick={toggleDetails}><Icon name="info" size={18} /></button>
+          {#if inFolder && !hits && !narrow}<button class="dual-toggle" title={t('files.dual.on')} onclick={toggleDual}><Icon name="columns" size={18} /></button>{/if}
+        </div>
+        <div class="seg card">
+          <button title={t('files.view')} onclick={() => setView(view === 'grid' ? 'list' : 'grid')}>
+            <Icon name={view === 'grid' ? 'list' : 'grid'} size={18} /><span class="lbl">{t('files.view')}</span>
+          </button>
+          {#if !loc.kind}
+            <Menu items={sortItems} align="right" label={t('files.sort')}>
+              {#snippet trigger()}<span class="seg-btn"><Icon name="sort" size={18} /><span class="lbl">{t('files.sort')}</span></span>{/snippet}
+            </Menu>
+          {/if}
+        </div>
+        {/if}
+      </div>
+
+      {#if selected.size > 0 && !hits && !loc.shares && !loc.docs}
+        <div class="selbar card">
+          <span class="count">{t('files.selected', { n: selected.size })}</span>
+          {#if canDownloadSelection}
+            <button title={t('files.download')} onclick={downloadSelection}><Icon name="download" size={16} /><span class="lbl">{t('files.download')}</span></button>
+          {/if}
+          <!-- Ein Link gilt für genau einen Eintrag (Datei oder Ordner); bei mehreren lieber die
+               Einträge in einen Ordner legen und den teilen. -->
+          {#if inFolder && canManage && instance.sharesEnabled && selectedItems.length === 1}
+            <button title={t('share.action')} onclick={() => (dialog = { kind: 'share', item: selectedItems[0] })}><Icon name="share" size={16} /><span class="lbl">{t('share.action')}</span></button>
+          {/if}
+          {#if inFolder && pdfOk && canWrite && selectedItems.length === 1 && !selectedItems[0].isDir && isPdf(selectedItems[0].name)}
+            <button title={t('pdf.edit')} onclick={() => (dialog = { kind: 'pdf', item: selectedItems[0] })}><Icon name="pages" size={16} /><span class="lbl">{t('pdf.edit')}</span></button>
+          {/if}
+          {#if inFolder && pdfOk && canWrite && selectedItems.length > 1 && selectedItems.every((x) => !x.isDir && isPdf(x.name))}
+            <button title={t('pdf.merge')} onclick={() => (dialog = { kind: 'pdfmerge', list: selectedItems })}><Icon name="merge" size={16} /><span class="lbl">{t('pdf.merge')}</span></button>
+          {/if}
+          {#if inFolder && canWrite}
+            <button title={t('archive.saveZip')} onclick={() => saveZip(selectedItems)}><Icon name="archive" size={16} /><span class="lbl">{t('archive.saveZip')}</span></button>
+          {/if}
+          {#if inFolder}
+            <button title={t('files.copy')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: true })}><Icon name="copy" size={16} /><span class="lbl">{t('files.copy')}</span></button>
+            {#if canWrite}
+              <button title={t('files.move')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: false })}><Icon name="move" size={16} /><span class="lbl">{t('files.move')}</span></button>
+              <button title={t('files.delete')} onclick={() => remove(selectedItems)}><Icon name="trash" size={16} /><span class="lbl">{t('files.delete')}</span></button>
+            {/if}
+          {/if}
+          <span class="sep"></span>
+          <button title={t('select.all')} onclick={selectAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
+          <button title={t('select.invert')} onclick={invertSelection}><Icon name="invert" size={16} /><span class="lbl">{t('select.invert')}</span></button>
+          <button class="plain" title={t('select.none')} onclick={() => (selected = new Set())}><Icon name="close" size={16} /></button>
+        </div>
+      {/if}
+
+      {#if error}
+        <p class="error">{error} <button class="plain" onclick={() => (error = '')}><Icon name="close" size={14} /></button></p>
+      {/if}
+
+      {#if tabsShown && folderTabs}
+        <FolderTabs model={folderTabs} titleOf={tabTitle} hintOf={tabHint} onactivate={tabActivate} onclose={tabClose} onadd={tabAdd} />
+      {/if}
+
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <div class="pane card" class:loading role="presentation" onclick={backgroundClick}>
+        {#if loc.docs && !hits}
+          <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} />
+        {:else if loc.shares && !hits}
+          <SharesList onopen={go} />
+        {:else if hits}
+          <div class="search-chips">
+            {#each filterKinds as k (k)}
+              <button class="schip kind" class:on={searchKind === k} aria-pressed={searchKind === k} onclick={() => toggleSearchKind(k)}>
+                <Icon name={searchKindIcons[k]} size={14} />{t('files.kind.filter.' + k)}
+              </button>
+            {/each}
+            <span class="chip-sep"></span>
+            {#each searchParsed.tokens as tok (tok.raw)}
+              <span class="schip" class:unknown={!tok.id} title={tok.id ? '' : t('docs.searchUnknown')}>
+                <Icon name={tok.kind === 'tag' ? 'tag' : 'users'} size={14} />{tok.name}
+                <button class="plain" aria-label={t('docs.searchRemoveFilter')} onclick={() => setSearch(removeToken(query, tok.raw))}><Icon name="close" size={12} /></button>
+              </span>
+            {/each}
+            {#if docData.tags.length}
+              <Menu items={docData.tags.map((x) => ({ label: x.name, action: () => setSearch(addToken(query, 'tag', x.name)) }))} label={t('docs.searchAddTag')}>
+                {#snippet trigger()}<span class="schip add"><Icon name="plus" size={14} />{t('docs.tags')}</span>{/snippet}
+              </Menu>
+            {/if}
+            {#if docData.correspondents.length}
+              <Menu items={docData.correspondents.map((x) => ({ label: x.name, action: () => setSearch(addToken(query, 'correspondent', x.name)) }))} label={t('docs.searchAddCorrespondent')}>
+                {#snippet trigger()}<span class="schip add"><Icon name="plus" size={14} />{t('docs.correspondent')}</span>{/snippet}
+              </Menu>
+            {/if}
+          </div>
+          {#if bookmarkHits.length}
+            <div class="hit-group dim">{t('bookmarks.title')}</div>
+            {#each bookmarkHits as b (b.id)}
+              <a class="hit" href={linkHref(b.url)} target="_blank" rel="noopener noreferrer">
+                <BookmarkIcon bookmark={b} size={20} />
+                <span class="hit-text">
+                  <strong>{b.title || hostOf(b.url)}</strong>
+                  <span class="dim small">{hostOf(b.url)}{b.tags?.length ? ' / ' + b.tags.join(', ') : ''}</span>
+                </span>
+              </a>
+            {/each}
+            {#if hits.length}<div class="hit-group dim">{t('module.files')}</div>{/if}
+          {/if}
+          {#each hits as h (h.areaId + ':' + h.path)}
+            <button class="hit" onclick={() => openHit(h)}>
+              <Icon name={h.isDir ? 'folder' : iconFor(h.name)} size={20} />
+              <span class="hit-text">
+                <strong>{h.name}</strong>
+                <span class="dim small">{areaLabel(areas.find((a) => a.id === h.areaId)) || h.areaName}{parentPath(h.path) ? ' / ' + parentPath(h.path) : ''}</span>
+                {#if h.snippet}
+                  <span class="snippet">{#each snippetParts(h.snippet) as part}{#if part.mark}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
+                {/if}
+              </span>
+            </button>
+          {:else}
+            {#if !bookmarkHits.length}<p class="dim empty-text">{t('files.noResults')}</p>{/if}
+          {/each}
+        {:else if items.length === 0}
+          {#if !loading}
+            <div class="empty dim">
+              <Icon name={loc.kind ? 'search' : 'folder'} size={44} />
+              <p>{loc.kind ? t('files.kindEmpty') : canWrite ? t('files.emptyDrop') : t('files.empty')}</p>
+            </div>
+          {/if}
+        {:else if view === 'grid'}
+          <ItemGrid {items} {selected} showPlace={!!loc.kind} onclick={clickItem} ondblclick={open} oncontext={contextItem} onlongpress={longpressItem} ontoggle={toggleItem} dnd={itemDnd} onaux={tabsShown ? tabAux : null} />
+        {:else}
+          <ItemList {items} {selected} showPlace={!!loc.kind} onclick={clickItem} ondblclick={open} oncontext={contextItem} onlongpress={longpressItem} onmore={moreItem} ontoggle={toggleItem} ontoggleall={toggleAll} dnd={itemDnd} onaux={tabsShown ? tabAux : null} />
+        {/if}
+      </div>
+      {/if}
+    </div>
+
+    {#if dualShown}
+      {#if dual.details}
+        <Details item={dualDetail} areaName={areaLabel(areas.find((a) => a.id === dualDetail?.area))} onclose={() => setDual({ details: false })} />
+      {/if}
+    {:else if showDetails && !hits && !loc.docs}
+      <Details item={detailItem} areaName={areaLabel(areas.find((a) => a.id === detailItem?.area))} onclose={toggleDetails} />
+    {/if}
+
+    {#if dragging}<div class="drop-hint"><Icon name="upload" size={40} /><p>{t('files.dropHere')}</p></div>{/if}
+  </div>
+</AppFrame>
+
+{#if canWrite}
+  <div class="fab" data-write>
+    <Menu items={newItems} align="right" label={t('files.new')}>
+      {#snippet trigger()}<span class="fab-btn"><Icon name="plus" size={26} /></span>{/snippet}
+    </Menu>
+  </div>
+{/if}
+
+<ConflictDialog />
+
+{#if uploads.length}
+  <div class="uploads card" role="status">
+    <div class="up-head">
+      <strong>{uploadStats.active ? t('files.uploading', { done: uploadStats.done, n: uploadStats.count }) : t('files.uploaded', { done: uploadStats.done, n: uploadStats.count })}</strong>
+      {#if uploadStats.failed}<span class="error small">{t('files.uploadFailed', { n: uploadStats.failed })}</span>{/if}
+      <span class="grow"></span>
+      {#if !uploadStats.active}<button class="icon-btn" onclick={() => (uploads = [])} aria-label={t('files.close')} title={t('files.close')}><Icon name="close" size={16} /></button>{/if}
+    </div>
+    {#if uploadStats.active}<progress class="up-total" value={uploadStats.share}></progress>{/if}
+    <div class="up-list">
+      {#each uploads as u (u.id)}
+        <div class="up">
+          <span class="up-name" title={u.name}>{u.name}</span>
+          {#if u.state === 'error'}<span class="error small" title={u.error}>{u.error}</span>
+          {:else if u.state === 'done'}<Icon name="check" size={16} />
+          {:else if u.state === 'queued'}<span class="dim small">{t('files.uploadQueued')}</span>
+          {:else}<progress value={u.progress}></progress>{/if}
+        </div>
+      {/each}
+    </div>
+    {#if uploadStats.done || uploadStats.failed}<button class="plain small" onclick={clearUploads}>{t('files.clear')}</button>{/if}
+  </div>
+{/if}
+
+{#if viewer}
+  <Viewer
+    items={viewer.items}
+    index={viewer.index}
+    canEdit={canWrite}
+    onclose={() => (viewer = null)}
+    onindex={(i) => (viewer = { ...viewer, index: i })}
+    onedit={(f) => { viewer = null; editor = { area: f.area, path: f.path } }}
+    onopenpath={(a, p) => openPath(a, p)}
+    canPdf={pdfOk && canWrite}
+    onpdfedit={(f) => { viewer = null; dialog = { kind: 'pdf', item: f } }}
+    onextracted={() => refresh()}
+  />
+{/if}
+
+{#if editor}
+  {#key editor.area + ':' + editor.path}
+    <Editor
+      area={editor.area}
+      path={editor.path}
+      canWrite={canWrite}
+      onclose={() => { editor = null; refresh(); if (dualShown) refreshPanes() }}
+      onsaved={() => {}}
+      onopenpath={(a, p) => openPath(a, p, true)}
+    />
+  {/key}
+{/if}
+
+{#if ctx}
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.x === null ? ctx.item.name : ''} items={ctx.dual !== undefined ? dualMenu(ctx.item, ctx.dual) : menuFor(ctx.item)} onclose={() => (ctx = null)} />
+{/if}
+
+{#if dialog?.kind === 'mkdir' || dialog?.kind === 'rename' || dialog?.kind === 'newfile'}
+  <Dialog title={dialog.kind === 'mkdir' ? t('files.newFolder') : dialog.kind === 'newfile' ? t('files.newNote') : t('files.rename')} onclose={() => (dialog = null)}>
+    <form id="name-form" onsubmit={submitName}>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input bind:value={nameValue} autofocus required maxlength="255" />
+    </form>
+    {#snippet actions()}
+      <button onclick={() => (dialog = null)}>{t('files.cancel')}</button>
+      <button class="accent" form="name-form">{t('files.ok')}</button>
+    {/snippet}
+  </Dialog>
+{:else if dialog?.kind === 'move'}
+  <MoveDialog
+    {areas}
+    startArea={dialog.place?.area ?? loc.area ?? areas.find((a) => a.own)?.id}
+    startPath={dialog.place?.dir ?? dir}
+    copy={dialog.copy}
+    count={dialog.list.length}
+    onclose={() => (dialog = null)}
+    onconfirm={(toArea, toPath) => moveTo(dialog.list, dialog.copy, toArea, toPath, dialog.place)}
+  />
+{:else if dialog?.kind === 'share'}
+  <ShareDialog area={dialog.item.area} path={dialog.item.path} name={dialog.item.name} onclose={() => (dialog = null)} />
+{:else if dialog?.kind === 'pdf'}
+  <PdfEditor area={dialog.item.area} path={dialog.item.path} name={dialog.item.name} mtime={dialog.item.mtime} onclose={() => (dialog = null)} ondone={pdfDone} />
+{:else if dialog?.kind === 'pdfmerge'}
+  <PdfMergeDialog area={dialog.place?.area ?? loc.area} dir={dialog.place?.dir ?? dir} items={dialog.list} onclose={() => (dialog = null)} ondone={pdfDone} />
+{:else if dialog?.kind === 'acl'}
+  <AclDialog area={dialog.area ?? area} path={dialog.path} onclose={() => (dialog = null)} />
+{:else if dialog?.kind === 'trash'}
+  <TrashDialog area={dialog.area} onclose={() => (dialog = null)} onchange={refresh} />
+{:else if dialog?.kind === 'areas'}
+  <AreaAdmin onclose={() => (dialog = null)} onchange={loadAreas} />
+{/if}
+
+<style>
+  .new-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 20px 0 16px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+
+
+  kbd {
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 0.8rem;
+  }
+
+  /* Die Ablage füllt den Inhalt bis zum unteren Rand (siehe AppFrame .content); die Detailleiste
+     richtet sich oben an der Leiste mit Brotkrumen aus. */
+  .layout {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .main-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    /* Reiterleiste (Werkbank) sitzt ohne Abstand auf der Liste. */
+    --folder-tabs-gap: 10px;
+  }
+
+  .bar {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .crumbs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 6px 12px;
+    color: var(--text-dim);
+  }
+
+  .crumb-ico {
+    display: inline-flex;
+    margin-right: 6px;
+    color: var(--text);
+  }
+
+  .crumb {
+    border: none;
+    background: none;
+    padding: 4px 6px;
+    border-radius: 6px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .crumb:not(:disabled):hover {
+    background: var(--surface-2);
+  }
+
+  .crumb:disabled {
+    opacity: 1;
+  }
+
+  .seg {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .seg > button,
+  .seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .seg > button + button,
+  .seg > :global(.menu-root) {
+    border-left: 1px solid var(--border);
+  }
+
+  .seg > button:hover,
+  .seg-btn:hover {
+    background: var(--surface-2);
+  }
+
+  .seg > button.on {
+    color: var(--accent);
+  }
+
+  /* Aktionen zur Auswahl schweben unten über der Liste, statt sie nach unten zu schieben: die
+     Ansicht springt beim Auswählen nicht. Über Statusleiste, Player und Handy-Leiste. */
+  /* Mittig über left und right samt width: fit-content. Mit left: 50% und translate stand der
+     Leiste nur die halbe Fensterbreite zur Verfügung, bei einer einzelnen Auswahl (mehr Knöpfe)
+     lief sie dann in einen Rollbalken. */
+  .selbar {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(var(--player-space, 0px) + var(--statusbar, 0px) + var(--bottom-nav, 0px) + 14px);
+    z-index: 35;
+    width: fit-content;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100vw - 32px);
+    overflow-x: auto;
+    padding: 6px 8px 6px 16px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
+  }
+
+  /* Platz unter der Liste, damit die letzten Zeilen nicht unter der schwebenden Leiste liegen. */
+  .main-col.selecting {
+    padding-bottom: 64px;
+  }
+
+  .selbar .count {
+    margin-right: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Immer eine Zeile: Beschriftungen nur bei breitem Fenster, sonst Symbole mit Tooltip. */
+  .selbar .lbl {
+    display: none;
+  }
+
+  @media (min-width: 1500px) {
+    .selbar .lbl {
+      display: inline;
+    }
+  }
+
+  .selbar button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .selbar .sep {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+  }
+
+  .crumb.drop {
+    outline: 1px dashed var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .plain {
+    display: inline-flex;
+    border: none;
+    background: none;
+    padding: 4px;
+    color: var(--text-dim);
+  }
+
+  .pane {
+    flex: 1;
+    min-height: 240px;
+    padding: 6px 18px 18px;
+  }
+
+  .pane.loading {
+    opacity: 0.6;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 80px 16px;
+    text-align: center;
+  }
+
+  .empty-text {
+    padding: 16px 4px;
+  }
+
+  .hit {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    padding: 12px 4px;
+    text-align: left;
+    color: var(--text);
+  }
+
+  a.hit {
+    text-decoration: none;
+  }
+
+  .hit-group {
+    padding: 12px 4px 2px;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .hit-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .snippet {
+    font-size: 0.88rem;
+    color: var(--text-dim);
+  }
+
+  mark {
+    background: none;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .small {
+    font-size: 0.8rem;
+  }
+
+  .drop-hint {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed var(--accent);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    color: var(--accent);
+    pointer-events: none;
+  }
+
+  .fab {
+    display: none;
+  }
+
+  .search-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 4px 10px;
+  }
+
+  .schip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px 3px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 0.82rem;
+  }
+
+  .schip.kind {
+    padding-right: 9px;
+    color: var(--text-dim);
+  }
+
+  .schip.kind.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .chip-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 2px;
+    background: var(--border);
+  }
+
+  .schip.add {
+    padding-right: 9px;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .schip.unknown {
+    border-color: var(--danger, #e74c3c);
+    color: var(--danger, #e74c3c);
+  }
+
+  .schip .plain {
+    display: inline-flex;
+    padding: 2px;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+
+  .uploads {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 30;
+    width: min(360px, calc(100vw - 32px));
+    max-height: 40vh;
+    overflow: auto;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .up-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+  }
+
+  .up-head .grow {
+    flex: 1;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    padding: 4px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .up-total {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+
+  .up {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .up-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.88rem;
+  }
+
+  progress {
+    width: 90px;
+    accent-color: var(--accent);
+  }
+
+  /* Zwei Fenster: beide Hälften gleich breit, darunter die Tastenleiste. */
+  .dual {
+    flex: 1;
+    min-height: 240px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .dual-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    padding: 0 4px;
+  }
+
+  .dual-bar .grow {
+    flex: 1;
+  }
+
+  .fkeys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .fkeys button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    font-size: 0.85rem;
+  }
+
+  .fkeys button:hover {
+    background: var(--surface-2);
+  }
+
+  .fkeys kbd {
+    min-width: 22px;
+    text-align: center;
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .dual-toggle {
+      display: none;
+    }
+
+    .new-desktop,
+    kbd,
+    .lbl {
+      display: none;
+    }
+
+    .bar {
+      flex-wrap: wrap;
+    }
+
+    .crumbs {
+      flex-basis: 100%;
+    }
+
+    .pane {
+      padding: 4px 10px 90px;
+    }
+
+    .fab {
+      display: block;
+      position: fixed;
+      right: 18px;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+
+    .fab :global(.menu) {
+      top: auto;
+      bottom: calc(100% + 8px);
+    }
+
+    .fab-btn {
+      display: grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: var(--shadow);
+    }
+
+    .uploads {
+      bottom: calc(90px + env(safe-area-inset-bottom));
+    }
+  }
+</style>

@@ -1,0 +1,1050 @@
+<script>
+  // Ansicht Dokumente: eine Tabelle über alle Dokumente, die das Konto sehen darf, mit Filtern
+  // und Sortierung; im Eingangs-Modus (inbox gesetzt) stattdessen je Dokument eine Karte zum
+  // Prüfen und Ablegen. Auf dem Handy werden die Zeilen zu Karten.
+  import { onMount, untrack } from 'svelte'
+  import { offline, isMarked as offlineMarked, mark as offlineMark, unmark as offlineUnmark } from '../../lib/offlinestore.svelte.js'
+  import { offlineView } from '../../lib/offline.js'
+  import Icon from '../Icon.svelte'
+  import Menu from '../Menu.svelte'
+  import TagChips from './TagChips.svelte'
+  import TagPicker from './TagPicker.svelte'
+  import InboxCard from './InboxCard.svelte'
+  import TagsDialog from './TagsDialog.svelte'
+  import CorrespondentsDialog from './CorrespondentsDialog.svelte'
+  import RulesDialog from './RulesDialog.svelte'
+  import InboxesDialog from './InboxesDialog.svelte'
+  import MailboxesDialog from './MailboxesDialog.svelte'
+  import ViewsDialog from './ViewsDialog.svelte'
+  import BulkDialog from './BulkDialog.svelte'
+  import StoragePathsDialog from './StoragePathsDialog.svelte'
+  import { layoutOf, docsPrefKey, tileSizes, tileWidth } from '../../lib/storagepaths.js'
+  import { loadPrefs, cachedPrefs, rememberPref } from '../../lib/viewprefs.js'
+  import { dateRanges, rangeDates, hasDocFilters } from '../../lib/docsearch.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { createView, updateView, deleteView, viewBody, stateOf, sameState } from '../../lib/docviews.js'
+  import { askConfirm, askText } from '../../lib/ask.svelte.js'
+  import { listDocs, docTitle, formatDocDate, bulkDocs } from '../../lib/docs.js'
+  import { docData, ensureDocData, reloadInboxes, reloadViews, reloadFacets } from '../../lib/docstore.svelte.js'
+  import { parentPath, thumbUrl, hasThumb } from '../../lib/files.js'
+  import { iconFor } from '../files/icons.js'
+  import { t, errorText } from '../../lib/i18n.js'
+
+  // view: Nummer einer gespeicherten Ansicht; onview(id) öffnet eine (null: alle Dokumente).
+  // presetTag und presetCorrespondent kommen aus der linken Leiste (Adresse mit tag= bzw.
+  // correspondent=) und setzen beim Öffnen genau diesen Filter.
+  let { me, areas, inbox = null, view = null, presetTag = null, presetCorrespondent = null, onopen, ongoto, onview } = $props()
+
+  const pageSize = 50
+
+  let status = $state('')
+  let tagFilter = $state([])
+  let correspondent = $state(0)
+  let query = $state('')
+  // Zeitraum: '' (alle), thisYear, lastYear, last30 oder custom mit from und to.
+  let range = $state('')
+  let from = $state('')
+  let to = $state('')
+  // Nur Dubletten zeigen (Dokumente mit gleichem Inhalt wie ein vorhandenes).
+  let duplicates = $state(false)
+  // Darstellung: table oder tiles (Kacheln mit Vorschaubild); Kachelgröße je Browser.
+  let layout = $state('table')
+  let tileSize = $state(readTileSize())
+  let failedThumbs = $state(new Set())
+  // Massenbearbeitung: ausgewählte Dokumentnummern und der offene Dialog (Art der Aktion).
+  let selected = $state(new Set())
+  let bulkMode = $state(null)
+  let bulkResult = $state('')
+  let sort = $state('date')
+  let desc = $state(true)
+  let items = $state([])
+  let total = $state(0)
+  let loading = $state(false)
+  let error = $state('')
+  let later = $state(new Set())
+  let dialog = $state(null)
+  let searchTimer
+
+  let prefKey = $derived(docsPrefKey(inbox))
+  let inboxInfo = $derived(inbox ? docData.inboxes.find((i) => i.id === inbox) : null)
+  let visible = $derived(inbox ? items.filter((d) => !later.has(d.areaId + ':' + d.path)) : items)
+  let correspondentName = $derived(Object.fromEntries(docData.correspondents.map((c) => [c.id, c.name])))
+
+  onMount(() => {
+    ensureDocData()
+    // Gemerkte Darstellung (viewprefs, Bereich 0, Schlüssel docs bzw. docs:inbox); eine
+    // gespeicherte Ansicht bringt ihre eigene mit.
+    const apply = (list) => {
+      if (!view) layout = layoutOf(null, (list || []).find((e) => e.path === prefKey))
+    }
+    apply(cachedPrefs(0))
+    loadPrefs(0).then(apply)
+  })
+
+  function readTileSize() {
+    try {
+      const v = localStorage.getItem('fnx-doc-tiles')
+      return v in tileSizes ? v : 'medium'
+    } catch {
+      return 'medium'
+    }
+  }
+
+  function setTileSize(v) {
+    tileSize = v
+    try {
+      localStorage.setItem('fnx-doc-tiles', v)
+    } catch {
+      // ohne Speicher gilt die Wahl nur bis zum Neuladen
+    }
+  }
+
+  // setLayout schaltet zwischen Tabelle und Kacheln. Ohne gespeicherte Ansicht wird die Wahl
+  // gemerkt; in einer Ansicht gilt sie als Änderung, die sich mit "Ansicht aktualisieren"
+  // speichern lässt.
+  function setLayout(l) {
+    layout = l
+    if (!view) rememberPref(0, prefKey, { view: l === 'tiles' ? 'grid' : 'list', sort: 'name', desc: false })
+  }
+
+  // Gespeicherte Ansicht: beim Öffnen ihre Filter übernehmen, genau einmal je Ansicht, damit
+  // danach geänderte Filter stehen bleiben (und "Ansicht aktualisieren" anbieten).
+  let currentView = $derived(view ? docData.views.find((v) => v.id === view) : null)
+  let appliedView = null
+  $effect(() => {
+    const v = currentView
+    if (!v || appliedView === v.id) return
+    appliedView = v.id
+    const st = stateOf(v)
+    status = st.status
+    correspondent = st.correspondent
+    tagFilter = st.tags
+    query = st.query
+    range = st.range
+    from = st.from
+    to = st.to
+    sort = st.sort
+    desc = st.desc
+    duplicates = st.duplicates
+    layout = st.layout
+    untrack(() => load(true))
+  })
+  // Eingänge und "Alle Dokumente" merken ihre Darstellung getrennt: beim Wechsel zwischen ihnen
+  // und zurück aus einer gespeicherten Ansicht gilt die gemerkte des Ziels.
+  let lastKey = null
+  $effect(() => {
+    const key = prefKey
+    if (view) return
+    if (appliedView !== null || (lastKey !== null && lastKey !== key)) {
+      layout = layoutOf(null, (cachedPrefs(0) || []).find((e) => e.path === key))
+    }
+    lastKey = key
+    appliedView = null
+  })
+
+  // Filter aus der linken Leiste: einmal je Adresse übernehmen; die übrigen Filter fallen weg,
+  // damit der Klick genau dieses Schlagwort bzw. diesen Korrespondenten zeigt.
+  let appliedPreset = ''
+  $effect(() => {
+    const key = view || inbox ? '' : `${presetTag || ''}:${presetCorrespondent || ''}`
+    if (key === appliedPreset) return
+    appliedPreset = key
+    if (!key || key === ':') return
+    status = ''
+    query = ''
+    range = ''
+    from = ''
+    to = ''
+    duplicates = false
+    tagFilter = presetTag ? [presetTag] : []
+    correspondent = presetCorrespondent || 0
+  })
+
+  let filtersSet = $derived(hasDocFilters({ status, correspondent, tags: tagFilter, query, range, from, to, duplicates }))
+
+  // clearFilters setzt alle Filter auf einmal zurück. Kam der Filter aus der linken Leiste
+  // (Adresse mit tag= oder correspondent=), geht es zurück auf die schlichte Adresse.
+  function clearFilters() {
+    status = ''
+    correspondent = 0
+    tagFilter = []
+    query = ''
+    range = ''
+    from = ''
+    to = ''
+    duplicates = false
+    if (!view && (presetTag || presetCorrespondent)) navigate('/m/files/docs')
+  }
+
+  let tableState = $derived({ status, correspondent, tags: tagFilter, query, range, from, to, sort, desc, duplicates, layout })
+  let dirty = $derived(!!currentView && !sameState(currentView, tableState))
+
+  async function saveAsView() {
+    const name = await askText(t('docviews.name'), currentView ? currentView.name + ' 2' : '')
+    if (!name?.trim()) return
+    try {
+      const created = await createView({ name: name.trim(), ...viewBody(tableState) })
+      await reloadViews()
+      appliedView = created.id
+      onview?.(created.id)
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function updateCurrent() {
+    try {
+      await updateView(currentView.id, viewBody(tableState))
+      await reloadViews()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function renameCurrent() {
+    const name = await askText(t('docviews.name'), currentView.name)
+    if (!name?.trim()) return
+    try {
+      await updateView(currentView.id, { name: name.trim() })
+      await reloadViews()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function deleteCurrent() {
+    if (!(await askConfirm(t('docviews.confirmDelete', { name: currentView.name })))) return
+    try {
+      await deleteView(currentView.id)
+      await reloadViews()
+      onview?.(null)
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  let viewItems = $derived([
+    ...(currentView
+      ? [
+          { section: currentView.name },
+          ...(dirty ? [{ icon: 'check', label: t('docviews.update'), action: updateCurrent }] : []),
+          { icon: 'edit', label: t('docviews.rename'), action: renameCurrent },
+          { icon: 'trash', label: t('docviews.delete'), danger: true, action: deleteCurrent },
+          { divider: true },
+        ]
+      : []),
+    { icon: 'plus', label: currentView ? t('docviews.saveAsNew') : t('docviews.save'), action: saveAsView },
+    ...(docData.views.length ? [{ icon: 'sort', label: t('docviews.manage'), action: () => (dialog = 'views') }] : []),
+    ...(currentView && offline.supported
+      ? [{ icon: 'download', label: offlineMarked(viewOffline(currentView)) ? t('offline.unmark') : t('offline.markView'), action: toggleViewOffline }]
+      : []),
+  ])
+
+  // Offline lesen: eine gespeicherte Ansicht samt ihren Dokumenten (bis 200) auf dem Gerät.
+  const viewOffline = (v) => ({ kind: 'view', viewId: v.id, name: v.name })
+  async function toggleViewOffline() {
+    const it = viewOffline(currentView)
+    if (offlineMarked(it)) await offlineUnmark(it)
+    else await offlineMark(it)
+  }
+
+  // Ausgewählte Dokumente offline verfügbar machen.
+  async function bulkOffline() {
+    for (const d of items.filter((x) => selected.has(x.id))) {
+      await offlineMark({ kind: 'doc', area: d.areaId, path: d.path, name: d.title || d.path.split('/').pop() })
+    }
+    selected = new Set()
+  }
+
+  // Neu laden, sobald sich Eingang oder ein Filter ändert.
+  $effect(() => {
+    inbox
+    status
+    tagFilter
+    correspondent
+    range
+    from
+    to
+    sort
+    desc
+    duplicates
+    untrack(() => load(true))
+  })
+
+  async function load(reset) {
+    loading = true
+    error = ''
+    try {
+      const res = await listDocs({
+        status: inbox ? 'inbox' : status,
+        inbox: inbox || undefined,
+        tag: tagFilter,
+        correspondent: correspondent || undefined,
+        q: query.trim(),
+        range: range && range !== 'custom' ? range : undefined,
+        from: range === 'custom' && from ? from : undefined,
+        to: range === 'custom' && to ? to : undefined,
+        duplicates: duplicates && !inbox ? 1 : undefined,
+        sort,
+        desc,
+        limit: pageSize,
+        offset: reset ? 0 : items.length,
+      })
+      items = reset ? res.items : [...items, ...res.items]
+      total = res.total
+      if (reset) {
+        later = new Set()
+        selected = new Set()
+        // Zahlen der linken Leiste mitziehen (Angaben können sich inzwischen geändert haben).
+        reloadFacets()
+      }
+    } catch (err) {
+      // Ohne Netz: eine offline gespeicherte Ansicht zeigt ihren letzten Stand.
+      const stored = currentView && reset ? await offlineView(currentView.id).catch(() => null) : null
+      if (stored) {
+        items = stored.items || []
+        total = stored.total || items.length
+        error = ''
+      } else {
+        error = errorText(err)
+        if (reset) items = []
+      }
+    } finally {
+      loading = false
+    }
+  }
+
+  function onSearch() {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => load(true), 300)
+  }
+
+  function setSort(key) {
+    if (sort === key) desc = !desc
+    else {
+      sort = key
+      desc = key === 'date' || key === 'added'
+    }
+  }
+
+  function filed(doc) {
+    items = items.filter((d) => !(d.path === doc.path && d.areaId === doc.areaId) && d !== doc)
+    total = Math.max(0, total - 1)
+    reloadInboxes()
+    load(true)
+  }
+
+  function place(d) {
+    const a = areas.find((x) => x.id === d.areaId)
+    const name = a?.own ? t('files.myFiles') : a?.kind === 'personal' ? t('files.sharedBy', { name: a.ownerName }) : d.areaName
+    const dir = parentPath(d.path)
+    return dir ? name + ' / ' + dir : name
+  }
+
+  // --- Massenbearbeitung ---
+
+  let allSelected = $derived(items.length > 0 && items.every((d) => selected.has(d.id)))
+
+  function toggle(d) {
+    const next = new Set(selected)
+    next.has(d.id) ? next.delete(d.id) : next.add(d.id)
+    selected = next
+  }
+
+  function toggleAll() {
+    selected = allSelected ? new Set() : new Set(items.filter((d) => d.id).map((d) => d.id))
+  }
+
+  async function runBulk(action, fields = {}) {
+    bulkMode = null
+    try {
+      const res = await bulkDocs([...selected], action, fields)
+      bulkResult = res.errors?.length
+        ? t('docbulk.partial', { done: res.done, failed: res.errors.length })
+        : t('docbulk.done', { n: res.done })
+      // Nachziehen nach Speicherpfad, das nicht ging (etwa ohne Schreibrecht im Ziel).
+      if (res.warnings?.length) bulkResult += ' ' + t('storage.refileWarnings', { n: res.warnings.length })
+      reloadFacets()
+      reloadViews()
+      if (action === 'file' || action === 'delete' || action === 'reprocess') reloadInboxes()
+      await load(true)
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function bulkDelete() {
+    if (!(await askConfirm(t('docbulk.confirmDelete', { n: selected.size })))) return
+    runBulk('delete')
+  }
+
+  let anyInbox = $derived(items.some((d) => selected.has(d.id) && d.status === 'inbox'))
+
+  let adminItems = $derived([
+    { icon: 'tag', label: t('docs.manageTags'), action: () => (dialog = 'tags') },
+    { icon: 'users', label: t('docs.manageCorrespondents'), action: () => (dialog = 'correspondents') },
+    { icon: 'sort', label: t('docs.manageRules'), action: () => (dialog = 'rules') },
+    { icon: 'folder', label: t('docs.manageInboxes'), action: () => (dialog = 'inboxes') },
+    { icon: 'folder', label: t('storage.title'), action: () => (dialog = 'storagepaths') },
+    { icon: 'download', label: t('docs.manageMailboxes'), action: () => (dialog = 'mailboxes') },
+  ])
+
+  // Kacheln: ein Klick öffnet, das Kästchen wählt aus (wie in der Tabelle).
+  function thumbFailed(d) {
+    failedThumbs = new Set(failedThumbs).add(d.areaId + ':' + d.path)
+  }
+
+  const sortKeys = ['title', 'correspondent', 'date']
+</script>
+
+<div class="docs">
+  <div class="top">
+    <div class="filters">
+      {#if !inbox}
+        <select bind:value={status} aria-label={t('docs.status')}>
+          <option value="">{t('docs.statusAll')}</option>
+          <option value="inbox">{t('docs.statusInbox')}</option>
+          <option value="filed">{t('docs.statusFiled')}</option>
+        </select>
+        <select bind:value={correspondent} aria-label={t('docs.correspondent')}>
+          <option value={0}>{t('docs.allCorrespondents')}</option>
+          {#each docData.correspondents as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+        </select>
+        <div class="tagfilter"><TagPicker value={tagFilter} onchange={(ids) => (tagFilter = ids)} /></div>
+        <select bind:value={range} aria-label={t('docs.range')} title={range && range !== 'custom' ? Object.values(rangeDates(range)).join(' - ') : ''}>
+          <option value="">{t('docs.rangeAll')}</option>
+          {#each dateRanges as r (r)}<option value={r}>{t('docs.range.' + r)}</option>{/each}
+          <option value="custom">{t('docs.rangeCustom')}</option>
+        </select>
+        {#if range === 'custom'}
+          <span class="dates">
+            <input type="date" bind:value={from} aria-label={t('docs.rangeFrom')} title={t('docs.rangeFrom')} />
+            <input type="date" bind:value={to} aria-label={t('docs.rangeTo')} title={t('docs.rangeTo')} />
+          </span>
+        {/if}
+        <input class="q" type="search" bind:value={query} oninput={onSearch} placeholder={t('docs.search')} aria-label={t('docs.search')} />
+        <label class="dupfilter"><input type="checkbox" bind:checked={duplicates} /> {t('docs.duplicates')}</label>
+        {#if filtersSet}
+          <button class="clearfilters" onclick={clearFilters} title={t('docs.clearFilters')}><Icon name="close" size={16} /><span>{t('docs.clearFilters')}</span></button>
+        {/if}
+      {:else}
+        <p class="dim intro">{t('docs.inboxIntro')}</p>
+      {/if}
+    </div>
+    <div class="layout" role="group" aria-label={t('docs.layout')}>
+      <button class="plain" class:on={layout === 'table'} aria-pressed={layout === 'table'} title={inbox ? t('docs.layoutCards') : t('docs.layoutTable')} onclick={() => setLayout('table')}><Icon name="list" size={18} /></button>
+      <button class="plain" class:on={layout === 'tiles'} aria-pressed={layout === 'tiles'} title={t('docs.layoutTiles')} onclick={() => setLayout('tiles')}><Icon name="grid" size={18} /></button>
+      {#if layout === 'tiles'}
+        <select class="tilesize" value={tileSize} onchange={(e) => setTileSize(e.currentTarget.value)} aria-label={t('docs.tileSize')}>
+          {#each Object.keys(tileSizes) as k (k)}<option value={k}>{t('docs.tileSize.' + k)}</option>{/each}
+        </select>
+      {/if}
+    </div>
+    {#if !inbox}
+      <Menu items={viewItems} align="right" label={t('docviews.title')}>
+        {#snippet trigger()}<span class="gear views-btn" class:dirty title={dirty ? t('docviews.changed') : t('docviews.title')}><Icon name="filter" size={18} />{#if dirty}<span class="dot"></span>{/if}</span>{/snippet}
+      </Menu>
+    {/if}
+    <Menu items={adminItems} align="right" label={t('docs.manage')}>
+      {#snippet trigger()}<span class="gear" title={t('docs.manage')}><Icon name="settings" size={18} /></span>{/snippet}
+    </Menu>
+  </div>
+
+  {#if error}<p class="error">{error}</p>{/if}
+  {#if bulkResult}<p class="dim result" role="status">{bulkResult}</p>{/if}
+  {#if selected.size > 0}
+    <div class="bulkbar card">
+      <strong>{t('docbulk.selected', { n: selected.size })}</strong>
+      <button onclick={() => (bulkMode = 'addTags')}><Icon name="tag" size={16} /> {t('docbulk.addTags')}</button>
+      <button onclick={() => (bulkMode = 'removeTags')}>{t('docbulk.removeTags')}</button>
+      <button onclick={() => (bulkMode = 'setCorrespondent')}><Icon name="users" size={16} /> {t('docbulk.correspondent')}</button>
+      <button onclick={() => (bulkMode = 'setDate')}>{t('docbulk.date')}</button>
+      {#if docData.storagePaths.length}<button onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /> {t('docbulk.storagePath')}</button>{/if}
+      {#if anyInbox}<button onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /> {t('docbulk.file')}</button>{/if}
+      {#if anyInbox}<button onclick={() => runBulk('reprocess')} title={t('docbulk.reprocessHint')}><Icon name="refresh" size={16} /> {t('docbulk.reprocess')}</button>{/if}
+      {#if offline.supported}<button onclick={bulkOffline}><Icon name="download" size={16} /> {t('offline.mark')}</button>{/if}
+      <button class="danger-text" onclick={bulkDelete}><Icon name="trash" size={16} /> {t('docbulk.delete')}</button>
+      <button class="plain" onclick={() => (selected = new Set())} title={t('docbulk.clear')} aria-label={t('docbulk.clear')}><Icon name="close" size={16} /></button>
+    </div>
+  {/if}
+
+  {#if inbox}
+    {#if !loading && visible.length === 0}
+      <div class="empty dim">
+        <Icon name="check" size={44} />
+        <p>{t('docs.inboxEmpty')}</p>
+        {#if inboxInfo}<button onclick={() => ongoto?.(inboxInfo.areaId, inboxInfo.path)}><Icon name="folder" size={16} /> {t('docs.openInboxFolder')}</button>{/if}
+      </div>
+    {/if}
+    {#if layout === 'tiles'}
+      {@render tiles(visible)}
+    {:else}
+    <div class="cards">
+      {#each visible as d (d.areaId + ':' + d.path)}
+        <InboxCard
+          doc={d}
+          {areas}
+          onfiled={() => filed(d)}
+          onopen={(doc) => onopen?.(doc, visible)}
+          onopenother={(o) => onopen?.(o, [o])}
+          onlater={(doc) => (later = new Set(later).add(doc.areaId + ':' + doc.path))}
+          onchanged={() => load(true)}
+        />
+      {/each}
+    </div>
+    {/if}
+  {:else}
+    {#if !loading && items.length === 0}
+      <div class="empty dim">
+        <Icon name="file-text" size={44} />
+        <p>{t('docs.empty')}</p>
+      </div>
+    {:else if layout === 'tiles'}
+      {@render tiles(items)}
+      {#if items.length < total}
+        <div class="more"><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
+      {/if}
+    {:else}
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="sel"><input type="checkbox" checked={allSelected} onchange={toggleAll} aria-label={t('docbulk.selectAll')} /></th>
+            {#each sortKeys as key (key)}
+              <th class={key}>
+                <button class="sorter" class:on={sort === key} onclick={() => setSort(key)}>
+                  {t('docs.col.' + key)}
+                  {#if sort === key}<Icon name={desc ? 'chevron-down' : 'chevron-right'} size={14} />{/if}
+                </button>
+              </th>
+            {/each}
+            <th>{t('docs.tags')}</th>
+            <th class="where">{t('files.location')}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each items as d (d.areaId + ':' + d.path)}
+            <tr onclick={() => onopen?.(d, items)} class:picked={selected.has(d.id)}>
+              <td class="sel">
+                {#if d.id}<input type="checkbox" checked={selected.has(d.id)} onclick={(e) => e.stopPropagation()} onchange={() => toggle(d)} aria-label={t('docbulk.select', { name: docTitle(d) })} />{/if}
+              </td>
+              <td class="title">
+                <span class="t">{docTitle(d)}</span>
+                {#if d.status === 'inbox'}<span class="badge">{t('docs.statusInbox')}</span>{/if}
+                {#if d.duplicateOf}<span class="badge dup" title={t('docs.duplicateOf', { name: d.duplicateOf.title || d.duplicateOf.path })}>{t('docs.duplicate')}</span>{/if}
+                <span class="m dim">{[correspondentName[d.correspondentId], formatDocDate(d.date)].filter(Boolean).join(', ')}</span>
+              </td>
+              <td class="correspondent">{correspondentName[d.correspondentId] ?? ''}</td>
+              <td class="date">{formatDocDate(d.date)}</td>
+              <td class="tags"><div class="chips"><TagChips ids={d.tagIds} small /></div></td>
+              <td class="where dim">{place(d)}</td>
+              <td class="go">
+                <button class="plain" title={t('files.showInFolder')} onclick={(e) => { e.stopPropagation(); ongoto?.(d.areaId, parentPath(d.path)) }}>
+                  <Icon name="folder" size={16} />
+                </button>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+      {#if items.length < total}
+        <div class="more"><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
+      {/if}
+    {/if}
+  {/if}
+</div>
+
+{#snippet tiles(list)}
+  <div class="tiles" style="--tile: {tileWidth(tileSize)}px">
+    {#each list as d (d.areaId + ':' + d.path)}
+      <div class="tile card" class:picked={selected.has(d.id)}>
+        <button class="thumb" onclick={() => onopen?.(d, list)} title={t('files.open')}>
+          {#if hasThumb(d.path) && !failedThumbs.has(d.areaId + ':' + d.path)}
+            <img src={thumbUrl(d.areaId, d.path, 512)} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
+          {:else}
+            <Icon name={iconFor(d.path.split('/').pop())} size={48} />
+          {/if}
+          <span class="badges">
+            {#if d.status === 'inbox' && !inbox}<span class="badge">{t('docs.statusInbox')}</span>{/if}
+            {#if d.duplicateOf}<span class="badge dup">{t('docs.duplicate')}</span>{/if}
+          </span>
+        </button>
+        {#if d.id}
+          <input class="pick" type="checkbox" checked={selected.has(d.id)} onchange={() => toggle(d)} aria-label={t('docbulk.select', { name: docTitle(d) })} />
+        {/if}
+        <button class="info" onclick={() => onopen?.(d, list)}>
+          <span class="t">{docTitle(d)}</span>
+          <span class="m dim">{[correspondentName[d.correspondentId], formatDocDate(d.date)].filter(Boolean).join(', ')}</span>
+        </button>
+        {#if d.tagIds?.length}<div class="chips"><TagChips ids={d.tagIds} small /></div>{/if}
+      </div>
+    {/each}
+  </div>
+{/snippet}
+
+{#if dialog === 'tags'}
+  <TagsDialog {me} onclose={() => (dialog = null)} />
+{:else if dialog === 'correspondents'}
+  <CorrespondentsDialog {me} onclose={() => (dialog = null)} />
+{:else if dialog === 'rules'}
+  <RulesDialog {me} {areas} onclose={() => (dialog = null)} />
+{:else if dialog === 'inboxes'}
+  <InboxesDialog {areas} onclose={() => (dialog = null)} />
+{:else if dialog === 'views'}
+  <ViewsDialog onclose={() => (dialog = null)} />
+{:else if dialog === 'storagepaths'}
+  <StoragePathsDialog {me} {areas} onclose={() => (dialog = null)} />
+{:else if dialog === 'mailboxes'}
+  <MailboxesDialog {me} {areas} onclose={() => (dialog = null)} />
+{/if}
+
+{#if bulkMode}
+  <BulkDialog mode={bulkMode} count={selected.size} {areas} onclose={() => (bulkMode = null)} onapply={(fields) => runBulk(bulkMode, fields)} />
+{/if}
+
+<style>
+  .docs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 10px;
+  }
+
+  .top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .clearfilters {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    color: var(--text-dim);
+  }
+
+  .clearfilters:hover {
+    color: var(--text);
+  }
+
+  .filters {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .filters select {
+    max-width: 200px;
+  }
+
+  .tagfilter {
+    flex: 1;
+    min-width: 180px;
+    max-width: 320px;
+  }
+
+  .q {
+    flex: 1;
+    min-width: 160px;
+    max-width: 280px;
+    margin: 0;
+    padding: 8px 10px;
+  }
+
+  .intro {
+    margin: 4px 0;
+  }
+
+  .gear {
+    display: inline-flex;
+    padding: 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 70px 16px;
+    text-align: center;
+  }
+
+  .empty button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    padding: 6px 8px;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sorter {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .sorter.on {
+    color: var(--accent);
+  }
+
+  td {
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    cursor: pointer;
+  }
+
+  tbody tr:hover {
+    background: var(--surface-2);
+  }
+
+  td.title .t {
+    font-weight: 600;
+  }
+
+  td.title .m {
+    display: none;
+    font-size: 0.8rem;
+  }
+
+  .badge {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  td.date,
+  td.correspondent {
+    white-space: nowrap;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  td.where {
+    font-size: 0.85rem;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .plain {
+    display: inline-flex;
+    padding: 4px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .more {
+    display: flex;
+    justify-content: center;
+  }
+
+  @media (max-width: 900px) {
+    .filters select,
+    .q,
+    .tagfilter {
+      max-width: none;
+      flex: 1 1 140px;
+    }
+
+    thead,
+    td.correspondent,
+    td.date,
+    td.where {
+      display: none;
+    }
+
+    .table,
+    tbody,
+    tr {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0;
+      border: none;
+    }
+
+    td.title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    td.title .m {
+      display: block;
+    }
+
+    td.tags {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      padding-top: 6px;
+    }
+
+    td.go {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    td.tags {
+      grid-column: 1;
+    }
+
+    td.sel {
+      grid-column: 2;
+      grid-row: 2;
+      justify-self: end;
+      padding-top: 6px;
+    }
+  }
+
+  .views-btn {
+    position: relative;
+  }
+
+  .dates {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .dates input {
+    width: auto;
+    margin: 0;
+    padding: 7px 8px;
+  }
+
+  .result {
+    margin: 0;
+  }
+
+  .bulkbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .bulkbar button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  th.sel,
+  td.sel {
+    width: 32px;
+  }
+
+  tbody tr.picked {
+    background: var(--accent-soft);
+  }
+
+  .views-btn .dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .badge.dup {
+    background: color-mix(in srgb, var(--danger, #e74c3c) 18%, transparent);
+    color: var(--danger, #e74c3c);
+  }
+
+  .dupfilter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .layout {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .layout .plain {
+    display: inline-flex;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .layout .plain.on {
+    border-color: var(--border);
+    background: var(--surface-2);
+    color: var(--accent);
+  }
+
+  .tilesize {
+    width: auto;
+    margin-left: 4px;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--tile), 100%), 1fr));
+    gap: 14px;
+  }
+
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px;
+  }
+
+  .tile.picked {
+    outline: 2px solid var(--accent);
+  }
+
+  .tile .thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 4;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-dim);
+  }
+
+  .tile .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .tile .badges {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    display: flex;
+    gap: 4px;
+  }
+
+  .tile .badges .badge {
+    margin: 0;
+    background: var(--surface);
+  }
+
+  .tile .pick {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .tile:hover .pick,
+  .tile.picked .pick,
+  .tile .pick:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .tile .pick {
+      opacity: 1;
+    }
+  }
+
+  .tile .info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text);
+    text-align: left;
+    min-width: 0;
+  }
+
+  .tile .info .t {
+    width: 100%;
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .tile .info .m {
+    font-size: 0.8rem;
+  }
+
+  .tile .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+</style>

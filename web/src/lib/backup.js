@@ -1,0 +1,416 @@
+// Abschnitt "Backup": alle Aufrufe des Moduls backup und kleine Hilfen für die Oberfläche
+// (Zustand eines Plans, Zeitplan als Text, relative Zeiten, Prüfung der Formulare). Vertrag:
+// docs/backup-api.md. Zeiten kommen als Unix-Sekunden, Größen in Byte.
+import { api } from './api.js'
+import { formatDateTime } from './format.js'
+
+const base = '/m/backup'
+const enc = encodeURIComponent
+
+// Übersicht
+export const getOverview = () => api('GET', `${base}/overview`)
+
+// SSH-Schlüssel
+export const listKeys = () => api('GET', `${base}/keys`)
+export const createKey = (name) => api('POST', `${base}/keys`, { name })
+export const importKey = (name, privateKey) => api('POST', `${base}/keys/import`, { name, privateKey })
+export const deleteKey = (id) => api('DELETE', `${base}/keys/${id}`)
+
+// Repositorys
+export const listRepositories = () => api('GET', `${base}/repositories`)
+export const createRepository = (body) => api('POST', `${base}/repositories`, body)
+export const updateRepository = (id, body) => api('PUT', `${base}/repositories/${id}`, body)
+export const deleteRepository = (id) => api('DELETE', `${base}/repositories/${id}`)
+export const checkRepository = (id) => api('POST', `${base}/repositories/${id}/check`)
+// verifyRepository startet borg check als Lauf; full prüft zusätzlich alle Daten.
+export const verifyRepository = (id, full = false) => api('POST', `${base}/repositories/${id}/verify`, { full })
+export const testRepository = (body) => api('POST', `${base}/repositories/test`, body)
+export const keyExportUrl = (id) => `/api${base}/repositories/${id}/keyexport`
+export const listArchives = (id) => api('GET', `${base}/repositories/${id}/archives`)
+export const listArchive = (id, name, path = '') =>
+  api('GET', `${base}/repositories/${id}/archives/${enc(name)}/list?path=${enc(path)}`)
+export const deleteArchive = (id, name) => api('DELETE', `${base}/repositories/${id}/archives/${enc(name)}`)
+export const restoreArchive = (id, name, paths, area, path) =>
+  api('POST', `${base}/repositories/${id}/archives/${enc(name)}/restore`, { paths, area, path })
+
+// Pläne und Läufe
+export const listPlans = () => api('GET', `${base}/plans`)
+export const createPlan = (body) => api('POST', `${base}/plans`, body)
+export const updatePlan = (id, body) => api('PUT', `${base}/plans/${id}`, body)
+export const deletePlan = (id) => api('DELETE', `${base}/plans/${id}`)
+export const previewPlan = (plan) => api('POST', `${base}/plans/preview`, plan)
+export const runPlan = (id) => api('POST', `${base}/plans/${id}/run`)
+export const checkPlan = (id, full = false) => api('POST', `${base}/plans/${id}/check`, { full })
+export const testRestorePlan = (id) => api('POST', `${base}/plans/${id}/testrestore`)
+export const cancelRun = (id) => api('POST', `${base}/runs/${id}/cancel`)
+export const getRun = (id) => api('GET', `${base}/runs/${id}`)
+export function listRuns(planId = 0, limit = 50) {
+  const q = new URLSearchParams()
+  if (planId) q.set('planId', String(planId))
+  q.set('limit', String(limit))
+  return api('GET', `${base}/runs?${q}`)
+}
+
+// Unterseiten des Abschnitts, in dieser Reihenfolge in der Leiste. id '' ist die Übersicht.
+export const backupPages = [
+  { id: '', icon: 'grid', label: 'backup.nav.overview' },
+  { id: 'plans', icon: 'backup', label: 'backup.nav.plans' },
+  { id: 'repositories', icon: 'archive', label: 'backup.nav.repositories' },
+  { id: 'archives', icon: 'clock', label: 'backup.nav.archives' },
+  { id: 'keys', icon: 'key', label: 'backup.nav.keys' },
+  { id: 'guide', icon: 'info', label: 'backup.nav.guide' },
+]
+
+// pageOf zerlegt den Rest der Adresse ("archives?repo=3") in Unterseite und Abfrage.
+export function pageOf(rest) {
+  const [path, query] = String(rest || '').split('?')
+  const id = path.split('/').filter(Boolean)[0] || ''
+  return { page: backupPages.some((p) => p.id === id) ? id : '', query: new URLSearchParams(query || '') }
+}
+
+export const backupPath = (page, query) => '/m/backup' + (page ? '/' + page : '') + (query ? '?' + query : '')
+
+// when zeigt Unix-Sekunden als Datum und Uhrzeit; 0 oder leer ergibt einen leeren Text.
+export function when(sec, locale) {
+  if (!sec) return ''
+  return formatDateTime(new Date(sec * 1000).toISOString(), locale)
+}
+
+// relativeTime zeigt den Abstand zu jetzt kurz in der Sprache der Oberfläche ("in 3 Std.",
+// "vor 2 Tagen"). nowMs ist für Tests einstellbar.
+export function relativeTime(sec, lang, nowMs = Date.now()) {
+  if (!sec) return ''
+  const diff = sec - nowMs / 1000
+  const abs = Math.abs(diff)
+  const fmt = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' })
+  const steps = [
+    [60, 1, 'second'],
+    [3600, 60, 'minute'],
+    [86400, 3600, 'hour'],
+    [86400 * 30, 86400, 'day'],
+    [86400 * 365, 86400 * 30, 'month'],
+    [Infinity, 86400 * 365, 'year'],
+  ]
+  for (const [limit, unit, name] of steps) {
+    if (abs < limit) {
+      if (name === 'second') return fmt.format(0, 'minute')
+      return fmt.format(Math.round(diff / unit), name)
+    }
+  }
+  return ''
+}
+
+// weekdayName nennt den Wochentag 0..6 (0 = Sonntag, wie in Go) in der Sprache der Oberfläche.
+export function weekdayName(day, lang) {
+  // Der 1. Januar 2023 war ein Sonntag.
+  const d = new Date(Date.UTC(2023, 0, 1 + (Number(day) % 7)))
+  return d.toLocaleDateString(lang, { weekday: 'long', timeZone: 'UTC' })
+}
+
+// scheduleText beschreibt einen Zeitplan in einem kurzen Satz. t ist die Übersetzungsfunktion.
+export function scheduleText(s, t, lang) {
+  if (!s || s.kind === 'manual') return t('backup.schedule.manualShort')
+  if (s.kind === 'weekly') return t('backup.schedule.weeklyAt', { day: weekdayName(s.weekday, lang), time: s.time })
+  return t('backup.schedule.dailyAt', { time: s.time })
+}
+
+// Rangfolge der Zustände für die Zusammenfassung: der schlechteste gewinnt.
+const rank = { ok: 0, running: 0, off: 0, never: 1, warning: 2, error: 3 }
+
+// latestRun sucht den neuesten abgeschlossenen Lauf einer Art (Vorgabe: Sicherung) eines Plans.
+// Prüfungen und Probe-Wiederherstellungen zählen für den Zustand der Sicherung nicht mit.
+export function latestRun(planId, runs, kind = 'backup') {
+  let best = null
+  for (const r of runs || []) {
+    if (r.planId !== planId || r.status === 'running' || (r.kind || 'backup') !== kind) continue
+    if (!best || r.startedAt > best.startedAt) best = r
+  }
+  return best
+}
+
+// planState fasst einen Plan zusammen: "running", "off" (ausgeschaltet), "never" (noch nie
+// gelaufen), "error", "warning" (Borg meldete Warnungen oder die letzte erfolgreiche Sicherung ist
+// für den Zeitplan zu alt) oder "ok". runs sind die letzten Läufe aus der Übersicht.
+export function planState(plan, runs = [], nowMs = Date.now()) {
+  if (plan.running) return 'running'
+  if (!plan.enabled) return 'off'
+  if (!plan.lastRun) return 'never'
+  const last = latestRun(plan.id, runs)
+  if (last && last.status === 'failed') return 'error'
+  if (plan.lastError && (!plan.lastOk || plan.lastOk < plan.lastRun)) return 'error'
+  if (last && last.status === 'warning') return 'warning'
+  const kind = plan.schedule?.kind
+  const allowed = kind === 'daily' ? 2 * 86400 : kind === 'weekly' ? 8 * 86400 : 0
+  if (allowed && plan.lastOk && nowMs / 1000 - plan.lastOk > allowed) return 'warning'
+  return 'ok'
+}
+
+// worstState liefert den schlechtesten Zustand aller Pläne für den Punkt in der Leiste, oder ""
+// wenn es keine Pläne gibt. Ausgeschaltete Pläne zählen nicht.
+export function worstState(plans, runs = [], nowMs = Date.now()) {
+  let worst = ''
+  for (const p of plans || []) {
+    const s = planState(p, runs, nowMs)
+    if (s === 'off') continue
+    if (!worst || rank[s] > rank[worst]) worst = s
+  }
+  return worst
+}
+
+// dotClass ordnet einem Zustand die Farbe des Punktes zu: ok grün, warning gelb, error rot,
+// running Akzent, alles andere grau.
+export function dotClass(state) {
+  return { ok: 'ok', warning: 'warning', error: 'error', running: 'running' }[state] || 'idle'
+}
+
+// runClass ordnet dem Status eines Laufs die Farbe zu.
+export function runClass(status) {
+  return { ok: 'ok', warning: 'warning', failed: 'error', running: 'running' }[status] || 'idle'
+}
+
+// urlError prüft die Adresse eines Repositorys. ssh: ssh://user@host[:port]/pfad (für die
+// Storage Box ./pfad); local: absoluter Pfad. Rückgabe "" oder ein Schlüssel für die Meldung.
+export function urlError(kind, url) {
+  const u = String(url || '').trim()
+  if (!u) return 'empty'
+  if (kind === 'local') {
+    if (!u.startsWith('/') || u.split('/').includes('..')) return 'local'
+    return ''
+  }
+  const m = /^ssh:\/\/([^@\s/:]+)@([^:\s/@]+)(?::(\d{1,5}))?\/(\S+)$/.exec(u)
+  if (!m) return 'ssh'
+  if (m[3] !== undefined && (Number(m[3]) < 1 || Number(m[3]) > 65535)) return 'ssh'
+  if (m[4].split('/').includes('..')) return 'ssh'
+  return ''
+}
+
+// joinRepoUrl bildet wie borg-hetzner die Adresse eines Repositorys je Ordner.
+export function joinRepoUrl(base, folder) {
+  return String(base || '').replace(/\/+$/, '') + '/' + folder
+}
+
+const pruneKeys = ['daily', 'weekly', 'monthly', 'yearly']
+
+// pruneErrors prüft die Werte zum Ausdünnen: die vier Zeiträume sind Pflicht, ganze Zahlen ab 0,
+// und mindestens ein Wert größer 0 (sonst bliebe nach dem Ausdünnen kein Archiv übrig). within
+// (alle Archive der letzten n Tage) ist freiwillig; leer heißt 0.
+export function pruneErrors(p) {
+  const bad = []
+  let any = false
+  for (const k of pruneKeys) {
+    const raw = p?.[k]
+    const n = Number(raw)
+    if (raw === '' || raw === null || raw === undefined || !Number.isInteger(n) || n < 0 || n > 10000) bad.push(k)
+    else if (n > 0) any = true
+  }
+  const w = p?.within
+  if (w !== '' && w !== null && w !== undefined) {
+    const n = Number(w)
+    if (!Number.isInteger(n) || n < 0 || n > 3650) bad.push('within')
+    else if (n > 0) any = true
+  }
+  if (!bad.length && !any) bad.push('all')
+  return bad
+}
+
+// checkIntervals: Abstände für borg check nach einer geplanten Sicherung.
+export const checkIntervals = ['monthly', 'weekly', 'off']
+
+export const timeValid = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''))
+
+// lines macht aus einem Textfeld eine Liste ohne leere Zeilen; joinLines umgekehrt.
+export const lines = (text) =>
+  String(text || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+export const joinLines = (list) => (list || []).join('\n')
+
+// absolute verlangt einen sauberen absoluten Pfad wie der Server (filepath.Clean, nicht "/").
+const absolute = (p) =>
+  p.startsWith('/') && p !== '/' && !p.endsWith('/') && !p.includes('//') && !p.split('/').some((x) => x === '.' || x === '..')
+
+// emptyPlan ist das Formular für einen neuen Plan. Ausdünnen bewusst ohne Vorgabe.
+export function emptyPlan() {
+  return {
+    name: '',
+    enabled: true,
+    mode: 'single',
+    repositoryId: 0,
+    base: { kind: 'ssh', url: '', sshKeyId: 0, passphrase: '' },
+    selection: { mode: 'list', paths: '', root: '', names: '', depth: 2 },
+    excludes: '',
+    compression: 'zstd,3',
+    archiveTemplate: '{folder}-{now}',
+    schedule: { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly' },
+    prune: { daily: '', weekly: '', monthly: '', yearly: '', within: '' },
+    initMissing: false,
+    ferrumnix: false,
+  }
+}
+
+// planForm macht aus einem Plan des Servers ein Formular (Listen als Text, ohne Passphrase).
+export function planForm(p) {
+  const f = emptyPlan()
+  f.name = p.name ?? ''
+  f.enabled = p.enabled ?? true
+  f.mode = p.mode || 'single'
+  f.repositoryId = p.repositoryId || 0
+  if (p.base) f.base = { kind: p.base.kind || 'ssh', url: p.base.url || '', sshKeyId: p.base.sshKeyId || 0, passphrase: '' }
+  const s = p.selection || {}
+  f.selection = {
+    mode: s.mode || 'list',
+    paths: joinLines(s.paths),
+    root: s.root || '',
+    names: joinLines(s.names),
+    depth: s.depth || 2,
+  }
+  f.excludes = joinLines(p.excludes)
+  f.compression = p.compression || 'zstd,3'
+  f.archiveTemplate = p.archiveTemplate || '{folder}-{now}'
+  f.schedule = { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly', ...(p.schedule || {}) }
+  if (!f.schedule.check) f.schedule.check = 'monthly'
+  f.prune = { ...f.prune, ...(p.prune || {}) }
+  if (!f.prune.within) f.prune.within = ''
+  f.initMissing = !!p.initMissing
+  f.ferrumnix = !!s.ferrumnix
+  return f
+}
+
+// planBody macht aus dem Formular den Körper für POST oder PUT. Eine leere Passphrase wird
+// nicht gesendet, damit die gespeicherte bleibt.
+export function planBody(f) {
+  const body = {
+    name: f.name.trim(),
+    enabled: !!f.enabled,
+    mode: f.mode,
+    selection: {
+      mode: f.selection.mode,
+      paths: f.selection.mode === 'list' ? lines(f.selection.paths) : [],
+      root: f.selection.mode === 'list' ? '' : f.selection.root.trim(),
+      names: f.selection.mode === 'whitelist' || f.selection.mode === 'blacklist' ? lines(f.selection.names) : [],
+      depth: Number(f.selection.depth) === 1 ? 1 : 2,
+      ferrumnix: !!f.ferrumnix,
+    },
+    excludes: lines(f.excludes),
+    compression: f.compression,
+    archiveTemplate: f.archiveTemplate.trim(),
+    schedule: {
+      kind: f.schedule.kind,
+      time: f.schedule.time,
+      weekday: Number(f.schedule.weekday) || 0,
+      check: f.schedule.check || 'monthly',
+    },
+    prune: { ...Object.fromEntries(pruneKeys.map((k) => [k, Number(f.prune[k])])), within: Number(f.prune.within) || 0 },
+    initMissing: !!f.initMissing,
+  }
+  if (f.mode === 'single') body.repositoryId = Number(f.repositoryId)
+  else {
+    body.base = { kind: f.base.kind, url: f.base.url.trim(), sshKeyId: f.base.kind === 'ssh' ? Number(f.base.sshKeyId) : 0 }
+    if (f.base.passphrase) body.base.passphrase = f.base.passphrase
+  }
+  return body
+}
+
+// planErrors prüft das Formular; Rückgabe sind Schlüssel der fehlerhaften Felder. isNew: beim
+// Anlegen eines Plans je Ordner ist die Passphrase Pflicht.
+export function planErrors(f, isNew) {
+  const bad = []
+  if (!f.name.trim()) bad.push('name')
+  if (f.mode === 'single') {
+    if (!Number(f.repositoryId)) bad.push('repositoryId')
+  } else {
+    if (urlError(f.base.kind, f.base.url)) bad.push('baseUrl')
+    if (f.base.kind === 'ssh' && !Number(f.base.sshKeyId)) bad.push('sshKeyId')
+    if (isNew && !f.base.passphrase) bad.push('passphrase')
+  }
+  const s = f.selection
+  if (s.mode === 'list') {
+    // Ohne eigene Pfade geht es nur, wenn FerrumCloud selbst gesichert wird.
+    const ps = lines(s.paths)
+    if ((!ps.length && !f.ferrumnix) || !ps.every(absolute)) bad.push('paths')
+  } else {
+    if (!absolute(s.root.trim())) bad.push('root')
+    if (s.mode === 'whitelist' && !lines(s.names).length) bad.push('names')
+  }
+  if (!f.archiveTemplate.trim()) bad.push('archiveTemplate')
+  if (f.schedule.kind !== 'manual' && !timeValid(f.schedule.time)) bad.push('time')
+  for (const k of pruneErrors(f.prune)) bad.push('prune.' + k)
+  return bad
+}
+
+// repoErrors prüft das Formular für ein Repository. isNew: Passphrase Pflicht, außer bei
+// Verschlüsselung "none" beim Anlegen.
+export function repoErrors(f, isNew) {
+  const bad = []
+  if (!String(f.name || '').trim()) bad.push('name')
+  if (urlError(f.kind, f.url)) bad.push('url')
+  if (f.kind === 'ssh' && !Number(f.sshKeyId)) bad.push('sshKeyId')
+  if (isNew && !f.passphrase && !(f.init && f.encryption === 'none')) bad.push('passphrase')
+  return bad
+}
+
+export const encryptions = ['repokey-blake2', 'repokey', 'keyfile-blake2', 'keyfile', 'authenticated-blake2', 'none']
+export const compressions = ['zstd,3', 'zstd,6', 'lz4', 'zlib', 'zlib,9', 'lzma', 'none']
+
+// childName nennt den letzten Teil eines Pfades im Archiv.
+export function childName(path) {
+  const parts = String(path || '').split('/').filter(Boolean)
+  return parts[parts.length - 1] || ''
+}
+
+// minimalSelection entfernt Pfade, deren Elternordner schon gewählt ist, damit nichts doppelt
+// wiederhergestellt wird.
+export function minimalSelection(paths) {
+  const sorted = [...new Set(paths)].sort()
+  const out = []
+  for (const p of sorted) {
+    if (!out.some((q) => p.startsWith(q + '/'))) out.push(p)
+  }
+  return out
+}
+
+// sshParts zerlegt eine Repository-Adresse ssh://user@host:port/pfad für die Anleitung zum
+// Wiederherstellen ohne FerrumCloud. Ohne Port gilt 22. Bei "local" ist path der Pfad selbst.
+export function sshParts(kind, url) {
+  const u = String(url || '').trim()
+  if (kind === 'local') return { user: '', host: '', port: 0, path: u }
+  const m = /^ssh:\/\/([^@\s/:]+)@([^:\s/@]+)(?::(\d{1,5}))?\/(\S+)$/.exec(u)
+  if (!m) return null
+  return { user: m[1], host: m[2], port: m[3] ? Number(m[3]) : 22, path: m[4] }
+}
+
+// isStorageBox erkennt eine Hetzner Storage Box an ihrem Rechnernamen.
+export const isStorageBox = (host) => /\.your-storagebox\.de$/i.test(String(host || ''))
+
+// shq setzt einen Wert für die Shell in einfache Anführungszeichen.
+const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'"
+
+// guideCommands baut die Befehle der Anleitung "Wiederherstellen ohne FerrumCloud" für ein
+// Repository. dataDir ist das Datenverzeichnis, wie es Borg beim Sichern sah (im Container
+// /data); im Archiv steht es ohne den Schrägstrich am Anfang. Die Passphrase kommt nie hinein,
+// sie wird beim Ausführen eingegeben.
+export function guideCommands(repo, dataDir = '/data') {
+  const keyFile = String(repo.name || 'repo').replace(/[^A-Za-z0-9_-]/g, '_') + '-borg-key.txt'
+  const inArchive = String(dataDir || '/data').replace(/^\/+/, '').replace(/\/+$/, '') || 'data'
+  const env = [`export BORG_REPO=${shq(repo.url)}`]
+  if (repo.kind === 'ssh') env.push(`export BORG_RSH='ssh -i ~/.ssh/id_ed25519'`)
+  env.push('read -rs BORG_PASSPHRASE && export BORG_PASSPHRASE')
+  return {
+    install: ['sudo apt install borgbackup', 'sudo pacman -S borg', 'sudo apk add borgbackup openssh-client'].join('\n'),
+    env: env.join('\n'),
+    list: 'borg list "$BORG_REPO"',
+    keyImport: `borg key import "$BORG_REPO" ${keyFile}`,
+    extract: ['mkdir -p ~/restore && cd ~/restore', 'borg extract --list "$BORG_REPO::ARCHIVE"'].join('\n'),
+    ferrumnix: [
+      'docker compose down',
+      `cp -a ~/restore/${inArchive}/. /volume1/docker/ferrumcloud/data/`,
+      'cd /volume1/docker/ferrumcloud/data',
+      'cp backup/self/ferrumnix.db ferrumnix.db',
+      'rm -f ferrumnix.db-wal ferrumnix.db-shm',
+      'ls -l secret.key',
+      'sudo chown -R PUID:PGID .',
+      'docker compose up -d',
+    ].join('\n'),
+  }
+}

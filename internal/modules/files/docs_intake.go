@@ -1,0 +1,412 @@
+package files
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+)
+
+// Notifier legt Hinweise für Konten an (internal/notify). Über eine Schnittstelle, damit das
+// Modul ohne Hinweise lauffähig bleibt und Tests mitlesen können.
+type Notifier interface {
+	Create(ctx context.Context, userID int64, kind, title, body, link string) error
+}
+
+// SetNotifier verbindet das Modul mit den Hinweisen; main.go ruft es beim Start auf.
+func (m *Module) SetNotifier(n Notifier) { m.notifier = n }
+
+// Dateien, die aus einem Eingang zu Dokumenten werden.
+var docExtensions = map[string]bool{".pdf": true, ".jpg": true, ".jpeg": true, ".png": true, ".tif": true, ".tiff": true}
+
+func isDocCandidate(name string) bool {
+	return docExtensions[strings.ToLower(path.Ext(name))]
+}
+
+func isImageDoc(name string) bool {
+	ext := strings.ToLower(path.Ext(name))
+	return ext != ".pdf" && docExtensions[ext]
+}
+
+// ocrTimeout begrenzt die Texterkennung einer Datei.
+const ocrTimeout = 10 * time.Minute
+
+// initDocs richtet die Werkzeuge der Sicht Dokumente ein. ocrmypdf ist optional; ohne gilt die
+// Texterkennung als übersprungen, und der Text kommt aus der Textebene (pdftotext).
+func (m *Module) initDocs() {
+	m.docsKick = make(chan struct{}, 1)
+	if p, err := exec.LookPath("ocrmypdf"); err == nil && toolsSupported() {
+		m.ocrPath = p
+	}
+	m.runOCR = m.execOCR
+	m.docText = m.index.extract
+}
+
+// kickDocs stößt den Eingangslauf an, ohne zu warten.
+func (m *Module) kickDocs() {
+	select {
+	case m.docsKick <- struct{}{}:
+	default:
+	}
+}
+
+// kickIfInbox stößt den Eingangslauf an, wenn dir ein Eingang ist.
+func (m *Module) kickIfInbox(ctx context.Context, areaID int64, dir string) {
+	if _, err := m.inboxAt(ctx, areaID, dir); err == nil {
+		m.kickDocs()
+	}
+}
+
+// runIntake ist der Eingangslauf: neue Dateien in Eingängen werden Dokumente, wartende
+// Dokumente durchlaufen Texterkennung, Datumserkennung und Regeln, und wer den Eingang sieht,
+// bekommt einen Hinweis. Läufe kommen nie gleichzeitig; damit läuft auch höchstens eine
+// Texterkennung zur Zeit.
+func (m *Module) runIntake(ctx context.Context) (int, error) {
+	m.docsMu.Lock()
+	defer m.docsMu.Unlock()
+
+	inboxes, err := m.allInboxes(ctx)
+	if err != nil {
+		return 0, err
+	}
+	var errs []error
+	for _, in := range inboxes {
+		if err := m.collectInbox(ctx, in); err != nil {
+			errs = append(errs, fmt.Errorf("inbox %d: %w", in.ID, err))
+		}
+	}
+
+	rows, err := m.db.QueryContext(ctx, "SELECT "+docColumns+` FROM documents d
+		WHERE d.trash_id IS NULL AND d.status = 'inbox' AND d.ocr_state = 'pending' ORDER BY d.id LIMIT 100`)
+	if err != nil {
+		return 0, err
+	}
+	var pending []docRow
+	for rows.Next() {
+		d, err := scanDoc(rows)
+		if err != nil {
+			rows.Close()
+			return 0, err
+		}
+		pending = append(pending, d)
+	}
+	rows.Close()
+
+	perInbox := map[int64]int{}
+	done := 0
+	for _, d := range pending {
+		if ctx.Err() != nil {
+			break
+		}
+		if err := m.processDoc(ctx, d); err != nil {
+			errs = append(errs, fmt.Errorf("document %d: %w", d.ID, err))
+			continue
+		}
+		done++
+		if d.InboxID != 0 {
+			perInbox[d.InboxID]++
+		}
+	}
+	// Prüfsummen älterer Dokumente nach und nach nachtragen (für die Erkennung von Dubletten).
+	m.backfillChecksums(ctx, 50)
+	for id, n := range perInbox {
+		in, err := m.inboxByID(ctx, id)
+		if err != nil {
+			continue
+		}
+		m.notifyInbox(ctx, in, notify.KindInbox, in.Name, itoa(n))
+	}
+	return done, errors.Join(errs...)
+}
+
+// collectInbox erfasst neue Dateien direkt im Ordner eines Eingangs als Dokumente.
+func (m *Module) collectInbox(ctx context.Context, in Inbox) error {
+	a, err := m.areas.Get(ctx, in.AreaID)
+	if err != nil {
+		return err
+	}
+	root, err := m.areas.Open(a)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := checkNoSymlink(root, in.Path); err != nil {
+		return err
+	}
+	entries, err := listDir(root, in.Path)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir || !isDocCandidate(e.Name) {
+			continue
+		}
+		p := join(in.Path, e.Name)
+		if _, err := m.db.ExecContext(ctx, `INSERT INTO documents(area_id, path, status, inbox_id, ocr_state, added_at, sender, original_name)
+			SELECT ?, ?, 'inbox', ?, 'pending', ?,
+				ifnull((SELECT sender FROM doc_origins WHERE area_id = ? AND path = ?), ''), ?
+			WHERE NOT EXISTS (SELECT 1 FROM documents WHERE trash_id IS NULL AND area_id = ? AND path = ?)`,
+			a.ID, p, in.ID, m.now().Unix(), a.ID, p, e.Name, a.ID, p); err != nil {
+			return err
+		}
+	}
+	// Gemerkte Absender sind übernommen; was nach einer Woche nicht Dokument wurde (Anhänge, die
+	// keine Dokumente sind), fällt weg.
+	if _, err := m.db.ExecContext(ctx, `DELETE FROM doc_origins WHERE (area_id = ? AND path IN
+		(SELECT path FROM documents WHERE trash_id IS NULL AND area_id = ?)) OR created_at < ?`,
+		a.ID, a.ID, m.now().Add(-7*24*time.Hour).Unix()); err != nil {
+		return err
+	}
+	return nil
+}
+
+// processDoc bringt ein wartendes Dokument durch Texterkennung, Datumserkennung und Regeln.
+func (m *Module) processDoc(ctx context.Context, d docRow) error {
+	a, err := m.areas.Get(ctx, d.AreaID)
+	if err != nil {
+		return err
+	}
+	root, err := m.areas.Open(a)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
+	var ownerID int64
+	if d.InboxID != 0 {
+		if in, err := m.inboxByID(ctx, d.InboxID); err == nil {
+			ownerID = in.ownerID
+		}
+	}
+	// Dubletten: Prüfsumme der Datei, wie sie gekommen ist (vor der Texterkennung).
+	m.markDuplicate(ctx, root, &d, ownerID)
+
+	p := d.Path
+	state := "skipped"
+	if m.ocrPath != "" && m.ocrEnabled(ctx) {
+		newPath, err := m.ocrDoc(ctx, root, a, d)
+		if err != nil {
+			state = "failed"
+			m.log.Warn("ocr", "area", a.ID, "path", p, "error", err)
+			if d.InboxID != 0 {
+				if in, ierr := m.inboxByID(ctx, d.InboxID); ierr == nil {
+					m.notifyInbox(ctx, in, notify.KindOCRFailed, lastSegment(p), shortError(err))
+				}
+			}
+		} else {
+			state = "done"
+			p = newPath
+		}
+	}
+
+	text, _ := m.docText(ctx, a, p)
+	date := detectDate(text, m.now())
+	rules, err := m.rulesFor(ctx, ownerID)
+	if err != nil {
+		return err
+	}
+	sug := suggest(rules, text, lastSegment(p), d.Sender, date, time.Unix(d.AddedAt, 0), a.ID,
+		func(id int64) string { return m.correspondentName(ctx, id) })
+	// Nennt keine Regel einen Zielordner, gilt die Vorlage aus den Einstellungen, im Bereich des
+	// Eingangs.
+	if sug.TargetPath == "" {
+		applyDefaultTarget(&sug, m.defaultTargetTemplate(ctx), date, time.Unix(d.AddedAt, 0), lastSegment(p), a.ID,
+			func(id int64) string { return m.correspondentName(ctx, id) })
+	}
+
+	if _, err := m.db.ExecContext(ctx, `UPDATE documents SET path = ?, ocr_state = ?, sug_title = ?, sug_correspondent_id = ?,
+		sug_tag_ids = ?, sug_date = ?, sug_target_area_id = ?, sug_target_path = ?, sug_rule_ids = ?, sug_storage_path_id = ?
+		WHERE id = ?`,
+		p, state, sug.Title, sug.CorrespondentID, joinIDs(sug.TagIDs), sug.Date, sug.TargetAreaID, sug.TargetPath,
+		joinIDs(sug.RuleIDs), sug.StoragePathID, d.ID); err != nil {
+		return err
+	}
+	m.reindex(a, p)
+	return nil
+}
+
+// ocrDoc macht ein Dokument per ocrmypdf durchsuchbar und gibt den Pfad des Ergebnisses
+// zurück. Ein PDF wird an seinem Platz ersetzt; aus einem Bild entsteht ein neues PDF mit
+// freiem Namen daneben, das Bild geht in den Papierkorb.
+func (m *Module) ocrDoc(ctx context.Context, root *os.Root, a Area, d docRow) (string, error) {
+	in, err := openForTool(root, d.Path)
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	tmpDir := internalDir + "/tmp"
+	if err := root.MkdirAll(tmpDir, 0o750); err != nil {
+		return "", err
+	}
+	tmp := tmpDir + "/" + randomName()
+	out, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
+	if err != nil {
+		return "", err
+	}
+	octx, cancel := context.WithTimeout(ctx, ocrTimeout)
+	defer cancel()
+	err = m.runOCR(octx, in, out, isImageDoc(d.Path))
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = checkPDF(root, tmp)
+	}
+	if err != nil {
+		root.Remove(tmp)
+		return "", err
+	}
+
+	if !isImageDoc(d.Path) {
+		if err := checkNoSymlink(root, d.Path); err != nil {
+			root.Remove(tmp)
+			return "", err
+		}
+		if err := root.Rename(tmp, d.Path); err != nil {
+			root.Remove(tmp)
+			return "", err
+		}
+		return d.Path, nil
+	}
+
+	parent := parentOf(d.Path)
+	name := uniqueName(baseTitle(lastSegment(d.Path))+".pdf", func(n string) bool { return exists(root, join(parent, n)) })
+	dst := join(parent, name)
+	if err := root.Rename(tmp, dst); err != nil {
+		root.Remove(tmp)
+		return "", err
+	}
+	// Das Dokument zeigt ab jetzt auf das PDF; erst danach geht das Bild in den Papierkorb, sonst
+	// nähme es den Dokumenteintrag mit.
+	if _, err := m.db.ExecContext(ctx, "UPDATE documents SET path = ? WHERE id = ?", dst, d.ID); err != nil {
+		return "", err
+	}
+	if err := m.moveToTrash(ctx, root, a, d.Path, 0); err != nil {
+		m.log.Warn("ocr: image to trash", "path", d.Path, "error", err)
+	}
+	return dst, nil
+}
+
+// checkPDF prüft, ob das Ergebnis der Texterkennung ein PDF ist.
+func checkPDF(root *os.Root, p string) error {
+	f, err := root.Open(p)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	head := make([]byte, 5)
+	if _, err := io.ReadFull(f, head); err != nil || !bytes.Equal(head, []byte("%PDF-")) {
+		return errors.New("ocr result is not a PDF")
+	}
+	return nil
+}
+
+// execOCR ruft ocrmypdf auf: Eingabe als Dateideskriptor 3, Ausgabe auf stdout. --skip-text
+// lässt Seiten mit Textebene unangetastet; --output-type pdf erspart Ghostscript für PDF/A.
+func (m *Module) execOCR(ctx context.Context, in, out *os.File, image bool) error {
+	args := []string{"--skip-text", "-l", m.ocrLanguages(ctx), "--output-type", "pdf", "--quiet"}
+	if image {
+		args = append(args, "--image-dpi", "300")
+	}
+	args = append(args, toolInputPath, "-")
+	cmd := exec.CommandContext(ctx, m.ocrPath, args...)
+	cmd.ExtraFiles = []*os.File{in}
+	cmd.Stdout = out
+	var stderr limitedBuffer
+	stderr.max = 4096
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("ocrmypdf: %w: %s", err, ocrErrorLine(stderr.String()))
+	}
+	return nil
+}
+
+// ocrErrorLine sucht in der Ausgabe von ocrmypdf die eigentliche Fehlerzeile. Die letzte Zeile
+// ist oft nur ein Hinweis (bei fehlender Sprache etwa der Satz über chi_sim und chi_tra), die
+// Ursache steht davor ("does not have language data for", "ERROR", "error").
+func ocrErrorLine(s string) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	for _, l := range lines {
+		low := strings.ToLower(l)
+		if strings.Contains(low, "language data") || strings.Contains(low, "error") {
+			return strings.TrimSpace(l)
+		}
+	}
+	return lastLine(s)
+}
+
+func lastLine(s string) string {
+	s = strings.TrimSpace(s)
+	if i := strings.LastIndexByte(s, '\n'); i >= 0 {
+		s = s[i+1:]
+	}
+	return s
+}
+
+// shortError kürzt eine Fehlermeldung für einen Hinweis.
+func shortError(err error) string {
+	s := err.Error()
+	if len([]rune(s)) > 200 {
+		s = string([]rune(s)[:200])
+	}
+	return s
+}
+
+// notifyInbox schickt einen Hinweis an alle Konten, die den Eingang lesen dürfen.
+func (m *Module) notifyInbox(ctx context.Context, in Inbox, kind, title, body string) {
+	if m.notifier == nil {
+		return
+	}
+	a, err := m.areas.Get(ctx, in.AreaID)
+	if err != nil {
+		return
+	}
+	users, err := m.allUsers(ctx)
+	if err != nil {
+		m.log.Warn("notify: users", "error", err)
+		return
+	}
+	link := "/m/files/docs?inbox=" + itoa(int(in.ID))
+	for _, u := range users {
+		v, err := m.access.ViewerFor(ctx, u)
+		if err != nil || v.Level(a, in.Path) < Read {
+			continue
+		}
+		if err := m.notifier.Create(ctx, u.ID, kind, title, body, link); err != nil {
+			m.log.Warn("notify", "user", u.ID, "error", err)
+		}
+	}
+}
+
+// allUsers lädt alle Konten mit den Angaben, die für Rechte zählen.
+func (m *Module) allUsers(ctx context.Context) ([]auth.User, error) {
+	rows, err := m.db.QueryContext(ctx, "SELECT id, username, is_admin FROM users")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []auth.User
+	for rows.Next() {
+		var u auth.User
+		if err := rows.Scan(&u.ID, &u.Username, &u.IsAdmin); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+// nullID macht aus 0 ein SQL-NULL, etwa für "gelöscht vom System".
+func nullID(id int64) sql.NullInt64 {
+	return sql.NullInt64{Int64: id, Valid: id != 0}
+}

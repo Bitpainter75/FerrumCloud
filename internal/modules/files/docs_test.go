@@ -1,0 +1,640 @@
+package files
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+)
+
+// fakeNotifier merkt sich angelegte Hinweise.
+type fakeNotifier struct {
+	mu   sync.Mutex
+	sent []sentNote
+}
+
+type sentNote struct {
+	user              int64
+	kind, title, body string
+}
+
+func (f *fakeNotifier) Create(_ context.Context, userID int64, kind, title, body, _ string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.sent = append(f.sent, sentNote{userID, kind, title, body})
+	return nil
+}
+
+func (f *fakeNotifier) forUser(id int64) []sentNote {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []sentNote
+	for _, n := range f.sent {
+		if n.user == id {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// docsEnv ist die Umgebung mit ausgetauschter Texterkennung und Textgewinnung: Tests laufen
+// ohne ocrmypdf und pdftotext. Der "Text" einer Datei ist ihr Inhalt.
+func docsEnv(t *testing.T) (*env, *fakeNotifier) {
+	e := newEnv(t)
+	n := &fakeNotifier{}
+	e.m.SetNotifier(n)
+	e.m.ocrPath = ""
+	e.m.docText = func(_ context.Context, a Area, p string) (string, bool) {
+		data, err := os.ReadFile(filepath.Join(e.m.areas.AbsRoot(a), filepath.FromSlash(p)))
+		return string(data), err == nil
+	}
+	e.m.now = func() time.Time { return time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC) }
+	return e, n
+}
+
+func (e *env) inboxes(u auth.User) []Inbox {
+	e.t.Helper()
+	var out []Inbox
+	r := e.do(u, "GET", "/docs/inboxes", nil)
+	if r.code != 200 {
+		e.t.Fatalf("inboxes: %d %s", r.code, r.body)
+	}
+	r.json(e.t, &out)
+	return out
+}
+
+func (e *env) intake() {
+	e.t.Helper()
+	if _, err := e.m.runIntake(context.Background()); err != nil {
+		e.t.Fatalf("intake: %v", err)
+	}
+}
+
+func (e *env) doc(u auth.User, area int64, p string) (resp, Document) {
+	e.t.Helper()
+	r := e.do(u, "GET", fmt.Sprintf("/docs/item?area=%d&path=%s", area, url.QueryEscape(p)), nil)
+	var d Document
+	if r.code == 200 {
+		r.json(e.t, &d)
+	}
+	return r, d
+}
+
+func (e *env) docs(u auth.User, query string) (int, []Document) {
+	e.t.Helper()
+	r := e.do(u, "GET", "/docs?"+query, nil)
+	if r.code != 200 {
+		e.t.Fatalf("docs: %d %s", r.code, r.body)
+	}
+	var out struct {
+		Total int        `json:"total"`
+		Items []Document `json:"items"`
+	}
+	r.json(e.t, &out)
+	return out.Total, out.Items
+}
+
+func (e *env) createTag(u auth.User, name string, private bool) Tag {
+	e.t.Helper()
+	r := e.do(u, "POST", "/docs/tags", map[string]any{"name": name, "color": "#ff8800", "private": private})
+	var tag Tag
+	if r.code != 201 {
+		e.t.Fatalf("create tag: %d %s", r.code, r.body)
+	}
+	r.json(e.t, &tag)
+	return tag
+}
+
+func (e *env) createCorr(u auth.User, name string) Correspondent {
+	e.t.Helper()
+	r := e.do(u, "POST", "/docs/correspondents", map[string]string{"name": name})
+	var c Correspondent
+	if r.code != 201 {
+		e.t.Fatalf("create correspondent: %d %s", r.code, r.body)
+	}
+	r.json(e.t, &c)
+	return c
+}
+
+func TestPersonalInbox(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	in := e.inboxes(e.anna)
+	if len(in) != 1 || in[0].Path != personalInboxName || in[0].Shared || !in[0].CanManage || in[0].AreaID != a.ID {
+		t.Fatalf("personal inbox: %+v", in)
+	}
+	if _, err := os.Stat(filepath.Join(e.m.areas.AbsRoot(a), personalInboxName)); err != nil {
+		t.Fatalf("inbox folder missing: %v", err)
+	}
+	// Zweiter Aufruf legt nichts doppelt an; Ben sieht Annas Eingang nicht.
+	if in := e.inboxes(e.anna); len(in) != 1 {
+		t.Fatalf("second call: %+v", in)
+	}
+	for _, i := range e.inboxes(e.ben) {
+		if i.AreaID == a.ID {
+			t.Fatal("ben sees anna's inbox")
+		}
+	}
+	// Entfernt Anna die Markierung, kommt sie nicht von selbst wieder.
+	if r := e.do(e.anna, "DELETE", fmt.Sprintf("/docs/inboxes/%d", in[0].ID), nil); r.code != 200 {
+		t.Fatalf("delete inbox: %d", r.code)
+	}
+	if in := e.inboxes(e.anna); len(in) != 0 {
+		t.Fatalf("inbox came back: %+v", in)
+	}
+}
+
+func TestSharedInbox(t *testing.T) {
+	e, _ := docsEnv(t)
+	shared, _ := e.m.areas.CreateShared(context.Background(), "Haushalt")
+	os.MkdirAll(filepath.Join(e.m.areas.AbsRoot(shared), "Post"), 0o750)
+	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.anna.ID, Level: Write})
+
+	if r := e.do(e.anna, "POST", "/docs/inboxes", locReq{Area: shared.ID, Path: "Post", Name: "Haushaltspost"}); r.code != 403 {
+		t.Fatalf("anna without manage creates inbox: %d", r.code)
+	}
+	if r := e.do(e.admin, "POST", "/docs/inboxes", locReq{Area: shared.ID, Path: "fehlt"}); r.code != 404 {
+		t.Fatalf("missing folder: %d", r.code)
+	}
+	r := e.do(e.admin, "POST", "/docs/inboxes", locReq{Area: shared.ID, Path: "Post", Name: "Haushaltspost"})
+	if r.code != 201 {
+		t.Fatalf("create: %d %s", r.code, r.body)
+	}
+	if r := e.do(e.admin, "POST", "/docs/inboxes", locReq{Area: shared.ID, Path: "Post"}); r.code != 409 {
+		t.Fatalf("duplicate: %d", r.code)
+	}
+	var found *Inbox
+	for _, i := range e.inboxes(e.anna) {
+		if i.AreaID == shared.ID {
+			i := i
+			found = &i
+		}
+	}
+	if found == nil || !found.Shared || found.CanManage || found.Name != "Haushaltspost" {
+		t.Fatalf("anna's view of the shared inbox: %+v", found)
+	}
+	for _, i := range e.inboxes(e.ben) {
+		if i.AreaID == shared.ID {
+			t.Fatal("ben sees the shared inbox without rights")
+		}
+	}
+}
+
+func TestIntakeSuggestsAndNotifies(t *testing.T) {
+	e, notes := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	corr := e.createCorr(e.anna, "Stadtwerke")
+	tag := e.createTag(e.anna, "Rechnung", false)
+	r := e.do(e.anna, "POST", "/docs/rules", Rule{Name: "Strom", Enabled: true, Match: "any", ContentContains: "stadtwerke",
+		CorrespondentID: corr.ID, TagIDs: []int64{tag.ID}, TargetPathTemplate: "Rechnungen/{correspondent}/{year}",
+		TitleTemplate: "{correspondent} {month}/{year}"})
+	if r.code != 201 {
+		t.Fatalf("rule: %d %s", r.code, r.body)
+	}
+
+	e.upload(e.anna, a.ID, personalInboxName, "scan.pdf", "%PDF-1.4 Stadtwerke Musterstadt Rechnung vom 31.12.2025")
+	e.upload(e.anna, a.ID, personalInboxName, "notiz.txt", "keine Dokumentart")
+	e.intake()
+
+	_, d := e.doc(e.anna, a.ID, personalInboxName+"/scan.pdf")
+	if d.Status != "inbox" || d.OCR != "skipped" || d.InboxID == 0 {
+		t.Fatalf("document: %+v", d)
+	}
+	s := d.Suggestion
+	if s.CorrespondentID != corr.ID || len(s.TagIDs) != 1 || s.TagIDs[0] != tag.ID || s.Date != "2025-12-31" ||
+		s.TargetPath != "Rechnungen/Stadtwerke/2025" || s.TargetAreaID != a.ID || s.Title != "Stadtwerke 12/2025" {
+		t.Fatalf("suggestion: %+v", s)
+	}
+	// Vorschläge gelten noch nicht.
+	if d.CorrespondentID != 0 || len(d.TagIDs) != 0 || d.Date != "" {
+		t.Fatalf("suggestion applied too early: %+v", d)
+	}
+	if r, d := e.doc(e.anna, a.ID, personalInboxName+"/notiz.txt"); r.code != 200 || d.Status != "" {
+		t.Fatalf("text file became a document: %+v", d)
+	}
+	got := notes.forUser(e.anna.ID)
+	if len(got) != 1 || got[0].kind != notify.KindInbox || got[0].body != "1" || got[0].title != personalInboxName {
+		t.Fatalf("notifications: %+v", got)
+	}
+	if len(notes.forUser(e.ben.ID)) != 0 || len(notes.forUser(e.admin.ID)) != 0 {
+		t.Fatal("others notified about anna's inbox")
+	}
+	// Ein zweiter Lauf erfasst nichts doppelt und meldet nichts.
+	e.intake()
+	if total, _ := e.docs(e.anna, "status=inbox"); total != 1 {
+		t.Fatalf("documents after second run: %d", total)
+	}
+	if len(notes.forUser(e.anna.ID)) != 1 {
+		t.Fatal("second notification for the same document")
+	}
+
+	in := e.inboxes(e.anna)
+	if in[0].Count != 1 {
+		t.Fatalf("inbox count: %+v", in)
+	}
+}
+
+func TestOCRReplacesPDFAndConvertsImages(t *testing.T) {
+	e, notes := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	e.m.ocrPath = "fake"
+	var calls []bool
+	e.m.runOCR = func(_ context.Context, in, out *os.File, image bool) error {
+		calls = append(calls, image)
+		data, _ := io.ReadAll(in)
+		if strings.Contains(string(data), "kaputt") {
+			return errors.New("ocr exploded")
+		}
+		_, err := out.WriteString("%PDF-1.7 OCR " + string(data))
+		return err
+	}
+
+	e.upload(e.anna, a.ID, personalInboxName, "brief.pdf", "%PDF-1.4 Brief")
+	e.upload(e.anna, a.ID, personalInboxName, "foto.jpg", "JPEGDATA")
+	e.upload(e.anna, a.ID, personalInboxName, "kaputt.pdf", "%PDF-1.4 kaputt")
+	e.intake()
+
+	if got := e.readDisk(a, personalInboxName+"/brief.pdf"); got != "%PDF-1.7 OCR %PDF-1.4 Brief" {
+		t.Fatalf("pdf not replaced: %q", got)
+	}
+	if _, d := e.doc(e.anna, a.ID, personalInboxName+"/brief.pdf"); d.OCR != "done" {
+		t.Fatalf("pdf ocr state: %+v", d)
+	}
+	// Aus dem Bild wird ein PDF, das Bild geht in den Papierkorb.
+	if _, d := e.doc(e.anna, a.ID, personalInboxName+"/foto.pdf"); d.OCR != "done" || d.Status != "inbox" {
+		t.Fatalf("image document: %+v", d)
+	}
+	if _, err := os.Stat(filepath.Join(e.m.areas.AbsRoot(a), personalInboxName, "foto.jpg")); !os.IsNotExist(err) {
+		t.Fatalf("image still there: %v", err)
+	}
+	var trash []trashItem
+	e.do(e.anna, "GET", fmt.Sprintf("/trash?area=%d", a.ID), nil).json(t, &trash)
+	if len(trash) != 1 || trash[0].OrigPath != personalInboxName+"/foto.jpg" {
+		t.Fatalf("trash: %+v", trash)
+	}
+	// Gescheiterte Texterkennung lässt die Datei, wie sie war, und meldet sich.
+	if got := e.readDisk(a, personalInboxName+"/kaputt.pdf"); got != "%PDF-1.4 kaputt" {
+		t.Fatalf("failed ocr changed the file: %q", got)
+	}
+	if _, d := e.doc(e.anna, a.ID, personalInboxName+"/kaputt.pdf"); d.OCR != "failed" {
+		t.Fatalf("failed state: %+v", d)
+	}
+	var failed bool
+	for _, n := range notes.forUser(e.anna.ID) {
+		if n.kind == notify.KindOCRFailed && n.title == "kaputt.pdf" {
+			failed = true
+		}
+	}
+	if !failed {
+		t.Fatalf("no ocr_failed notification: %+v", notes.forUser(e.anna.ID))
+	}
+	if len(calls) != 3 {
+		t.Fatalf("ocr calls: %v", calls)
+	}
+
+	// Kein PDF als Ergebnis gilt als gescheitert.
+	e.m.runOCR = func(_ context.Context, in, out *os.File, image bool) error {
+		_, err := out.WriteString("kein pdf")
+		return err
+	}
+	e.upload(e.anna, a.ID, personalInboxName, "zwei.pdf", "%PDF-1.4 zwei")
+	e.intake()
+	if _, d := e.doc(e.anna, a.ID, personalInboxName+"/zwei.pdf"); d.OCR != "failed" || e.readDisk(a, personalInboxName+"/zwei.pdf") != "%PDF-1.4 zwei" {
+		t.Fatalf("non-pdf result accepted: %+v", d)
+	}
+}
+
+func TestFileDocument(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	corr := e.createCorr(e.anna, "Telekom")
+	tag := e.createTag(e.anna, "Vertrag", false)
+	e.upload(e.anna, a.ID, personalInboxName, "scan.pdf", "%PDF-1.4 Telekom")
+	e.upload(e.anna, a.ID, "Ablage", "scan.pdf", "%PDF-1.4 schon da")
+	e.intake()
+
+	r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/scan.pdf", Title: "Mobilfunk",
+		CorrespondentID: corr.ID, Date: "2026-01-15", TagIDs: []int64{tag.ID}, TargetPath: "Ablage"})
+	if r.code != 200 {
+		t.Fatalf("file: %d %s", r.code, r.body)
+	}
+	var d Document
+	r.json(t, &d)
+	if d.Path != "Ablage/scan (2).pdf" || d.Status != "filed" || d.Title != "Mobilfunk" || d.CorrespondentID != corr.ID ||
+		d.Date != "2026-01-15" || len(d.TagIDs) != 1 || d.FiledAt == 0 {
+		t.Fatalf("filed document: %+v", d)
+	}
+	if _, err := os.Stat(filepath.Join(e.m.areas.AbsRoot(a), personalInboxName, "scan.pdf")); !os.IsNotExist(err) {
+		t.Fatal("file still in the inbox")
+	}
+	if in := e.inboxes(e.anna); in[0].Count != 0 {
+		t.Fatalf("inbox count after filing: %+v", in)
+	}
+
+	// Filter und Suche.
+	if total, items := e.docs(e.anna, "status=filed"); total != 1 || items[0].Title != "Mobilfunk" {
+		t.Fatalf("filed list: %d %+v", total, items)
+	}
+	if total, _ := e.docs(e.anna, fmt.Sprintf("tag=%d", tag.ID)); total != 1 {
+		t.Fatalf("by tag: %d", total)
+	}
+	if total, _ := e.docs(e.anna, fmt.Sprintf("correspondent=%d", corr.ID)); total != 1 {
+		t.Fatalf("by correspondent: %d", total)
+	}
+	if total, _ := e.docs(e.anna, "q=mobilfunk"); total != 1 {
+		t.Fatalf("by title: %d", total)
+	}
+	if total, _ := e.docs(e.anna, "status=inbox"); total != 0 {
+		t.Fatalf("inbox list: %d", total)
+	}
+	if total, _ := e.docs(e.ben, ""); total != 0 {
+		t.Fatalf("ben sees anna's documents: %d", total)
+	}
+	if r := e.do(e.ben, "POST", "/docs/file", docFileReq{Area: a.ID, Path: d.Path}); r.code != 404 {
+		t.Fatalf("ben files anna's document: %d", r.code)
+	}
+	// Ungültige Angaben ändern nichts.
+	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: d.Path, Date: "15.01.2026"}); r.code != 400 {
+		t.Fatalf("invalid date: %d", r.code)
+	}
+	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: d.Path, TargetPath: "../raus"}); r.code != 400 {
+		t.Fatalf("target outside: %d", r.code)
+	}
+}
+
+func TestManualDocumentAndPrivateTags(t *testing.T) {
+	e, _ := docsEnv(t)
+	shared, _ := e.m.areas.CreateShared(context.Background(), "Haushalt")
+	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.anna.ID, Level: Write})
+	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.ben.ID, Level: Write})
+	e.upload(e.admin, shared.ID, "", "vertrag.pdf", "%PDF-1.4")
+	common := e.createTag(e.anna, "Wichtig", false)
+	mine := e.createTag(e.anna, "Steuer anna", true)
+	benTag := e.createTag(e.ben, "Ben privat", true)
+
+	// Eine gewöhnliche Datei wird zum Dokument, sobald sie Angaben bekommt.
+	if _, d := e.doc(e.anna, shared.ID, "vertrag.pdf"); d.Status != "" || d.OCR != "none" {
+		t.Fatalf("plain file: %+v", d)
+	}
+	r := e.do(e.anna, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "tagIds": []int64{common.ID, mine.ID}})
+	if r.code != 200 {
+		t.Fatalf("set tags: %d %s", r.code, r.body)
+	}
+	var d Document
+	r.json(t, &d)
+	if d.Status != "filed" || len(d.TagIDs) != 2 {
+		t.Fatalf("anna's document: %+v", d)
+	}
+	// Ben sieht nur das gemeinsame Schlagwort; Annas privates bleibt, wenn er Schlagworte setzt.
+	if _, d := e.doc(e.ben, shared.ID, "vertrag.pdf"); len(d.TagIDs) != 1 || d.TagIDs[0] != common.ID {
+		t.Fatalf("ben's view: %+v", d)
+	}
+	if r := e.do(e.ben, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "tagIds": []int64{benTag.ID}}); r.code != 200 {
+		t.Fatalf("ben sets tags: %d %s", r.code, r.body)
+	}
+	if _, d := e.doc(e.anna, shared.ID, "vertrag.pdf"); len(d.TagIDs) != 1 || d.TagIDs[0] != mine.ID {
+		t.Fatalf("anna after ben: %+v", d)
+	}
+	if r := e.do(e.ben, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "tagIds": []int64{mine.ID}}); r.code != 400 {
+		t.Fatalf("ben uses anna's private tag: %d", r.code)
+	}
+	// Nur übergebene Felder ändern sich.
+	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "title": "Mietvertrag"})
+	if _, d := e.doc(e.anna, shared.ID, "vertrag.pdf"); d.Title != "Mietvertrag" || len(d.TagIDs) != 1 {
+		t.Fatalf("partial update: %+v", d)
+	}
+	// Ohne Schreibrecht keine Angaben.
+	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.ben.ID, Level: Read})
+	if r := e.do(e.ben, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "title": "x"}); r.code != 403 {
+		t.Fatalf("ben without write: %d", r.code)
+	}
+	if r := e.do(e.anna, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "fehlt.pdf", "title": "x"}); r.code != 404 {
+		t.Fatalf("missing file: %d", r.code)
+	}
+}
+
+func TestTagAndCorrespondentRights(t *testing.T) {
+	e, _ := docsEnv(t)
+	shared := e.createTag(e.anna, "Haus", false)
+	private := e.createTag(e.anna, "Geheim", true)
+	if r := e.do(e.anna, "POST", "/docs/tags", map[string]any{"name": "haus"}); r.code != 409 {
+		t.Fatalf("duplicate shared tag: %d", r.code)
+	}
+	// Derselbe Name darf privat neben einem gemeinsamen stehen.
+	e.createTag(e.ben, "Haus", true)
+	if r := e.do(e.anna, "POST", "/docs/tags", map[string]any{"name": "x", "color": "rot"}); r.code != 400 {
+		t.Fatalf("invalid color: %d", r.code)
+	}
+
+	var benTags []Tag
+	e.do(e.ben, "GET", "/docs/tags", nil).json(t, &benTags)
+	for _, tg := range benTags {
+		if tg.ID == private.ID {
+			t.Fatal("ben sees anna's private tag")
+		}
+	}
+	if r := e.do(e.ben, "POST", fmt.Sprintf("/docs/tags/%d", shared.ID), map[string]string{"name": "Haus 2"}); r.code != 403 {
+		t.Fatalf("ben renames shared tag: %d", r.code)
+	}
+	if r := e.do(e.ben, "DELETE", fmt.Sprintf("/docs/tags/%d", private.ID), nil); r.code != 404 {
+		t.Fatalf("ben deletes anna's private tag: %d", r.code)
+	}
+	if r := e.do(e.anna, "POST", fmt.Sprintf("/docs/tags/%d", private.ID), map[string]string{"name": "Sehr geheim"}); r.code != 200 {
+		t.Fatalf("anna renames her tag: %d", r.code)
+	}
+	if r := e.do(e.admin, "POST", fmt.Sprintf("/docs/tags/%d", shared.ID), map[string]string{"color": "#00aa00"}); r.code != 200 {
+		t.Fatalf("admin recolors shared tag: %d %s", r.code, "")
+	}
+	if r := e.do(e.admin, "DELETE", fmt.Sprintf("/docs/tags/%d", shared.ID), nil); r.code != 200 {
+		t.Fatalf("admin deletes shared tag: %d", r.code)
+	}
+
+	c := e.createCorr(e.ben, "Bank")
+	if r := e.do(e.ben, "POST", "/docs/correspondents", map[string]string{"name": "bank"}); r.code != 409 {
+		t.Fatalf("duplicate correspondent: %d", r.code)
+	}
+	if r := e.do(e.ben, "POST", fmt.Sprintf("/docs/correspondents/%d", c.ID), map[string]string{"name": "Sparkasse"}); r.code != 403 {
+		t.Fatalf("ben renames correspondent: %d", r.code)
+	}
+	if r := e.do(e.admin, "POST", fmt.Sprintf("/docs/correspondents/%d", c.ID), map[string]string{"name": "Sparkasse"}); r.code != 200 {
+		t.Fatalf("admin renames correspondent: %d", r.code)
+	}
+	var list []Correspondent
+	e.do(e.anna, "GET", "/docs/correspondents", nil).json(t, &list)
+	if len(list) != 1 || list[0].Name != "Sparkasse" || list[0].Documents != 0 {
+		t.Fatalf("correspondents: %+v", list)
+	}
+	if r := e.do(e.admin, "DELETE", fmt.Sprintf("/docs/correspondents/%d", c.ID), nil); r.code != 200 {
+		t.Fatalf("delete correspondent: %d", r.code)
+	}
+}
+
+func TestRulesRights(t *testing.T) {
+	e, _ := docsEnv(t)
+	private := e.createTag(e.admin, "Admin privat", true)
+	if r := e.do(e.anna, "POST", "/docs/rules", Rule{Name: "Für alle", Shared: true, ContentContains: "x"}); r.code != 403 {
+		t.Fatalf("anna creates shared rule: %d", r.code)
+	}
+	if r := e.do(e.admin, "POST", "/docs/rules", Rule{Name: "Gemeinsam", Shared: true, ContentContains: "x", TagIDs: []int64{private.ID}}); r.code != 400 {
+		t.Fatalf("shared rule with private tag: %d", r.code)
+	}
+	if r := e.do(e.anna, "POST", "/docs/rules", Rule{Name: "Kaputt", Match: "some"}); r.code != 400 {
+		t.Fatalf("invalid match: %d", r.code)
+	}
+	r := e.do(e.admin, "POST", "/docs/rules", Rule{Name: "Gemeinsam", Shared: true, Enabled: true, ContentContains: "x"})
+	var shared Rule
+	r.json(t, &shared)
+	r = e.do(e.anna, "POST", "/docs/rules", Rule{Name: "Meine", Enabled: true, FilenameContains: "scan"})
+	var own Rule
+	r.json(t, &own)
+	if own.Shared || !shared.Shared || own.Match != "any" {
+		t.Fatalf("rules: %+v %+v", own, shared)
+	}
+
+	var annaRules, benRules []Rule
+	e.do(e.anna, "GET", "/docs/rules", nil).json(t, &annaRules)
+	e.do(e.ben, "GET", "/docs/rules", nil).json(t, &benRules)
+	if len(annaRules) != 2 || len(benRules) != 1 {
+		t.Fatalf("visible rules: anna %d ben %d", len(annaRules), len(benRules))
+	}
+	if r := e.do(e.ben, "DELETE", fmt.Sprintf("/docs/rules/%d", own.ID), nil); r.code != 404 {
+		t.Fatalf("ben deletes anna's rule: %d", r.code)
+	}
+	if r := e.do(e.anna, "PUT", fmt.Sprintf("/docs/rules/%d", shared.ID), shared); r.code != 403 {
+		t.Fatalf("anna edits shared rule: %d", r.code)
+	}
+	own.Name = "Meine 2"
+	own.Shared = true // wird ignoriert
+	if r := e.do(e.anna, "PUT", fmt.Sprintf("/docs/rules/%d", own.ID), own); r.code != 200 {
+		t.Fatalf("anna edits her rule: %d", r.code)
+	}
+	if rl, _ := e.m.ruleByID(context.Background(), own.ID); rl.Shared || rl.Name != "Meine 2" {
+		t.Fatalf("rule after edit: %+v", rl)
+	}
+
+	// Regel ausprobieren.
+	a := e.personal(e.anna)
+	e.upload(e.anna, a.ID, "", "scan42.pdf", "%PDF-1.4 Inhalt")
+	r = e.do(e.anna, "POST", "/docs/rules/test", map[string]any{"rule": Rule{Name: "t", FilenameContains: "scan", TargetPathTemplate: "Scans/{year}"}, "area": a.ID, "path": "scan42.pdf"})
+	var res struct {
+		Matches    bool       `json:"matches"`
+		Suggestion Suggestion `json:"suggestion"`
+	}
+	r.json(t, &res)
+	if !res.Matches || res.Suggestion.TargetPath != "Scans/2026" {
+		t.Fatalf("rule test: %d %+v", r.code, res)
+	}
+	if r := e.do(e.ben, "POST", "/docs/rules/test", map[string]any{"rule": Rule{Name: "t"}, "area": a.ID, "path": "scan42.pdf"}); r.code != 404 {
+		t.Fatalf("ben tests on anna's file: %d", r.code)
+	}
+}
+
+func TestDocumentsFollowMovesAndTrash(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	tag := e.createTag(e.anna, "Steuer", true)
+	e.upload(e.anna, a.ID, "Ordner", "a.pdf", "%PDF-1.4")
+	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": a.ID, "path": "Ordner/a.pdf", "title": "A", "tagIds": []int64{tag.ID}})
+
+	// Umbenennen des Ordners: Angaben ziehen mit.
+	if r := e.do(e.anna, "POST", "/rename", locReq{Area: a.ID, Path: "Ordner", Name: "Neu"}); r.code != 200 {
+		t.Fatalf("rename: %d", r.code)
+	}
+	if _, d := e.doc(e.anna, a.ID, "Neu/a.pdf"); d.Title != "A" || len(d.TagIDs) != 1 {
+		t.Fatalf("after rename: %+v", d)
+	}
+
+	// Löschen: das Dokument verschwindet; eine neue Datei gleichen Namens erbt nichts.
+	e.do(e.anna, "POST", "/delete", deleteReq{Area: a.ID, Paths: []string{"Neu/a.pdf"}})
+	if total, _ := e.docs(e.anna, ""); total != 0 {
+		t.Fatalf("deleted document still listed: %d", total)
+	}
+	e.upload(e.anna, a.ID, "Neu", "a.pdf", "%PDF-1.4 neu")
+	if _, d := e.doc(e.anna, a.ID, "Neu/a.pdf"); d.Status != "" || d.Title != "" {
+		t.Fatalf("new file inherited the document: %+v", d)
+	}
+
+	// Wiederherstellen unter "a (2).pdf": Angaben kommen mit.
+	var trash []trashItem
+	e.do(e.anna, "GET", fmt.Sprintf("/trash?area=%d", a.ID), nil).json(t, &trash)
+	r := e.do(e.anna, "POST", fmt.Sprintf("/trash/%d/restore", trash[0].ID), nil)
+	var restored map[string]string
+	r.json(t, &restored)
+	if _, d := e.doc(e.anna, a.ID, restored["path"]); restored["path"] != "Neu/a (2).pdf" || d.Title != "A" || len(d.TagIDs) != 1 {
+		t.Fatalf("restored document: %v %+v", restored, d)
+	}
+
+	// Endgültig löschen räumt den Eintrag weg.
+	e.do(e.anna, "POST", "/delete", deleteReq{Area: a.ID, Paths: []string{"Neu/a (2).pdf"}})
+	e.do(e.anna, "GET", fmt.Sprintf("/trash?area=%d", a.ID), nil).json(t, &trash)
+	e.do(e.anna, "DELETE", fmt.Sprintf("/trash/%d", trash[0].ID), nil)
+	var n int
+	e.db.QueryRow("SELECT COUNT(*) FROM documents").Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d documents left after deleting forever", n)
+	}
+
+	// Verschieben in einen anderen Bereich nimmt die Angaben mit.
+	shared, _ := e.m.areas.CreateShared(context.Background(), "Haushalt")
+	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.anna.ID, Level: Write})
+	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": a.ID, "path": "Neu/a.pdf", "title": "B"})
+	e.do(e.anna, "POST", "/move", moveReq{Area: a.ID, Paths: []string{"Neu/a.pdf"}, ToArea: shared.ID})
+	if _, d := e.doc(e.anna, shared.ID, "a.pdf"); d.Title != "B" {
+		t.Fatalf("after cross-area move: %+v", d)
+	}
+}
+
+func TestReprocess(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	e.upload(e.anna, a.ID, personalInboxName, "x.pdf", "%PDF-1.4 ohne Datum")
+	e.intake()
+	if _, d := e.doc(e.anna, a.ID, personalInboxName+"/x.pdf"); d.Suggestion.Date != "" {
+		t.Fatalf("unexpected date: %+v", d)
+	}
+	// Inhalt ändert sich, neu verarbeiten findet das Datum.
+	os.WriteFile(filepath.Join(e.m.areas.AbsRoot(a), personalInboxName, "x.pdf"), []byte("%PDF-1.4 vom 01.02.2026"), 0o640)
+	if r := e.do(e.anna, "POST", "/docs/reprocess", locReq{Area: a.ID, Path: personalInboxName + "/x.pdf"}); r.code != 200 {
+		t.Fatalf("reprocess: %d %s", r.code, r.body)
+	}
+	e.intake()
+	if _, d := e.doc(e.anna, a.ID, personalInboxName+"/x.pdf"); d.Suggestion.Date != "2026-02-01" {
+		t.Fatalf("after reprocess: %+v", d)
+	}
+	e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/x.pdf"})
+	if r := e.do(e.anna, "POST", "/docs/reprocess", locReq{Area: a.ID, Path: personalInboxName + "/x.pdf"}); r.code != 409 {
+		t.Fatalf("reprocess filed document: %d", r.code)
+	}
+}
+
+func TestDeleteAccountCleansDocsData(t *testing.T) {
+	e, _ := docsEnv(t)
+	e.createTag(e.ben, "Ben privat", true)
+	e.do(e.ben, "POST", "/docs/rules", Rule{Name: "Bens", Enabled: true, ContentContains: "x"})
+	e.m.SetNotifier(notify.New(e.db))
+	notify.New(e.db).Create(context.Background(), e.ben.ID, notify.KindInbox, "x", "1", "")
+	if err := e.users.Delete(context.Background(), e.ben.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{"tags", "rules", "notifications"} {
+		var n int
+		e.db.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&n)
+		if n != 0 {
+			t.Errorf("%s: %d rows left", table, n)
+		}
+	}
+}

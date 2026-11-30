@@ -1,0 +1,38 @@
+# Vorlage für den Container Manager eines Synology (DSM 7). Als Projekt anlegen und diese Datei
+# einfügen; Pfade und Nummern anpassen.
+#
+# PUID/PGID: die Nummern des Kontos, dem die Freigaben gehören. Auf dem NAS per SSH mit
+# "id <konto>" nachsehen (typisch uid=1026, gid=100 für "users").
+#
+# HTTPS: im DSM unter Systemsteuerung, Anmeldeportal, Erweitert, Reverse Proxy eine Regel von
+# https://nix.example.de (Port 443) auf http://localhost:8080 anlegen. Dann gelten die drei
+# Zeilen mit TRUST_PROXY, SECURE_COOKIES und PUBLIC_URL unten.
+#
+# Abbild: ghcr.io/bitpainter75/ferrumcloud, öffentlich, ohne Anmeldung zu ziehen.
+#
+# Update: Projekt anhalten, Abbild neu ziehen ("docker compose pull"), Projekt starten. Ändert
+# eine neue Fassung die Datenbank, legt FerrumCloud vorher selbst eine Kopie unter
+# data/backup/pre-update an und stellt die Datenbank dann um. Zurück auf eine ältere Fassung
+# geht nur mit dieser Kopie (siehe README).
+services:
+  ferrumcloud:
+    image: ghcr.io/bitpainter75/ferrumcloud:latest
+    container_name: ferrumcloud
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      # Datenbank, Schlüssel (secret.key), persönliche und gemeinsame Bereiche.
+      - /volume1/docker/ferrumcloud/data:/data
+      # Vorhandene Freigaben des NAS; in FerrumCloud unter Bereiche als Serverordner einbinden
+      # (Pfad im Container, etwa /nas/Fotos).
+      - /volume1/photo:/nas/Fotos
+      - /volume1/Dokumente:/nas/Dokumente
+    environment:
+      PUID: "1026"
+      PGID: "100"
+      TZ: "Europe/Berlin"
+      FERRUMCLOUD_TRUST_PROXY: "true"
+      FERRUMCLOUD_SECURE_COOKIES: "true"
+      FERRUMCLOUD_PUBLIC_URL: "https://nix.example.de"
+      # FERRUMCLOUD_NAME: "FerrumCloud"

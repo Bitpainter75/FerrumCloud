@@ -1,0 +1,84 @@
+<script>
+  // Suchfeld über alles, ganz oben in der Bereichsleiste (auf dem Handy in der Kopfleiste).
+  // In der Ablage sucht es beim Tippen; auf anderen Seiten führt Enter mit dem Suchwort in die
+  // Ablage.
+  import Icon from './Icon.svelte'
+  import { t } from '../lib/i18n.js'
+  import { navigate, route } from '../lib/router.svelte.js'
+  import { globalSearch, submitSearch } from '../lib/searchstore.svelte.js'
+
+  let onFiles = $derived(route.current.view === 'home' || (route.current.view === 'module' && route.current.id === 'files'))
+
+  function oninput() {
+    if (onFiles) submitSearch(globalSearch.query)
+  }
+
+  function onkeydown(e) {
+    if (e.key === 'Enter' && !onFiles && globalSearch.query.trim()) {
+      e.preventDefault()
+      navigate('/')
+      submitSearch(globalSearch.query)
+    } else if (e.key === 'Escape' && globalSearch.query) {
+      e.preventDefault()
+      globalSearch.query = ''
+      if (onFiles) submitSearch('')
+    }
+  }
+</script>
+
+<label class="gsearch">
+  <Icon name="search" size={16} />
+  <input type="search" data-global-search placeholder={t('files.searchHint')} aria-label={t('files.searchHint')} bind:value={globalSearch.query} {oninput} {onkeydown} />
+  <kbd>/</kbd>
+</label>
+
+<style>
+  .gsearch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 38px;
+    margin: 0;
+    padding: 0 8px 0 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-dim);
+  }
+
+  .gsearch:focus-within {
+    border-color: var(--accent);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text);
+    font-size: 0.9rem;
+  }
+
+  input:focus {
+    outline: none;
+  }
+
+  kbd {
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  @media (max-width: 900px) {
+    kbd {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,235 @@
+package store
+
+import (
+	"database/sql"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestOpenMigratesToCurrentVersion(t *testing.T) {
+	db, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	var v int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&v); err != nil {
+		t.Fatal(err)
+	}
+	if v != SchemaVersion() {
+		t.Fatalf("user_version = %d, want %d", v, SchemaVersion())
+	}
+	for _, table := range []string{"users", "sessions", "job_runs"} {
+		var name string
+		if err := db.QueryRow("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table).Scan(&name); err != nil {
+			t.Fatalf("table %s missing: %v", table, err)
+		}
+	}
+}
+
+func TestMigrateIsIdempotent(t *testing.T) {
+	db, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := Migrate(db); err != nil {
+		t.Fatalf("second migration failed: %v", err)
+	}
+}
+
+func TestReopenFileKeepsData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("INSERT INTO users(username, password_hash, created_at) VALUES('a', 'x', 1)"); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+
+	db, err = Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var n int
+	if err := db.QueryRow("SELECT COUNT(*) FROM users").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("count = %d, err = %v", n, err)
+	}
+}
+
+func TestRejectsNewerSchema(t *testing.T) {
+	db, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec("PRAGMA user_version = 999"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db); err == nil {
+		t.Fatal("expected an error for a newer schema")
+	}
+}
+
+func TestForeignKeysAreEnforced(t *testing.T) {
+	db, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, err = db.Exec("INSERT INTO sessions(token_hash, user_id, created_at, expires_at) VALUES('t', 42, 1, 2)")
+	if err == nil {
+		t.Fatal("session for a missing user was accepted")
+	}
+}
+
+// TestBackupRunsRebuildKeepsData: Migration 21 baut backup_runs neu (weitere Arten von Läufen);
+// vorhandene Läufe und ihr Protokoll bleiben erhalten, auch mit eingeschalteten Fremdschlüsseln.
+func TestBackupRunsRebuildKeepsData(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "m.db")+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	for i := 0; i < 20; i++ {
+		if _, err := db.Exec(migrations[i]); err != nil {
+			t.Fatalf("migration %d: %v", i+1, err)
+		}
+	}
+	if _, err := db.Exec("PRAGMA user_version = 20"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO backup_runs(id, kind, started_at, status, message) VALUES(7, 'backup', 100, 'ok', 'fertig');
+		INSERT INTO backup_run_log(run_id, at, level, text) VALUES(7, 100, 'info', 'zeile 1'), (7, 101, 'info', 'zeile 2');`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	var msg string
+	var lines int
+	db.QueryRow("SELECT message FROM backup_runs WHERE id = 7").Scan(&msg)
+	db.QueryRow("SELECT COUNT(*) FROM backup_run_log WHERE run_id = 7").Scan(&lines)
+	if msg != "fertig" || lines != 2 {
+		t.Fatalf("after rebuild: %q, %d log lines", msg, lines)
+	}
+	if _, err := db.Exec("INSERT INTO backup_runs(kind, started_at, status) VALUES('check', 1, 'ok'), ('testrestore', 1, 'ok')"); err != nil {
+		t.Fatal(err)
+	}
+	// Das Protokoll hängt weiter per Fremdschlüssel am Lauf.
+	if _, err := db.Exec("DELETE FROM backup_runs WHERE id = 7"); err != nil {
+		t.Fatal(err)
+	}
+	db.QueryRow("SELECT COUNT(*) FROM backup_run_log").Scan(&lines)
+	if lines != 0 {
+		t.Fatalf("log not cascaded: %d", lines)
+	}
+}
+
+func TestSnapshotBeforeMigrate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "ferrumnix.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Eine frische Datenbank braucht keine Kopie.
+	if _, err := os.Stat(filepath.Join(dir, "backup", "pre-update")); !os.IsNotExist(err) {
+		t.Fatalf("snapshot for a new database: %v", err)
+	}
+	if _, err := db.Exec("INSERT INTO settings(key, value) VALUES('probe', 'x')"); err != nil {
+		t.Fatal(err)
+	}
+	// Älteres Schema vortäuschen: beim nächsten Öffnen muss vorher eine Kopie entstehen.
+	if _, err := db.Exec("PRAGMA user_version = 20"); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	// Migration 21 und folgende laufen erneut; das darf hier scheitern, die Kopie muss trotzdem da sein.
+	if db2, err := Open(path); err == nil {
+		db2.Close()
+	}
+	entries, _ := os.ReadDir(filepath.Join(dir, "backup", "pre-update"))
+	if len(entries) != 1 || !strings.HasPrefix(entries[0].Name(), "ferrumnix-schema-20-to-") {
+		t.Fatalf("pre-update snapshot: %v", entries)
+	}
+	snap, err := sql.Open("sqlite", filepath.Join(dir, "backup", "pre-update", entries[0].Name()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snap.Close()
+	var v string
+	var ver int
+	if err := snap.QueryRow("SELECT value FROM settings WHERE key = 'probe'").Scan(&v); err != nil || v != "x" {
+		t.Fatalf("snapshot content: %v %q", err, v)
+	}
+	snap.QueryRow("PRAGMA user_version").Scan(&ver)
+	if ver != 20 {
+		t.Fatalf("snapshot schema: %d", ver)
+	}
+}
+
+// Im WAL-Modus mit mehreren Verbindungen: Lesen geht weiter, während eine Transaktion schreibt,
+// und gleichzeitige Schreiber warten aufeinander statt zu scheitern.
+func TestConcurrentReadersAndWriters(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "ferrumnix.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec("INSERT INTO settings(key, value) VALUES('a', '1')"); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		var n int
+		done <- db.QueryRow("SELECT COUNT(*) FROM settings WHERE key = 'a'").Scan(&n)
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("read during write: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("read blocked by an open write transaction")
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	errs := make(chan error, 20)
+	for i := 0; i < 20; i++ {
+		go func(i int) {
+			tx, err := db.Begin()
+			if err != nil {
+				errs <- err
+				return
+			}
+			var n int
+			tx.QueryRow("SELECT COUNT(*) FROM settings").Scan(&n)
+			if _, err := tx.Exec("INSERT INTO settings(key, value) VALUES(?, '1')", "k"+strconv.Itoa(i)); err != nil {
+				tx.Rollback()
+				errs <- err
+				return
+			}
+			errs <- tx.Commit()
+		}(i)
+	}
+	for i := 0; i < 20; i++ {
+		if err := <-errs; err != nil {
+			t.Fatalf("concurrent write: %v", err)
+		}
+	}
+}

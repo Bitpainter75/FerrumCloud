@@ -1,0 +1,1544 @@
+package files
+
+import (
+	"context"
+	"database/sql"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// HTTP-Wege der Sicht Dokumente (docs/dokumente-api.md).
+
+// Document ist ein Dokument, wie es die Oberfläche bekommt.
+type Document struct {
+	// ID ist die Nummer des Dokuments (0 ohne Eintrag); die Massenbearbeitung arbeitet damit.
+	ID              int64      `json:"id"`
+	AreaID          int64      `json:"areaId"`
+	AreaName        string     `json:"areaName"`
+	Path            string     `json:"path"`
+	Name            string     `json:"name"`
+	Size            int64      `json:"size"`
+	Mtime           int64      `json:"mtime"`
+	Title           string     `json:"title"`
+	CorrespondentID int64      `json:"correspondentId"`
+	Date            string     `json:"date"`
+	TagIDs          []int64    `json:"tagIds"`
+	Status          string     `json:"status"`
+	InboxID         int64      `json:"inboxId"`
+	OCR             string     `json:"ocr"`
+	AddedAt         int64      `json:"addedAt"`
+	FiledAt         int64      `json:"filedAt"`
+	Suggestion      Suggestion `json:"suggestion"`
+	Level           Level      `json:"level"`
+	// StoragePathID: am Dokument gewählter Speicherpfad; PathManaged: der Ort stammt aus einer
+	// Vorlage und zieht bei Änderungen nach.
+	StoragePathID int64 `json:"storagePathId"`
+	PathManaged   bool  `json:"pathManaged"`
+	// DuplicateOf: das Dokument, dessen Dublette dieses ist, nur wenn das Konto es lesen darf.
+	DuplicateOf *DuplicateRef `json:"duplicateOf,omitempty"`
+	// Warnings: was beim Nachziehen nicht ging (etwa refile_forbidden).
+	Warnings []string `json:"warnings,omitempty"`
+}
+
+// DuplicateRef verweist auf das vorhandene Dokument einer Dublette.
+type DuplicateRef struct {
+	ID     int64  `json:"id"`
+	AreaID int64  `json:"areaId"`
+	Path   string `json:"path"`
+	Title  string `json:"title"`
+}
+
+func pathID(r *http.Request) int64 {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	return id
+}
+
+// toDocument baut die Antwort für ein Dokument. visible sind die Schlagworte, die das Konto
+// sehen darf; nur sie erscheinen, auch im Vorschlag.
+func (m *Module) toDocument(ctx context.Context, v *Viewer, a Area, d docRow, size, mtime int64, visible map[int64]bool) (Document, error) {
+	tags, err := m.docTags(ctx, d.ID, visible)
+	if err != nil {
+		return Document{}, err
+	}
+	sug := d.Sug
+	sug.TagIDs = filterIDs(sug.TagIDs, visible)
+	if sug.RuleIDs == nil {
+		sug.RuleIDs = []int64{}
+	}
+	doc := Document{
+		ID: d.ID, AreaID: a.ID, AreaName: a.Name, Path: d.Path, Name: lastSegment(d.Path), Size: size, Mtime: mtime,
+		Title: d.Title, CorrespondentID: d.CorrespondentID, Date: d.Date, TagIDs: tags, Status: d.Status,
+		InboxID: d.InboxID, OCR: d.OCR, AddedAt: d.AddedAt, FiledAt: d.FiledAt, Suggestion: sug,
+		Level: v.Level(a, d.Path), StoragePathID: d.StoragePathID, PathManaged: d.PathManaged,
+	}
+	if d.DuplicateOf != 0 {
+		if o, err := m.docByID(ctx, d.DuplicateOf); err == nil {
+			if oa, err := m.areas.Get(ctx, o.AreaID); err == nil && v.Level(oa, o.Path) >= Read {
+				title := o.Title
+				if title == "" {
+					title = baseTitle(lastSegment(o.Path))
+				}
+				doc.DuplicateOf = &DuplicateRef{ID: o.ID, AreaID: oa.ID, Path: o.Path, Title: title}
+			}
+		}
+	}
+	return doc, nil
+}
+
+// fileStat liefert Größe und Änderungszeit aus dem Index, sonst von der Platte.
+func (m *Module) fileStat(ctx context.Context, a Area, p string) (int64, int64) {
+	var size, mtime int64
+	if m.db.QueryRowContext(ctx, "SELECT size, mtime FROM files WHERE area_id = ? AND path = ?", a.ID, p).Scan(&size, &mtime) == nil {
+		return size, mtime
+	}
+	if root, err := m.areas.Open(a); err == nil {
+		defer root.Close()
+		if st, err := root.Lstat(p); err == nil {
+			return st.Size(), st.ModTime().Unix()
+		}
+	}
+	return 0, 0
+}
+
+// emptySuggestion ist der Vorschlag eines Dokuments ohne Eintrag.
+func emptySuggestion() Suggestion {
+	return Suggestion{TagIDs: []int64{}, RuleIDs: []int64{}}
+}
+
+// docResponse lädt ein Dokument am Pfad als Antwort; ohne Eintrag mit leeren Angaben.
+func (m *Module) docResponse(ctx context.Context, v *Viewer, a Area, p string) (Document, error) {
+	visible, err := m.visibleTagSet(ctx, v.User.ID)
+	if err != nil {
+		return Document{}, err
+	}
+	size, mtime := m.fileStat(ctx, a, p)
+	d, err := m.docAt(ctx, a.ID, p)
+	if err == errNotADocument {
+		return Document{AreaID: a.ID, AreaName: a.Name, Path: p, Name: lastSegment(p), Size: size, Mtime: mtime,
+			TagIDs: []int64{}, OCR: "none", Suggestion: emptySuggestion(), Level: v.Level(a, p)}, nil
+	}
+	if err != nil {
+		return Document{}, err
+	}
+	return m.toDocument(ctx, v, a, d, size, mtime, visible)
+}
+
+// --- Eingänge ---
+
+func (m *Module) handleInboxes(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := m.ensurePersonalInbox(r.Context(), v); err != nil {
+		m.log.Warn("personal inbox", "user", v.User.ID, "error", err)
+	}
+	inboxes, err := m.allInboxes(r.Context())
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	counts, err := m.inboxCounts(r.Context(), v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	out := []Inbox{}
+	for _, in := range inboxes {
+		a, err := m.areas.Get(r.Context(), in.AreaID)
+		if err != nil {
+			continue
+		}
+		lvl := v.Level(a, in.Path)
+		if lvl < Read {
+			continue
+		}
+		in.Count = counts[in.ID]
+		in.CanManage = lvl >= Manage
+		out = append(out, in)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// inboxCounts zählt je Eingang die wartenden Dokumente, die das Konto sehen darf.
+func (m *Module) inboxCounts(ctx context.Context, v *Viewer) (map[int64]int, error) {
+	rows, err := m.db.QueryContext(ctx, `SELECT inbox_id, area_id, path FROM documents
+		WHERE trash_id IS NULL AND status = 'inbox' AND inbox_id IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	// Erst alle Zeilen lesen, dann Bereiche laden: SQLite hat nur eine Verbindung, eine Abfrage
+	// bei offener Ergebnismenge wartete ewig.
+	type row struct {
+		inbox, areaID int64
+		path          string
+	}
+	var list []row
+	for rows.Next() {
+		var x row
+		if err := rows.Scan(&x.inbox, &x.areaID, &x.path); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		list = append(list, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	areas := map[int64]Area{}
+	out := map[int64]int{}
+	for _, x := range list {
+		a, ok := areas[x.areaID]
+		if !ok {
+			if a, err = m.areas.Get(ctx, x.areaID); err != nil {
+				continue
+			}
+			areas[x.areaID] = a
+		}
+		if v.Level(a, x.path) >= Read {
+			out[x.inbox]++
+		}
+	}
+	return out, nil
+}
+
+func (m *Module) handleInboxCreate(w http.ResponseWriter, r *http.Request) {
+	var req locReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Manage)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		name = lastSegment(t.path)
+		if name == "" {
+			name = t.area.Name
+		}
+	}
+	if !validLabel(name) {
+		m.fail(w, errInvalidLabel)
+		return
+	}
+	root, err := m.areas.Open(t.area)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	dir := t.path
+	if dir == "" {
+		dir = "."
+	}
+	st, err := root.Stat(dir)
+	root.Close()
+	if err != nil || !st.IsDir() {
+		m.fail(w, errNotFound)
+		return
+	}
+	var owner sql.NullInt64
+	if t.area.Kind == KindPersonal {
+		owner = nullID(t.area.OwnerID)
+	}
+	res, err := m.db.ExecContext(r.Context(), "INSERT INTO inboxes(area_id, path, name, owner_id, created_at) VALUES(?, ?, ?, ?, ?)",
+		t.area.ID, t.path, name, owner, m.now().Unix())
+	if err != nil {
+		m.fail(w, uniqueErr(err, errInboxExists))
+		return
+	}
+	id, _ := res.LastInsertId()
+	in, err := m.inboxByID(r.Context(), id)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	in.CanManage = true
+	m.kickDocs()
+	writeJSON(w, http.StatusCreated, in)
+}
+
+func (m *Module) handleInboxDelete(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	in, err := m.inboxByID(r.Context(), pathID(r))
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if _, err := m.resolve(r.Context(), v, in.AreaID, in.Path, Manage); err != nil {
+		m.fail(w, err)
+		return
+	}
+	if _, err := m.db.ExecContext(r.Context(), "DELETE FROM inboxes WHERE id = ?", in.ID); err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// --- Dokumente ---
+
+// handleDocs listet Dokumente mit Filtern. Die Rechte prüft Go nach der Abfrage; total und
+// Seiten zählen nur, was das Konto sehen darf.
+func (m *Module) handleDocs(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	q := r.URL.Query()
+	f := docFilter{Status: q.Get("status"), Q: q.Get("q"), Sort: q.Get("sort"),
+		From: q.Get("from"), To: q.Get("to"), Range: q.Get("range")}
+	f.Inbox, _ = strconv.ParseInt(q.Get("inbox"), 10, 64)
+	f.Correspondent, _ = strconv.ParseInt(q.Get("correspondent"), 10, 64)
+	f.Duplicates = q.Get("duplicates") == "1"
+	for _, t := range q["tag"] {
+		id, _ := strconv.ParseInt(t, 10, 64)
+		f.Tags = append(f.Tags, id)
+	}
+	if d := q.Get("desc"); d != "" {
+		desc := d == "1" || d == "true"
+		f.Desc = &desc
+	}
+	res, err := m.findDocs(r.Context(), v, f)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	if limit <= 0 {
+		limit = 50
+	}
+	limit = min(limit, 200)
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	offset = max(0, min(offset, len(res.hits)))
+	end := min(offset+limit, len(res.hits))
+	items := make([]Document, 0, end-offset)
+	for _, h := range res.hits[offset:end] {
+		doc, err := m.toDocument(r.Context(), v, res.areas[h.d.AreaID], h.d, h.size, h.mtime, res.visible)
+		if err != nil {
+			m.fail(w, err)
+			return
+		}
+		items = append(items, doc)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"total": len(res.hits), "items": items})
+}
+
+// docFilter sind die Filter der Dokumententabelle; dieselben Felder speichert eine Ansicht.
+// Desc nil heißt: Vorgabe der Sortierung (neueste zuerst bei Datum und Eingang).
+type docFilter struct {
+	Status        string
+	Inbox         int64
+	Correspondent int64
+	Tags          []int64
+	Q             string
+	// From und To: Dokumentdatum (sonst Eingangsdatum) von bis, YYYY-MM-DD, je einschließlich.
+	// Range ist ein mitwandernder Zeitraum (thisYear, lastYear, last30) und geht From/To vor.
+	From  string
+	To    string
+	Range string
+	Sort  string
+	Desc  *bool
+	// Duplicates: nur Dubletten, deren Original noch da ist.
+	Duplicates bool
+}
+
+// docDateExpr ist das Datum eines Dokuments für Sortierung und Zeitraum: das Dokumentdatum,
+// ohne es das Eingangsdatum.
+const docDateExpr = "CASE WHEN d.doc_date <> '' THEN d.doc_date ELSE date(d.added_at, 'unixepoch', 'localtime') END"
+
+// dateRange liefert die Grenzen eines Zeitraums zum Zeitpunkt now. Unbekannte Namen ergeben
+// leere Grenzen.
+func dateRange(name string, now time.Time) (from, to string) {
+	switch name {
+	case "thisYear":
+		return now.Format("2006") + "-01-01", now.Format("2006") + "-12-31"
+	case "lastYear":
+		y := now.AddDate(-1, 0, 0).Format("2006")
+		return y + "-01-01", y + "-12-31"
+	case "last30":
+		return now.AddDate(0, 0, -30).Format("2006-01-02"), now.Format("2006-01-02")
+	}
+	return "", ""
+}
+
+// validRange sagt, ob name ein bekannter Zeitraum ist (leer zählt als gültig).
+func validRange(name string) bool {
+	switch name {
+	case "", "thisYear", "lastYear", "last30":
+		return true
+	}
+	return false
+}
+
+type docHit struct {
+	d           docRow
+	size, mtime int64
+}
+
+type docResult struct {
+	hits    []docHit
+	areas   map[int64]Area
+	visible map[int64]bool
+}
+
+// findDocs sucht die Dokumente zu einem Filter, gefiltert durch die Rechte des Kontos. Ein
+// Schlagwort, das das Konto nicht sieht, ergibt eine leere Liste.
+func (m *Module) findDocs(ctx context.Context, v *Viewer, f docFilter) (docResult, error) {
+	res := docResult{areas: map[int64]Area{}}
+	visible, err := m.visibleTagSet(ctx, v.User.ID)
+	if err != nil {
+		return res, err
+	}
+	res.visible = visible
+
+	where := []string{"d.trash_id IS NULL"}
+	var args []any
+	if f.Status == "inbox" || f.Status == "filed" {
+		where = append(where, "d.status = ?")
+		args = append(args, f.Status)
+	}
+	if f.Inbox > 0 {
+		where = append(where, "d.inbox_id = ?")
+		args = append(args, f.Inbox)
+	}
+	if f.Correspondent > 0 {
+		// Im Eingang zählt auch der Vorschlag einer Regel, solange noch keiner gesetzt ist;
+		// sonst fände der Filter Dokumente erst nach dem Ablegen.
+		where = append(where, "(d.correspondent_id = ? OR (d.status = 'inbox' AND ifnull(d.correspondent_id, 0) = 0 AND d.sug_correspondent_id = ?))")
+		args = append(args, f.Correspondent, f.Correspondent)
+	}
+	for _, id := range f.Tags {
+		if !visible[id] {
+			return res, nil
+		}
+		// Wie beim Korrespondenten: im Eingang ohne gesetzte Schlagworte auch die vorgeschlagenen
+		// (sug_tag_ids ist eine Liste mit Komma).
+		where = append(where, `(EXISTS (SELECT 1 FROM document_tags dt WHERE dt.document_id = d.id AND dt.tag_id = ?)
+			OR (d.status = 'inbox' AND NOT EXISTS (SELECT 1 FROM document_tags dt2 WHERE dt2.document_id = d.id)
+				AND (',' || d.sug_tag_ids || ',') LIKE ?))`)
+		args = append(args, id, "%,"+strconv.FormatInt(id, 10)+",%")
+	}
+	from, to := f.From, f.To
+	if f.Range != "" {
+		from, to = dateRange(f.Range, m.now())
+	}
+	if from != "" && validDocDate(from) {
+		where = append(where, docDateExpr+" >= ?")
+		args = append(args, from)
+	}
+	if to != "" && validDocDate(to) {
+		where = append(where, docDateExpr+" <= ?")
+		args = append(args, to)
+	}
+	if f.Duplicates {
+		where = append(where, "EXISTS (SELECT 1 FROM documents o WHERE o.id = d.duplicate_of AND o.trash_id IS NULL)")
+	}
+	if text := strings.TrimSpace(f.Q); text != "" {
+		fq := ftsQuery(text)
+		if fq == "" {
+			return res, nil
+		}
+		where = append(where, "(f.id IN (SELECT rowid FROM files_fts WHERE files_fts MATCH ?) OR d.title LIKE ? ESCAPE '\\')")
+		args = append(args, fq, "%"+likeEscape(text)+"%")
+	}
+
+	order := docDateExpr
+	switch f.Sort {
+	case "added":
+		order = "d.added_at"
+	case "title":
+		order = "lower(CASE WHEN d.title <> '' THEN d.title ELSE d.path END)"
+	case "correspondent":
+		order = "lower(ifnull(c.name, '~'))"
+	}
+	dir := ""
+	if (f.Desc != nil && *f.Desc) || (f.Desc == nil && (f.Sort == "" || f.Sort == "date" || f.Sort == "added")) {
+		dir = " DESC"
+	}
+
+	rows, err := m.db.QueryContext(ctx, "SELECT "+docColumns+`, ifnull(f.size, 0), ifnull(f.mtime, 0)
+		FROM documents d
+		LEFT JOIN files f ON f.area_id = d.area_id AND f.path = d.path
+		LEFT JOIN correspondents c ON c.id = d.correspondent_id
+		WHERE `+strings.Join(where, " AND ")+`
+		ORDER BY `+order+dir+`, d.id`+dir+` LIMIT 20000`, args...)
+	if err != nil {
+		return res, err
+	}
+	var all []docHit
+	for rows.Next() {
+		var h docHit
+		var sugTags, sugRules string
+		err := rows.Scan(&h.d.ID, &h.d.AreaID, &h.d.Path, &h.d.Title, &h.d.CorrespondentID, &h.d.Date, &h.d.Status,
+			&h.d.InboxID, &h.d.OCR, &h.d.AddedAt, &h.d.FiledAt, &h.d.Sug.Title, &h.d.Sug.CorrespondentID, &sugTags,
+			&h.d.Sug.Date, &h.d.Sug.TargetAreaID, &h.d.Sug.TargetPath, &sugRules, &h.d.Sender, &h.d.StoragePathID,
+			&h.d.PathManaged, &h.d.OriginalName, &h.d.Checksum, &h.d.DuplicateOf, &h.d.Sug.StoragePathID, &h.size, &h.mtime)
+		if err != nil {
+			rows.Close()
+			return res, err
+		}
+		h.d.Sug.TagIDs = splitIDs(sugTags)
+		h.d.Sug.RuleIDs = splitIDs(sugRules)
+		all = append(all, h)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return res, err
+	}
+	rows.Close()
+	// Rechte erst nach dem Lesen: SQLite hat nur eine Verbindung.
+	for _, h := range all {
+		a, ok := res.areas[h.d.AreaID]
+		if !ok {
+			if a, err = m.areas.Get(ctx, h.d.AreaID); err != nil {
+				continue
+			}
+			res.areas[h.d.AreaID] = a
+		}
+		if v.Level(a, h.d.Path) >= Read {
+			res.hits = append(res.hits, h)
+		}
+	}
+	return res, nil
+}
+
+func likeEscape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// docFile prüft, dass am Ort eine gewöhnliche Datei liegt, ohne Symlink auf dem Weg.
+func (m *Module) docFile(t target) error {
+	if t.path == "" {
+		return errBadPath
+	}
+	root, err := m.areas.Open(t.area)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := checkNoSymlink(root, t.path); err != nil {
+		return err
+	}
+	st, err := root.Lstat(t.path)
+	if err != nil {
+		return err
+	}
+	if !st.Mode().IsRegular() {
+		return errNotFound
+	}
+	return nil
+}
+
+func (m *Module) handleDocGet(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.resolve(r.Context(), v, queryArea(r), r.URL.Query().Get("path"), Read)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := m.docFile(t); err != nil {
+		m.fail(w, err)
+		return
+	}
+	doc, err := m.docResponse(r.Context(), v, t.area, t.path)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+type docMetaReq struct {
+	Area            int64    `json:"area"`
+	Path            string   `json:"path"`
+	Title           *string  `json:"title"`
+	CorrespondentID *int64   `json:"correspondentId"`
+	Date            *string  `json:"date"`
+	TagIDs          *[]int64 `json:"tagIds"`
+	// StoragePathID: Speicherpfad am Dokument; > 0 legt ein abgelegtes Dokument dort ab und lässt
+	// es nachziehen, 0 entfernt ihn und beendet das Nachziehen.
+	StoragePathID *int64 `json:"storagePathId"`
+}
+
+// applyMeta setzt die übergebenen Angaben eines Dokuments; fehlt der Eintrag, entsteht er als
+// abgelegtes Dokument. Gibt die Nummer des Dokuments zurück.
+func (m *Module) applyMeta(ctx context.Context, tx *sql.Tx, a Area, p string, req docMetaReq, visible map[int64]bool) (int64, error) {
+	if req.Title != nil {
+		t := safeTitle(*req.Title)
+		req.Title = &t
+	}
+	if req.Date != nil && !validDocDate(*req.Date) {
+		return 0, errInvalidDate
+	}
+	// Innerhalb der Transaktion nur über tx fragen: SQLite hat nur eine Verbindung.
+	if req.CorrespondentID != nil && *req.CorrespondentID != 0 {
+		var one int
+		if tx.QueryRowContext(ctx, "SELECT 1 FROM correspondents WHERE id = ?", *req.CorrespondentID).Scan(&one) != nil {
+			return 0, errInvalidCorr
+		}
+	}
+	var id int64
+	err := tx.QueryRowContext(ctx, "SELECT id FROM documents WHERE trash_id IS NULL AND area_id = ? AND path = ?", a.ID, p).Scan(&id)
+	if err == sql.ErrNoRows {
+		now := m.now().Unix()
+		res, err := tx.ExecContext(ctx, `INSERT INTO documents(area_id, path, status, ocr_state, added_at, filed_at)
+			VALUES(?, ?, 'filed', 'none', ?, ?)`, a.ID, p, now, now)
+		if err != nil {
+			return 0, err
+		}
+		id, _ = res.LastInsertId()
+	} else if err != nil {
+		return 0, err
+	}
+	if req.Title != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE documents SET title = ? WHERE id = ?", *req.Title, id); err != nil {
+			return 0, err
+		}
+	}
+	if req.CorrespondentID != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE documents SET correspondent_id = ? WHERE id = ?", nullID(*req.CorrespondentID), id); err != nil {
+			return 0, err
+		}
+	}
+	if req.Date != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE documents SET doc_date = ? WHERE id = ?", *req.Date, id); err != nil {
+			return 0, err
+		}
+	}
+	if req.TagIDs != nil {
+		if err := setDocTags(ctx, tx, id, *req.TagIDs, visible); err != nil {
+			return 0, err
+		}
+	}
+	if req.StoragePathID != nil {
+		managed := 0
+		if *req.StoragePathID != 0 {
+			managed = 1
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE documents SET storage_path_id = ?, path_managed = ? WHERE id = ?",
+			nullID(*req.StoragePathID), managed, id); err != nil {
+			return 0, err
+		}
+	}
+	return id, nil
+}
+
+func (m *Module) handleDocSet(w http.ResponseWriter, r *http.Request) {
+	var req docMetaReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Write)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := m.docFile(t); err != nil {
+		m.fail(w, err)
+		return
+	}
+	visible, err := m.visibleTagSet(r.Context(), v.User.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if req.StoragePathID != nil && !m.storagePathVisible(r.Context(), v.User.ID, *req.StoragePathID) {
+		m.fail(w, errInvalidStoragePath)
+		return
+	}
+	tx, err := m.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	docID, err := m.applyMeta(r.Context(), tx, t.area, t.path, req, visible)
+	if err != nil {
+		tx.Rollback()
+		m.fail(w, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		m.fail(w, err)
+		return
+	}
+	// Abgelegte Dokumente mit Vorlagen-Ort ziehen nach geänderten Angaben nach.
+	a, p, warn, err := m.refileQuiet(r.Context(), v, docID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	doc, err := m.docResponse(r.Context(), v, a, p)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if warn != "" {
+		doc.Warnings = []string{warn}
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+type docFileReq struct {
+	Area            int64   `json:"area"`
+	Path            string  `json:"path"`
+	Title           string  `json:"title"`
+	CorrespondentID int64   `json:"correspondentId"`
+	Date            string  `json:"date"`
+	TagIDs          []int64 `json:"tagIds"`
+	TargetAreaID    int64   `json:"targetAreaId"`
+	TargetPath      string  `json:"targetPath"`
+	// StoragePathID: fehlt die Angabe, gilt der Speicherpfad des Dokuments, sonst der aus dem
+	// Vorschlag, sonst die Vorgabe an Korrespondent oder Schlagwort. 0 heißt ausdrücklich keiner:
+	// dann gilt der Zielordner wie bisher. Mit Speicherpfad bestimmt dessen Vorlage Ordner und
+	// Dateiname, der Zielordner zählt nicht.
+	StoragePathID *int64 `json:"storagePathId"`
+}
+
+// handleDocFile legt ein Dokument ab: Angaben setzen, in den Zielordner verschieben, Status
+// "filed". Ohne Zielordner bleibt die Datei, wo sie ist.
+func (m *Module) handleDocFile(w http.ResponseWriter, r *http.Request) {
+	var req docFileReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	ctx := r.Context()
+	finalArea, finalPath, err := m.fileDoc(ctx, v, req)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	doc, err := m.docResponse(ctx, v, finalArea, finalPath)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+// fileDoc legt ein Dokument ab (Angaben setzen, verschieben, Status "filed") und gibt Bereich
+// und Pfad danach zurück. Gemeinsam für den Einzelweg und die Massenbearbeitung.
+func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, string, error) {
+	src, err := m.resolve(ctx, v, req.Area, req.Path, Write)
+	if err != nil {
+		return Area{}, "", err
+	}
+	if err := m.docFile(src); err != nil {
+		return Area{}, "", err
+	}
+
+	// Speicherpfad: ausdrücklich gewählt, am Dokument, aus dem Vorschlag oder (nach dem Setzen
+	// der Angaben) als Vorgabe an Korrespondent oder Schlagwort.
+	storageMode := req.StoragePathID == nil || *req.StoragePathID != 0
+	var spID int64
+	if req.StoragePathID != nil {
+		spID = *req.StoragePathID
+		if !m.storagePathVisible(ctx, v.User.ID, spID) {
+			return Area{}, "", errInvalidStoragePath
+		}
+	} else if d0, err := m.docAt(ctx, src.area.ID, src.path); err == nil {
+		spID = d0.StoragePathID
+		if spID == 0 && m.storagePathVisible(ctx, v.User.ID, d0.Sug.StoragePathID) {
+			spID = d0.Sug.StoragePathID
+		}
+	}
+
+	// Zielordner vorab prüfen, damit nichts geändert wird, wenn das Ablegen nicht gehen kann.
+	moveTo := false
+	var dst target
+	if !storageMode && (req.TargetPath != "" || (req.TargetAreaID != 0 && req.TargetAreaID != src.area.ID)) {
+		dstArea := req.TargetAreaID
+		if dstArea == 0 {
+			dstArea = src.area.ID
+		}
+		clean, err := cleanRel(req.TargetPath)
+		if err != nil {
+			return Area{}, "", err
+		}
+		for _, part := range strings.Split(clean, "/") {
+			if clean != "" && validName(part) != nil {
+				return Area{}, "", errBadName
+			}
+		}
+		if dst, err = m.resolve(ctx, v, dstArea, clean, Write); err != nil {
+			return Area{}, "", err
+		}
+		if lvl := v.Level(src.area, parentOf(src.path)); lvl < Write {
+			return Area{}, "", errForbidden
+		}
+		moveTo = !(dst.area.ID == src.area.ID && dst.path == parentOf(src.path))
+	}
+
+	visible, err := m.visibleTagSet(ctx, v.User.ID)
+	if err != nil {
+		return Area{}, "", err
+	}
+	tags := req.TagIDs
+	if tags == nil {
+		tags = []int64{}
+	}
+	meta := docMetaReq{Title: &req.Title, CorrespondentID: &req.CorrespondentID, Date: &req.Date, TagIDs: &tags}
+	tx, err := m.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Area{}, "", err
+	}
+	docID, err := m.applyMeta(ctx, tx, src.area, src.path, meta, visible)
+	if err != nil {
+		tx.Rollback()
+		return Area{}, "", err
+	}
+	if req.StoragePathID != nil || spID != 0 {
+		if _, err := tx.ExecContext(ctx, "UPDATE documents SET storage_path_id = ? WHERE id = ?", nullID(spID), docID); err != nil {
+			tx.Rollback()
+			return Area{}, "", err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return Area{}, "", err
+	}
+
+	finalArea, finalPath := src.area, src.path
+	if storageMode {
+		d, err := m.docByID(ctx, docID)
+		if err != nil {
+			return Area{}, "", err
+		}
+		info, err := m.loadDocInfo(ctx, d, nil)
+		if err != nil {
+			return Area{}, "", err
+		}
+		if dstArea, want, ok := m.storageTarget(ctx, info); ok {
+			p, err := m.placeDoc(ctx, v, d, src.area, dstArea, want)
+			if err != nil {
+				return Area{}, "", err
+			}
+			finalArea, finalPath = dstArea, p
+		} else if req.TargetPath != "" || (req.TargetAreaID != 0 && req.TargetAreaID != src.area.ID) {
+			// Ohne Speicherpfad gilt der Zielordner wie bisher.
+			r2 := req
+			zero := int64(0)
+			r2.StoragePathID = &zero
+			r2.Title, r2.CorrespondentID, r2.Date, r2.TagIDs = d.Title, d.CorrespondentID, d.Date, tags
+			return m.fileDoc(ctx, v, r2)
+		}
+	}
+	if moveTo {
+		srcRoot, err := m.areas.Open(src.area)
+		if err != nil {
+			return Area{}, "", err
+		}
+		defer srcRoot.Close()
+		dstRoot := srcRoot
+		if dst.area.ID != src.area.ID {
+			if dstRoot, err = m.areas.Open(dst.area); err != nil {
+				return Area{}, "", err
+			}
+			defer dstRoot.Close()
+		}
+		if err := checkNoSymlink(dstRoot, dst.path); err != nil {
+			return Area{}, "", err
+		}
+		if err := ensureDir(dstRoot, dst.path); err != nil {
+			return Area{}, "", err
+		}
+		name := uniqueName(lastSegment(src.path), func(n string) bool { return exists(dstRoot, join(dst.path, n)) })
+		finalArea, finalPath = dst.area, join(dst.path, name)
+		if err := m.relocate(ctx, v, srcRoot, src.area, src.path, dstRoot, dst.area, finalPath); err != nil {
+			return Area{}, "", err
+		}
+	}
+	if _, err := m.db.ExecContext(ctx, "UPDATE documents SET status = 'filed', filed_at = ? WHERE id = ?", m.now().Unix(), docID); err != nil {
+		return Area{}, "", err
+	}
+	return finalArea, finalPath, nil
+}
+
+func (m *Module) handleDocReprocess(w http.ResponseWriter, r *http.Request) {
+	var req locReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Write)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	d, err := m.docAt(r.Context(), t.area.ID, t.path)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if d.Status != "inbox" {
+		m.fail(w, errNotInInbox)
+		return
+	}
+	if _, err := m.db.ExecContext(r.Context(), "UPDATE documents SET ocr_state = 'pending' WHERE id = ?", d.ID); err != nil {
+		m.fail(w, err)
+		return
+	}
+	m.kickDocs()
+	doc, err := m.docResponse(r.Context(), v, t.area, t.path)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+// --- Schlagworte ---
+
+func (m *Module) handleTags(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	tags, err := m.visibleTags(r.Context(), v.User.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tags)
+}
+
+type tagReq struct {
+	Name    string `json:"name"`
+	Color   string `json:"color"`
+	Private bool   `json:"private"`
+	// StoragePathID: Speicherpfad als Vorgabe (fehlt: unverändert, 0: keiner).
+	StoragePathID *int64 `json:"storagePathId"`
+}
+
+func (m *Module) handleTagCreate(w http.ResponseWriter, r *http.Request) {
+	var req tagReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if !validLabel(name) {
+		m.fail(w, errInvalidLabel)
+		return
+	}
+	color := req.Color
+	if color == "" {
+		color = "#8b97a3"
+	}
+	if !colorPattern.MatchString(color) {
+		m.fail(w, errInvalidColor)
+		return
+	}
+	var owner sql.NullInt64
+	if req.Private {
+		owner = nullID(v.User.ID)
+	}
+	res, err := m.db.ExecContext(r.Context(), "INSERT INTO tags(name, color, owner_id, created_at) VALUES(?, ?, ?, ?)",
+		name, strings.ToLower(color), owner, m.now().Unix())
+	if err != nil {
+		m.fail(w, uniqueErr(err, errTagNameTaken))
+		return
+	}
+	id, _ := res.LastInsertId()
+	t, err := m.tagByID(r.Context(), id)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, t)
+}
+
+// tagForChange lädt ein Schlagwort, das das Konto ändern darf: private nur der Besitzer,
+// gemeinsame nur Administratoren. Private Schlagworte anderer gibt es für ihn nicht.
+func (m *Module) tagForChange(r *http.Request, v *Viewer) (Tag, error) {
+	t, err := m.tagByID(r.Context(), pathID(r))
+	if err != nil {
+		return Tag{}, err
+	}
+	if t.Private && t.ownerID != v.User.ID {
+		return Tag{}, errNotFound
+	}
+	if !t.Private && !v.User.IsAdmin {
+		return Tag{}, errForbidden
+	}
+	return t, nil
+}
+
+func (m *Module) handleTagUpdate(w http.ResponseWriter, r *http.Request) {
+	var req tagReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.tagForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		name = t.Name
+	}
+	if !validLabel(name) {
+		m.fail(w, errInvalidLabel)
+		return
+	}
+	color := req.Color
+	if color == "" {
+		color = t.Color
+	}
+	if !colorPattern.MatchString(color) {
+		m.fail(w, errInvalidColor)
+		return
+	}
+	sp := t.StoragePathID
+	if req.StoragePathID != nil {
+		sp = *req.StoragePathID
+		if !m.storagePathVisible(r.Context(), v.User.ID, sp) {
+			m.fail(w, errInvalidStoragePath)
+			return
+		}
+	}
+	if _, err := m.db.ExecContext(r.Context(), "UPDATE tags SET name = ?, color = ?, storage_path_id = ? WHERE id = ?",
+		name, strings.ToLower(color), nullID(sp), t.ID); err != nil {
+		m.fail(w, uniqueErr(err, errTagNameTaken))
+		return
+	}
+	// Name oder Speicherpfad können Ablagepfade ändern: abgelegte Dokumente ziehen nach.
+	if name != t.Name || sp != t.StoragePathID {
+		m.refileAll(v)
+	}
+	t, err = m.tagByID(r.Context(), t.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, t)
+}
+
+func (m *Module) handleTagDelete(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.tagForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if _, err := m.db.ExecContext(r.Context(), "DELETE FROM tags WHERE id = ?", t.ID); err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// --- Korrespondenten ---
+
+func (m *Module) handleCorrespondents(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	counts := map[int64]int{}
+	rows, err := m.db.QueryContext(r.Context(), `SELECT correspondent_id, area_id, path FROM documents
+		WHERE trash_id IS NULL AND correspondent_id IS NOT NULL`)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	type row struct {
+		cid, areaID int64
+		path        string
+	}
+	var all []row
+	for rows.Next() {
+		var x row
+		if err := rows.Scan(&x.cid, &x.areaID, &x.path); err != nil {
+			rows.Close()
+			m.fail(w, err)
+			return
+		}
+		all = append(all, x)
+	}
+	rows.Close()
+	// Rechte erst nach dem Lesen: SQLite hat nur eine Verbindung.
+	areas := map[int64]Area{}
+	for _, x := range all {
+		a, ok := areas[x.areaID]
+		if !ok {
+			if a, err = m.areas.Get(r.Context(), x.areaID); err != nil {
+				continue
+			}
+			areas[x.areaID] = a
+		}
+		if v.Level(a, x.path) >= Read {
+			counts[x.cid]++
+		}
+	}
+
+	list, err := m.allCorrespondents(r.Context())
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	for i := range list {
+		list[i].Documents = counts[list[i].ID]
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (m *Module) allCorrespondents(ctx context.Context) ([]Correspondent, error) {
+	rows, err := m.db.QueryContext(ctx, "SELECT id, name, ifnull(storage_path_id, 0) FROM correspondents ORDER BY name COLLATE NOCASE")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Correspondent{}
+	for rows.Next() {
+		var c Correspondent
+		if err := rows.Scan(&c.ID, &c.Name, &c.StoragePathID); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+type nameReq struct {
+	Name string `json:"name"`
+}
+
+func (m *Module) handleCorrespondentCreate(w http.ResponseWriter, r *http.Request) {
+	var req nameReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	if _, err := m.viewer(r); err != nil {
+		m.fail(w, err)
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if !validLabel(name) {
+		m.fail(w, errInvalidLabel)
+		return
+	}
+	res, err := m.db.ExecContext(r.Context(), "INSERT INTO correspondents(name, created_at) VALUES(?, ?)", name, m.now().Unix())
+	if err != nil {
+		m.fail(w, uniqueErr(err, errCorrNameTaken))
+		return
+	}
+	id, _ := res.LastInsertId()
+	writeJSON(w, http.StatusCreated, Correspondent{ID: id, Name: name})
+}
+
+type correspondentReq struct {
+	Name string `json:"name"`
+	// StoragePathID: Speicherpfad als Vorgabe (fehlt: unverändert, 0: keiner).
+	StoragePathID *int64 `json:"storagePathId"`
+}
+
+func (m *Module) handleCorrespondentUpdate(w http.ResponseWriter, r *http.Request) {
+	var req correspondentReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := m.requireAdmin(r); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	id := pathID(r)
+	var oldName string
+	var oldSP int64
+	if err := m.db.QueryRowContext(r.Context(), "SELECT name, ifnull(storage_path_id, 0) FROM correspondents WHERE id = ?", id).
+		Scan(&oldName, &oldSP); err != nil {
+		m.fail(w, errNotFound)
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		name = oldName
+	}
+	if !validLabel(name) {
+		m.fail(w, errInvalidLabel)
+		return
+	}
+	sp := oldSP
+	if req.StoragePathID != nil {
+		sp = *req.StoragePathID
+		if !m.storagePathVisible(r.Context(), v.User.ID, sp) {
+			m.fail(w, errInvalidStoragePath)
+			return
+		}
+	}
+	if _, err := m.db.ExecContext(r.Context(), "UPDATE correspondents SET name = ?, storage_path_id = ? WHERE id = ?",
+		name, nullID(sp), id); err != nil {
+		m.fail(w, uniqueErr(err, errCorrNameTaken))
+		return
+	}
+	// Name oder Speicherpfad können Ablagepfade ändern: abgelegte Dokumente ziehen nach.
+	if name != oldName || sp != oldSP {
+		m.refileAll(v)
+	}
+	writeJSON(w, http.StatusOK, Correspondent{ID: id, Name: name, StoragePathID: sp})
+}
+
+func (m *Module) handleCorrespondentDelete(w http.ResponseWriter, r *http.Request) {
+	if err := m.requireAdmin(r); err != nil {
+		m.fail(w, err)
+		return
+	}
+	res, err := m.db.ExecContext(r.Context(), "DELETE FROM correspondents WHERE id = ?", pathID(r))
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		m.fail(w, errNotFound)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// --- Regeln ---
+
+func (m *Module) handleRules(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	rules, err := m.rulesFor(r.Context(), v.User.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	visible, err := m.visibleTagSet(r.Context(), v.User.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Position < rules[j].Position })
+	for i := range rules {
+		rules[i].TagIDs = filterIDs(rules[i].TagIDs, visible)
+	}
+	writeJSON(w, http.StatusOK, rules)
+}
+
+// validateRule prüft eine Regel. Gemeinsame Regeln dürfen nur gemeinsame Schlagworte setzen,
+// eigene auch die eigenen privaten.
+func (m *Module) validateRule(ctx context.Context, v *Viewer, rl *Rule, shared bool) error {
+	rl.Name = strings.TrimSpace(rl.Name)
+	if !validLabel(rl.Name) {
+		return errInvalidLabel
+	}
+	if rl.Match == "" {
+		rl.Match = "any"
+	}
+	if rl.Match != "any" && rl.Match != "all" {
+		return errInvalidRule
+	}
+	for _, s := range []string{rl.ContentContains, rl.FilenameContains, rl.SenderIs, rl.TargetPathTemplate, rl.TitleTemplate} {
+		if len(s) > 500 || strings.ContainsRune(s, 0) {
+			return errInvalidRule
+		}
+	}
+	if err := m.validateRuleConditions(rl); err != nil {
+		return err
+	}
+	if rl.CorrespondentID != 0 && !m.correspondentExists(ctx, rl.CorrespondentID) {
+		return errInvalidCorr
+	}
+	visible, err := m.visibleTagSet(ctx, v.User.ID)
+	if err != nil {
+		return err
+	}
+	for _, id := range rl.TagIDs {
+		t, err := m.tagByID(ctx, id)
+		if err != nil || !visible[id] || (shared && t.Private) {
+			return errInvalidTag
+		}
+	}
+	rl.TagIDs = filterIDs(rl.TagIDs, visible)
+	if rl.StoragePathID != 0 {
+		sp, err := m.storagePathByID(ctx, rl.StoragePathID)
+		if err != nil || (sp.Private && (shared || sp.ownerID != v.User.ID)) {
+			return errInvalidStoragePath
+		}
+	}
+	if rl.TargetAreaID != 0 {
+		a, err := m.areas.Get(ctx, rl.TargetAreaID)
+		if err != nil || len(v.EntryPoints(a)) == 0 {
+			return errInvalidRule
+		}
+	}
+	return nil
+}
+
+// validateRuleConditions prüft die Art der Bedingungen: reguläre Ausdrücke müssen sich
+// übersetzen lassen und sind begrenzt. Eine leere Art heißt "words".
+func (m *Module) validateRuleConditions(rl *Rule) error {
+	// Art der Bedingungen; reguläre Ausdrücke müssen sich übersetzen lassen und sind begrenzt.
+	for _, c := range []struct {
+		mode  *string
+		value string
+	}{{&rl.ContentMode, rl.ContentContains}, {&rl.FilenameMode, rl.FilenameContains}} {
+		*c.mode = normMode(*c.mode)
+		switch *c.mode {
+		case modeWords, modePhrase:
+		case modeRegex:
+			expr := strings.TrimSpace(c.value)
+			if len(expr) > maxRegexLen {
+				return errInvalidRegex
+			}
+			if expr != "" {
+				if _, err := compileRuleRegex(expr); err != nil {
+					return errInvalidRegex
+				}
+			}
+		default:
+			return errInvalidRule
+		}
+	}
+	return nil
+}
+
+func (m *Module) handleRuleCreate(w http.ResponseWriter, r *http.Request) {
+	var rl Rule
+	if err := readBody(w, r, &rl); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if rl.Shared && !v.User.IsAdmin {
+		m.fail(w, errForbidden)
+		return
+	}
+	if err := m.validateRule(r.Context(), v, &rl, rl.Shared); err != nil {
+		m.fail(w, err)
+		return
+	}
+	var owner sql.NullInt64
+	if !rl.Shared {
+		owner = nullID(v.User.ID)
+	}
+	if rl.Position == 0 {
+		m.db.QueryRowContext(r.Context(), "SELECT ifnull(max(position), 0) + 1 FROM rules").Scan(&rl.Position)
+	}
+	res, err := m.db.ExecContext(r.Context(), `INSERT INTO rules(name, owner_id, enabled, position, match_mode, content_contains,
+		filename_contains, correspondent_id, tag_ids, target_area_id, target_path_template, title_template, created_at,
+		content_mode, filename_mode, sender_is, storage_path_id)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		rl.Name, owner, rl.Enabled, rl.Position, rl.Match, rl.ContentContains, rl.FilenameContains, nullID(rl.CorrespondentID),
+		joinIDs(rl.TagIDs), rl.TargetAreaID, rl.TargetPathTemplate, rl.TitleTemplate, m.now().Unix(),
+		rl.ContentMode, rl.FilenameMode, rl.SenderIs, nullID(rl.StoragePathID))
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	id, _ := res.LastInsertId()
+	saved, err := m.ruleByID(r.Context(), id)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, saved)
+}
+
+// ruleForChange lädt eine Regel, die das Konto ändern darf: eigene immer, gemeinsame nur als
+// Administrator. Fremde eigene Regeln gibt es für ihn nicht.
+func (m *Module) ruleForChange(r *http.Request, v *Viewer) (Rule, error) {
+	rl, err := m.ruleByID(r.Context(), pathID(r))
+	if err != nil {
+		return Rule{}, err
+	}
+	if !rl.Shared && rl.ownerID != v.User.ID {
+		return Rule{}, errNotFound
+	}
+	if rl.Shared && !v.User.IsAdmin {
+		return Rule{}, errForbidden
+	}
+	return rl, nil
+}
+
+func (m *Module) handleRuleUpdate(w http.ResponseWriter, r *http.Request) {
+	var req Rule
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	cur, err := m.ruleForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	// Ob eine Regel gemeinsam oder eigen ist, ändert sich beim Bearbeiten nicht.
+	if err := m.validateRule(r.Context(), v, &req, cur.Shared); err != nil {
+		m.fail(w, err)
+		return
+	}
+	if _, err := m.db.ExecContext(r.Context(), `UPDATE rules SET name = ?, enabled = ?, position = ?, match_mode = ?,
+		content_contains = ?, filename_contains = ?, correspondent_id = ?, tag_ids = ?, target_area_id = ?,
+		target_path_template = ?, title_template = ?, content_mode = ?, filename_mode = ?, sender_is = ?, storage_path_id = ?
+		WHERE id = ?`,
+		req.Name, req.Enabled, req.Position, req.Match, req.ContentContains, req.FilenameContains, nullID(req.CorrespondentID),
+		joinIDs(req.TagIDs), req.TargetAreaID, req.TargetPathTemplate, req.TitleTemplate, req.ContentMode, req.FilenameMode,
+		req.SenderIs, nullID(req.StoragePathID), cur.ID); err != nil {
+		m.fail(w, err)
+		return
+	}
+	saved, err := m.ruleByID(r.Context(), cur.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, saved)
+}
+
+func (m *Module) handleRuleDelete(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	rl, err := m.ruleForChange(r, v)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if _, err := m.db.ExecContext(r.Context(), "DELETE FROM rules WHERE id = ?", rl.ID); err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type ruleTestReq struct {
+	Rule Rule   `json:"rule"`
+	Area int64  `json:"area"`
+	Path string `json:"path"`
+}
+
+// handleRuleTest probiert eine Regel an einer Datei aus, ohne etwas zu speichern. Die Regel
+// gilt dabei als eingeschaltet.
+func (m *Module) handleRuleTest(w http.ResponseWriter, r *http.Request) {
+	var req ruleTestReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Read)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := m.docFile(t); err != nil {
+		m.fail(w, err)
+		return
+	}
+	text := m.indexedText(r.Context(), t.area, t.path)
+	if text == "" {
+		text, _ = m.docText(r.Context(), t.area, t.path)
+	}
+	rl := req.Rule
+	rl.Enabled = true
+	if err := m.validateRuleConditions(&rl); err != nil {
+		m.fail(w, err)
+		return
+	}
+	added := m.now()
+	sender := ""
+	if d, err := m.docAt(r.Context(), t.area.ID, t.path); err == nil {
+		added = timeUnix(d.AddedAt)
+		sender = d.Sender
+	}
+	sug := suggest([]Rule{rl}, text, lastSegment(t.path), sender, detectDate(text, m.now()), added, t.area.ID,
+		func(id int64) string { return m.correspondentName(r.Context(), id) })
+	visible, err := m.visibleTagSet(r.Context(), v.User.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	sug.TagIDs = filterIDs(sug.TagIDs, visible)
+	writeJSON(w, http.StatusOK, map[string]any{"matches": len(sug.RuleIDs) > 0, "suggestion": sug})
+}
+
+// indexedText holt den Text einer Datei aus dem Suchindex.
+func (m *Module) indexedText(ctx context.Context, a Area, p string) string {
+	var body string
+	m.db.QueryRowContext(ctx, `SELECT files_fts.body FROM files_fts JOIN files f ON f.id = files_fts.rowid
+		WHERE f.area_id = ? AND f.path = ?`, a.ID, p).Scan(&body)
+	return body
+}

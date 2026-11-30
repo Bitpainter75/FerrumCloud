@@ -1,0 +1,344 @@
+package files
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"image"
+	"image/jpeg"
+	"io"
+	"io/fs"
+	"net/http"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	_ "image/gif"
+	_ "image/png"
+
+	"golang.org/x/image/draw"
+
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/webp"
+)
+
+// Erlaubte Kantenlängen der Vorschaubilder. Wenige feste Größen halten den Zwischenspeicher
+// klein: jedes Bild liegt dort höchstens dreimal.
+var thumbSizes = map[int]bool{128: true, 256: true, 512: true}
+
+// maxThumbPixels schützt vor Bildern, deren Dekodieren den Speicher sprengen würde.
+const maxThumbPixels = 100_000_000
+
+// ThumbRetention ist, wie lange ein Vorschaubild ungelesen im Zwischenspeicher bleibt.
+const ThumbRetention = 30 * 24 * time.Hour
+
+var thumbImageExts = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".gif": true, ".webp": true, ".bmp": true}
+
+var (
+	errNoThumb  = apiError{http.StatusUnsupportedMediaType, "no_thumbnail"}
+	errTooLarge = apiError{http.StatusUnsupportedMediaType, "no_thumbnail"}
+)
+
+// thumbKey ist der Name im Zwischenspeicher und zugleich das ETag. Er ändert sich mit Inhalt
+// (Änderungszeit und Größe) und Kantenlänge; Umbenennen ergibt ein neues Vorschaubild.
+func thumbKey(areaID int64, p string, mtime time.Time, size int64, edge int) string {
+	sum := sha256.Sum256(fmt.Appendf(nil, "%d|%s|%d|%d|%d", areaID, p, mtime.UnixNano(), size, edge))
+	return hex.EncodeToString(sum[:])
+}
+
+func (m *Module) handleThumb(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	q := r.URL.Query()
+	t, err := m.resolve(r.Context(), v, queryArea(r), q.Get("path"), Read)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	m.serveThumb(w, r, t, q.Get("size"))
+}
+
+// serveThumb liefert das Vorschaubild einer geprüften Datei, angemeldet wie über einen
+// Freigabelink. size ist die Angabe aus der Anfrage, leer für die Vorgabe.
+func (m *Module) serveThumb(w http.ResponseWriter, r *http.Request, t target, size string) {
+	edge := 256
+	if size != "" {
+		n, err := strconv.Atoi(size)
+		if err != nil || !thumbSizes[n] {
+			m.fail(w, errBadRequest)
+			return
+		}
+		edge = n
+	}
+	root, err := m.areas.Open(t.area)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	defer root.Close()
+	st, err := root.Stat(t.path)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if st.IsDir() {
+		m.fail(w, errNotFound)
+		return
+	}
+	ext := strings.ToLower(path.Ext(t.path))
+	isPDF := ext == ".pdf"
+	coverBook := bookKind(t.path) == "epub" || bookKind(t.path) == "cbz"
+	if !thumbImageExts[ext] && !(isPDF && m.pdfToPPM != "") && !coverBook {
+		m.fail(w, errNoThumb)
+		return
+	}
+
+	key := thumbKey(t.area.ID, t.path, st.ModTime(), st.Size(), edge)
+	etag := `"` + key + `"`
+	h := w.Header()
+	h.Set("Cache-Control", "private, max-age=86400")
+	h.Set("ETag", etag)
+	if match := r.Header.Get("If-None-Match"); match != "" && strings.Contains(match, etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+
+	cached := filepath.Join(m.cacheDir, key+".jpg")
+	data, err := os.ReadFile(cached)
+	if err != nil {
+		data, err = m.makeThumb(r.Context(), root, t, isPDF, edge)
+		if err != nil {
+			m.fail(w, err)
+			return
+		}
+		m.storeThumb(cached, data)
+	} else {
+		// Lesen frischt die Zeit auf; der Aufräumjob löscht nach der Zeit des letzten Lesens.
+		now := time.Now()
+		os.Chtimes(cached, now, now)
+	}
+	h.Set("Content-Type", "image/jpeg")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Length", strconv.Itoa(len(data)))
+	w.Write(data)
+}
+
+// makeThumb erzeugt ein Vorschaubild. Höchstens zwei laufen gleichzeitig: Dekodieren großer
+// Fotos kostet viel Speicher und Rechenzeit, und eine Ordneransicht fragt Dutzende auf einmal an.
+func (m *Module) makeThumb(ctx context.Context, root *os.Root, t target, isPDF bool, edge int) ([]byte, error) {
+	select {
+	case m.thumbSem <- struct{}{}:
+		defer func() { <-m.thumbSem }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	if isPDF {
+		return m.pdfThumb(ctx, root, t, edge)
+	}
+	f, err := root.Open(t.path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if k := bookKind(t.path); k == "epub" || k == "cbz" {
+		return bookThumb(f, k, t.path, edge)
+	}
+	img, err := decodeOriented(f, strings.ToLower(path.Ext(t.path)))
+	if err != nil {
+		return nil, err
+	}
+	return encodeThumb(img, edge)
+}
+
+// decodeOriented dekodiert ein Bild und dreht JPEG nach ihrer EXIF-Ausrichtung.
+func decodeOriented(f io.ReadSeeker, ext string) (image.Image, error) {
+	cfg, _, err := image.DecodeConfig(f)
+	if err != nil {
+		return nil, errNoThumb
+	}
+	if int64(cfg.Width)*int64(cfg.Height) > maxThumbPixels {
+		return nil, errTooLarge
+	}
+	orientation := 1
+	if ext == ".jpg" || ext == ".jpeg" {
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			return nil, err
+		}
+		orientation = readJPEGExif(f).Orientation
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	img, _, err := image.Decode(f)
+	if err != nil {
+		return nil, errNoThumb
+	}
+	return orient(img, orientation), nil
+}
+
+// encodeThumb verkleinert auf die Kantenlänge (nie vergrößern) und kodiert als JPEG.
+func encodeThumb(img image.Image, edge int) ([]byte, error) {
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 {
+		return nil, errNoThumb
+	}
+	nw, nh := w, h
+	if w > edge || h > edge {
+		if w >= h {
+			nw, nh = edge, max(1, h*edge/w)
+		} else {
+			nw, nh = max(1, w*edge/h), edge
+		}
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, nw, nh))
+	// Durchsichtige Flächen (PNG, GIF) auf das Grau der Oberfläche statt auf Schwarz.
+	draw.Draw(dst, dst.Bounds(), image.NewUniform(thumbBackground), image.Point{}, draw.Src)
+	draw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Over, nil)
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 80}); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// pdfThumb zeichnet die erste Seite über pdftoppm. Das Programm bekommt die über os.Root
+// geöffnete Datei, nicht ihren Pfad (siehe tools.go).
+func (m *Module) pdfThumb(ctx context.Context, root *os.Root, t target, edge int) ([]byte, error) {
+	if !toolsSupported() {
+		return nil, errNoThumb
+	}
+	f, err := openForTool(root, t.path)
+	if err != nil {
+		return nil, errNoThumb
+	}
+	defer f.Close()
+	if err := os.MkdirAll(m.cacheDir, 0o750); err != nil {
+		return nil, err
+	}
+	prefix := filepath.Join(m.cacheDir, "tmp-"+randomName())
+	defer os.Remove(prefix + ".jpg")
+	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(cctx, m.pdfToPPM, "-q", "-f", "1", "-l", "1", "-singlefile",
+		"-scale-to", strconv.Itoa(edge), "-jpeg", "-jpegopt", "quality=80", toolInputPath, prefix)
+	cmd.ExtraFiles = []*os.File{f}
+	if err := cmd.Run(); err != nil {
+		return nil, errNoThumb
+	}
+	data, err := os.ReadFile(prefix + ".jpg")
+	if err != nil || len(data) == 0 {
+		return nil, errNoThumb
+	}
+	return data, nil
+}
+
+// storeThumb legt ein Vorschaubild ab: erst unter einem Zwischennamen, dann umbenannt, damit
+// ein gleichzeitiger Leser nie eine halbe Datei sieht. Fehler sind hier egal; dann wird das
+// Bild beim nächsten Mal eben neu gerechnet.
+func (m *Module) storeThumb(dst string, data []byte) {
+	if err := os.MkdirAll(m.cacheDir, 0o750); err != nil {
+		return
+	}
+	tmp := dst + ".tmp-" + randomName()
+	if err := os.WriteFile(tmp, data, 0o640); err != nil {
+		os.Remove(tmp)
+		return
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		os.Remove(tmp)
+	}
+}
+
+// cleanThumbs löscht Vorschaubilder, die seit dem Stichtag nicht gelesen wurden.
+func (m *Module) cleanThumbs(before time.Time) (int, error) {
+	entries, err := os.ReadDir(m.cacheDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || !info.ModTime().Before(before) {
+			continue
+		}
+		if os.Remove(filepath.Join(m.cacheDir, e.Name())) == nil {
+			n++
+		}
+	}
+	return n, nil
+}
+
+// orient wendet eine EXIF-Ausrichtung an (2 bis 8; 1 und alles andere bleibt, wie es ist).
+func orient(src image.Image, o int) image.Image {
+	if o < 2 || o > 8 {
+		return src
+	}
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	dw, dh := w, h
+	if o >= 5 {
+		dw, dh = h, w
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			var nx, ny int
+			switch o {
+			case 2: // gespiegelt
+				nx, ny = w-1-x, y
+			case 3: // 180 Grad
+				nx, ny = w-1-x, h-1-y
+			case 4: // senkrecht gespiegelt
+				nx, ny = x, h-1-y
+			case 5: // gespiegelt und 90 Grad gegen den Uhrzeigersinn
+				nx, ny = y, x
+			case 6: // 90 Grad im Uhrzeigersinn
+				nx, ny = h-1-y, x
+			case 7: // gespiegelt und 90 Grad im Uhrzeigersinn
+				nx, ny = h-1-y, w-1-x
+			case 8: // 90 Grad gegen den Uhrzeigersinn
+				nx, ny = y, w-1-x
+			}
+			dst.Set(nx, ny, src.At(b.Min.X+x, b.Min.Y+y))
+		}
+	}
+	return dst
+}
+
+// bookThumb macht aus dem Cover eines EPUB oder CBZ ein Vorschaubild.
+func bookThumb(f *os.File, kind, name string, edge int) ([]byte, error) {
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	meta, err := readBookMeta(f, st.Size(), kind, path.Base(name))
+	if err != nil {
+		return nil, errNoThumb
+	}
+	data, err := readBookCover(f, st.Size(), meta.Cover)
+	if err != nil {
+		return nil, err
+	}
+	img, err := decodeOriented(bytes.NewReader(data), strings.ToLower(path.Ext(meta.Cover)))
+	if err != nil {
+		return nil, err
+	}
+	return encodeThumb(img, edge)
+}

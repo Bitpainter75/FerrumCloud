@@ -1,0 +1,217 @@
+<script>
+  // Symbolleiste ganz links der Gestaltung "Werkbank": je Abschnitt ein Symbol, der aktive mit
+  // Akzentfläche, Zahlen als kleines Abzeichen. grid: dieselben Einträge als Raster mit Text
+  // (Schublade auf dem Handy, "Mehr").
+  import { onMount, onDestroy } from 'svelte'
+  import Icon from './Icon.svelte'
+  import Menu from './Menu.svelte'
+  import { t } from '../lib/i18n.js'
+  import { navigate, route } from '../lib/router.svelte.js'
+  import { activeNav, railActive, railEntries } from '../lib/appnav.js'
+  import { nav, ensureNav, startNavRefresh } from '../lib/navstate.svelte.js'
+  import { wikiData } from '../lib/wikistore.svelte.js'
+  import { docData, ensureDocData, reloadInboxes } from '../lib/docstore.svelte.js'
+  import { logoUrl } from '../lib/instance.svelte.js'
+
+  let { grid = false, onpick = null } = $props()
+
+  let timer
+  onMount(() => {
+    ensureNav()
+    startNavRefresh()
+    ensureDocData()
+    timer = setInterval(() => {
+      if (document.visibilityState === 'visible') reloadInboxes()
+    }, 60000)
+  })
+  onDestroy(() => clearInterval(timer))
+
+  let entries = $derived(railEntries(nav.modules, wikiData.list, { docs: docData }))
+  let active = $derived(railActive(activeNav(route.current)))
+  let currentWiki = $derived(activeNav(route.current))
+
+  function countOf(e) {
+    if (e.badge === 'mail') return nav.mail?.unseen || 0
+    if (e.badge === 'watch') return nav.watch?.unseen || 0
+    return e.count || 0
+  }
+
+  function go(path) {
+    onpick?.()
+    navigate(path)
+  }
+
+  function wikiItems(e) {
+    return e.menu.map((w) => ({ icon: w.published ? 'globe' : 'book-open', label: w.text, active: currentWiki === 'wiki:' + w.id, action: () => go(w.path) }))
+  }
+</script>
+
+{#if grid}
+  <div class="grid">
+    {#each entries as e (e.id)}
+      {@const n = countOf(e)}
+      <button class="cell" class:here={active === e.id} onclick={() => go(e.path)}>
+        <span class="ico"><Icon name={e.icon} size={22} />{#if n > 0}<span class="badge">{n > 99 ? '99+' : n}</span>{/if}</span>
+        <span class="lbl">{t(e.label)}</span>
+      </button>
+    {/each}
+  </div>
+{:else}
+  <nav class="rail" aria-label={t('nav.all')}>
+    <a class="logo" href="/" onclick={(e) => { e.preventDefault(); go('/') }} aria-label={t('files.myFiles')}>
+      <img src={logoUrl()} alt="" />
+    </a>
+    {#each entries as e (e.id)}
+      {@const n = countOf(e)}
+      {#if e.menu && e.menu.length > 1}
+        <div class="slot" class:here={active === e.id} title={t(e.label)}>
+          <Menu items={wikiItems(e)} label={t(e.label)} header={t(e.label)}>
+            {#snippet trigger()}<span class="btn"><Icon name={e.icon} size={20} /></span>{/snippet}
+          </Menu>
+        </div>
+      {:else}
+        <div class="slot" class:here={active === e.id}>
+          <button class="btn" title={t(e.label)} aria-label={t(e.label)} onclick={() => go(e.path)}>
+            <Icon name={e.icon} size={20} />
+            {#if n > 0}<span class="badge">{n > 99 ? '99+' : n}</span>{/if}
+            {#if e.badge === 'watch' && nav.watch?.errors > 0}<span class="dot"></span>{/if}
+          </button>
+        </div>
+      {/if}
+    {/each}
+  </nav>
+{/if}
+
+<style>
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    padding: 12px 0;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: visible;
+  }
+
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 10px;
+  }
+
+  .logo img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+  }
+
+  .slot {
+    position: relative;
+    border-radius: 10px;
+  }
+
+  .btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .here .btn,
+  .here :global(.btn) {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .badge {
+    position: absolute;
+    top: 1px;
+    right: 0;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+
+  .here .badge {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .dot {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px 4px 12px;
+  }
+
+  .cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 64px;
+    padding: 8px 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.78rem;
+  }
+
+  .cell.here {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .cell .ico {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .cell .badge {
+    top: -6px;
+    right: -12px;
+  }
+
+  .lbl {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

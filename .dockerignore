@@ -1,0 +1,8 @@
+.git
+.idea
+bin
+data
+web/node_modules
+web/dist
+ferrumcloud
+docker/__pycache__

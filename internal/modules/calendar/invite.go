@@ -1,0 +1,703 @@
+package calendar
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/emersion/go-ical"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+)
+
+// Einladungen per Mail nach iTIP (RFC 5546), Etappe 3 des Mail-Clients.
+//
+// Ausgehend: ein Termin mit Teilnehmern bekommt beim Speichern mit "Einladungen senden" ein
+// ORGANIZER (Adresse des gewählten Postfachs) und die Nummer des Postfachs in
+// X-FERRUMNIX-INVITE. Danach geht METHOD:REQUEST an alle Teilnehmer (SEQUENCE steigt bei jeder
+// Änderung, siehe touch), entfernte Teilnehmer und gelöschte Termine bekommen METHOD:CANCEL.
+// Den Versand übernimmt das Modul mail (Inviter).
+//
+// Eingehend (aus dem Mail-Client): eine Einladung (REQUEST) zusagen, vielleicht oder absagen
+// legt den Termin in einen Kalender bzw. aktualisiert ihn über die UID und liefert die Antwort
+// (REPLY) an den Organisator; eine Antwort auf eine eigene Einladung setzt den PARTSTAT des
+// Teilnehmers; eine Absage (CANCEL) des Organisators entfernt den Termin. Einen vorhandenen
+// Termin ändert eine Mail nur, wenn ihr Absender dessen Organisator ist (bei REPLY: der
+// antwortende Teilnehmer).
+
+// propInvite merkt sich am Termin das Postfach, über das Einladungen gehen.
+const propInvite = "X-FERRUMNIX-INVITE"
+
+// Inviter ist der Teil des Mail-Clients, über den Einladungen gehen.
+type Inviter interface {
+	// InviteAccount liefert Adresse und Anzeigename eines eigenen Postfachs mit SMTP.
+	InviteAccount(ctx context.Context, u auth.User, accountID int64) (addr, name string, err error)
+	// SendInvite schickt eine Mail mit text/calendar (method) und .ics-Anhang.
+	SendInvite(ctx context.Context, u auth.User, accountID int64, method string, to []string, subject, text string, ics []byte) error
+}
+
+// SetInviter verbindet den Kalender mit dem Mail-Client.
+func (m *Module) SetInviter(i Inviter) { m.inviter = i }
+
+// InviteReq ist der Wunsch der Oberfläche beim Speichern: Einladungen über ein Postfach senden.
+type InviteReq struct {
+	AccountID int64 `json:"accountId"`
+	Send      bool  `json:"send"`
+}
+
+var (
+	errNotOrganizer    = errInvalid("not_organizer")
+	errInvitesOff      = errInvalid("invites_unavailable")
+	errInviteMailbox   = errInvalid("invalid_invite_mailbox")
+	errInvalidInvite   = errInvalid("invalid_invite")
+	errInviteSender    = errInvalid("invite_not_from_organizer")
+	errReplySender     = errInvalid("reply_not_from_attendee")
+	errUnknownAttendee = errInvalid("unknown_attendee")
+)
+
+func mailtoAddr(v string) string {
+	v = strings.TrimSpace(v)
+	if len(v) >= 7 && strings.EqualFold(v[:7], "mailto:") {
+		v = v[7:]
+	}
+	return strings.TrimSpace(v)
+}
+
+func organizerOf(c *ical.Component) Attendee {
+	p := c.Props.Get(ical.PropOrganizer)
+	if p == nil {
+		return Attendee{}
+	}
+	return Attendee{Email: mailtoAddr(p.Value), Name: p.Params.Get(ical.ParamCommonName)}
+}
+
+func inviteAccountOf(c *ical.Component) int64 {
+	p := c.Props.Get(propInvite)
+	if p == nil {
+		return 0
+	}
+	id, _ := strconv.ParseInt(strings.TrimSpace(p.Value), 10, 64)
+	return id
+}
+
+func eventComponents(cal *ical.Calendar) []*ical.Component {
+	var out []*ical.Component
+	for _, c := range cal.Children {
+		if c.Name == ical.CompEvent {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// applyOrganizer setzt ORGANIZER und das Postfach, wenn die Oberfläche Einladungen senden will.
+// Liefert das Postfach (0: keine Einladungen). Ein Termin mit fremdem Organisator (etwa eine
+// angenommene Einladung) verschickt keine Einladungen.
+func (m *Module) applyOrganizer(ctx context.Context, u auth.User, cal *ical.Calendar, req *InviteReq) (int64, error) {
+	if req == nil || !req.Send {
+		return 0, nil
+	}
+	if m.inviter == nil {
+		return 0, errInvitesOff
+	}
+	mst := master(cal)
+	if mst == nil || mst.Name != ical.CompEvent {
+		return 0, errInvalid("kind_not_allowed")
+	}
+	addr, name, err := m.inviter.InviteAccount(ctx, u, req.AccountID)
+	if err != nil || addr == "" {
+		return 0, errInviteMailbox
+	}
+	if cur := organizerOf(mst).Email; cur != "" && !strings.EqualFold(cur, addr) {
+		return 0, errNotOrganizer
+	}
+	for _, c := range eventComponents(cal) {
+		p := ical.NewProp(ical.PropOrganizer)
+		p.Value = "mailto:" + addr
+		if name != "" {
+			p.Params.Set(ical.ParamCommonName, name)
+		}
+		c.Props.Set(p)
+		x := ical.NewProp(propInvite)
+		x.Value = strconv.FormatInt(req.AccountID, 10)
+		c.Props.Set(x)
+	}
+	return req.AccountID, nil
+}
+
+// attendeeEmails sind die Teilnehmer aller Termin-Teile ohne den Organisator, je Adresse einmal.
+func attendeeEmails(cal *ical.Calendar) []string {
+	if cal == nil {
+		return nil
+	}
+	mst := master(cal)
+	org := ""
+	if mst != nil {
+		org = strings.ToLower(organizerOf(mst).Email)
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, c := range eventComponents(cal) {
+		for _, p := range c.Props.Values(ical.PropAttendee) {
+			e := mailtoAddr(p.Value)
+			k := strings.ToLower(e)
+			if e == "" || k == org || seen[k] {
+				continue
+			}
+			seen[k] = true
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// inviteICS baut die Fassung zum Versand: METHOD gesetzt, ohne eigene Erinnerungen und ohne
+// Angaben von FerrumCloud (Postfach, Verweis auf Dokumente). Bei CANCEL ist der Termin abgesagt.
+func inviteICS(cal *ical.Calendar, method string, now time.Time) ([]byte, error) {
+	cp, err := copyCalendar(cal)
+	if err != nil {
+		return nil, err
+	}
+	p := ical.NewProp(ical.PropMethod)
+	p.Value = method
+	cp.Props.Set(p)
+	for _, c := range cp.Children {
+		if c.Name != ical.CompEvent {
+			continue
+		}
+		kids := c.Children[:0]
+		for _, k := range c.Children {
+			if k.Name != ical.CompAlarm {
+				kids = append(kids, k)
+			}
+		}
+		c.Children = kids
+		for name := range c.Props {
+			if strings.HasPrefix(strings.ToUpper(name), "X-FERRUMNIX-") {
+				c.Props.Del(name)
+			}
+		}
+		if method == "CANCEL" {
+			c.Props.SetText(ical.PropStatus, "CANCELLED")
+		}
+		stamp := ical.NewProp(ical.PropDateTimeStamp)
+		stamp.Value = now.UTC().Format("20060102T150405Z")
+		c.Props.Set(stamp)
+	}
+	return encodeCalendar(cp)
+}
+
+// inviteText ist der lesbare Teil der Einladung (Betreff, Zeit, Ort, Beschreibung).
+func (m *Module) inviteText(u auth.User, cal *ical.Calendar, method string) (string, string) {
+	mst := master(cal)
+	en := strings.HasPrefix(u.Language, "en")
+	it, _ := m.zone.itemFromComponent(mst)
+	summary := it.Summary
+	if summary == "" {
+		summary = map[bool]string{true: "Appointment", false: "Termin"}[en]
+	}
+	prefix := map[bool]string{true: "Invitation: ", false: "Einladung: "}[en]
+	if method == "CANCEL" {
+		prefix = map[bool]string{true: "Cancelled: ", false: "Abgesagt: "}[en]
+	}
+	var b strings.Builder
+	b.WriteString(summary + "\n\n")
+	when, where := "Wann: ", "Wo: "
+	if en {
+		when, where = "When: ", "Where: "
+	}
+	b.WriteString(when + it.Start)
+	if it.End != "" && it.End != it.Start {
+		b.WriteString(" - " + it.End)
+	}
+	b.WriteString("\n")
+	if it.Location != "" {
+		b.WriteString(where + it.Location + "\n")
+	}
+	if it.Description != "" {
+		b.WriteString("\n" + it.Description + "\n")
+	}
+	return prefix + summary, b.String()
+}
+
+// sendInvites verschickt nach dem Speichern: REQUEST an alle Teilnehmer von after, CANCEL an
+// Teilnehmer, die in before standen und jetzt fehlen. after nil heißt: Termin gelöscht (CANCEL
+// an alle aus before). Fehler kommen als Warnung zurück, gespeichert ist gespeichert.
+func (m *Module) sendInvites(ctx context.Context, u auth.User, accountID int64, before, after *ical.Calendar) string {
+	if m.inviter == nil || accountID == 0 {
+		return ""
+	}
+	now := m.now()
+	var errs []string
+	current := attendeeEmails(after)
+	keep := map[string]bool{}
+	for _, e := range current {
+		keep[strings.ToLower(e)] = true
+	}
+	if after != nil && len(current) > 0 {
+		if data, err := inviteICS(after, "REQUEST", now); err == nil {
+			subject, text := m.inviteText(u, after, "REQUEST")
+			if err := m.inviter.SendInvite(ctx, u, accountID, "REQUEST", current, subject, text, data); err != nil {
+				errs = append(errs, err.Error())
+			}
+		}
+	}
+	var removed []string
+	for _, e := range attendeeEmails(before) {
+		if !keep[strings.ToLower(e)] {
+			removed = append(removed, e)
+		}
+	}
+	if len(removed) > 0 {
+		src := after
+		if src == nil {
+			src = before
+		}
+		cp, err := copyCalendar(src)
+		if err == nil {
+			if after == nil {
+				touch(master(cp), now)
+			}
+			if data, err := inviteICS(cp, "CANCEL", now); err == nil {
+				subject, text := m.inviteText(u, cp, "CANCEL")
+				if err := m.inviter.SendInvite(ctx, u, accountID, "CANCEL", removed, subject, text, data); err != nil {
+					errs = append(errs, err.Error())
+				}
+			}
+		}
+	}
+	if len(errs) > 0 {
+		m.log.Warn("calendar invites", "error", strings.Join(errs, "; "))
+		return "invite_failed"
+	}
+	return ""
+}
+
+// ownInviteAccount liefert das Postfach für Einladungen, wenn der Termin eigene Einladungen
+// verschickt hat (Organisator ist das Postfach, Nummer am Termin).
+func ownInviteAccount(cal *ical.Calendar) int64 {
+	if cal == nil {
+		return 0
+	}
+	mst := master(cal)
+	if mst == nil || mst.Name != ical.CompEvent || organizerOf(mst).Email == "" {
+		return 0
+	}
+	return inviteAccountOf(mst)
+}
+
+// --- Eingehende Einladungen ---
+
+// InviteInfo beschreibt eine Einladung, eine Antwort oder eine Absage für die Karte im
+// Lesebereich des Mail-Clients.
+type InviteInfo struct {
+	Method        string     `json:"method"`
+	UID           string     `json:"uid"`
+	Summary       string     `json:"summary"`
+	Location      string     `json:"location"`
+	Description   string     `json:"description"`
+	AllDay        bool       `json:"allDay"`
+	Start         string     `json:"start"`
+	End           string     `json:"end"`
+	Recurring     bool       `json:"recurring"`
+	Organizer     Attendee   `json:"organizer"`
+	Attendees     []Attendee `json:"attendees"`
+	Sequence      int        `json:"sequence"`
+	FromOrganizer bool       `json:"fromOrganizer"`
+	MyStatus      string     `json:"myStatus,omitempty"`
+	ObjectID      int64      `json:"objectId,omitempty"`
+	CalendarID    int64      `json:"calendarId,omitempty"`
+	Outdated      bool       `json:"outdated,omitempty"`
+	Replier       *Attendee  `json:"replier,omitempty"`
+	CanApply      bool       `json:"canApply"`
+}
+
+// parseInvite liest eine iTIP-Nachricht: Methode und Haupteintrag (VEVENT mit UID).
+func parseInvite(data []byte) (*ical.Calendar, string, *ical.Component, error) {
+	if len(data) == 0 || len(data) > 1<<20 {
+		return nil, "", nil, errInvalidInvite
+	}
+	cal, err := parseCalendar(data)
+	if err != nil {
+		return nil, "", nil, errInvalidInvite
+	}
+	method := ""
+	if p := cal.Props.Get(ical.PropMethod); p != nil {
+		method = strings.ToUpper(strings.TrimSpace(p.Value))
+	}
+	mst := master(cal)
+	if mst == nil || mst.Name != ical.CompEvent || textProp(mst, ical.PropUID) == "" {
+		return nil, "", nil, errInvalidInvite
+	}
+	return cal, method, mst, nil
+}
+
+func sequenceOf(c *ical.Component) int {
+	if p := c.Props.Get(ical.PropSequence); p != nil {
+		n, _ := strconv.Atoi(strings.TrimSpace(p.Value))
+		return n
+	}
+	return 0
+}
+
+func containsFold(list []string, s string) bool {
+	for _, x := range list {
+		if strings.EqualFold(strings.TrimSpace(x), strings.TrimSpace(s)) && s != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// findOwnByUID sucht einen Termin mit dieser UID in Kalendern, in die das Konto schreiben darf.
+func (m *Module) findOwnByUID(ctx context.Context, userID int64, uid string) (objectRow, *ical.Calendar, bool, error) {
+	cals, err := m.calendarsFor(ctx, userID)
+	if err != nil {
+		return objectRow{}, nil, false, err
+	}
+	var ids []any
+	marks := []string{}
+	for _, c := range cals {
+		if c.Level >= levelWrite {
+			ids = append(ids, c.ID)
+			marks = append(marks, "?")
+		}
+	}
+	if len(ids) == 0 {
+		return objectRow{}, nil, false, nil
+	}
+	args := append([]any{uid}, ids...)
+	list, err := m.objectsOf(ctx, "uid = ? AND calendar_id IN ("+strings.Join(marks, ",")+") ORDER BY id LIMIT 1", args...)
+	if err != nil || len(list) == 0 {
+		return objectRow{}, nil, false, err
+	}
+	cal, err := parseCalendar([]byte(list[0].Data))
+	if err != nil {
+		return objectRow{}, nil, false, err
+	}
+	return list[0], cal, true, nil
+}
+
+// describe füllt die Karte aus der Nachricht und einem vorhandenen Termin.
+func (m *Module) describe(method string, mst *ical.Component, sender string, own []string) InviteInfo {
+	it, _ := m.zone.itemFromComponent(mst)
+	info := InviteInfo{Method: method, UID: textProp(mst, ical.PropUID), Summary: it.Summary, Location: it.Location,
+		Description: it.Description, AllDay: it.AllDay, Start: it.Start, End: it.End, Recurring: it.Recurring,
+		Organizer: organizerOf(mst), Attendees: it.Attendees, Sequence: sequenceOf(mst)}
+	if info.Attendees == nil {
+		info.Attendees = []Attendee{}
+	}
+	info.FromOrganizer = sender != "" && strings.EqualFold(info.Organizer.Email, sender)
+	for _, a := range info.Attendees {
+		if containsFold(own, a.Email) {
+			info.MyStatus = strings.ToUpper(a.Status)
+			break
+		}
+	}
+	return info
+}
+
+// DescribeInvite liest eine Einladung, Antwort oder Absage für die Karte im Mail-Client. sender
+// ist der Absender der Mail, own sind die Adressen der eigenen Postfächer.
+func (m *Module) DescribeInvite(ctx context.Context, u auth.User, data []byte, sender string, own []string) (InviteInfo, error) {
+	_, method, mst, err := parseInvite(data)
+	if err != nil {
+		return InviteInfo{}, err
+	}
+	info := m.describe(method, mst, sender, own)
+	o, stored, found, err := m.findOwnByUID(ctx, u.ID, info.UID)
+	if err != nil {
+		return InviteInfo{}, err
+	}
+	var storedOrg string
+	if found {
+		info.ObjectID, info.CalendarID = o.ID, o.CalendarID
+		smst := master(stored)
+		storedOrg = organizerOf(smst).Email
+		info.Outdated = sequenceOf(smst) > info.Sequence
+		if info.MyStatus == "" || method != "REQUEST" {
+			for _, p := range smst.Props.Values(ical.PropAttendee) {
+				if containsFold(own, mailtoAddr(p.Value)) {
+					info.MyStatus = strings.ToUpper(p.Params.Get(ical.ParamParticipationStatus))
+				}
+			}
+		}
+	}
+	switch method {
+	case "REQUEST", "":
+		info.CanApply = !found || (strings.EqualFold(storedOrg, info.Organizer.Email) && info.FromOrganizer)
+	case "REPLY":
+		if len(info.Attendees) > 0 {
+			a := info.Attendees[0]
+			info.Replier = &a
+			info.CanApply = found && containsFold(own, storedOrg) && strings.EqualFold(a.Email, sender)
+		}
+	case "CANCEL":
+		info.CanApply = found && info.FromOrganizer && strings.EqualFold(storedOrg, sender)
+	}
+	return info, nil
+}
+
+var validPartstat = map[string]bool{"ACCEPTED": true, "TENTATIVE": true, "DECLINED": true}
+
+// RespondInvite beantwortet eine Einladung: ACCEPTED oder TENTATIVE legt den Termin in den
+// Kalender calendarID bzw. aktualisiert ihn über die UID, DECLINED entfernt einen vorhandenen.
+// Einen vorhandenen Termin ändert die Einladung nur, wenn ihr Absender sein Organisator ist.
+// Liefert die Karte, die Antwort (METHOD:REPLY) und die Adresse des Organisators.
+func (m *Module) RespondInvite(ctx context.Context, u auth.User, calendarID int64, data []byte, sender string, own []string, preferred, partstat string) (InviteInfo, []byte, string, error) {
+	partstat = strings.ToUpper(strings.TrimSpace(partstat))
+	if !validPartstat[partstat] {
+		return InviteInfo{}, nil, "", errInvalid("invalid_partstat")
+	}
+	cal, method, mst, err := parseInvite(data)
+	if err != nil {
+		return InviteInfo{}, nil, "", err
+	}
+	if method != "REQUEST" && method != "" {
+		return InviteInfo{}, nil, "", errInvalidInvite
+	}
+	org := organizerOf(mst).Email
+	if org == "" {
+		return InviteInfo{}, nil, "", errInvalidInvite
+	}
+	uid := textProp(mst, ical.PropUID)
+	o, stored, found, err := m.findOwnByUID(ctx, u.ID, uid)
+	if err != nil {
+		return InviteInfo{}, nil, "", err
+	}
+	if found {
+		if !strings.EqualFold(organizerOf(master(stored)).Email, org) || !strings.EqualFold(org, sender) {
+			return InviteInfo{}, nil, "", errInviteSender
+		}
+	}
+	// Die eigene Adresse unter den Teilnehmern, sonst die des Postfachs.
+	me := preferred
+	for _, p := range mst.Props.Values(ical.PropAttendee) {
+		if containsFold(own, mailtoAddr(p.Value)) {
+			me = mailtoAddr(p.Value)
+			break
+		}
+	}
+	if me == "" {
+		return InviteInfo{}, nil, "", errInviteMailbox
+	}
+	// Fassung zum Speichern: ohne METHOD, ohne Angaben von FerrumCloud aus fremder Hand, mit
+	// dem eigenen PARTSTAT.
+	store, err := copyCalendar(cal)
+	if err != nil {
+		return InviteInfo{}, nil, "", err
+	}
+	store.Props.Del(ical.PropMethod)
+	for _, c := range eventComponents(store) {
+		for name := range c.Props {
+			if strings.HasPrefix(strings.ToUpper(name), "X-FERRUMNIX-") {
+				c.Props.Del(name)
+			}
+		}
+		setPartstat(c, me, partstat, c == master(store))
+	}
+	cid := int64(0)
+	var oid int64
+	switch {
+	case partstat == "DECLINED":
+		if found {
+			if err := m.deleteObject(ctx, o.CalendarID, o.ID, ""); err != nil {
+				return InviteInfo{}, nil, "", err
+			}
+		}
+	case found:
+		saved, err := m.saveObject(ctx, o.CalendarID, o.ID, o.Name, store, "")
+		if err != nil {
+			return InviteInfo{}, nil, "", err
+		}
+		cid, oid = saved.CalendarID, saved.ID
+	default:
+		c, lvl, err := m.access(ctx, u.ID, calendarID)
+		if err != nil {
+			return InviteInfo{}, nil, "", err
+		}
+		if lvl < levelWrite {
+			return InviteInfo{}, nil, "", errForbidden
+		}
+		if !kindAllowed(c.Kind, kindEvent) {
+			return InviteInfo{}, nil, "", errInvalid("kind_not_allowed")
+		}
+		saved, err := m.saveObject(ctx, c.ID, 0, "", store, "")
+		if err != nil {
+			return InviteInfo{}, nil, "", err
+		}
+		cid, oid = saved.CalendarID, saved.ID
+	}
+	reply, err := m.replyICS(mst, me, partstat)
+	if err != nil {
+		return InviteInfo{}, nil, "", err
+	}
+	info := m.describe(method, master(store), sender, own)
+	info.MyStatus, info.ObjectID, info.CalendarID, info.CanApply = partstat, oid, cid, true
+	return info, reply, org, nil
+}
+
+// setPartstat setzt den PARTSTAT der eigenen Adresse; fehlt sie, kommt sie im Haupteintrag dazu.
+func setPartstat(c *ical.Component, me, partstat string, addIfMissing bool) {
+	found := false
+	for i := range c.Props[ical.PropAttendee] {
+		p := &c.Props[ical.PropAttendee][i]
+		if strings.EqualFold(mailtoAddr(p.Value), me) {
+			p.Params.Set(ical.ParamParticipationStatus, partstat)
+			p.Params.Del(ical.ParamRSVP)
+			found = true
+		}
+	}
+	if !found && addIfMissing {
+		p := ical.NewProp(ical.PropAttendee)
+		p.Value = "mailto:" + me
+		p.Params.Set(ical.ParamParticipationStatus, partstat)
+		c.Props.Add(p)
+	}
+}
+
+// replyICS baut die Antwort an den Organisator: nur die eigene Teilnahme.
+func (m *Module) replyICS(mst *ical.Component, me, partstat string) ([]byte, error) {
+	cal := ical.NewCalendar()
+	cal.Props.SetText(ical.PropProductID, "-//FerrumNix//Calendar//DE")
+	cal.Props.SetText(ical.PropVersion, "2.0")
+	mp := ical.NewProp(ical.PropMethod)
+	mp.Value = "REPLY"
+	cal.Props.Set(mp)
+	c := ical.NewComponent(ical.CompEvent)
+	for _, name := range []string{ical.PropUID, ical.PropSequence, ical.PropDateTimeStart, ical.PropDateTimeEnd,
+		ical.PropDuration, ical.PropSummary, ical.PropOrganizer, ical.PropRecurrenceID} {
+		if p := mst.Props.Get(name); p != nil {
+			c.Props.Set(p)
+		}
+	}
+	stamp := ical.NewProp(ical.PropDateTimeStamp)
+	stamp.Value = m.now().UTC().Format("20060102T150405Z")
+	c.Props.Set(stamp)
+	at := ical.NewProp(ical.PropAttendee)
+	at.Value = "mailto:" + me
+	at.Params.Set(ical.ParamParticipationStatus, partstat)
+	c.Props.Add(at)
+	cal.Children = append(cal.Children, c)
+	// Ohne VTIMEZONE: der Organisator ordnet die Antwort über UID und SEQUENCE zu, die Zeiten
+	// stehen nur zur Information darin.
+	return encodeCalendar(cal)
+}
+
+// ApplyReply übernimmt die Antwort eines Teilnehmers auf eine eigene Einladung: der
+// Organisator des Termins muss ein eigenes Postfach sein, der antwortende Teilnehmer der
+// Absender der Mail und bereits eingeladen.
+func (m *Module) ApplyReply(ctx context.Context, u auth.User, data []byte, sender string, own []string) (InviteInfo, error) {
+	_, method, mst, err := parseInvite(data)
+	if err != nil {
+		return InviteInfo{}, err
+	}
+	if method != "REPLY" {
+		return InviteInfo{}, errInvalidInvite
+	}
+	ats := mst.Props.Values(ical.PropAttendee)
+	if len(ats) == 0 {
+		return InviteInfo{}, errInvalidInvite
+	}
+	who := mailtoAddr(ats[0].Value)
+	status := strings.ToUpper(ats[0].Params.Get(ical.ParamParticipationStatus))
+	if !strings.EqualFold(who, sender) {
+		return InviteInfo{}, errReplySender
+	}
+	if status == "" {
+		status = "NEEDS-ACTION"
+	}
+	o, stored, found, err := m.findOwnByUID(ctx, u.ID, textProp(mst, ical.PropUID))
+	if err != nil {
+		return InviteInfo{}, err
+	}
+	if !found || !containsFold(own, organizerOf(master(stored)).Email) {
+		return InviteInfo{}, errNotFound
+	}
+	changed := false
+	for _, c := range eventComponents(stored) {
+		for i := range c.Props[ical.PropAttendee] {
+			p := &c.Props[ical.PropAttendee][i]
+			if strings.EqualFold(mailtoAddr(p.Value), who) {
+				p.Params.Set(ical.ParamParticipationStatus, status)
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return InviteInfo{}, errUnknownAttendee
+	}
+	saved, err := m.saveObject(ctx, o.CalendarID, o.ID, o.Name, stored, "")
+	if err != nil {
+		return InviteInfo{}, err
+	}
+	info := m.describe(method, master(stored), sender, own)
+	a := Attendee{Email: who, Status: status, Name: ats[0].Params.Get(ical.ParamCommonName)}
+	info.Replier, info.ObjectID, info.CalendarID, info.CanApply = &a, saved.ID, saved.CalendarID, true
+	return info, nil
+}
+
+// ApplyCancel übernimmt die Absage des Organisators: der Termin (oder nur das abgesagte
+// Vorkommen) fällt weg. Nur wenn der Absender Organisator der Absage und des Termins ist.
+func (m *Module) ApplyCancel(ctx context.Context, u auth.User, data []byte, sender string) (InviteInfo, error) {
+	_, method, mst, err := parseInvite(data)
+	if err != nil {
+		return InviteInfo{}, err
+	}
+	if method != "CANCEL" {
+		return InviteInfo{}, errInvalidInvite
+	}
+	org := organizerOf(mst).Email
+	if org == "" || !strings.EqualFold(org, sender) {
+		return InviteInfo{}, errInviteSender
+	}
+	o, stored, found, err := m.findOwnByUID(ctx, u.ID, textProp(mst, ical.PropUID))
+	if err != nil {
+		return InviteInfo{}, err
+	}
+	if !found || !strings.EqualFold(organizerOf(master(stored)).Email, sender) {
+		return InviteInfo{}, errNotFound
+	}
+	info := m.describe(method, mst, sender, nil)
+	if rid := mst.Props.Get(ical.PropRecurrenceID); rid != nil {
+		t, _, err := propTime(rid, m.zone.loc)
+		if err != nil {
+			return InviteInfo{}, errInvalidInvite
+		}
+		excludeOccurrence(stored, recurrenceKey(t), m.zone.loc)
+		removeOverrideAt(stored, recurrenceKey(t), m.zone.loc)
+		if _, err := m.saveObject(ctx, o.CalendarID, o.ID, o.Name, stored, ""); err != nil {
+			return InviteInfo{}, err
+		}
+		info.ObjectID, info.CalendarID = o.ID, o.CalendarID
+	} else if err := m.deleteObject(ctx, o.CalendarID, o.ID, ""); err != nil {
+		return InviteInfo{}, err
+	}
+	info.CanApply = true
+	return info, nil
+}
+
+// removeOverrideAt entfernt ein geändertes Vorkommen mit dieser RECURRENCE-ID.
+func removeOverrideAt(cal *ical.Calendar, key int64, loc *time.Location) {
+	kids := cal.Children[:0]
+	for _, c := range cal.Children {
+		if p := c.Props.Get(ical.PropRecurrenceID); p != nil {
+			if t, _, err := propTime(p, loc); err == nil && recurrenceKey(t) == key {
+				continue
+			}
+		}
+		kids = append(kids, c)
+	}
+	cal.Children = kids
+}
+
+// IsInviteError sagt, ob ein Fehler eine Meldung für die Oberfläche ist (Code statt intern).
+func IsInviteError(err error) (int, string, bool) {
+	var ae apiError
+	if errors.As(err, &ae) {
+		return ae.status, ae.code, true
+	}
+	return 0, "", false
+}

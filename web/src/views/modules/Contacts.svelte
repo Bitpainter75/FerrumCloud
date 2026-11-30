@@ -1,0 +1,547 @@
+<script>
+  // Kontakte: links in der Leiste Adressbücher und Gruppen, in der Mitte die Liste mit Suche und
+  // Buchstabenleiste, rechts der gewählte Kontakt (Anzeige oder Bearbeiten). Auf dem Handy eine
+  // Spalte: die Liste, nach einem Tipp der Kontakt mit Weg zurück.
+  import { onMount } from 'svelte'
+  import AppFrame from '../AppFrame.svelte'
+  import Icon from '../Icon.svelte'
+  import Menu from '../Menu.svelte'
+  import Resizer from '../Resizer.svelte'
+  import ContactView from '../contacts/ContactView.svelte'
+  import ContactEditor from '../contacts/ContactEditor.svelte'
+  import BooksDialog from '../contacts/BooksDialog.svelte'
+  import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { modulePath } from '../../lib/routes.js'
+  import { askConfirm } from '../../lib/ask.svelte.js'
+  import { panelStyle } from '../../lib/panels.svelte.js'
+  import {
+    listBooks,
+    listContacts,
+    getContact,
+    deleteContact,
+    importVCards,
+    exportUrl,
+    photoUrl,
+    initials,
+    groupByLetter,
+    sortContacts,
+  } from '../../lib/contacts.js'
+
+  let { me, onLogout } = $props()
+
+  let drawer = $state(false)
+  let books = $state([])
+  let items = $state([])
+  let groups = $state([])
+  let book = $state(0)
+  let group = $state('')
+  let q = $state('')
+  let loading = $state(true)
+  let error = $state('')
+  let selected = $state(null) // voller Kontakt
+  let mode = $state('view') // view, edit, new
+  let showBooks = $state(false)
+  let importInput = $state(null)
+  let importInfo = $state('')
+  let lang = $derived(currentLanguage())
+
+  let sections = $derived(groupByLetter(sortContacts(items, lang)))
+  let letters = $derived(sections.map((s) => s.letter))
+  let canWriteAny = $derived(books.some((b) => b.canWrite))
+  let bookOf = (id) => books.find((b) => b.id === id)
+
+  async function loadBooks() {
+    books = await listBooks()
+  }
+
+  let run = 0
+  async function load() {
+    const n = ++run
+    loading = true
+    try {
+      const res = await listContacts({ book, q, group })
+      if (n !== run) return
+      items = res.items
+      groups = res.groups
+      error = ''
+    } catch (err) {
+      if (n === run) error = errorText(err)
+    } finally {
+      if (n === run) loading = false
+    }
+  }
+
+  onMount(async () => {
+    try {
+      await loadBooks()
+    } catch (err) {
+      error = errorText(err)
+    }
+    load()
+    // Verweis aus dem Mail-Client: /contacts?id=<nummer> öffnet den Kontakt gleich.
+    const id = Number(new URLSearchParams(location.search).get('id'))
+    if (id > 0) open({ id })
+  })
+
+  let timer
+  function onsearch() {
+    clearTimeout(timer)
+    timer = setTimeout(load, 250)
+  }
+
+  function pickBook(id) {
+    book = id
+    group = ''
+    drawer = false
+    load()
+  }
+
+  function pickGroup(g) {
+    group = group === g ? '' : g
+    drawer = false
+    load()
+  }
+
+  async function open(it) {
+    try {
+      selected = await getContact(it.id)
+      mode = 'view'
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function startNew() {
+    selected = null
+    mode = 'new'
+  }
+
+  async function saved(c) {
+    selected = c
+    mode = 'view'
+    await Promise.all([load(), loadBooks()])
+  }
+
+  async function remove() {
+    if (!selected) return
+    if (!(await askConfirm(t('contacts.deleteConfirm', { name: selected.name }), { danger: true }))) return
+    try {
+      await deleteContact(selected.id)
+      selected = null
+      mode = 'view'
+      await Promise.all([load(), loadBooks()])
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function close() {
+    selected = null
+    mode = 'view'
+  }
+
+  async function doImport(e) {
+    const f = e.currentTarget.files?.[0]
+    e.currentTarget.value = ''
+    if (!f) return
+    const target = book && bookOf(book)?.canWrite ? book : books.find((b) => b.own && b.isDefault)?.id
+    try {
+      const res = await importVCards(target, f)
+      importInfo = t('contacts.imported', { imported: res.imported, updated: res.updated, skipped: res.skipped })
+      await Promise.all([load(), loadBooks()])
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function jump(letter) {
+    document.getElementById('contacts-letter-' + letter)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
+
+  let menuItems = $derived([
+    { icon: 'contacts', label: t('contacts.books'), action: () => (showBooks = true) },
+    ...(canWriteAny ? [{ icon: 'upload', label: t('contacts.import'), action: () => importInput?.click() }] : []),
+    ...(book ? [{ icon: 'download', label: t('contacts.export'), action: () => (location.href = exportUrl(book)) }] : []),
+  ])
+
+  function go(path) {
+    drawer = false
+    navigate(path)
+  }
+</script>
+
+<AppFrame {me} {onLogout} bind:drawer>
+  {#snippet sidebar()}
+    <nav class="side">
+      <div class="section">{t('contacts.title')}</div>
+      <button class="item" class:here={!book && !group} onclick={() => pickBook(0)}><Icon name="contacts" size={18} /><span>{t('contacts.all')}</span></button>
+      {#each books as b (b.id)}
+        <button class="item" class:here={book === b.id && !group} onclick={() => pickBook(b.id)}>
+          <span class="dot" style:background={b.color || 'var(--accent)'}></span>
+          <span class="grow">{b.name}{b.own ? '' : ' (' + b.ownerName + ')'}</span>
+          <span class="count">{b.count}</span>
+        </button>
+      {/each}
+      {#if groups.length}
+        <div class="section">{t('contacts.groups')}</div>
+        {#each groups as g (g)}
+          <button class="item sub" class:here={group === g} onclick={() => pickGroup(g)}><Icon name="tag" size={16} /><span>{g}</span></button>
+        {/each}
+      {/if}
+    </nav>
+  {/snippet}
+
+  {#snippet toolbar()}
+    <h1 class="title">{t('contacts.title')}</h1>
+    <span class="tools">
+      <input class="search" type="search" bind:value={q} oninput={onsearch} placeholder={t('contacts.search')} aria-label={t('contacts.search')} />
+      {#if canWriteAny}<button class="accent new" onclick={startNew}><Icon name="plus" size={16} /><span class="lbl">{t('contacts.new')}</span></button>{/if}
+      <Menu items={menuItems} align="right" label={t('contacts.more')}>
+        {#snippet trigger()}<span class="btn" title={t('contacts.more')}><Icon name="settings" size={18} /></span>{/snippet}
+      </Menu>
+    </span>
+  {/snippet}
+
+  <input type="file" accept=".vcf,text/vcard,text/x-vcard" bind:this={importInput} onchange={doImport} hidden />
+
+  {#if error}<p class="error">{error}</p>{/if}
+  {#if importInfo}<p class="info card">{importInfo} <button class="plain small" onclick={() => (importInfo = '')}>{t('contacts.close')}</button></p>{/if}
+
+  <div class="layout" class:detail-open={selected || mode === 'new'} style={panelStyle('contacts-list')}>
+    <section class="list card">
+      {#if loading && items.length === 0}
+        <p class="dim pad">{t('app.loading')}</p>
+      {:else if items.length === 0}
+        <div class="empty">
+          <Icon name="contacts" size={40} />
+          <p>{q || group ? t('contacts.noneFiltered') : t('contacts.none')}</p>
+        </div>
+      {:else}
+        <div class="scroll">
+          {#each sections as s (s.letter)}
+            <h3 id={'contacts-letter-' + s.letter} class="letter">{s.letter}</h3>
+            {#each s.items as it (it.id)}
+              <button class="row" class:on={selected?.id === it.id} onclick={() => open(it)}>
+                <span class="avatar">{#if it.hasPhoto}<img src={photoUrl(it)} alt="" loading="lazy" />{:else}{initials(it.name)}{/if}</span>
+                <span class="meta">
+                  <strong>{it.name}</strong>
+                  <span class="dim">{it.org || it.email || it.phone}</span>
+                </span>
+              </button>
+            {/each}
+          {/each}
+        </div>
+        {#if letters.length > 3}
+          <nav class="letters" aria-label={t('contacts.letters')}>
+            {#each letters as l (l)}<button onclick={() => jump(l)}>{l}</button>{/each}
+          </nav>
+        {/if}
+      {/if}
+      <Resizer name="contacts-list" side="left" label={t('panel.resize')} />
+    </section>
+
+    <section class="detail">
+      {#if mode === 'new'}
+        <div class="card pad">
+          <h2 class="dh">{t('contacts.new')}</h2>
+          <ContactEditor {books} bookId={book} {groups} onsaved={saved} oncancel={close} />
+        </div>
+      {:else if selected && mode === 'edit'}
+        <div class="card pad">
+          <button class="back plain" onclick={() => (mode = 'view')}><Icon name="chevron-left" size={16} /> {selected.name}</button>
+          {#key selected.id + selected.etag}
+            <ContactEditor contact={selected} {books} {groups} onsaved={saved} oncancel={() => (mode = 'view')} />
+          {/key}
+        </div>
+      {:else if selected}
+        <div class="card pad">
+          <button class="back plain mobile-only" onclick={close}><Icon name="chevron-left" size={16} /> {t('contacts.title')}</button>
+          <ContactView contact={selected} bookName={bookOf(selected.addressBookId)?.name || ''} onedit={() => (mode = 'edit')} ondelete={remove} />
+        </div>
+      {:else}
+        <div class="placeholder dim">
+          <Icon name="contacts" size={48} />
+          <p>{t('contacts.pick')}</p>
+        </div>
+      {/if}
+    </section>
+  </div>
+</AppFrame>
+
+{#if showBooks}
+  <BooksDialog {books} onchange={async () => { await loadBooks(); await load() }} onclose={() => (showBooks = false)} />
+{/if}
+
+<style>
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .section {
+    margin: 14px 12px 4px;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item .grow {
+    flex: 1;
+  }
+
+  .item .count {
+    color: var(--text-dim);
+    font-size: 0.8rem;
+  }
+
+  .item.sub {
+    padding-left: 24px;
+  }
+
+  .item:hover {
+    background: var(--surface-2);
+  }
+
+  .item.here {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    margin: 0 4px;
+    border-radius: 50%;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  .tools {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .search {
+    width: min(320px, 100%);
+    margin: 0;
+  }
+
+  .new {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+
+  .btn {
+    display: inline-flex;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    background: var(--surface-2);
+  }
+
+  .info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: min(var(--panel-contacts-list, 420px), 45vw) minmax(0, 1fr);
+    gap: var(--gap-edge, 16px);
+    align-items: start;
+    min-height: 0;
+  }
+
+  .list {
+    position: sticky;
+    top: calc(var(--topbar, 56px) + 8px);
+    display: flex;
+    max-height: calc(100dvh - var(--topbar, 56px) - 32px);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 4px 0 12px;
+  }
+
+  .letter {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 6px 14px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 0.8rem;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .row:hover {
+    background: var(--surface-2);
+  }
+
+  .row.on {
+    background: var(--accent-soft);
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .meta strong,
+  .meta span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .letters {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 2px;
+  }
+
+  .letters button {
+    padding: 1px 6px;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .empty,
+  .placeholder {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 48px 16px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  .pad {
+    padding: 16px;
+  }
+
+  .dh {
+    margin: 0 0 12px;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .mobile-only {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+
+    .list {
+      position: static;
+      max-height: none;
+    }
+
+    .layout.detail-open .list {
+      display: none;
+    }
+
+    .layout:not(.detail-open) .detail {
+      display: none;
+    }
+
+    .mobile-only {
+      display: inline-flex;
+    }
+
+    .lbl {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,786 @@
+// "Offline lesen" auf der Seite: Inhalte von Hand offline verfügbar machen, aktuell halten,
+// entfernen, und Schreibvorgänge, die offline entstehen, nachreichen. Der Service Worker
+// (public/sw.js) beantwortet ohne Netz Anfragen aus diesem Speicher; die Regeln, was gespeichert
+// werden darf, stehen in offlinecore.js. Gespeichert wird je Konto in einem eigenen Cache
+// (Cache Storage), das Verzeichnis der Einträge liegt dort unter einem internen Schlüssel.
+//
+// Schnittstelle für andere Teile der Oberfläche (etwa die Bücher):
+//   offlineSupported()                  geht Offline auf diesem Gerät (HTTPS, Service Worker)?
+//   makeOffline(item, onProgress)       Eintrag offline verfügbar machen; item = { kind, ... }:
+//       { kind: 'file', area, path, name }      eine Datei (Inhalt, Text, Vorschau, Angaben)
+//       { kind: 'folder', area, path, name }    ein Ordner mit Unterordnern (mit Obergrenzen)
+//       { kind: 'wiki', wikiId, name }          ein ganzes Wiki samt Bildern
+//       { kind: 'doc', area, path, name }       ein Dokument (Datei und Angaben)
+//       { kind: 'view', viewId, name }          eine gespeicherte Ansicht der Dokumente
+//       { kind: 'bookmarks' }                   die Lesezeichen (durchsuchbar)
+//       { kind: 'mail', accountId, name, folders } gewählte Ordner eines Postfachs (je Ordner die
+//                                               neuesten 200 Mails samt Anhängen bis 5 MB); legt
+//                                               ensureMailOffline automatisch an
+//       { kind: 'book', area, path, name, extraUrls } ein Buch; extraUrls für Lesestand o. ä.
+//   isOffline(item)                     ist der Eintrag gespeichert? (async)
+//   removeOffline(id | item)            Eintrag entfernen
+//   offlineItems()                      alle Einträge (async)
+//   refreshOffline(id?)                 aktualisieren (alle oder einen)
+//   offlineFetch(url, init)             Netz zuerst, sonst aus dem Speicher (auch ohne Service Worker)
+//   offlineUrl(area, path)              Adresse des Inhalts einer Datei (gleich online wie offline)
+//   writeOrQueue(method, path, body)    schreiben; ohne Netz in die Warteschlange
+//   queueWrite(method, path, body)      direkt in die Warteschlange
+//   flushQueue()                        Warteschlange senden (passiert auch beim Online-Werden)
+//   clearOffline()                      alles löschen (Abmelden)
+//   mailOfflineFolders(id), setMailOfflineFolders(id, folders)  Auswahl der Mail-Ordner je Gerät
+//   ensureMailOffline()                 Mail-Einträge an die Postfächer und die Auswahl anpassen
+//   syncMailFromPage(id, folder, page)  nach dem Laden der Liste im Mail-Client nachziehen
+//   offlineMailList(id, folder)         gespeicherte Liste eines Ordners
+
+import {
+  BOOT_URLS,
+  BOOKMARKS_KEY,
+  INDEX_KEY,
+  MAIL_DEFAULT_FOLDERS,
+  MAIL_LIMITS,
+  META_CACHE,
+  USER_KEY,
+  VIEW_KEY_PREFIX,
+  dataCacheName,
+  flushEntries,
+  isStorableUrl,
+  itemId,
+  mailAttachmentPicks,
+  mailFolderKey,
+  mailSyncNeeded,
+  mergeMailFlags,
+  normalizeUrl,
+  planMailFolder,
+  pickFiles,
+  staleUrls,
+} from './offlinecore.js'
+import { fileUrl, thumbUrl, hasThumb, fileKind, joinPath } from './files.js'
+import { attachedMedia, flattenTree } from './wiki.js'
+import { stateOf } from './docviews.js'
+import { streamUrl, opusSupported, coverUrl } from './music.js'
+import { messagesPath, messagePath, attachmentUrl } from './mailclient.js'
+
+// Obergrenzen für Ordner und Ansichten.
+export const LIMITS = { folderFiles: 1000, folderBytes: 1024 * 1024 * 1024, viewDocs: 200, warnBytes: 200 * 1024 * 1024 }
+
+const QUEUE_PREFIX = 'fnx-queue-'
+const MAIL_FOLDERS_PREFIX = 'fnx-mail-offline-'
+const PARALLEL = 4
+
+let userId = ''
+
+export function offlineSupported(env = globalThis) {
+  return !!(env.isSecureContext && 'caches' in env && env.navigator && 'serviceWorker' in env.navigator)
+}
+
+function origin() {
+  return globalThis.location ? globalThis.location.origin : 'http://localhost'
+}
+
+function key(url) {
+  return normalizeUrl(url, origin())
+}
+
+async function dataCache() {
+  if (!userId) throw new Error('offline: no user')
+  return caches.open(dataCacheName(userId))
+}
+
+// setOfflineUser merkt das angemeldete Konto für den Service Worker. Meldet sich auf demselben
+// Gerät ein anderes Konto an, gehören die bisherigen Offline-Daten nicht ihm: weg damit.
+export async function setOfflineUser(id) {
+  if (!offlineSupported()) return
+  const next = String(id || '')
+  try {
+    const meta = await caches.open(META_CACHE)
+    const prev = await meta.match(USER_KEY)
+    const before = prev ? (await prev.text()).trim() : ''
+    if (before && before !== next) await clearOffline()
+    userId = next
+    if (next) await (await caches.open(META_CACHE)).put(USER_KEY, new Response(next))
+  } catch {
+    userId = next
+  }
+}
+
+// --- Verzeichnis ---
+
+async function readIndex() {
+  try {
+    const res = await (await dataCache()).match(key(INDEX_KEY))
+    if (!res) return { items: [] }
+    const data = await res.json()
+    return { items: Array.isArray(data.items) ? data.items : [] }
+  } catch {
+    return { items: [] }
+  }
+}
+
+async function writeIndex(index) {
+  await (await dataCache()).put(key(INDEX_KEY), jsonResponse(index))
+}
+
+function jsonResponse(data) {
+  return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
+}
+
+export async function offlineItems() {
+  if (!offlineSupported() || !userId) return []
+  return (await readIndex()).items
+}
+
+export async function isOffline(item) {
+  const id = typeof item === 'string' ? item : itemId(item)
+  return (await offlineItems()).some((it) => it.id === id)
+}
+
+// --- Laden ---
+
+async function fetchJson(url) {
+  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' } })
+  if (!res.ok) throw new Error('HTTP ' + res.status)
+  return res.json()
+}
+
+// store holt eine Adresse und legt sie unter ihrem Schlüssel ab; Rückgabe: Größe in Byte. Was
+// laut offlinecore.js nicht gespeichert werden darf, wird abgewiesen, egal wer fragt.
+async function store(cache, url) {
+  return (await storeBlob(cache, url)).size
+}
+
+async function storeBlob(cache, url) {
+  if (!isStorableUrl('GET', url, origin())) throw new Error('offline: not storable')
+  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' } })
+  if (!res.ok) throw new Error('HTTP ' + res.status)
+  const blob = await res.blob()
+  await cache.put(key(url), new Response(blob, { status: 200, headers: res.headers }))
+  return blob
+}
+
+function fileUrls(area, path, name) {
+  const urls = [fileUrl(area, path), `/api/m/files/info?${new URLSearchParams({ area: String(area), path })}`]
+  const k = fileKind(name || path)
+  if (k === 'markdown' || k === 'text') urls.push(`/api/m/files/text?${new URLSearchParams({ area: String(area), path })}`)
+  if (hasThumb(name || path)) urls.push(thumbUrl(area, path, 256), thumbUrl(area, path, 512))
+  return urls
+}
+
+async function walkFolder(area, path, out, depth = 0) {
+  if (depth > 20 || out.length > LIMITS.folderFiles * 2) return []
+  const listUrl = `/api/m/files/list?${new URLSearchParams({ area: String(area), path })}`
+  const res = await fetchJson(listUrl)
+  const lists = [listUrl]
+  for (const e of res.entries || []) {
+    const p = joinPath(path, e.name)
+    if (e.isDir) lists.push(...(await walkFolder(area, p, out, depth + 1)))
+    else out.push({ area, path: p, name: e.name, size: e.size, mtime: e.mtime })
+  }
+  return lists
+}
+
+// plan sammelt, was ein Eintrag braucht: Adressen, die immer neu geholt werden (Listen,
+// Angaben), Dateien mit Änderungszeit (nur bei Änderung neu) und eigene JSON-Einträge.
+export async function plan(item) {
+  const out = { lists: [], files: [], json: {}, skipped: 0, bytes: 0 }
+  switch (item.kind) {
+    case 'file':
+    case 'book': {
+      out.files.push({ urls: fileUrls(item.area, item.path, item.name), mtime: item.mtime || 0, size: item.size || 0 })
+      for (const u of item.extraUrls || []) out.lists.push(u)
+      break
+    }
+    case 'doc': {
+      out.files.push({ urls: fileUrls(item.area, item.path, item.name), mtime: item.mtime || 0, size: item.size || 0 })
+      out.lists.push(`/api/m/files/docs/item?${new URLSearchParams({ area: String(item.area), path: item.path })}`)
+      break
+    }
+    case 'folder': {
+      const found = []
+      out.lists.push(...(await walkFolder(item.area, item.path, found)))
+      const pick = pickFiles(found, LIMITS.folderFiles, LIMITS.folderBytes)
+      out.skipped = pick.skipped
+      out.bytes = pick.bytes
+      for (const f of pick.files) out.files.push({ urls: fileUrls(f.area, f.path, f.name), mtime: f.mtime, size: f.size })
+      break
+    }
+    case 'wiki': {
+      const treeUrl = `/api/m/files/wikis/${item.wikiId}/tree`
+      const tree = await fetchJson(treeUrl)
+      out.lists.push(treeUrl, `/api/m/files/wikis/${item.wikiId}`)
+      const wiki = tree.wiki
+      const nodes = flattenTree(tree.nodes)
+      const pages = [...(tree.home ? [{ page: tree.home, mtime: tree.homeMtime || 0 }] : []), ...nodes.filter((n) => n.page)]
+      const pagePaths = pages.map((p) => p.page)
+      const media = new Map()
+      for (const p of pages) {
+        const textUrl = `/api/m/files/text?${new URLSearchParams({ area: String(wiki.areaId), path: p.page })}`
+        out.files.push({ urls: [textUrl], mtime: p.mtime || 0, size: 0 })
+        // Bilder der Seite: aus dem Text, deshalb hier gleich lesen.
+        try {
+          const t = await fetchJson(textUrl)
+          for (const m of attachedMedia(t.content, wiki.path, p.page, pagePaths)) media.set(m.path, m)
+        } catch {
+          // Seite ohne Text: ohne Bilder
+        }
+      }
+      for (const m of media.values()) out.files.push({ urls: [fileUrl(wiki.areaId, m.path)], mtime: 0, size: 0 })
+      break
+    }
+    case 'view': {
+      const views = await fetchJson('/api/m/files/docs/views')
+      const view = (Array.isArray(views) ? views : views.views || []).find((v) => v.id === item.viewId)
+      if (!view) throw new Error('view not found')
+      const st = stateOf(view)
+      const p = new URLSearchParams()
+      if (st.status) p.set('status', st.status)
+      for (const tg of st.tags) p.append('tag', String(tg))
+      if (st.correspondent) p.set('correspondent', String(st.correspondent))
+      if (st.query) p.set('q', st.query)
+      if (st.range && st.range !== 'custom') p.set('range', st.range)
+      if (st.range === 'custom' && st.from) p.set('from', st.from)
+      if (st.range === 'custom' && st.to) p.set('to', st.to)
+      p.set('sort', st.sort)
+      if (st.desc) p.set('desc', '1')
+      p.set('limit', String(LIMITS.viewDocs))
+      const list = await fetchJson('/api/m/files/docs?' + p)
+      out.json[VIEW_KEY_PREFIX + item.viewId] = { view, items: list.items || [], total: list.total || 0 }
+      for (const d of list.items || []) {
+        out.files.push({ urls: fileUrls(d.areaId, d.path, d.name || d.path), mtime: d.mtime || 0, size: d.size || 0 })
+        out.lists.push(`/api/m/files/docs/item?${new URLSearchParams({ area: String(d.areaId), path: d.path })}`)
+      }
+      break
+    }
+    case 'album': {
+      // Album der Musik: Angaben, Cover und je Titel die Adresse, die der Player in diesem
+      // Browser abspielt (Format der Umwandlung je nach Opus-Unterstützung).
+      const albumUrl = `/api/m/music/albums/${encodeURIComponent(item.albumId)}`
+      const res = await fetchJson(albumUrl)
+      out.lists.push(albumUrl)
+      for (const size of [128, 256, 512]) out.lists.push(coverUrl(item.area, item.path, size))
+      const opus = opusSupported()
+      for (const tr of res.tracks || []) out.files.push({ urls: [streamUrl(tr, opus)], mtime: tr.mtime || 0, size: tr.size || 0 })
+      break
+    }
+    case 'bookmarks': {
+      const all = []
+      for (let offset = 0; offset < 20000; offset += 500) {
+        const page = await fetchJson(`/api/m/bookmarks/bookmarks?limit=500&offset=${offset}`)
+        all.push(...(page.items || []))
+        if (all.length >= (page.total || 0) || !(page.items || []).length) break
+      }
+      out.json[BOOKMARKS_KEY] = { items: all, at: Math.floor(Date.now() / 1000) }
+      out.lists.push('/api/m/bookmarks/folders', '/api/m/bookmarks/tags')
+      break
+    }
+    default:
+      throw new Error('offline: unknown kind ' + item.kind)
+  }
+  return out
+}
+
+async function inParallel(tasks, n) {
+  let i = 0
+  async function run() {
+    while (i < tasks.length) {
+      const t = tasks[i++]
+      await t()
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, run))
+}
+
+// apply holt, was plan gesammelt hat. Dateien, deren Änderungszeit sich seit dem letzten Mal
+// nicht geändert hat und die schon im Speicher liegen, werden nicht neu geholt.
+async function apply(item, p, previous, onProgress) {
+  const cache = await dataCache()
+  const urls = new Set()
+  const mtimes = {}
+  let size = 0
+  let done = 0
+  const total = p.lists.length + p.files.reduce((s, f) => s + f.urls.length, 0) + BOOT_URLS.length
+  const tick = () => onProgress && onProgress(++done, total)
+  const tasks = []
+  for (const u of [...BOOT_URLS, ...p.lists]) {
+    tasks.push(async () => {
+      try {
+        size += await store(cache, u)
+        urls.add(u)
+      } catch {
+        // einzelne Angaben dürfen fehlen
+      }
+      tick()
+    })
+  }
+  for (const f of p.files) {
+    for (const u of f.urls) {
+      tasks.push(async () => {
+        const old = previous?.mtimes?.[u]
+        const have = old !== undefined && f.mtime && old === f.mtime && (await cache.match(key(u)))
+        try {
+          if (have) {
+            size += (await have.clone().blob()).size
+          } else {
+            size += await store(cache, u)
+          }
+          urls.add(u)
+          mtimes[u] = f.mtime || 0
+        } catch {
+          // Vorschaubild fehlt oder Datei inzwischen weg
+        }
+        tick()
+      })
+    }
+  }
+  await inParallel(tasks, PARALLEL)
+  for (const [k, v] of Object.entries(p.json)) {
+    const body = JSON.stringify(v)
+    await cache.put(key(k), jsonResponse(v))
+    size += body.length
+    urls.add(k)
+  }
+  return { urls: [...urls], mtimes, size }
+}
+
+// Melden an den Service Worker, dass das Gerüst der App jetzt gebraucht wird.
+async function askShell() {
+  try {
+    const reg = await navigator.serviceWorker.ready
+    reg.active && reg.active.postMessage({ type: 'shell' })
+  } catch {
+    // ohne Service Worker kein Offline-Start, gespeichert ist trotzdem
+  }
+}
+
+// Je Eintrag läuft höchstens ein Speichern zur Zeit (etwa Aktualisieren und Mail-Seite).
+const running = new Map()
+
+export function makeOffline(item, onProgress, opts = {}) {
+  const id = itemId(item)
+  if (running.has(id)) return running.get(id)
+  const p = makeOfflineNow(item, onProgress, opts).finally(() => running.delete(id))
+  running.set(id, p)
+  return p
+}
+
+async function makeOfflineNow(item, onProgress, opts) {
+  if (!offlineSupported()) throw new Error('offline_unsupported')
+  if (!userId) throw new Error('offline: no user')
+  try {
+    if (navigator.storage && navigator.storage.persist) await navigator.storage.persist()
+  } catch {
+    // der Browser darf ablehnen
+  }
+  const id = itemId(item)
+  const index = await readIndex()
+  const previous = index.items.find((it) => it.id === id)
+  let p = { skipped: 0 }
+  let res
+  if (item.kind === 'mail') {
+    res = await applyMail(item, previous, onProgress, opts.only)
+    p = { skipped: res.skipped }
+  } else {
+    p = await plan(item)
+    res = await apply(item, p, previous, onProgress)
+  }
+  const others = index.items.filter((it) => it.id !== id)
+  if (previous) await deleteUrls(staleUrls(previous.urls || [], res.urls, others))
+  const entry = {
+    id,
+    kind: item.kind,
+    name: item.name || '',
+    area: item.area,
+    path: item.path,
+    wikiId: item.wikiId,
+    viewId: item.viewId,
+    accountId: item.accountId,
+    folders: item.folders,
+    mail: res.mail,
+    mtime: item.mtime,
+    extraUrls: item.extraUrls,
+    urls: res.urls,
+    mtimes: res.mtimes,
+    size: res.size,
+    skipped: p.skipped,
+    updatedAt: Math.floor(Date.now() / 1000),
+  }
+  const fresh = await readIndex()
+  await writeIndex({ items: [...fresh.items.filter((it) => it.id !== id), entry] })
+  await askShell()
+  return entry
+}
+
+async function deleteUrls(list) {
+  if (!list.length) return
+  const cache = await dataCache()
+  for (const u of list) await cache.delete(key(u))
+}
+
+export async function removeOffline(idOrItem) {
+  const id = typeof idOrItem === 'string' ? idOrItem : itemId(idOrItem)
+  const index = await readIndex()
+  const it = index.items.find((x) => x.id === id)
+  if (!it) return
+  const others = index.items.filter((x) => x.id !== id)
+  await deleteUrls(staleUrls(it.urls || [], [], others))
+  await writeIndex({ items: others })
+}
+
+// refreshOffline holt Ordner, Wikis, Ansichten, Lesezeichen und Mails neu (geänderte Dateien
+// nach, gelöschte entfernen). Fehler einzelner Einträge brechen den Rest nicht ab.
+export async function refreshOffline(id = null, onProgress) {
+  if (!offlineSupported() || !userId) return { ok: 0, failed: 0 }
+  const items = (await readIndex()).items.filter((it) => !id || it.id === id)
+  let ok = 0
+  let failed = 0
+  for (const it of items) {
+    try {
+      // Mail: immer mit der aktuellen Auswahl dieses Geräts; leer heißt aus.
+      if (it.kind === 'mail') {
+        const folders = mailOfflineFolders(it.accountId)
+        if (!folders.length) await removeOffline(it.id)
+        else await makeOffline({ ...it, folders }, onProgress)
+      } else await makeOffline(it, onProgress)
+      ok++
+    } catch {
+      failed++
+    }
+  }
+  return { ok, failed }
+}
+
+// offlineFetch: Netz zuerst, ohne Netz aus dem Speicher. Für Teile, die den Inhalt selbst holen
+// (etwa ein Buchleser), auch wenn der Service Worker die Seite noch nicht steuert.
+export async function offlineFetch(url, init = {}) {
+  try {
+    const res = await fetch(url, { credentials: 'same-origin', ...init })
+    return res
+  } catch (err) {
+    if (!userId || !offlineSupported()) throw err
+    const hit = await (await dataCache()).match(key(url))
+    if (hit) return hit
+    throw err
+  }
+}
+
+export function offlineUrl(area, path) {
+  return fileUrl(area, path)
+}
+
+// readStored liest einen eigenen JSON-Eintrag (etwa die Lesezeichen oder eine Ansicht).
+export async function readStored(k) {
+  if (!offlineSupported() || !userId) return null
+  try {
+    const hit = await (await dataCache()).match(key(k))
+    return hit ? await hit.json() : null
+  } catch {
+    return null
+  }
+}
+
+export const offlineBookmarks = () => readStored(BOOKMARKS_KEY)
+export const offlineView = (viewId) => readStored(VIEW_KEY_PREFIX + viewId)
+
+// usage: belegter und verfügbarer Speicher laut Browser.
+export async function storageUsage() {
+  try {
+    const est = await navigator.storage.estimate()
+    return { used: est.usage || 0, quota: est.quota || 0 }
+  } catch {
+    return { used: 0, quota: 0 }
+  }
+}
+
+// --- Mail ---
+//
+// Je Postfach mit eingeschaltetem Mail-Client hält das Gerät die gewählten Ordner offline
+// (Vorgabe der Posteingang; Auswahl je Gerät, Konto und Postfach in localStorage). Je Ordner die
+// neuesten 200 Mails: die Liste als eigener Eintrag (mailFolderKey), der Inhalt jeder Mail unter
+// der Adresse, die die Oberfläche ohne markSeen und images aufruft, und Anhänge bis 5 MB. Inhalte
+// gibt es je UID nur einmal; nachgeholt wird nur, was neu ist.
+
+function mailFoldersKey(accountId) {
+  return MAIL_FOLDERS_PREFIX + userId + '-' + Number(accountId)
+}
+
+// mailOfflineFolders: gewählte Ordner eines Postfachs auf diesem Gerät; ohne Wahl der Posteingang,
+// eine leere Liste heißt "aus".
+export function mailOfflineFolders(accountId, storage = globalThis.localStorage) {
+  try {
+    const raw = storage.getItem(mailFoldersKey(accountId))
+    if (raw === null || raw === undefined) return [...MAIL_DEFAULT_FOLDERS]
+    const list = JSON.parse(raw)
+    if (!Array.isArray(list)) return [...MAIL_DEFAULT_FOLDERS]
+    return [...new Set(list.filter((f) => typeof f === 'string' && f))]
+  } catch {
+    return [...MAIL_DEFAULT_FOLDERS]
+  }
+}
+
+export function setMailOfflineFolders(accountId, folders, storage = globalThis.localStorage) {
+  try {
+    storage.setItem(mailFoldersKey(accountId), JSON.stringify([...new Set(folders || [])]))
+  } catch {
+    // ohne Speicher gilt weiter die Vorgabe
+  }
+}
+
+function sameFolders(a, b) {
+  const x = [...new Set(a || [])].sort()
+  const y = [...new Set(b || [])].sort()
+  return x.length === y.length && x.every((v, i) => v === y[i])
+}
+
+// applyMail holt die gewählten Ordner eines Postfachs. Mit only wird nur dieser Ordner
+// nachgezogen, die übrigen behalten ihren Stand. Ein Ordner, der gerade nicht erreichbar ist,
+// behält seinen alten Stand.
+async function applyMail(item, previous, onProgress, only = null) {
+  const cache = await dataCache()
+  const acc = Number(item.accountId)
+  const prevMail = previous?.mail || {}
+  const prevFolders = prevMail.folders || {}
+  const listSizes = only ? { ...(prevMail.listSizes || {}) } : {}
+  let done = 0
+  let total = 0
+  const tick = () => onProgress && onProgress(++done, total)
+  if (!only) {
+    const lists = [...BOOT_URLS, '/api/m/mail/accounts', `/api/m/mail/accounts/${acc}/folders`]
+    total += lists.length
+    for (const u of lists) {
+      try {
+        listSizes[u] = await store(cache, u)
+      } catch {
+        // einzelne Angaben dürfen fehlen
+      }
+      tick()
+    }
+  }
+  const state = {}
+  for (const folder of [...new Set(item.folders || [])]) {
+    const prev = prevFolders[folder]
+    if (only && folder !== only) {
+      if (prev) state[folder] = prev
+      continue
+    }
+    let list
+    try {
+      list = await fetchJson('/api' + messagesPath(acc, folder, 0, MAIL_LIMITS.messages))
+    } catch {
+      if (prev) state[folder] = prev
+      continue
+    }
+    const p = planMailFolder(prev, list)
+    const msgs = {}
+    for (const uid of p.keep) msgs[uid] = prev.msgs[String(uid)]
+    total += p.fetch.length
+    const tasks = p.fetch.map((uid) => async () => {
+      try {
+        const url = '/api' + messagePath(acc, folder, uid)
+        const blob = await storeBlob(cache, url)
+        const m = JSON.parse(await blob.text())
+        const picks = mailAttachmentPicks(m)
+        const entry = { urls: [url], size: blob.size, skipped: picks.skipped }
+        for (const index of picks.pick) {
+          const au = attachmentUrl(acc, folder, uid, index)
+          try {
+            entry.size += await store(cache, au)
+            entry.urls.push(au)
+          } catch {
+            entry.skipped++
+          }
+        }
+        msgs[uid] = entry
+      } catch {
+        // fehlt diese Mail, wird sie beim nächsten Mal erneut versucht
+      }
+      tick()
+    })
+    await inParallel(tasks, PARALLEL)
+    const listJson = { items: p.items, total: Number(list.total) || 0, uidValidity: Number(list.uidValidity) || 0, at: Math.floor(Date.now() / 1000) }
+    await cache.put(key(mailFolderKey(acc, folder)), jsonResponse(listJson))
+    state[folder] = { uidValidity: listJson.uidValidity, msgs, listSize: JSON.stringify(listJson).length }
+  }
+  const urls = new Set()
+  let size = 0
+  let skipped = 0
+  for (const [u, n] of Object.entries(listSizes)) {
+    urls.add(u)
+    size += n || 0
+  }
+  for (const [folder, st] of Object.entries(state)) {
+    urls.add(mailFolderKey(acc, folder))
+    size += st.listSize || 0
+    for (const m of Object.values(st.msgs || {})) {
+      for (const u of m.urls || []) urls.add(u)
+      size += m.size || 0
+      skipped += m.skipped || 0
+    }
+  }
+  return { urls: [...urls], size, skipped, mtimes: {}, mail: { folders: state, listSizes } }
+}
+
+// ensureMailOffline passt die Mail-Einträge an: je Postfach mit Mail-Client einer mit den
+// gewählten Ordnern dieses Geräts, ohne Wahl der Posteingang. Postfächer, die es nicht mehr gibt
+// oder deren Auswahl leer ist, fallen weg. Nur online aufrufen.
+export async function ensureMailOffline(onProgress) {
+  if (!offlineSupported() || !userId) return
+  let accounts
+  try {
+    accounts = await fetchJson('/api/m/mail/accounts')
+  } catch {
+    return
+  }
+  if (!Array.isArray(accounts)) return
+  const items = (await readIndex()).items
+  for (const it of items) {
+    if (it.kind === 'mail' && !accounts.some((a) => a.id === it.accountId)) await removeOffline(it.id)
+  }
+  for (const a of accounts) {
+    const folders = mailOfflineFolders(a.id)
+    const id = itemId({ kind: 'mail', accountId: a.id })
+    const have = items.find((x) => x.id === id)
+    if (!folders.length) {
+      if (have) await removeOffline(id)
+      continue
+    }
+    if (have && sameFolders(have.folders, folders)) continue
+    try {
+      await makeOffline({ kind: 'mail', accountId: a.id, name: a.name, folders }, onProgress)
+    } catch {
+      // beim nächsten Aktualisieren erneut
+    }
+  }
+}
+
+// syncMailFromPage zieht den gespeicherten Stand eines Ordners nach, nachdem der Mail-Client
+// online die erste Seite der Liste geladen hat: nichts, nur Markierungen, oder neu/entfallen.
+export async function syncMailFromPage(accountId, folder, page, pageSize = 50) {
+  if (!offlineSupported() || !userId || !page) return 'none'
+  const id = itemId({ kind: 'mail', accountId })
+  const entry = (await readIndex()).items.find((x) => x.id === id)
+  if (!entry || !(entry.folders || []).includes(folder)) return 'none'
+  const stored = await readStored(mailFolderKey(accountId, folder))
+  const need = mailSyncNeeded(stored, page, pageSize)
+  if (need === 'flags') {
+    await (await dataCache()).put(key(mailFolderKey(accountId, folder)), jsonResponse({ ...stored, items: mergeMailFlags(stored.items, page.items) }))
+  } else if (need === 'full') {
+    await makeOffline({ ...entry }, null, { only: folder })
+  }
+  return need
+}
+
+export const offlineMailList = (accountId, folder) => readStored(mailFolderKey(accountId, folder))
+
+// --- Warteschlange ---
+
+function queueKey() {
+  return QUEUE_PREFIX + userId
+}
+
+export function readQueue(storage = globalThis.localStorage) {
+  try {
+    const raw = storage.getItem(queueKey())
+    const list = raw ? JSON.parse(raw) : []
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+function writeQueue(list, storage = globalThis.localStorage) {
+  try {
+    if (list.length) storage.setItem(queueKey(), JSON.stringify(list))
+    else storage.removeItem(queueKey())
+  } catch {
+    // ohne Speicher geht der Eintrag verloren; mehr ist nicht zu machen
+  }
+}
+
+export function queueWrite(method, path, body, storage = globalThis.localStorage) {
+  const list = readQueue(storage)
+  list.push({ method: String(method).toUpperCase(), path, body: body === undefined ? null : body, at: Date.now() })
+  writeQueue(list, storage)
+  return list.length
+}
+
+async function sendEntry(e) {
+  const init = { method: e.method, credentials: 'same-origin', headers: { 'X-FerrumNix': '1' } }
+  if (e.body !== null && e.body !== undefined) {
+    init.headers['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(e.body)
+  }
+  const res = await fetch('/api' + e.path, init)
+  return res.status
+}
+
+let flushing = null
+export function flushQueue(storage = globalThis.localStorage, send = sendEntry) {
+  if (flushing) return flushing
+  flushing = (async () => {
+    const list = readQueue(storage)
+    if (!list.length) return { sent: 0, dropped: 0, remaining: 0 }
+    const r = await flushEntries(list, send)
+    // Zwischendurch dazugekommene Einträge hinten anhängen.
+    const now = readQueue(storage)
+    writeQueue([...r.remaining, ...now.slice(list.length)], storage)
+    return { sent: r.sent, dropped: r.dropped, remaining: r.remaining.length }
+  })().finally(() => (flushing = null))
+  return flushing
+}
+
+// writeOrQueue schreibt sofort; scheitert es am Netz, kommt der Vorgang in die Warteschlange.
+// Antworten des Servers mit Fehler (4xx, 5xx) werden wie gewohnt geworfen.
+export async function writeOrQueue(method, path, body) {
+  try {
+    const res = await sendEntry({ method, path, body: body === undefined ? null : body })
+    if (res >= 200 && res < 300) return { queued: false }
+    if (res >= 500) {
+      queueWrite(method, path, body)
+      return { queued: true }
+    }
+    const err = new Error('HTTP ' + res)
+    err.status = res
+    throw err
+  } catch (err) {
+    if (err && err.status) throw err
+    queueWrite(method, path, body)
+    return { queued: true }
+  }
+}
+
+// clearOffline löscht alles, was dieses Gerät offline hält: Speicher aller Konten, Verzeichnis,
+// Warteschlange. Beim Abmelden.
+export async function clearOffline() {
+  try {
+    if (globalThis.localStorage) {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i)
+        if (k && k.startsWith(QUEUE_PREFIX)) localStorage.removeItem(k)
+      }
+    }
+  } catch {
+    // ohne Speicher nichts zu löschen
+  }
+  if (!('caches' in globalThis)) return
+  try {
+    for (const k of await caches.keys()) if (k.startsWith('fnx-data-') || k === META_CACHE) await caches.delete(k)
+  } catch {
+    // nichts zu tun
+  }
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/')
+    reg && reg.active && reg.active.postMessage({ type: 'clear' })
+  } catch {
+    // ohne Service Worker
+  }
+  userId = ''
+}
+
+// pendingWrites: Zahl der noch nicht gesendeten Schreibvorgänge (vor dem Abmelden fragen).
+export function pendingWrites() {
+  return userId ? readQueue().length : 0
+}
+
+// setUserForTests nur für Vitest.
+export function _setUserForTests(id) {
+  userId = String(id)
+}

@@ -1,0 +1,13 @@
+/* Schriften der Gestaltung "Werkbank": IBM Plex Sans und Plex Mono (SIL OFL 1.1), im Programm
+   mitgeliefert, kein Abruf bei Google. Nur lateinische Zeichen. Der Browser lädt eine Schrift erst,
+   wenn sie gebraucht wird, in der bisherigen Gestaltung also gar nicht. */
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-500.css';

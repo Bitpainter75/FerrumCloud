@@ -1,0 +1,53 @@
+import { describe, it, expect } from 'vitest'
+import { menuKeys } from './filemenu.js'
+
+const base = { multi: false, isDir: false, canWrite: true, canManage: true, sharesEnabled: true, pdfOk: true, offline: true, wiki: '' }
+
+describe('menuKeys', () => {
+  it('offers the full menu for a file with all rights', () => {
+    const k = menuKeys({ ...base, isPdf: true, editable: false })
+    expect(k).toEqual(expect.arrayContaining(['open', 'download', 'rename', 'move', 'copy', 'share', 'pdfEdit', 'saveZip', 'event', 'offline', 'details', 'delete']))
+    expect(k).not.toContain('rights')
+  })
+
+  it('offers rights and wiki only on folders with manage rights', () => {
+    const k = menuKeys({ ...base, isDir: true, wiki: 'mark' })
+    expect(k).toEqual(expect.arrayContaining(['downloadZip', 'rights', 'markWiki']))
+    expect(k).not.toContain('site')
+    expect(menuKeys({ ...base, isDir: true, canManage: false, wiki: 'open' })).not.toContain('rights')
+  })
+
+  it('reads only without write rights', () => {
+    const k = menuKeys({ ...base, canWrite: false, canManage: false })
+    expect(k).not.toContain('rename')
+    expect(k).not.toContain('delete')
+    expect(k).not.toContain('move')
+    expect(k).toContain('copy')
+  })
+
+  it('adds the other pane as target in the dual view', () => {
+    const k = menuKeys({ ...base, dual: true })
+    expect(k.indexOf('copyOther')).toBeLessThan(k.indexOf('copy'))
+    expect(k).toContain('moveOther')
+    expect(menuKeys({ ...base, dual: false })).not.toContain('copyOther')
+  })
+
+  it('merges several PDF and hides single item entries', () => {
+    const k = menuKeys({ ...base, multi: true, allPdf: true })
+    expect(k).toContain('pdfMerge')
+    expect(k).not.toContain('open')
+    expect(k).not.toContain('details')
+  })
+
+  it('keeps the short menu of the quick filters', () => {
+    expect(menuKeys({ ...base, kind: 'image' })).toEqual(['open', 'download', 'showInFolder', 'details'])
+  })
+
+  it('offers a new tab only for single folders in the workbench', () => {
+    expect(menuKeys({ ...base, isDir: true })).not.toContain('newTab')
+    const keys = menuKeys({ ...base, isDir: true, tabs: true })
+    expect(keys.indexOf('newTab')).toBe(keys.indexOf('open') + 1)
+    expect(menuKeys({ ...base, isDir: false, tabs: true })).not.toContain('newTab')
+    expect(menuKeys({ ...base, isDir: true, multi: true, tabs: true })).not.toContain('newTab')
+  })
+})

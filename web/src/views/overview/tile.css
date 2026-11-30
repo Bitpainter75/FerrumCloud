@@ -1,0 +1,141 @@
+/* Gemeinsame Zeilen der Kacheln der Übersicht (Präfix ov-, eingebunden von jeder Kachel). */
+.ov-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ov-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+}
+
+button.ov-row,
+a.ov-row {
+  cursor: pointer;
+}
+
+button.ov-row:hover,
+a.ov-row:hover {
+  background: var(--surface-2);
+}
+
+.ov-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ov-name,
+.ov-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-sub {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+
+.ov-side {
+  flex: none;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.ov-count {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.ov-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.ov-dot.ok {
+  background: var(--ok);
+}
+
+.ov-dot.warning {
+  background: var(--warn, #d29922);
+}
+
+.ov-dot.error {
+  background: var(--danger);
+}
+
+.ov-dot.running,
+.ov-dot.unseen {
+  background: var(--accent);
+}
+
+.ov-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.ov-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.ov-bar span.warning {
+  background: var(--warn, #d29922);
+}
+
+.ov-bar span.error {
+  background: var(--danger);
+}
+
+.ov-empty {
+  margin: 6px 8px;
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+
+.ov-err {
+  color: var(--danger);
+}
+
+.ov-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 8px 8px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.ov-stats strong {
+  color: var(--text);
+}

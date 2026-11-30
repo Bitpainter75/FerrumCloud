@@ -1,0 +1,305 @@
+import { describe, it, expect } from 'vitest'
+import {
+  pageOf,
+  backupPath,
+  relativeTime,
+  weekdayName,
+  scheduleText,
+  planState,
+  worstState,
+  dotClass,
+  runClass,
+  urlError,
+  joinRepoUrl,
+  pruneErrors,
+  timeValid,
+  lines,
+  emptyPlan,
+  planForm,
+  planBody,
+  planErrors,
+  repoErrors,
+  minimalSelection,
+  childName,
+  listRuns,
+} from './backup.js'
+
+const now = Date.UTC(2026, 10, 29, 12, 0, 0)
+const sec = now / 1000
+
+describe('backup routes', () => {
+  it('splits the rest into page and query', () => {
+    expect(pageOf('').page).toBe('')
+    expect(pageOf('plans').page).toBe('plans')
+    const p = pageOf('archives?repo=3')
+    expect(p.page).toBe('archives')
+    expect(p.query.get('repo')).toBe('3')
+    expect(pageOf('quatsch').page).toBe('')
+    expect(backupPath('archives', 'repo=3')).toBe('/m/backup/archives?repo=3')
+    expect(backupPath('')).toBe('/m/backup')
+  })
+})
+
+describe('relative time and schedule', () => {
+  it('shows short relative times', () => {
+    expect(relativeTime(sec + 3 * 3600, 'de', now)).toBe('in 3 Std.')
+    expect(relativeTime(sec - 2 * 86400, 'en', now)).toBe('2 days ago')
+    expect(relativeTime(sec + 10, 'en', now)).toBe('this minute')
+    expect(relativeTime(0, 'en', now)).toBe('')
+  })
+
+  it('names weekdays with Sunday as 0', () => {
+    expect(weekdayName(0, 'en')).toBe('Sunday')
+    expect(weekdayName(1, 'de')).toBe('Montag')
+  })
+
+  it('describes a schedule', () => {
+    const t = (k, p) => k + (p ? JSON.stringify(p) : '')
+    expect(scheduleText({ kind: 'manual' }, t, 'en')).toBe('backup.schedule.manualShort')
+    expect(scheduleText({ kind: 'daily', time: '03:00' }, t, 'en')).toBe('backup.schedule.dailyAt{"time":"03:00"}')
+    expect(scheduleText({ kind: 'weekly', time: '04:30', weekday: 6 }, t, 'en')).toBe('backup.schedule.weeklyAt{"day":"Saturday","time":"04:30"}')
+  })
+
+  it('builds the runs query', async () => {
+    // Nur die Adresse prüfen, ohne Server.
+    let url = ''
+    const orig = globalThis.fetch
+    globalThis.fetch = async (u) => {
+      url = u
+      return { ok: true, text: async () => '[]' }
+    }
+    try {
+      await listRuns(4, 10)
+    } finally {
+      globalThis.fetch = orig
+    }
+    expect(url).toBe('/api/m/backup/runs?planId=4&limit=10')
+  })
+})
+
+describe('plan state', () => {
+  const daily = { id: 1, enabled: true, schedule: { kind: 'daily' } }
+
+  it('knows running, off and never', () => {
+    expect(planState({ ...daily, running: true }, [], now)).toBe('running')
+    expect(planState({ ...daily, enabled: false, lastRun: sec }, [], now)).toBe('off')
+    expect(planState(daily, [], now)).toBe('never')
+  })
+
+  it('reports errors and warnings from runs', () => {
+    const p = { ...daily, lastRun: sec - 100, lastOk: sec - 100 }
+    expect(planState(p, [], now)).toBe('ok')
+    expect(planState(p, [{ planId: 1, startedAt: sec - 100, status: 'warning' }], now)).toBe('warning')
+    expect(planState(p, [{ planId: 1, startedAt: sec - 100, status: 'failed' }, { planId: 1, startedAt: sec - 50, status: 'running' }], now)).toBe('error')
+    expect(planState({ ...p, lastOk: sec - 5000, lastError: 'boom' }, [], now)).toBe('error')
+  })
+
+  it('warns when the last good backup is too old', () => {
+    const p = { ...daily, lastRun: sec - 3 * 86400, lastOk: sec - 3 * 86400 }
+    expect(planState(p, [], now)).toBe('warning')
+    expect(planState({ ...p, schedule: { kind: 'manual' } }, [], now)).toBe('ok')
+  })
+
+  it('summarises the worst plan', () => {
+    const ok = { ...daily, lastRun: sec, lastOk: sec }
+    const never = { ...daily, id: 2 }
+    const bad = { ...daily, id: 3, lastRun: sec, lastError: 'x' }
+    expect(worstState([], [], now)).toBe('')
+    expect(worstState([ok], [], now)).toBe('ok')
+    expect(worstState([ok, never], [], now)).toBe('never')
+    expect(worstState([ok, never, bad], [], now)).toBe('error')
+    expect(worstState([{ ...bad, enabled: false }], [], now)).toBe('')
+  })
+
+  it('maps states to colours', () => {
+    expect(dotClass('ok')).toBe('ok')
+    expect(dotClass('never')).toBe('idle')
+    expect(dotClass('')).toBe('idle')
+    expect(runClass('failed')).toBe('error')
+  })
+})
+
+describe('validation', () => {
+  it('checks repository addresses', () => {
+    expect(urlError('ssh', 'ssh://u123@u123.your-storagebox.de:23/./backup/docs')).toBe('')
+    expect(urlError('ssh', 'ssh://user@host/srv/borg')).toBe('')
+    expect(urlError('ssh', 'user@host:/srv/borg')).toBe('ssh')
+    expect(urlError('ssh', 'ssh://host:23/./x')).toBe('ssh')
+    expect(urlError('ssh', 'ssh://u@h:99999/./x')).toBe('ssh')
+    expect(urlError('ssh', 'ssh://u@h:23/./../x')).toBe('ssh')
+    expect(urlError('local', '/mnt/backup/repo')).toBe('')
+    expect(urlError('local', 'mnt/backup')).toBe('local')
+    expect(urlError('local', '/mnt/../etc')).toBe('local')
+    expect(urlError('ssh', '  ')).toBe('empty')
+  })
+
+  it('joins per-folder addresses', () => {
+    expect(joinRepoUrl('ssh://u@h:23/./borg/', 'docs')).toBe('ssh://u@h:23/./borg/docs')
+  })
+
+  it('requires every prune value and keeps at least one archive', () => {
+    expect(pruneErrors({ daily: 7, weekly: 4, monthly: 6, yearly: 0 })).toEqual([])
+    expect(pruneErrors({ daily: '', weekly: 4, monthly: 6, yearly: 0 })).toEqual(['daily'])
+    expect(pruneErrors({ daily: 1.5, weekly: -1, monthly: 6, yearly: 0 })).toEqual(['daily', 'weekly'])
+    expect(pruneErrors({ daily: 0, weekly: 0, monthly: 0, yearly: 0 })).toEqual(['all'])
+    expect(pruneErrors(emptyPlan().prune)).toEqual(['daily', 'weekly', 'monthly', 'yearly'])
+  })
+
+  it('checks times and lines', () => {
+    expect(timeValid('03:00')).toBe(true)
+    expect(timeValid('24:00')).toBe(false)
+    expect(timeValid('3:00')).toBe(false)
+    expect(lines(' a \n\n b\n')).toEqual(['a', 'b'])
+  })
+
+  it('validates a plan form', () => {
+    const f = emptyPlan()
+    expect(planErrors(f, true)).toEqual(['name', 'repositoryId', 'paths', 'prune.daily', 'prune.weekly', 'prune.monthly', 'prune.yearly'])
+    f.name = 'NAS'
+    f.repositoryId = 2
+    f.selection.paths = '/volume1/docs\n/volume1/fotos'
+    f.prune = { daily: 7, weekly: 4, monthly: 6, yearly: 1 }
+    expect(planErrors(f, true)).toEqual([])
+    f.mode = 'perFolder'
+    f.selection.mode = 'whitelist'
+    f.selection.root = 'relative'
+    f.schedule.time = 'x'
+    expect(planErrors(f, true)).toEqual(['baseUrl', 'sshKeyId', 'passphrase', 'root', 'names', 'time'])
+    f.base = { kind: 'local', url: '/mnt/borg', sshKeyId: 0, passphrase: '' }
+    f.selection.root = '/volume1'
+    f.selection.names = 'docs'
+    f.schedule.kind = 'manual'
+    expect(planErrors(f, false)).toEqual([])
+  })
+
+  it('validates a repository form', () => {
+    const f = { name: 'NAS', kind: 'ssh', url: 'ssh://u@h:23/./x', sshKeyId: 1, passphrase: '' }
+    expect(repoErrors(f, true)).toEqual(['passphrase'])
+    expect(repoErrors(f, false)).toEqual([])
+    expect(repoErrors({ ...f, init: true, encryption: 'none' }, true)).toEqual([])
+    expect(repoErrors({ name: '', kind: 'local', url: 'x', sshKeyId: 0, passphrase: 'p' }, true)).toEqual(['name', 'url'])
+  })
+})
+
+describe('plan form round trip', () => {
+  it('turns a server plan into a form and back', () => {
+    const server = {
+      id: 5,
+      name: 'Storage Box',
+      enabled: true,
+      mode: 'perFolder',
+      base: { kind: 'ssh', url: 'ssh://u@h:23/./borg', sshKeyId: 3 },
+      selection: { mode: 'blacklist', paths: [], root: '/volume1', names: ['tmp', 'cache'], depth: 2 },
+      excludes: ['*.tmp', '/volume1/@eaDir'],
+      compression: 'lz4',
+      archiveTemplate: '{folder}-{now}',
+      schedule: { kind: 'weekly', time: '02:15', weekday: 0 },
+      prune: { daily: 7, weekly: 4, monthly: 12, yearly: 2 },
+    }
+    const f = planForm(server)
+    expect(f.selection.names).toBe('tmp\ncache')
+    expect(f.base.passphrase).toBe('')
+    const body = planBody(f)
+    expect(body.base).toEqual({ kind: 'ssh', url: 'ssh://u@h:23/./borg', sshKeyId: 3 })
+    expect(body.repositoryId).toBeUndefined()
+    expect(body.selection).toEqual({ mode: 'blacklist', paths: [], root: '/volume1', names: ['tmp', 'cache'], depth: 2, ferrumnix: false })
+    expect(body.excludes).toEqual(['*.tmp', '/volume1/@eaDir'])
+    // Ältere Pläne ohne within und check: within 0, Prüfung monatlich.
+    expect(body.prune).toEqual({ daily: 7, weekly: 4, monthly: 12, yearly: 2, within: 0 })
+    expect(body.schedule).toEqual({ kind: 'weekly', time: '02:15', weekday: 0, check: 'monthly' })
+    f.base.passphrase = 'geheim'
+    expect(planBody(f).base.passphrase).toBe('geheim')
+  })
+
+  it('sends only the repository in single mode', () => {
+    const f = emptyPlan()
+    f.repositoryId = '4'
+    f.selection.paths = '/a'
+    const body = planBody(f)
+    expect(body.repositoryId).toBe(4)
+    expect(body.base).toBeUndefined()
+    expect(body.selection.paths).toEqual(['/a'])
+  })
+})
+
+describe('archive helpers', () => {
+  it('drops paths below selected folders', () => {
+    expect(minimalSelection(['a/b', 'a', 'c/d', 'c/de', 'a/b/c'])).toEqual(['a', 'c/d', 'c/de'])
+  })
+
+  it('names the last path part', () => {
+    expect(childName('volume1/docs/x.pdf')).toBe('x.pdf')
+    expect(childName('')).toBe('')
+  })
+})
+
+describe('source paths', () => {
+  it('rejects paths the server would not accept', () => {
+    const f = emptyPlan()
+    f.name = 'x'
+    f.repositoryId = 1
+    f.prune = { daily: 1, weekly: 0, monthly: 0, yearly: 0 }
+    for (const bad of ['/', '/volume1/', '/a//b', '/a/./b', 'rel']) {
+      f.selection.paths = bad
+      expect(planErrors(f, false), bad).toEqual(['paths'])
+    }
+    f.selection.paths = '/volume1/docker'
+    expect(planErrors(f, false)).toEqual([])
+  })
+})
+
+describe('backup safety helpers', () => {
+  it('allows a plan with only FerrumCloud itself and checks within', async () => {
+    const { emptyPlan, planErrors, planBody, pruneErrors } = await import('./backup.js')
+    const f = emptyPlan()
+    f.name = 'FerrumNix'
+    f.repositoryId = 2
+    f.prune = { daily: 0, weekly: 0, monthly: 0, yearly: 0, within: '' }
+    expect(planErrors(f, true)).toEqual(expect.arrayContaining(['paths', 'prune.all']))
+    f.ferrumnix = true
+    f.prune.within = 14
+    expect(planErrors(f, true)).toEqual([])
+    const body = planBody(f)
+    expect(body.selection.ferrumnix).toBe(true)
+    expect(body.selection.paths).toEqual([])
+    expect(body.prune.within).toBe(14)
+    expect(pruneErrors({ daily: 1, weekly: 0, monthly: 0, yearly: 0, within: -1 })).toEqual(['within'])
+    expect(pruneErrors({ daily: 1, weekly: 0, monthly: 0, yearly: 0, within: 4000 })).toEqual(['within'])
+  })
+
+  it('splits repository addresses for the guide', async () => {
+    const { sshParts, isStorageBox } = await import('./backup.js')
+    expect(sshParts('ssh', 'ssh://u123@u123.your-storagebox.de:23/./borg/docs')).toEqual({
+      user: 'u123', host: 'u123.your-storagebox.de', port: 23, path: './borg/docs',
+    })
+    expect(sshParts('ssh', 'ssh://me@nas/srv/borg').port).toBe(22)
+    expect(sshParts('ssh', 'kaputt')).toBeNull()
+    expect(sshParts('local', '/mnt/borg').path).toBe('/mnt/borg')
+    expect(isStorageBox('u1.your-storagebox.de')).toBe(true)
+    expect(isStorageBox('nas.local')).toBe(false)
+  })
+
+  it('builds guide commands without the passphrase', async () => {
+    const { guideCommands } = await import('./backup.js')
+    const c = guideCommands({ name: 'Ferrum Nix', kind: 'ssh', url: "ssh://u@h:23/./it's" }, '/data')
+    expect(c.env).toContain("export BORG_REPO='ssh://u@h:23/./it'\\''s'")
+    expect(c.env).toContain('BORG_RSH')
+    expect(c.env).toContain('read -rs BORG_PASSPHRASE')
+    expect(c.keyImport).toContain('Ferrum_Nix-borg-key.txt')
+    expect(c.ferrumnix).toContain('cp -a ~/restore/data/. ')
+    expect(c.ferrumnix).toContain('rm -f ferrumnix.db-wal ferrumnix.db-shm')
+    const l = guideCommands({ name: 'x', kind: 'local', url: '/mnt/borg' }, '/srv/fnx/data/')
+    expect(l.env).not.toContain('BORG_RSH')
+    expect(l.ferrumnix).toContain('~/restore/srv/fnx/data/.')
+  })
+
+  it('counts only backups for the state of a plan', async () => {
+    const { latestRun } = await import('./backup.js')
+    const runs = [
+      { planId: 1, kind: 'backup', status: 'ok', startedAt: 10 },
+      { planId: 1, kind: 'check', status: 'failed', startedAt: 20 },
+    ]
+    expect(latestRun(1, runs).status).toBe('ok')
+    expect(latestRun(1, runs, 'check').status).toBe('failed')
+  })
+})

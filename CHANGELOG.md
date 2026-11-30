@@ -1,0 +1,111 @@
+# Changelog
+
+## 0.1.0
+
+- First start: create the administrator account in the browser.
+- Sign in with a second factor from an authenticator app, required for administrators.
+- One interface for desktop and phone, with the navigation at the bottom on small screens.
+- System page with the version and the background jobs.
+- Accounts and groups: administrators add people, set passwords, reset the second factor and put people into groups.
+- Files: every account has its own area, administrators add shared areas and folders of the server.
+- Upload files and whole folders, by button or by dropping them, with progress; new folders, rename, move and copy, also between areas; download single files or folders as ZIP.
+- Permissions per folder for people and groups: read, read and write, or manage permissions, passed down to all subfolders.
+- Full text search across everything you may read, in file names, text files, Markdown and PDF.
+- Viewer for pictures, videos, audio, PDF, text and Markdown, with swiping on the phone.
+- Trash: deleted items stay for 30 days and can be restored.
+- New look in the style of a cloud drive: folder tree, folders as tiles and files as cards with previews, list view, sorting, a details panel with camera data, right click menu, and quick filters for photos, videos, music and documents.
+- The four themes of FerrumPix: dark, light, gray dark and gray light.
+- Wiki in your files: write Markdown pages with a live preview, paste or drop pictures right into the page, follow links between pages, see which pages link to the current one, and go back to earlier versions.
+- Links between pages follow along when a page or folder is renamed or moved.
+- When two people edit the same page, nothing is overwritten without asking.
+- Share links for people without an account: for a file or a whole folder, valid for a day, a week, a month or without end, with an optional password, with or without download. On the phone the link goes straight into the share menu.
+- My shares lists every link with its views, and lets you extend, protect or revoke it.
+- Whoever opens a link sees just what was shared, with previews and the viewer, and nothing else.
+- Select several files and folders with checkboxes, select all or invert the selection, and download, copy, move or delete them together. A selection downloads as one ZIP file.
+- Drag files and folders onto a folder, the folder tree or the path above the list to move them; hold CTRL to copy.
+- Choose the language in the account menu. It follows you to every device, and without a choice FerrumCloud speaks the language of the browser.
+- A lost password or authenticator can be reset on the server.
+- Every night FerrumCloud writes a consistent copy of its database into a folder you choose and keeps it for 7 days, so the backup of your server always has a clean copy.
+- Documents: everyone gets an inbox folder, and shared inboxes can be added for the household. Files dropped into an inbox are made searchable with text recognition in German and English.
+- FerrumCloud suggests title, date, correspondent, tags and target folder from your rules and the text of the document; you check the suggestion and file the document with one click.
+- Tags for everyone and private tags only you can see, correspondents, and rules with conditions on the text and the file name.
+- The Documents view lists all documents with their correspondent, date and tags, with filters and sorting, and the details of any file show and edit its document data.
+- A bell in the top bar tells you about new documents in your inboxes.
+- Publish a wiki as a website under a name of your choice, in the same reading view as the wiki (page tree in the wiki's order, table of contents, search), set up from the wiki's menu; with write access the site offers an Edit button.
+- Published sites can be public, protected by a password, or only for signed-in accounts that may read the folder. Search engines are kept out.
+- Every published page has a table of contents and a search, reads well on the phone, and takes its title, date, order and tags from optional lines at the top of the Markdown file.
+- New icons for settings, areas and the theme menu.
+- Appearance per account like in FerrumPix: four themes, nine accent colors and five levels of accent strength, the same on every device.
+- About FerrumCloud shows the version, the license, a link to the source code and every project FerrumCloud builds on, with its license.
+- Settings for administrators: name and public address of the installation, default language and theme, trash and session times, upload limit, versions per file, text recognition, second factor for everyone, password length, share links, and the folder and retention of the nightly database copy.
+- Ready for a Synology: the container runs as the user and group you set with PUID and PGID, and a template for the Container Manager is included.
+- Mail: each person adds their own IMAP mailboxes. Every 10 minutes FerrumCloud collects the mails from a folder of your choice, turns each into a PDF that looks like the original, puts it with all attachments into your inbox and moves the mail to a done folder. Passwords are stored encrypted.
+- Notifications on the phone: switch them on in the account menu, and new documents or failed mail fetching show up as a push message.
+- Markdown pages in the viewer get a table of contents next to the text.
+- Share link right in the selection bar when one item is selected.
+- Administrators choose a default accent color for the installation.
+- Panels and boxes line up at the same edges.
+- Choose the reading width for Markdown pages: narrow, normal or wide.
+- New theme blue gray, as in FerrumPix.
+- Backup section for administrators: back up folders of the server with Borg to a Hetzner Storage Box, another SSH server or a local folder, on a schedule, with live progress and thinning out of old archives. Existing repositories keep working, one repository for everything or one per folder.
+- Browse archives and restore files into a new folder of your files, never overwriting anything.
+- SSH keys are created right in the app; passphrases and keys are stored encrypted.
+- Bookmarks: your own bookmarks in folders and with tags, notes, title, description and icon fetched automatically, searchable together with your files.
+- Import the bookmark file any browser exports, export them again at any time.
+- Save a page from your phone through Share, or from the desktop with a bookmarklet.
+- Watch GitHub releases: get notified of new versions and have files matching a pattern downloaded into a folder of your files, optionally one subfolder per version; pre-releases on request.
+- Watch web pages for changes, limited to a part of the page by CSS selector, optionally only when a keyword appears or disappears, with a history and a side by side comparison of the versions.
+- Overview: everything at a glance on one page: new documents in your inboxes, new releases and page changes, the state of the backups, recently changed files with the space used, and for administrators the free space of the server and failed jobs. Turn tiles on or off and put them in your own order.
+- Set up the second factor by scanning a QR code; the key to type in and the app link stay.
+- Recovery codes: ten one-time codes to sign in when your phone is not at hand, shown once to copy or save as a text file, renewable at any time from the account menu.
+- Secrets of the second factor are now stored encrypted.
+- Changes made outside FerrumCloud, for example in a file manager, show up right away instead of after a few minutes.
+- Restoring from the trash brings back the permissions, share links and published sites that were set on the item; while it lies in the trash, none of them work.
+- When an account is deleted, administrators choose to keep its files as a shared area or to delete them for good; folders left behind by earlier deletions can be taken over or removed.
+- When a name is already taken while moving, copying or uploading, a dialog shows both files side by side and lets you skip, replace, rename or keep both, also for all remaining conflicts at once.
+- Edit PDF pages: rotate, delete and reorder pages, save selected pages as a new file, split after every page or at marks, and merge several PDF files into one; replacing the original keeps the old version in the trash.
+- Look inside ZIP and TAR archives without downloading them, open pictures, PDF and text right from the archive, extract everything or a selection into a new folder, and save a selection as a ZIP file.
+- Saved views for documents: keep a combination of filters under a name, find it in the sidebar with the number of matches, and update it when the filters change.
+- Administrators can set their own logo; it shows in the sidebar, on the sign in and share pages, in the browser tab and on published sites.
+- Wiki view: mark a folder as a wiki with its own name, read it with a page tree, contents and attached media, jump to any page with Ctrl+Alt+P, edit in place with link suggestions, sort pages by dragging and see broken links. Wikis from LeafWiki keep their titles, order and pictures.
+- Markdown reads better everywhere: larger text, more space between lines, code blocks set apart with a copy button, info, tip and warning boxes, and adjustable widths for the page tree and contents.
+- Drag the edge of the side panels, details panel and tables of contents to make them wider or narrower; the width is remembered.
+- Diagnostics for administrators: a diagnostic log you can switch on in the settings, and a watchdog that always runs and saves a report when FerrumCloud gets stuck, with a notification.
+- The system page lists log, hang and crash reports to download or delete, and saves a report on request.
+- Backup: one switch backs up FerrumCloud itself, with all files, the key for its secrets and a fresh copy of the database; the overview warns as long as no plan does it.
+- Backup: repositories are checked regularly after scheduled backups, by hand also thoroughly, and a test restore proves that the newest backup can be read. Keep all archives of the last days on top of daily, weekly, monthly and yearly ones.
+- Backup: a guide shows step by step how to restore with Borg alone, without FerrumCloud.
+- Documents: tags and correspondents in the side panel with counts, a date range filter (this year, last year, last 30 days or your own), bulk editing of many documents at once, and rules that match exact phrases, regular expressions or the sender of a mail. In the search, tag:Name and from:Name narrow the results.
+- Mailboxes inside your home network only connect on the usual mail ports, unless an administrator sets them up.
+- PDF editor: insert pages from other PDF files and pictures, duplicate pages and add blank pages, swap odd and even pages, reverse the order or interleave double-sided scans, select odd, even or a range, undo and redo every step, and zoom the page tiles.
+- PDF editor: crop pages by dragging or remove white margins automatically, split pages into halves, set title, author, subject and keywords, and export pages as PNG or JPEG into a folder.
+- Read offline in the installed app: make a file, folder, wiki, document, saved view or your bookmarks available offline and read them without a connection; they are kept up to date while you are online and removed when you sign out.
+- Changes made while offline that only concern you, such as reading positions, are sent as soon as the connection is back.
+- Read e-books right in your files: EPUB, MOBI, AZW3, FB2 and comics as CBZ, with table of contents, search, font, size, spacing and sepia or dark pages, page turning or scrolling, and your reading position kept for every device.
+- Bookmarks and highlights with notes in your books, and a new Books library with covers, authors, series, progress and a Continue reading row, also as a tile on the overview.
+- Contacts: address books with all the details your phone knows, shareable with other accounts read only or with editing, search, groups, photos, vCard import and export.
+- Sync contacts with your phone, tablet and Thunderbird over CardDAV, signed in with a separate app password per device that you can revoke at any time.
+- Calendar: several calendars for events and tasks with month, week, day and agenda views, repeating events, reminders as notifications, and calendars shared with other accounts read only or with editing.
+- Sync calendars and tasks with your phone and Thunderbird over CalDAV, a birthday calendar from your contacts with a reminder the day before, events linked to documents, and a new Events tile on the overview.
+- Mail client for reading: your mailboxes with their folders, search across folders, unread and flagged mails, moving by drag and drop, deleting into the trash folder, attachments with a preview, and an unread count in the sidebar.
+- HTML mails are shown in a safe frame; pictures from the web load only on request or for trusted senders, fetched by the server so senders cannot track your device.
+- Mail client for writing: new mails, reply, reply all and forward (quoted or as an attachment), simple formatting or plain text, a signature and display name per mailbox, attachments from your computer or from your files, address suggestions, and sending with Ctrl+Enter.
+- Drafts are kept on your mail server (saved every 30 seconds and when you close the window), sent mails go to your Sent folder, and the original is marked as answered or forwarded; mailboxes for the mail client no longer need a fetch folder.
+- Each folder remembers its view (grid or list) and sorting, on every device, and passes it on to its subfolders.
+- Two panes side by side like a classic commander: copy and move between them with F5 and F6, rename, view, edit, new folder and delete with the function keys, or by dragging.
+- Two pane view: files dropped from your computer land in the pane (or folder) under the pointer, New works on the active pane, the full context menu is available in both panes, and Tab only switches panes when the focus is in a pane.
+- Mail and your other data work together: save attachments straight into your files (with the usual choice when a name is taken), put a mail into a documents inbox as a PDF, add a sender to your contacts, and get address suggestions from all your address books, with a group adding all its members at once.
+- Invitations by mail: events with attendees can send invitations, updates and cancellations from one of your mailboxes, and invitations you receive show up as a card where you accept, answer maybe or decline; answers to your own invitations update the attendee in your calendar.
+- Music: your folders become albums with covers and tags, played in your browser on the device you use; formats the browser cannot play are converted on the fly, with playlists and the player state kept per account.
+- Create an event from a mail, with date, time and place picked up from the text, or link a mail to an existing event; events show their mails and open them again, even after the mail was moved.
+- Storage paths for documents: named templates for the whole location and file name (both the old and the paperless placeholders), chosen per document, rule, correspondent or tag; filed documents move along when their details or the template change, and nothing is ever overwritten.
+- Duplicates are recognized by their content when they arrive in an inbox, marked with a link to the existing document and can be filtered; the documents view can also show tiles with previews instead of the table.
+- The same navigation sits at the top of every sidebar: overview, files, documents, mail, calendar, contacts, wikis, books, music, bookmarks and watch are always one click away; it can be folded away on pages with long sidebars.
+- Music by artist, track, genre, year and decade, plus recently added, recently played, most played, top rated and favorites; rate tracks and albums with stars and a heart, plays are counted per account.
+- New icons throughout the app, the same family as in FerrumPix; set stars, hearts and flagged mails are filled.
+- Edit music tags for whole albums or single files (MP3, FLAC, Ogg, Opus, M4A) with suggestions from folder and file names, clean-up of comments, a preview before writing, and a new cover from your files, an upload or MusicBrainz; old versions go to the trash.
+- Convert tracks and albums to MP3, FLAC, Ogg Vorbis or Opus into any folder, with tags and cover, a file name pattern, a queue with progress and cancel, and a notification when done.
+- Lyrion Media Server: browse up to three servers with covers, search, sorting and favorites, play their albums in the browser or remote-control a Lyrion player from the player bar.
+- Mirror your Lyrion favorites into a folder of your files: only missing and changed tracks are copied, former favorites go to the trash, with progress, cancel and a notification.
+- Choose the folders your music library reads; music elsewhere stays out of albums, artists and search, but still plays from your files.
+- Four optional helper tiles for the overview: clock and date with the calendar week and a second time zone, weather for a place of your choice (data from Open-Meteo, fetched by the server, which sends only the place), a note saved as a Markdown file in your files, and a calculator with percent and a history. They start switched off; turn them on under Customize.

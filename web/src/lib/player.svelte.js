@@ -1,0 +1,631 @@
+// Zustand und Abspielwerk des Musik-Players. Lebt als Modul einmal im Browser-Fenster; die
+// Audio-Elemente entstehen hier per Skript und nicht in einer Seite, deshalb läuft die Musik beim
+// Blättern zwischen Ablage, Mail und anderen Seiten weiter. Abgespielt wird immer auf dem Gerät
+// des Benutzers.
+//
+// Lückenlos: zwei Audio-Elemente im Wechsel. Etwa 15 Sekunden vor dem Ende lädt das zweite den
+// nächsten Titel, beim Ende startet es sofort.
+import {
+  streamUrl,
+  opusSupported,
+  effectiveVolume,
+  rgModeFor,
+  shuffleOrder,
+  nextIndex,
+  moveItem,
+  indexAfterMove,
+  trackKey,
+  trackFromFile,
+  getState,
+  getTrack,
+  trackCoverUrl,
+  queueItemOf,
+  shouldCount,
+  setRating,
+} from './music.js'
+import { writeOrQueue } from './offline.js'
+
+const PRELOAD_SECONDS = 15
+const SAVE_EVERY_MS = 10000
+
+export const player = $state({
+  queue: [], // [{area, path, enabled}] oder Lyrion [{source: 'lyrion', server, trackId, enabled}]
+  index: -1,
+  position: 0,
+  duration: 0,
+  playing: false,
+  started: false, // in dieser Sitzung schon gespielt (sonst Knopf "Weiterhören")
+  shuffle: false,
+  repeat: 'off', // off | all | one
+  replayGain: 'auto', // off | track | album | auto
+  volume: 0.8,
+  muted: false,
+  view: 'bar', // bar | full | mini
+  lastCompact: 'bar', // wohin die Volldarstellung zurückklappt
+  error: '',
+  loading: false,
+  // Fernbedienung: gewähltes Lyrion-Gerät {server, playerId, name} oder null (dieser Browser).
+  // Dann spiegeln playing, position, duration, volume, muted, shuffle und repeat das Gerät, und
+  // remoteTrack ist sein laufender Titel (lib/lyrionremote.svelte.js).
+  remote: null,
+  remoteTrack: null,
+})
+
+// Angaben je Titel (Schlüssel Bereich:Pfad), gefüllt aus Album-Antworten; fehlt etwas, gilt der
+// Dateiname.
+export const tracks = $state({})
+
+let order = []
+let audios = null // [aktiv, vorgeladen]
+let preloadedIndex = -1
+let saveTimer = null
+let lastSave = 0
+let opusOk = true
+let saver = null // Funktion zum Speichern, von außen gesetzt (Tests, kein Netz)
+
+export function infoOf(item) {
+  if (!item) return null
+  if (item.source === 'lyrion') return tracks[trackKey(item)] || { ...item, title: '#' + item.trackId, name: '#' + item.trackId, artist: '', album: '' }
+  return tracks[trackKey(item)] || trackFromFile(item.area, item.path)
+}
+
+export function currentTrack() {
+  if (player.remote) return player.remoteTrack
+  return infoOf(player.queue[player.index])
+}
+
+export function rememberTracks(list) {
+  for (const t of list || []) if (t && (t.path || t.source === 'lyrion')) tracks[trackKey(t)] = t
+}
+
+// Fernbedienung: solange ein Lyrion-Gerät gewählt ist, gehen die Bedienbefehle an remote statt
+// an die Audio-Elemente. remote kommt aus lib/lyrionremote.svelte.js (kein Import hier, damit
+// der Player ohne Lyrion auskommt).
+let remote = null
+export function setRemoteControl(r) {
+  remote = r
+}
+
+// pauseLocal hält die Wiedergabe im Browser an (beim Wechsel auf ein Lyrion-Gerät).
+export function pauseLocal() {
+  if (audios && !audios[0].paused) audios[0].pause()
+}
+
+// fillInfo holt Angaben (Titel, Künstler, ReplayGain, Format) für Einträge, die nur den
+// Dateinamen kennen, etwa aus der Ablage oder dem gespeicherten Zustand. Nacheinander und
+// begrenzt, damit eine lange Warteschlange den Server nicht flutet.
+let filling = false
+export async function fillInfo(items, max = 40) {
+  if (filling || typeof fetch === 'undefined') return
+  filling = true
+  try {
+    let n = 0
+    for (const it of items || []) {
+      if (n >= max) break
+      if (!it || it.source === 'lyrion' || tracks[trackKey(it)]) continue
+      n++
+      try {
+        const t = await getTrack(it.area, it.path)
+        if (t && t.path) tracks[trackKey(t)] = t
+      } catch {
+        // ohne Angaben bleibt der Dateiname
+      }
+    }
+  } finally {
+    filling = false
+  }
+}
+
+function ensureAudio() {
+  if (audios || typeof globalThis.Audio === 'undefined') return audios
+  opusOk = opusSupported()
+  audios = [new Audio(), new Audio()]
+  for (const a of audios) {
+    a.preload = 'auto'
+    a.addEventListener('timeupdate', () => onTime(a))
+    a.addEventListener('durationchange', () => {
+      if (a === audios[0]) player.duration = a.duration || 0
+    })
+    a.addEventListener('ended', () => onEnded(a))
+    a.addEventListener('play', () => {
+      if (a === audios[0]) player.playing = true
+    })
+    a.addEventListener('pause', () => {
+      if (a === audios[0] && !a.ended) {
+        player.playing = false
+        saveSoon(true)
+      }
+    })
+    a.addEventListener('error', () => {
+      if (a !== audios[0]) return
+      player.error = 'play_failed'
+      // Fehlende oder kaputte Datei überspringen statt anzuhalten.
+      const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat === 'all' ? 'all' : 'off' })
+      if (n >= 0 && n !== player.index) playIndex(n)
+    })
+  }
+  return audios
+}
+
+function applyVolume() {
+  if (!audios) return
+  const t = currentTrack()
+  const mode = rgModeFor(player.replayGain, player.queue, player.index, player.shuffle)
+  audios[0].volume = player.muted ? 0 : effectiveVolume(player.volume, t, mode)
+  audios[0].muted = player.muted
+}
+
+// Wiedergaben zählen: gehörte Zeit je Abspielvorgang (Springen zählt nicht), gemeldet einmal,
+// sobald die Zählregel erfüllt ist. Offline geht die Meldung in die Warteschlange.
+let listen = null
+
+function startListen(item) {
+  // Lyrion-Titel zählen nicht (der Server kennt sie nicht).
+  listen = item && item.source !== 'lyrion' ? { area: item.area, path: item.path, seconds: 0, lastT: 0, reported: false } : null
+}
+
+function trackListen(a) {
+  if (!listen || a.paused) return
+  const now = a.currentTime || 0
+  const dt = now - listen.lastT
+  listen.lastT = now
+  if (dt > 0 && dt < 2) listen.seconds += dt
+  if (!listen.reported && shouldCount(listen.seconds, a.duration || infoOf(listen)?.duration)) {
+    listen.reported = true
+    const body = { area: listen.area, path: listen.path, at: Math.floor(Date.now() / 1000), listened: Math.round(listen.seconds) }
+    const key = trackKey(listen)
+    writeOrQueue('POST', '/m/music/played', body).catch(() => {})
+    // Zahl gleich zeigen, ohne neu zu laden.
+    const t = tracks[key]
+    if (t) tracks[key] = { ...t, plays: (t.plays || 0) + 1, lastPlayed: body.at }
+  }
+}
+
+// rateTrack setzt Sterne bzw. Herz eines Titels und zeigt das Ergebnis sofort.
+export async function rateTrack(item, change) {
+  if (!item || item.source === 'lyrion') return
+  const key = trackKey(item)
+  const before = tracks[key] || infoOf(item)
+  tracks[key] = { ...before, ...change }
+  try {
+    const res = await setRating({ area: item.area, path: item.path }, change)
+    tracks[key] = { ...tracks[key], rating: res.rating, favorite: res.favorite }
+  } catch {
+    tracks[key] = before
+  }
+}
+
+function onTime(a) {
+  if (!audios || a !== audios[0]) return
+  trackListen(a)
+  player.position = a.currentTime || 0
+  updatePositionState()
+  // Nächsten Titel vorladen.
+  const left = (a.duration || 0) - (a.currentTime || 0)
+  if (a.duration && left < PRELOAD_SECONDS && player.repeat !== 'one') {
+    const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat })
+    if (n >= 0 && n !== preloadedIndex) {
+      preloadedIndex = n
+      audios[1].src = streamUrl(infoOf(player.queue[n]), opusOk)
+      audios[1].load()
+    }
+  }
+  saveSoon(false)
+}
+
+function onEnded(a) {
+  if (!audios || a !== audios[0]) return
+  if (player.repeat === 'one') {
+    a.currentTime = 0
+    startListen(player.queue[player.index])
+    a.play().catch(() => {})
+    return
+  }
+  const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat })
+  if (n < 0) {
+    player.playing = false
+    player.position = 0
+    saveSoon(true)
+    return
+  }
+  // Vorgeladenes Element übernimmt ohne Lücke, aber nur, wenn es wirklich Daten hat (readyState ab
+  // HAVE_FUTURE_DATA) und nicht mit einem Fehler steht; sonst und wenn play() scheitert, wird der
+  // Titel wie bei einem Klick neu geladen. Vorher blieb der Player dann stumm stehen.
+  const pre = audios[1]
+  if (n === preloadedIndex && !pre.error && pre.readyState >= 3) {
+    clearPendingSeek()
+    audios.reverse()
+    player.index = n
+    startListen(player.queue[n])
+    player.position = 0
+    player.duration = audios[0].duration || 0
+    preloadedIndex = -1
+    applyVolume()
+    const started = audios[0]
+    started.play().catch((err) => {
+      if (err?.name !== 'AbortError' && audios[0] === started && player.index === n) playIndex(n)
+    })
+    audios[1].removeAttribute('src')
+    updateMediaSession()
+    saveSoon(true)
+  } else playIndex(n)
+}
+
+// pendingSeek: Sprung an eine gemerkte Stelle, sobald die Angaben des Titels geladen sind.
+let pendingSeek = null
+
+function clearPendingSeek() {
+  if (!pendingSeek) return
+  pendingSeek.el.removeEventListener('loadedmetadata', pendingSeek.fn)
+  pendingSeek = null
+}
+
+// playIndex: Titel n der Warteschlange von vorn (oder ab at) abspielen.
+export function playIndex(n, at = 0) {
+  // Wer im Browser abspielt, wählt damit den Browser als Ausgabe.
+  if (remote) remote.release()
+  const a = ensureAudio()
+  if (!a || n < 0 || n >= player.queue.length) return
+  player.index = n
+  player.error = ''
+  player.position = at
+  player.started = true
+  preloadedIndex = -1
+  startListen(player.queue[n])
+  if (listen) listen.lastT = at
+  const t = infoOf(player.queue[n])
+  // Ein noch offener Sprung eines früheren Starts darf den neuen Titel nicht treffen (sonst
+  // begann er mittendrin).
+  clearPendingSeek()
+  a[0].src = streamUrl(t, opusOk)
+  a[1].removeAttribute('src')
+  if (at > 0) {
+    const el = a[0]
+    const src = el.src
+    const seekOnce = () => {
+      clearPendingSeek()
+      if (el.src === src) el.currentTime = at
+    }
+    pendingSeek = { el, fn: seekOnce }
+    el.addEventListener('loadedmetadata', seekOnce)
+  }
+  applyVolume()
+  a[0].play().catch(() => {
+    player.playing = false
+  })
+  updateMediaSession()
+  saveSoon(true)
+}
+
+export function togglePlay() {
+  if (remote) return remote.togglePlay()
+  const a = ensureAudio()
+  if (!a) return
+  if (!player.queue.length) return
+  if (!player.started || !a[0].src) {
+    playIndex(Math.max(0, player.index), player.position)
+    return
+  }
+  // Steht das Element mit einem Fehler oder ohne Daten (etwa eine abgerissene Verbindung), hilft
+  // ein bloßes play() nicht: dann an derselben Stelle neu laden.
+  if (a[0].paused) {
+    if (a[0].error || a[0].networkState === 3) return playIndex(player.index, a[0].currentTime || 0)
+    a[0].play().catch((err) => {
+      if (err?.name !== 'AbortError') playIndex(player.index, a[0].currentTime || 0)
+    })
+  } else a[0].pause()
+}
+
+export function stop() {
+  if (remote) return remote.stop()
+  if (!audios) return
+  audios[0].pause()
+  audios[0].currentTime = 0
+  player.position = 0
+  player.playing = false
+  saveSoon(true)
+}
+
+export function next() {
+  if (remote) return remote.next()
+  const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat === 'off' ? 'off' : 'all' })
+  if (n >= 0) playIndex(n)
+}
+
+// previous: nach den ersten drei Sekunden zurück an den Anfang, sonst der Titel davor.
+export function previous() {
+  if (remote) return remote.previous()
+  if (audios && audios[0].currentTime > 3) {
+    seek(0)
+    return
+  }
+  const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat === 'off' ? 'off' : 'all', dir: -1 })
+  if (n >= 0) playIndex(n)
+  else seek(0)
+}
+
+export function seek(sec) {
+  if (remote) return remote.seek(sec)
+  player.position = sec
+  if (audios && audios[0].src) audios[0].currentTime = sec
+  updatePositionState()
+}
+
+export function setVolume(v) {
+  if (remote) return remote.setVolume(v)
+  player.volume = Math.min(1, Math.max(0, v))
+  if (player.volume > 0) player.muted = false
+  applyVolume()
+  saveSoon(false)
+}
+
+export function toggleMute() {
+  if (remote) return remote.toggleMute()
+  player.muted = !player.muted
+  applyVolume()
+}
+
+export function setReplayGain(mode) {
+  player.replayGain = mode
+  applyVolume()
+  saveSoon(false)
+}
+
+export function toggleShuffle() {
+  if (remote) return remote.toggleShuffle()
+  player.shuffle = !player.shuffle
+  order = player.shuffle ? shuffleOrder(player.queue.length, Math.max(0, player.index)) : []
+  preloadedIndex = -1
+  applyVolume()
+  saveSoon(false)
+}
+
+export function cycleRepeat() {
+  if (remote) return remote.cycleRepeat()
+  player.repeat = player.repeat === 'off' ? 'all' : player.repeat === 'all' ? 'one' : 'off'
+  preloadedIndex = -1
+  saveSoon(false)
+}
+
+// --- Warteschlange ---
+
+function itemsOf(list) {
+  return list.map(queueItemOf)
+}
+
+// playList: Liste ersetzen und ab start spielen; shuffle mischt dabei.
+export function playList(list, start = 0, { shuffle = null } = {}) {
+  rememberTracks(list.filter((t) => t.title !== undefined))
+  player.queue = itemsOf(list)
+  if (shuffle !== null) player.shuffle = shuffle
+  let first = Math.max(0, Math.min(start, player.queue.length - 1))
+  if (player.shuffle) {
+    order = shuffleOrder(player.queue.length, shuffle ? Math.floor(Math.random() * player.queue.length) : first)
+    if (shuffle) first = order[0]
+  } else order = []
+  if (player.queue.length) playIndex(first)
+  fillInfo(player.queue.slice(first))
+}
+
+export function enqueue(list) {
+  rememberTracks(list.filter((t) => t.title !== undefined))
+  const add = itemsOf(list)
+  const startIdx = player.queue.length
+  player.queue = [...player.queue, ...add]
+  if (player.shuffle) order = [...order, ...add.map((_, i) => startIdx + i)]
+  if (player.index < 0 && player.queue.length) player.index = 0
+  preloadedIndex = -1
+  saveSoon(true)
+  fillInfo(add)
+}
+
+export function moveQueue(from, to) {
+  player.queue = moveItem(player.queue, from, to)
+  player.index = indexAfterMove(player.index, from, to)
+  if (player.shuffle) order = shuffleOrder(player.queue.length, player.index)
+  preloadedIndex = -1
+  saveSoon(true)
+}
+
+export function toggleEnabled(i) {
+  const q = player.queue.slice()
+  q[i] = { ...q[i], enabled: q[i].enabled === false }
+  player.queue = q
+  preloadedIndex = -1
+  saveSoon(true)
+}
+
+export function removeAt(i) {
+  const q = player.queue.slice()
+  q.splice(i, 1)
+  const wasCurrent = i === player.index
+  player.queue = q
+  if (i < player.index) player.index--
+  if (player.shuffle) order = shuffleOrder(q.length, Math.max(0, player.index))
+  preloadedIndex = -1
+  if (!q.length) clearQueue()
+  else if (wasCurrent) {
+    player.index = Math.min(i, q.length - 1)
+    if (player.playing) playIndex(player.index)
+  }
+  saveSoon(true)
+}
+
+export function clearQueue() {
+  if (audios) {
+    audios[0].pause()
+    audios[0].removeAttribute('src')
+    audios[1].removeAttribute('src')
+  }
+  player.queue = []
+  player.index = -1
+  player.position = 0
+  player.duration = 0
+  player.playing = false
+  player.started = false
+  order = []
+  if (player.view === 'full') player.view = player.lastCompact === 'mini' ? 'mini' : 'bar'
+  saveSoon(true)
+}
+
+// --- Ansicht ---
+
+export function openFull() {
+  if (player.view !== 'full') player.lastCompact = player.view
+  player.view = 'full'
+}
+
+// closeFull klappt zurück in den vorherigen Zustand; war es der Miniplayer, öffnet goMini ihn
+// wieder (als eigenes Fenster, wo der Browser es kann; Zuklappen ist eine Benutzeraktion).
+export function closeFull() {
+  if (player.lastCompact === 'mini') goMini()
+  else player.view = 'bar'
+}
+
+export function setCompact(v) {
+  player.lastCompact = v
+  if (player.view !== 'full') player.view = v
+}
+
+// Der Miniplayer als eigenes Fenster (Document Picture-in-Picture) braucht eine Benutzeraktion;
+// PlayerHost meldet hier, wie er geöffnet wird.
+let miniOpener = null
+export function setMiniOpener(fn) {
+  miniOpener = fn
+}
+
+export function goMini() {
+  player.lastCompact = 'mini'
+  player.view = 'mini'
+  if (miniOpener) miniOpener()
+}
+
+export function goBar() {
+  player.lastCompact = 'bar'
+  player.view = 'bar'
+}
+
+// --- Zustand je Konto ---
+
+// Lyrion-Titel kennt der Server von FerrumCloud nicht; sie bleiben aus dem gemerkten Stand
+// draußen, der laufende Titel zählt dann auf den nächsten Titel aus der Ablage.
+export function stateBody() {
+  const queue = []
+  let index = -1
+  player.queue.forEach((q, i) => {
+    if (q.source === 'lyrion') return
+    if (i <= player.index || index < 0) index = queue.length
+    queue.push(q)
+  })
+  if (!queue.length) index = -1
+  return {
+    queue: queue.slice(0, 5000),
+    index: Math.min(index, 4999),
+    position: Math.round((player.position || 0) * 10) / 10,
+    shuffle: player.shuffle,
+    repeat: player.repeat,
+    replayGain: player.replayGain,
+    volume: player.volume,
+  }
+}
+
+export function setSaver(fn) {
+  saver = fn
+}
+
+function saveSoon(force) {
+  if (!saver) return
+  const now = Date.now()
+  clearTimeout(saveTimer)
+  if (force || now - lastSave > SAVE_EVERY_MS) {
+    lastSave = now
+    saver(stateBody())
+  } else saveTimer = setTimeout(() => saveSoon(true), SAVE_EVERY_MS - (now - lastSave))
+}
+
+// saveNow beim Verlassen der Seite.
+export function saveNow() {
+  if (saver && player.queue.length) saver(stateBody(), true)
+}
+
+// loadState: gemerkten Stand holen, aber nicht abspielen (Browser verbieten Autoplay; die Leiste
+// zeigt dann "Weiterhören").
+export async function loadState(fetchState = getState) {
+  try {
+    const s = await fetchState()
+    if (!s || !Array.isArray(s.queue) || !s.queue.length) return
+    if (player.queue.length) return
+    player.queue = s.queue.map((q) => ({ area: q.area, path: q.path, enabled: q.enabled !== false }))
+    player.index = Math.min(Math.max(0, s.index || 0), player.queue.length - 1)
+    player.position = Number(s.position) || 0
+    player.shuffle = !!s.shuffle
+    player.repeat = ['off', 'all', 'one'].includes(s.repeat) ? s.repeat : 'off'
+    player.replayGain = ['off', 'track', 'album', 'auto'].includes(s.replayGain) ? s.replayGain : 'auto'
+    if (Number.isFinite(Number(s.volume))) player.volume = Math.min(1, Math.max(0, Number(s.volume)))
+    order = player.shuffle ? shuffleOrder(player.queue.length, player.index) : []
+    fillInfo(player.queue.slice(player.index))
+  } catch {
+    // ohne Stand: leer
+  }
+}
+
+// --- Media Session ---
+
+export function updateMediaSession() {
+  const ms = globalThis.navigator?.mediaSession
+  if (!ms) return
+  const t = currentTrack()
+  if (!t) return
+  try {
+    const origin = globalThis.location?.origin || ''
+    const art = [96, 256, 512].map((s) => ({ src: origin + trackCoverUrl(t, s >= 256 ? (s >= 512 ? 512 : 256) : 128), sizes: `${s}x${s}` }))
+    ms.metadata = new globalThis.MediaMetadata({ title: t.title || t.name, artist: t.artist || '', album: t.album || '', artwork: art })
+  } catch {
+    // ohne MediaMetadata
+  }
+}
+
+let lastPos = 0
+function updatePositionState() {
+  const ms = globalThis.navigator?.mediaSession
+  if (!ms?.setPositionState || !audios || remote) return
+  const now = Date.now()
+  if (now - lastPos < 1000) return
+  lastPos = now
+  const d = audios[0].duration
+  if (!Number.isFinite(d) || d <= 0) return
+  try {
+    ms.setPositionState({ duration: d, playbackRate: audios[0].playbackRate || 1, position: Math.min(d, audios[0].currentTime || 0) })
+  } catch {
+    // alte Browser
+  }
+}
+
+export function initMediaSession() {
+  const ms = globalThis.navigator?.mediaSession
+  if (!ms) return
+  const set = (name, fn) => {
+    try {
+      ms.setActionHandler(name, fn)
+    } catch {
+      // nicht unterstützt
+    }
+  }
+  set('play', () => togglePlayIf(true))
+  set('pause', () => togglePlayIf(false))
+  set('stop', stop)
+  set('previoustrack', previous)
+  set('nexttrack', next)
+  set('seekto', (d) => d && d.seekTime != null && seek(d.seekTime))
+  set('seekbackward', (d) => seek(Math.max(0, player.position - ((d && d.seekOffset) || 10))))
+  set('seekforward', (d) => seek(player.position + ((d && d.seekOffset) || 10)))
+}
+
+function togglePlayIf(wantPlay) {
+  if (wantPlay !== player.playing) togglePlay()
+}
+
+// Für Tests: Reihenfolge setzen.
+export function _order() {
+  return order
+}

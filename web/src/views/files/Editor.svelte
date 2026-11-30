@@ -1,0 +1,474 @@
+<script>
+  // Markdown-Editor über der ganzen Seite: links schreiben, rechts die Vorschau, auf dem Handy
+  // umschaltbar. Speichern mit STRG+S oder dem Knopf; hat inzwischen jemand anderes gespeichert,
+  // fragt der Editor nach, statt fremde Änderungen zu überschreiben. Bilder und Dateien per
+  // Einfügen oder Hineinziehen landen im Ordner "assets" neben der Seite.
+  import { onMount, onDestroy, tick } from 'svelte'
+  import Icon from '../Icon.svelte'
+  import WidthMenu from '../WidthMenu.svelte'
+  import { reading, readingPx } from '../../lib/reading.svelte.js'
+  import Dialog from './Dialog.svelte'
+  import HistoryDialog from './HistoryDialog.svelte'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { askConfirm, askText } from '../../lib/ask.svelte.js'
+  import { renderMarkdown, isRelativeUrl, enhanceMarkdown } from '../../lib/markdown.js'
+  import { fileUrl, joinPath, parentPath, baseName, fileKind } from '../../lib/files.js'
+  import { getText, putText, backlinks, resolveRelative, relativeLink, parseFileUrl, isMarkdown } from '../../lib/wiki.js'
+  import { uploadFile } from '../../lib/upload.js'
+
+  // inline: in eine Seite eingebettet (Wiki-Ansicht) statt über der ganzen Seite.
+  // suggestLinks(query): Vorschläge für Links auf andere Seiten beim Tippen von "[" und "](".
+  let { area, path, canWrite = true, onclose, onsaved, onopenpath, inline = false, suggestLinks = null, resolveImage = null } = $props()
+
+  let host = $state()
+  let view = null
+  let cm = null
+  let content = $state('')
+  let etag = $state('')
+  let dirty = $state(false)
+  let saving = $state(false)
+  let loaded = $state(false)
+  let error = $state('')
+  let conflict = $state(null)
+  let mode = $state(typeof innerWidth !== 'undefined' && innerWidth < 900 ? 'edit' : 'split')
+  let history = $state(false)
+  let links = $state([])
+  let html = $state('')
+  let previewTimer
+  let imageInput = $state()
+  let previewEl = $state()
+
+  // Kopierknöpfe an Codeblöcken der Vorschau, nach jedem neuen Stand.
+  $effect(() => {
+    html
+    tick().then(() => enhanceMarkdown(previewEl, { copy: t('md.copy'), copied: t('md.copied') }))
+  })
+
+  let name = $derived(baseName(path))
+
+  // resolveImage: eigene Auflösung von Bildzielen (die Wiki-Ansicht löst damit auch absolute Ziele
+  // aus LeafWiki wie "/assets/<id>/bild.png" auf); Links bleiben wie bisher.
+  function resolve(url, kind) {
+    if (resolveImage && kind === 'img') return resolveImage(url)
+    if (!isRelativeUrl(url)) return url
+    const p = resolveRelative(path, url)
+    return p === null ? '#' : fileUrl(area, p) + (url.includes('#') ? '#' + url.split('#')[1] : '')
+  }
+
+  function updatePreview() {
+    clearTimeout(previewTimer)
+    previewTimer = setTimeout(() => (html = renderMarkdown(content, resolve)), 120)
+  }
+
+  onMount(async () => {
+    try {
+      const res = await getText(area, path)
+      content = res.content
+      etag = res.etag
+      html = renderMarkdown(content, resolve)
+      loaded = true
+      cm = await import('../../lib/cm.js')
+      view = cm.createEditor(host, content, {
+        onChange: (text) => {
+          content = text
+          dirty = true
+          updatePreview()
+        },
+        onSave: save,
+        onFiles: attach,
+        placeholderText: t('editor.placeholder'),
+        suggestLinks,
+      })
+      if (!canWrite) mode = 'preview'
+      view.focus()
+    } catch (err) {
+      error = errorText(err)
+    }
+    backlinks(area, path)
+      .then((l) => (links = l))
+      .catch(() => {})
+  })
+
+  onDestroy(() => {
+    clearTimeout(previewTimer)
+    view?.destroy()
+  })
+
+  async function save() {
+    if (!canWrite || saving || !loaded) return
+    saving = true
+    error = ''
+    const text = content
+    try {
+      const res = await putText(area, path, text, etag)
+      etag = res.etag
+      if (content === text) dirty = false
+      onsaved?.()
+    } catch (err) {
+      if (err.code === 'conflict') conflict = { etag: err.etag }
+      else error = errorText(err)
+    } finally {
+      saving = false
+    }
+  }
+
+  async function overwrite() {
+    etag = conflict.etag
+    conflict = null
+    await save()
+  }
+
+  async function reload() {
+    conflict = null
+    const res = await getText(area, path)
+    etag = res.etag
+    content = res.content
+    cm.setContent(view, res.content)
+    dirty = false
+    html = renderMarkdown(content, resolve)
+  }
+
+  async function close() {
+    if (dirty && !(await askConfirm(t('editor.discard'), { danger: true }))) return
+    onclose()
+  }
+
+  // Bilder und Dateien in den Ordner "assets" neben der Seite laden und verlinken.
+  async function attach(files) {
+    const dir = joinPath(parentPath(path), 'assets')
+    for (const file of files) {
+      let fname = file.name
+      if (!fname || fname === 'image.png') fname = `bild-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`
+      try {
+        const res = await uploadFile({ area, dir, name: fname, file })
+        const rel = relativeLink(path, res.path)
+        const label = baseName(res.path)
+        cm.insertText(view, fileKind(label) === 'image' ? `![${label}](${rel})\n` : `[${label}](${rel})`)
+      } catch (err) {
+        error = errorText(err)
+      }
+    }
+  }
+
+  function pickImage(e) {
+    const files = [...(e.currentTarget.files || [])]
+    e.currentTarget.value = ''
+    if (files.length) attach(files)
+  }
+
+  // Klicks auf Links zu anderen Seiten bleiben im Editor bzw. Betrachter statt die Rohdatei zu
+  // öffnen. Externe Links gehen in einem neuen Tab auf.
+  async function previewClick(e) {
+    const a = e.target.closest?.('a[href]')
+    if (!a) return
+    const href = a.getAttribute('href')
+    const target = parseFileUrl(href, location.href)
+    if (target && isMarkdown(target.path)) {
+      e.preventDefault()
+      if (dirty && !(await askConfirm(t('editor.discard'), { danger: true }))) return
+      onopenpath?.(target.area, target.path)
+    } else if (/^https?:/i.test(href)) {
+      a.setAttribute('target', '_blank')
+      a.setAttribute('rel', 'noopener noreferrer')
+    }
+  }
+
+  function onbeforeunload(e) {
+    if (dirty) e.preventDefault()
+  }
+
+  const tools = [
+    { icon: 'heading', title: 'editor.heading', run: () => cm.prefixLines(view, '## ') },
+    { icon: 'bold', title: 'editor.bold', run: () => cm.wrapSelection(view, '**') },
+    { icon: 'italic', title: 'editor.italic', run: () => cm.wrapSelection(view, '*') },
+    { icon: 'strike', title: 'editor.strike', run: () => cm.wrapSelection(view, '~~') },
+    { sep: true },
+    { icon: 'list', title: 'editor.list', run: () => cm.prefixLines(view, '- ') },
+    { icon: 'checklist', title: 'editor.tasks', run: () => cm.prefixLines(view, '- [ ] ') },
+    { icon: 'quote', title: 'editor.quote', run: () => cm.prefixLines(view, '> ') },
+    { icon: 'code', title: 'editor.code', run: () => cm.wrapSelection(view, '`') },
+    { icon: 'link', title: 'editor.link', run: () => cm.wrapSelection(view, '[', '](https://)') },
+    { icon: 'image', title: 'editor.image', run: () => imageInput?.click() },
+  ]
+</script>
+
+<svelte:window {onbeforeunload} />
+
+<input type="file" multiple hidden bind:this={imageInput} onchange={pickImage} />
+
+<div class="editor" class:inline role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : "true"} aria-label={name}>
+  <header>
+    <button class="icon-btn" onclick={close} title={t('files.close')}><Icon name="close" /></button>
+    <div class="title">
+      <strong>{name}</strong>
+      <span class="state dim">
+        {#if saving}{t('editor.saving')}{:else if dirty}{t('editor.unsaved')}{:else if loaded}{t('editor.saved')}{/if}
+      </span>
+    </div>
+    {#if mode !== 'edit'}<WidthMenu />{/if}
+    <div class="modes seg">
+      {#if canWrite}<button class:on={mode === 'edit'} onclick={() => (mode = 'edit')}>{t('editor.write')}</button>{/if}
+      {#if canWrite}<button class:on={mode === 'split'} class="wide-only" onclick={() => (mode = 'split')}>{t('editor.split')}</button>{/if}
+      <button class:on={mode === 'preview'} onclick={() => (mode = 'preview')}>{t('editor.preview')}</button>
+    </div>
+    <button class="icon-btn" onclick={() => (history = true)} title={t('editor.history')}><Icon name="restore" /></button>
+    {#if canWrite}
+      <button class="accent save" onclick={save} disabled={!dirty || saving}><Icon name="check" size={18} /><span>{t('editor.save')}</span></button>
+    {/if}
+  </header>
+
+  {#if canWrite && mode !== 'preview'}
+    <div class="toolbar">
+      {#each tools as tool, i (i)}
+        {#if tool.sep}<span class="sep"></span>{:else}
+          <button title={t(tool.title)} onclick={() => cm && tool.run()}><Icon name={tool.icon} size={18} /></button>
+        {/if}
+      {/each}
+    </div>
+  {/if}
+
+  {#if error}<p class="error bar">{error}</p>{/if}
+
+  <div class="body mode-{mode}">
+    <div class="pane source" bind:this={host}></div>
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <div class="pane preview" style:--md-width={readingPx(reading.width) + 'px'} role="presentation" onclick={previewClick}>
+      <article class="markdown md-content" bind:this={previewEl}>{@html html}</article>
+      {#if links.length}
+        <footer class="backlinks">
+          <h4>{t('editor.backlinks')}</h4>
+          {#each links as l (l.path)}
+            <button class="link" onclick={async () => { if (!dirty || (await askConfirm(t('editor.discard'), { danger: true }))) onopenpath?.(area, l.path) }}>
+              <Icon name="file-text" size={16} />{l.name}
+            </button>
+          {/each}
+        </footer>
+      {/if}
+    </div>
+  </div>
+</div>
+
+{#if conflict}
+  <Dialog title={t('editor.conflictTitle')} onclose={() => (conflict = null)}>
+    <p>{t('editor.conflictText')}</p>
+    {#snippet actions()}
+      <button onclick={reload}>{t('editor.conflictReload')}</button>
+      <button class="accent" onclick={overwrite}>{t('editor.conflictOverwrite')}</button>
+    {/snippet}
+  </Dialog>
+{/if}
+
+{#if history}
+  <HistoryDialog {area} {path} current={content} {etag} {canWrite} onclose={() => (history = false)} onrestored={reload} />
+{/if}
+
+<style>
+  .editor {
+    position: fixed;
+    inset: 0;
+    z-index: 42;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+
+  /* Eingebettet (Wiki-Ansicht): füllt den Platz der Seite, ohne die Leisten zu verdecken. */
+  .editor.inline {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    height: 100%;
+    min-height: 0;
+    background: transparent;
+  }
+
+  .editor.inline header {
+    padding-top: 10px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .title strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .state {
+    font-size: 0.8rem;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    padding: 8px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .icon-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .seg {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .seg button {
+    border: none;
+    border-radius: 0;
+    padding: 6px 12px;
+    background: none;
+    font-size: 0.88rem;
+  }
+
+  .seg button + button {
+    border-left: 1px solid var(--border);
+  }
+
+  .seg button.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .save {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .toolbar button {
+    display: inline-flex;
+    padding: 7px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .toolbar button:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .sep {
+    width: 1px;
+    height: 20px;
+    margin: 0 6px;
+    background: var(--border);
+  }
+
+  .bar {
+    margin: 0;
+    padding: 6px 14px;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+  }
+
+  .body.mode-split {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .body.mode-edit .preview,
+  .body.mode-preview .source {
+    display: none;
+  }
+
+  .pane {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .source {
+    background: var(--surface);
+  }
+
+  .mode-split .source {
+    border-right: 1px solid var(--border);
+  }
+
+  .preview {
+    padding: 20px 28px 60px;
+  }
+
+  .markdown {
+    max-width: var(--md-width, 860px);
+    margin: 0 auto;
+  }
+
+  .backlinks {
+    max-width: var(--md-width, 860px);
+    margin: 40px auto 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .backlinks h4 {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+  }
+
+  .link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    background: none;
+    padding: 4px 0;
+    color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .wide-only {
+      display: none;
+    }
+
+    .body.mode-split {
+      grid-template-columns: 1fr;
+    }
+
+    .body.mode-split .preview {
+      display: none;
+    }
+
+    .save span {
+      display: none;
+    }
+
+    .preview {
+      padding: 16px 16px 60px;
+    }
+  }
+</style>

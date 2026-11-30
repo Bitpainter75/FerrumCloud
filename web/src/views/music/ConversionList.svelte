@@ -1,0 +1,182 @@
+<script>
+  // Umwandlungen des Kontos: je Auftrag Format, Ziel und Fortschritt je Titel, Abbrechen und
+  // Entfernen. Solange etwas läuft, fragt die Liste jede Sekunde nach.
+  import { onMount, onDestroy } from 'svelte'
+  import Icon from '../Icon.svelte'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { routeFor, parentPath } from '../../lib/files.js'
+  import { getConversions, cancelConversion, clearConversions, jobProgress } from '../../lib/music.js'
+
+  let jobs = $state([])
+  let error = $state('')
+  let loaded = $state(false)
+  let timer = null
+  let open = $state(new Set())
+
+  onMount(load)
+  onDestroy(() => clearTimeout(timer))
+
+  async function load() {
+    clearTimeout(timer)
+    try {
+      const res = await getConversions()
+      jobs = res.jobs || []
+      error = ''
+      if (res.active) timer = setTimeout(load, 1000)
+    } catch (err) {
+      error = errorText(err)
+    } finally {
+      loaded = true
+    }
+  }
+
+  async function cancel(j) {
+    try {
+      await cancelConversion(j.id)
+    } catch (err) {
+      error = errorText(err)
+    }
+    load()
+  }
+
+  async function clear() {
+    await clearConversions().catch(() => {})
+    load()
+  }
+
+  function toggle(id) {
+    const s = new Set(open)
+    s.has(id) ? s.delete(id) : s.add(id)
+    open = s
+  }
+
+  function counts(j) {
+    const c = { done: 0, failed: 0 }
+    for (const it of j.items) if (c[it.status] !== undefined) c[it.status]++
+    return c
+  }
+</script>
+
+<section class="convlist">
+  <div class="head">
+    <h2>{t('convert.listTitle')}</h2>
+    <span class="grow"></span>
+    {#if jobs.some((j) => j.finished)}<button onclick={clear}>{t('convert.clear')}</button>{/if}
+  </div>
+  {#if error}<p class="error">{error}</p>{/if}
+  {#if loaded && !jobs.length}<p class="dim">{t('convert.none')}</p>{/if}
+  {#each jobs as j (j.id)}
+    {@const c = counts(j)}
+    {@const running = j.status === 'queued' || j.status === 'running'}
+    <div class="job card">
+      <div class="jrow">
+        <button class="plain toggle" onclick={() => toggle(j.id)} aria-expanded={open.has(j.id)}>
+          <Icon name={open.has(j.id) ? 'chevron-down' : 'chevron-right'} size={16} />
+        </button>
+        <div class="grow">
+          <strong>{t('convert.fmt.' + j.format)}</strong>
+          <span class="dim small">{t('convert.jobInfo', { n: j.items.length, done: c.done })}{c.failed ? ', ' + t('convert.failedCount', { n: c.failed }) : ''}</span>
+          <div class="bar"><span style="width: {Math.round(jobProgress(j) * 100)}%"></span></div>
+        </div>
+        <span class="status small" class:err={j.status === 'failed'}>{t('convert.status.' + j.status)}</span>
+        <button onclick={() => navigate(routeFor(j.area, j.dir))} title={t('files.showInFolder')} aria-label={t('files.showInFolder')}><Icon name="folder" size={14} /></button>
+        {#if running}
+          <button onclick={() => cancel(j)}><Icon name="stop" size={14} /> {t('convert.cancel')}</button>
+        {:else}
+          <button onclick={() => cancel(j)} title={t('convert.remove')} aria-label={t('convert.remove')}><Icon name="close" size={14} /></button>
+        {/if}
+      </div>
+      {#if open.has(j.id)}
+        <ul class="items">
+          {#each j.items as it (it.area + ':' + it.path)}
+            <li class="small">
+              <span class="name" title={it.path}>{it.name}</span>
+              {#if it.status === 'running'}
+                <span class="dim">{Math.round((it.progress || 0) * 100)} %</span>
+              {:else if it.status === 'done'}
+                <button class="link" onclick={() => navigate(routeFor(j.area, parentPath(it.output)))} title={it.output}>{it.output.split('/').pop()}</button>
+              {:else if it.status === 'failed'}
+                <span class="error">{errorText({ code: it.error })}</span>
+              {:else}
+                <span class="dim">{t('convert.status.' + it.status)}</span>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/each}
+</section>
+
+<style>
+  .convlist {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 900px;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .job {
+    padding: 10px 12px;
+  }
+
+  .jrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bar {
+    height: 6px;
+    margin-top: 4px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+
+  .status {
+    color: var(--text-dim);
+  }
+
+  .status.err {
+    color: var(--danger);
+  }
+
+  .items {
+    margin: 8px 0 0;
+    padding-left: 30px;
+  }
+
+  .items li {
+    display: flex;
+    gap: 10px;
+    padding: 2px 0;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

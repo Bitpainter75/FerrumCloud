@@ -1,0 +1,47 @@
+// Welche Einträge das Kontextmenü der Ablage zeigt, als reine Funktion: die einfache Ansicht und
+// jede Hälfte der Zwei-Fenster-Ansicht fragen dieselbe Liste, nur mit ihrem eigenen Ort, ihren
+// Rechten und ihrer Auswahl. Die Seite (Files.svelte) macht aus den Schlüsseln die Menüeinträge.
+//
+// c: { multi, isDir, canWrite, canManage, sharesEnabled, pdfOk, isPdf, allPdf, isArchive,
+//      offline, wiki: 'open' | 'mark' | '', kind (Schnellfilter), dual (Hälfte),
+//      isAudio (Audiodatei: abspielen und zur Warteschlange; Ordner bekommen das immer),
+//      tagEditable (Audiodatei, deren Tags der Server schreiben kann),
+//      tabs (Reiter der Werkbank sichtbar: Ordner "In neuem Reiter öffnen") }
+export function menuKeys(c) {
+  if (c.kind) return ['open', 'download', 'showInFolder', 'details']
+  const out = []
+  if (!c.multi) {
+    out.push('open')
+    if (c.isDir && c.tabs) out.push('newTab')
+    if (c.isDir) out.push('playFolder', 'queueFolder')
+    else if (c.isAudio) out.push('play', 'queue')
+    // Musik: Tags bearbeiten (nur mit Schreibrecht und schreibbarem Format) und Umwandeln.
+    if (c.isDir || c.isAudio) {
+      if (c.canWrite && (c.isDir || c.tagEditable)) out.push('musicTags')
+      out.push('musicConvert')
+    }
+    if (c.canWrite && c.editable) out.push('edit')
+    out.push(c.isDir ? 'downloadZip' : 'download')
+    out.push('-')
+    if (c.canWrite) out.push('rename')
+  }
+  if (c.dual) {
+    // In der Zwei-Fenster-Ansicht zuerst die andere Hälfte als Ziel, wie F5 und F6.
+    out.push('copyOther')
+    if (c.canWrite) out.push('moveOther')
+  }
+  if (c.canWrite) out.push('move')
+  out.push('copy')
+  if (!c.multi && c.canManage && c.sharesEnabled) out.push('share')
+  if (!c.multi && c.isDir && c.canManage) out.push('rights')
+  if (!c.multi && c.isDir && c.wiki) out.push(c.wiki === 'open' ? 'openWiki' : 'markWiki')
+  if (!c.multi && c.pdfOk && c.canWrite && !c.isDir && c.isPdf) out.push('pdfEdit')
+  if (c.multi && c.pdfOk && c.canWrite && c.allPdf) out.push('pdfMerge')
+  if (!c.multi && !c.isDir && c.canWrite && c.isArchive) out.push('extract')
+  if (c.canWrite) out.push('saveZip')
+  if (!c.multi && !c.isDir) out.push('event')
+  if (!c.multi && c.offline) out.push('offline')
+  if (!c.multi) out.push('details')
+  if (c.canWrite) out.push('-', 'delete')
+  return out
+}

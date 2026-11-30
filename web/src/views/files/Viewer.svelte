@@ -1,0 +1,449 @@
+<script>
+  // Betrachter über der ganzen Seite: Bilder, Video, Ton, PDF, Text und Markdown. Blättern mit
+  // den Pfeiltasten oder den Knöpfen am Rand, auf dem Handy auch durch Wischen.
+  import { tick } from 'svelte'
+  import Icon from '../Icon.svelte'
+  import Toc from '../../site/Toc.svelte'
+  import WidthMenu from '../WidthMenu.svelte'
+  import Resizer from '../Resizer.svelte'
+  import { panelStyle } from '../../lib/panels.svelte.js'
+  import ArchiveView from './ArchiveView.svelte'
+  import { archiveSupported } from '../../lib/archive.js'
+  import { reading, readingPx } from '../../lib/reading.svelte.js'
+  import { headingId } from '../../lib/sites.js'
+  import { createScrollSpy } from '../../lib/scrollspy.js'
+  import { t } from '../../lib/i18n.js'
+  import { fileKind, fileUrl, joinPath, parentPath } from '../../lib/files.js'
+  import { renderMarkdown, isRelativeUrl, enhanceMarkdown } from '../../lib/markdown.js'
+  import { parseFileUrl, isMarkdown } from '../../lib/wiki.js'
+  import { formatBytes, formatDateTime } from '../../lib/format.js'
+
+  // items: { area, path, name, size, mtime } je Datei, auch aus verschiedenen Ordnern
+  // (Schnellfilter wie "Fotos").
+  // onedit: Datei im Editor öffnen (nur Text und Markdown, nur mit Schreibrecht).
+  // onopenpath: Link auf eine andere Markdown-Seite angeklickt.
+  // urls: andere Adressen als die der Ablage, etwa für eine öffentliche Freigabe:
+  //   { file(path), download(path) oder null, wenn Herunterladen nicht erlaubt ist }.
+  let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, onextracted = null } = $props()
+
+  let file = $derived(items[index])
+  let kind = $derived(file ? fileKind(file.name) : 'other')
+  // Archive, die der Server lesen kann, zeigt der Betrachter als Inhaltsverzeichnis (nur in der
+  // Ablage, nicht über Freigabelinks).
+  let isArchive = $derived(!!file && !urls && archiveSupported(file.name))
+  // E-Books öffnet der eigene Leser, nur in der Ablage (über Freigabelinks bleiben sie Downloads).
+  // Er wird erst beim ersten Buch geladen und bringt seine eigene Kopfleiste mit.
+  let isBook = $derived(!!file && !urls && kind === 'book')
+  let readerModule = $derived(isBook ? import('./BookReader.svelte') : null)
+  let path = $derived(file ? file.path : '')
+  let area = $derived(file ? file.area : 0)
+  let text = $state('')
+  let textError = $state(false)
+
+  const srcOf = (p) => (urls ? urls.file(p) : fileUrl(area, p))
+  let src = $derived(file ? srcOf(path) : '')
+  let downloadHref = $derived(!file ? null : urls ? (urls.download ? urls.download(path) : null) : fileUrl(area, path, true))
+
+  // Text und Markdown werden geholt und hier dargestellt; alles andere lädt der Browser selbst.
+  $effect(() => {
+    text = ''
+    textError = false
+    if (!file || (kind !== 'text' && kind !== 'markdown')) return
+    const current = path
+    fetch(srcOf(current), { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.text() : Promise.reject()))
+      .then((body) => {
+        if (current === path) text = body.length > 2_000_000 ? body.slice(0, 2_000_000) : body
+      })
+      .catch(() => (textError = true))
+  })
+
+  // Relative Bilder und Links in Markdown zeigen auf Dateien neben dem Dokument.
+  function resolve(url) {
+    if (!isRelativeUrl(url)) return url
+    const [p] = url.split('#')
+    const parts = []
+    let decoded = p
+    try {
+      decoded = decodeURIComponent(p)
+    } catch {
+      // Unlesbare Kodierung: Adresse unverändert lassen.
+    }
+    for (const seg of joinPath(parentPath(path), decoded).split('/')) {
+      if (seg === '..') parts.pop()
+      else if (seg && seg !== '.') parts.push(seg)
+    }
+    return srcOf(parts.join('/'))
+  }
+
+  let html = $derived(kind === 'markdown' && text ? renderMarkdown(text, resolve) : '')
+
+  // Inhaltsverzeichnis aus den Überschriften (h2, h3), wie im Leselayout veröffentlichter Seiten.
+  // Hervorgehoben wird die Überschrift, die gerade oben im Bild steht.
+  let stageEl = $state()
+  let mdEl = $state()
+  let toc = $state([])
+  let activeId = $state('')
+  let spy
+
+  $effect(() => {
+    html
+    spy?.destroy()
+    spy = null
+    toc = []
+    if (!html) return
+    tick().then(() => {
+      if (!mdEl || !stageEl) return
+      enhanceMarkdown(mdEl, { copy: t('md.copy'), copied: t('md.copied') })
+      const used = new Set()
+      const list = []
+      for (const h of mdEl.querySelectorAll('h1, h2, h3')) {
+        h.id = headingId(h.textContent, used)
+        if (h.tagName !== 'H1') list.push({ id: h.id, text: h.textContent, level: h.tagName === 'H3' ? 3 : 2 })
+      }
+      toc = list
+      activeId = list[0]?.id ?? ''
+      const els = () => list.map((e) => mdEl?.querySelector('#' + CSS.escape(e.id))).filter(Boolean)
+      spy = createScrollSpy(stageEl, els, (id) => (activeId = id), 40)
+    })
+    return () => spy?.destroy()
+  })
+
+  // Links auf andere Markdown-Seiten öffnen die Seite hier statt der Rohdatei; externe Links
+  // gehen in einem neuen Tab auf.
+  function articleClick(e) {
+    const a = e.target.closest?.('a[href]')
+    if (!a) return
+    const href = a.getAttribute('href')
+    const target = parseFileUrl(href, location.href)
+    if (target && isMarkdown(target.path) && onopenpath) {
+      e.preventDefault()
+      onopenpath(target.area, target.path)
+    } else if (/^https?:/i.test(href)) {
+      a.setAttribute('target', '_blank')
+      a.setAttribute('rel', 'noopener noreferrer')
+    }
+  }
+
+  function step(d) {
+    const next = index + d
+    if (next >= 0 && next < items.length) onindex(next)
+  }
+
+  function onkey(e) {
+    // Im Buch blättern die Pfeiltasten Seiten; das regelt der Leser selbst.
+    if (isBook) return
+    if (e.key === 'Escape') onclose()
+    else if (e.key === 'ArrowLeft') step(-1)
+    else if (e.key === 'ArrowRight') step(1)
+  }
+
+  let touchX = null
+  function touchstart(e) {
+    touchX = e.touches.length === 1 ? e.touches[0].clientX : null
+  }
+  function touchend(e) {
+    if (touchX === null) return
+    const dx = e.changedTouches[0].clientX - touchX
+    if (Math.abs(dx) > 60 && (kind === 'image' || kind === 'pdf' || kind === 'video')) step(dx < 0 ? 1 : -1)
+    touchX = null
+  }
+</script>
+
+<svelte:window onkeydown={onkey} />
+
+{#if file && isBook}
+  {#await readerModule then mod}
+    {@const Reader = mod.default}
+    {#key file.area + ':' + file.path}
+      <Reader area={file.area} path={file.path} name={file.name} mtime={file.mtime} size={file.size} {onclose} />
+    {/key}
+  {/await}
+{:else if file}
+  <div class="viewer" class:doc={kind === 'text' || kind === 'markdown' || kind === 'other' || isArchive} role="dialog" tabindex="-1" aria-modal="true" aria-label={file.name} ontouchstart={touchstart} ontouchend={touchend}>
+    <header>
+      <div class="title">
+        <strong>{file.name}</strong>
+        <span class="dim"><span>{formatBytes(file.size)}</span> <span>{formatDateTime(new Date(file.mtime * 1000).toISOString())}</span></span>
+      </div>
+      {#if canEdit && (kind === 'markdown' || kind === 'text')}
+        <button class="btn edit" data-write onclick={() => onedit?.(file)} title={t('editor.edit')}><Icon name="pen" /><span>{t('editor.edit')}</span></button>
+      {/if}
+      {#if kind === 'markdown' || kind === 'text'}<WidthMenu />{/if}
+      {#if kind === 'pdf' && canPdf && onpdfedit}<button class="btn" onclick={() => onpdfedit(file)} title={t('pdf.edit')}><Icon name="pages" /></button>{/if}
+      {#if downloadHref}<a class="btn" href={downloadHref} title={t('files.download')}><Icon name="download" /></a>{/if}
+      <button class="btn" onclick={onclose} title={t('files.close')}><Icon name="close" /></button>
+    </header>
+
+    <div class="stage" class:doc={kind === 'text' || kind === 'markdown'} bind:this={stageEl} style:--md-width={readingPx(reading.width) + 'px'}>
+      {#if isArchive}
+        <ArchiveView {area} {path} canWrite={canEdit} {onextracted} />
+      {:else if kind === 'image'}
+        <img src={src} alt={file.name} />
+      {:else if kind === 'video'}
+        <!-- svelte-ignore a11y_media_has_caption -->
+        <video src={src} controls playsinline></video>
+      {:else if kind === 'audio'}
+        <audio src={src} controls></audio>
+      {:else if kind === 'pdf'}
+        <iframe src={src} title={file.name}></iframe>
+      {:else if kind === 'markdown'}
+        {#if textError}
+          <p class="dim">{t('files.previewFailed')}</p>
+        {:else}
+          <div class="reading" class:with-toc={toc.length > 1} style={panelStyle('viewer-toc')}>
+            <div class="article">
+              <div class="toc-compact"><Toc entries={toc} active={activeId} compact onjump={(id) => spy?.lock(id)} /></div>
+              <div class="markdown md-content" role="presentation" bind:this={mdEl} onclick={articleClick}>{@html html}</div>
+            </div>
+            <aside class="toc-side"><Resizer name="viewer-toc" side="right" label={t('panel.resize')} /><Toc entries={toc} active={activeId} onjump={(id) => spy?.lock(id)} /></aside>
+          </div>
+        {/if}
+      {:else if kind === 'text'}
+        {#if textError}<p class="dim">{t('files.previewFailed')}</p>{:else}<pre>{text}</pre>{/if}
+      {:else}
+        <div class="none">
+          <Icon name="file" size={48} />
+          <p class="dim">{t('files.noPreview')}</p>
+          {#if downloadHref}<a class="button accent" href={downloadHref}>{t('files.download')}</a>{/if}
+        </div>
+      {/if}
+    </div>
+
+    {#if index > 0}
+      <button class="nav prev" onclick={() => step(-1)} aria-label="previous"><Icon name="chevron-left" size={28} /></button>
+    {/if}
+    {#if index < items.length - 1}
+      <button class="nav next" onclick={() => step(1)} aria-label="next"><Icon name="chevron-right" size={28} /></button>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    /* Bilder, Videos und PDF wirken auf fast schwarzem Grund am besten, unabhängig vom Thema. */
+    background: rgb(5 7 9 / 0.97);
+    color: #e7ecf0;
+  }
+
+  /* Dokumente (Markdown, Text) lesen sich in den Farben des gewählten Themas. */
+  .viewer.doc {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .viewer:not(.doc) header {
+    border-bottom-color: rgb(255 255 255 / 0.08);
+  }
+
+  .viewer:not(.doc) .btn {
+    color: #e7ecf0;
+  }
+
+  .viewer:not(.doc) .dim {
+    color: #a6afb7;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .title strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .title .dim {
+    font-size: 0.82rem;
+  }
+
+  .btn {
+    display: inline-flex;
+    padding: 8px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+  }
+
+  .btn:hover {
+    background: var(--surface-2);
+  }
+
+  .btn.edit {
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+  }
+
+  @media (max-width: 720px) {
+    .btn.edit span {
+      display: none;
+    }
+  }
+
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .stage.doc {
+    display: block;
+    overflow: auto;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #fff;
+    border-radius: 6px;
+  }
+
+  pre {
+    margin: 0 auto;
+    max-width: var(--md-width, 860px);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: ui-monospace, 'JetBrains Mono', Menlo, monospace;
+    font-size: 0.88rem;
+  }
+
+  .markdown {
+    margin: 0 auto;
+    max-width: var(--md-width, 860px);
+  }
+
+  /* Text in der Mitte, das Inhaltsverzeichnis am rechten Rand, beim Scrollen
+     stehend. Schmaler als 1100 px: als aufklappbarer Kasten über dem Text. */
+  .reading {
+    display: flex;
+    justify-content: center;
+  }
+
+  .article {
+    flex: 1;
+    min-width: 0;
+    max-width: var(--md-width, 860px);
+  }
+
+  .toc-side {
+    display: none;
+  }
+
+  .toc-compact {
+    display: none;
+  }
+
+  .reading.with-toc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--md-width, 860px)) minmax(var(--panel-viewer-toc, 240px), 1fr);
+    gap: 32px;
+  }
+
+  .reading.with-toc .article {
+    grid-column: 2;
+  }
+
+  .with-toc .toc-side {
+    display: block;
+    grid-column: 3;
+    justify-self: end;
+    width: var(--panel-viewer-toc, 240px);
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 1100px) {
+    .reading.with-toc {
+      display: flex;
+    }
+
+    .with-toc .toc-side {
+      display: none;
+    }
+
+    .with-toc .toc-compact {
+      display: block;
+      margin-bottom: 12px;
+    }
+  }
+
+  .none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+  }
+
+  .button {
+    padding: 9px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+  }
+
+  .button.accent {
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 10px 4px;
+    border: none;
+    background: rgb(0 0 0 / 0.35);
+    color: var(--text);
+  }
+
+  .prev {
+    left: 8px;
+  }
+
+  .next {
+    right: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .nav {
+      display: none;
+    }
+  }
+</style>

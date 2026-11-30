@@ -1,0 +1,583 @@
+<script>
+  // Schreibfenster des Mail-Clients (Etappe 2): neue Mail, Antworten, Allen antworten,
+  // Weiterleiten (als Zitat oder als Anhang) und Entwürfe. Auf dem Desktop ein großer Dialog, auf
+  // dem Handy volle Breite.
+  //
+  // Editor: ein contenteditable mit kleiner eigener Werkzeugleiste (fett, kursiv, Liste, Link,
+  // Zitat) statt eines großen Editor-Pakets. Für Mails reicht das; das HTML bereinigt der Server
+  // beim Senden mit derselben Regel wie beim Lesen, den Textteil erzeugt er daraus. Daneben gibt
+  // es einen reinen Text-Modus (je Postfach gemerkt).
+  //
+  // Entwürfe liegen im Entwürfe-Ordner des Servers (so sieht man sie auch im Handy und in
+  // Thunderbird); gespeichert wird alle 30 Sekunden, solange sich etwas geändert hat, und beim
+  // Schließen. Anhänge werden sofort hochgeladen; beim Senden gehen nur ihre Nummern mit.
+  import { onMount, onDestroy, untrack } from 'svelte'
+  import Dialog from '../files/Dialog.svelte'
+  import MoveDialog from '../files/MoveDialog.svelte'
+  import Icon from '../Icon.svelte'
+  import AddressInput from './AddressInput.svelte'
+  import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { askConfirm, askText } from '../../lib/ask.svelte.js'
+  import { formatBytes } from '../../lib/format.js'
+  import { mailErrorText } from '../../lib/mail.js'
+  import {
+    composeFrom,
+    sendMail,
+    saveDraft,
+    discardDraft,
+    uploadAttachment,
+    attachFromFiles,
+    deleteUpload,
+    signatureFor,
+    composeMode,
+    setComposeMode,
+    htmlToText,
+    textToHtml,
+  } from '../../lib/mailclient.js'
+
+  // start: { mode: 'new'|'reply'|'replyAll'|'forward'|'forwardAttachment'|'draft', folder, uid, to }
+  let { accounts, accountId, start, areas = [], onclose, onsent } = $props()
+
+  const sendable = untrack(() => accounts.filter((a) => a.canSend || a.id === accountId))
+  let acc = $state(untrack(() => accountId))
+  let account = $derived(accounts.find((a) => a.id === acc))
+  let to = $state(untrack(() => start.to || []))
+  let cc = $state([])
+  let bcc = $state([])
+  let showCc = $state(false)
+  let subject = $state('')
+  let mode = $state(untrack(() => composeMode(accountId)))
+  let html = $state('')
+  let text = $state('')
+  let attachments = $state([]) // { id, name, size, type } oder während des Hochladens { key, name, progress }
+  let ref = $state(null)
+  let draft = $state(null)
+  let inReplyTo = $state('')
+  let references = $state([])
+  let loading = $state(untrack(() => start.mode !== 'new'))
+  let busy = $state(false)
+  let error = $state('')
+  let savedAt = $state(0)
+  let dirty = $state(false)
+  let ready = false
+  let picking = $state(false)
+  let dragOver = $state(false)
+  let editor = $state()
+  let toInput = $state()
+  let ccInput = $state()
+  let bccInput = $state()
+  let fileInput = $state()
+  let timer
+  let uploadSeq = 0
+
+  let uploading = $derived(attachments.some((a) => !a.id))
+  let title = $derived(
+    {
+      reply: t('mailclient.compose.reply'),
+      replyAll: t('mailclient.compose.replyAll'),
+      forward: t('mailclient.compose.forward'),
+      forwardAttachment: t('mailclient.compose.forward'),
+      draft: t('mailclient.compose.draft'),
+    }[start.mode] || t('mailclient.compose.new'),
+  )
+
+  // Jede Änderung nach dem Aufbau macht den Entwurf "geändert".
+  $effect(() => {
+    void [to, cc, bcc, subject, html, text, attachments.length, acc]
+    if (ready) dirty = true
+  })
+
+  function withSignature(prefillHtml, prefillText) {
+    const sigH = signatureFor(account, true)
+    const sigT = signatureFor(account, false)
+    const rest = String(prefillHtml || '').replace(/^<p><br><\/p>/, '')
+    html = '<p><br></p>' + (sigH ? '<p><br></p>' + sigH : '') + rest
+    text = '\n\n' + (sigT ? sigT + '\n' : '') + String(prefillText || '').replace(/^\n+/, '\n')
+  }
+
+  onMount(async () => {
+    try {
+      if (start.mode === 'new') {
+        withSignature('', '')
+      } else {
+        const d = await composeFrom(acc, start.mode, start.folder, start.uid, currentLanguage())
+        to = d.to || []
+        cc = d.cc || []
+        bcc = d.bcc || []
+        showCc = cc.length > 0 || bcc.length > 0
+        subject = d.subject || ''
+        attachments = d.attachments || []
+        ref = d.ref || null
+        draft = d.draft || null
+        inReplyTo = d.inReplyTo || ''
+        references = d.references || []
+        if (start.mode === 'draft') {
+          mode = d.html ? 'html' : 'text'
+          html = d.html || ''
+          text = d.text || ''
+        } else {
+          withSignature(d.html, d.text)
+        }
+      }
+    } catch (err) {
+      error = errorText(err)
+    } finally {
+      loading = false
+      // Erst nach dem Aufbau zählen Änderungen.
+      setTimeout(() => {
+        ready = true
+        editor?.focus()
+      }, 0)
+    }
+    timer = setInterval(() => {
+      if (dirty && !busy && !uploading) save(true)
+    }, 30000)
+  })
+
+  onDestroy(() => clearInterval(timer))
+
+  function body() {
+    const b = {
+      to,
+      cc,
+      bcc,
+      subject,
+      attachments: attachments.filter((a) => a.id).map((a) => a.id),
+      inReplyTo,
+      references,
+      ref,
+      draft,
+    }
+    if (mode === 'html') b.html = html
+    else b.text = text
+    return b
+  }
+
+  function flushAddresses() {
+    const okTo = toInput?.flush() ?? true
+    const okCc = ccInput?.flush() ?? true
+    const okBcc = bccInput?.flush() ?? true
+    return okTo && okCc && okBcc
+  }
+
+  async function save(quiet = false) {
+    if (loading) return
+    flushAddresses()
+    busy = true
+    try {
+      const res = await saveDraft(acc, body())
+      draft = res.draft
+      savedAt = Date.now()
+      dirty = false
+      if (!quiet) error = ''
+    } catch (err) {
+      if (!quiet) error = errorText(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function send() {
+    if (busy || uploading || loading) return
+    if (!flushAddresses()) {
+      error = t('mailclient.compose.badAddress')
+      return
+    }
+    if (!to.length && !cc.length && !bcc.length) {
+      error = t('mailclient.compose.noRecipients')
+      return
+    }
+    if (!subject.trim() && !(await askConfirm(t('mailclient.compose.noSubjectAsk')))) return
+    busy = true
+    error = ''
+    try {
+      const res = await sendMail(acc, body())
+      dirty = false
+      onsent?.(res)
+    } catch (err) {
+      error = err?.code === 'send_failed' && err?.data?.message ? t('mailclient.compose.sendFailed', { error: mailErrorText(err.data.message, t) }) : errorText(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function discard() {
+    if (!(await askConfirm(t('mailclient.compose.discardAsk'), { danger: true, okLabel: t('mailclient.compose.discard') }))) return
+    busy = true
+    try {
+      if (draft) await discardDraft(acc, draft.folder, draft.uid)
+      for (const a of attachments) if (a.id) deleteUpload(a.id).catch(() => {})
+    } catch {
+      // Ein Rest im Entwürfe-Ordner ist kein Grund, das Fenster offen zu lassen.
+    }
+    busy = false
+    dirty = false
+    onclose?.({ discarded: true })
+  }
+
+  // close speichert ungesicherte Änderungen als Entwurf, statt sie zu verwerfen.
+  async function close() {
+    if (dirty && !loading) {
+      await save(true)
+      onclose?.({ saved: true })
+      return
+    }
+    onclose?.({})
+  }
+
+  // --- Anhänge ---
+
+  async function addFiles(files) {
+    for (const file of files) {
+      const key = 'u' + ++uploadSeq
+      attachments = [...attachments, { key, name: file.name, size: file.size, progress: 0 }]
+      try {
+        const info = await uploadAttachment(file, (p) => {
+          attachments = attachments.map((a) => (a.key === key ? { ...a, progress: p } : a))
+        })
+        attachments = attachments.map((a) => (a.key === key ? info : a))
+      } catch (err) {
+        attachments = attachments.filter((a) => a.key !== key)
+        error = t('mailclient.compose.uploadFailed', { name: file.name, error: errorText(err) })
+      }
+    }
+  }
+
+  function removeAttachment(a) {
+    attachments = attachments.filter((x) => x !== a)
+    if (a.id) deleteUpload(a.id).catch(() => {})
+  }
+
+  async function picked(area, path) {
+    picking = false
+    try {
+      const info = await attachFromFiles(area, path)
+      attachments = [...attachments, info]
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function ondrop(e) {
+    if (!e.dataTransfer?.files?.length) return
+    e.preventDefault()
+    dragOver = false
+    addFiles([...e.dataTransfer.files])
+  }
+
+  function ondragover(e) {
+    if (e.dataTransfer?.types?.includes('Files')) {
+      e.preventDefault()
+      dragOver = true
+    }
+  }
+
+  // Eingefügte Dateien (etwa ein Bildschirmfoto) werden Anhänge.
+  function onpaste(e) {
+    const files = [...(e.clipboardData?.files || [])]
+    if (files.length) {
+      e.preventDefault()
+      addFiles(files)
+    }
+  }
+
+  // --- Editor ---
+
+  function cmd(name, value = null) {
+    editor?.focus()
+    document.execCommand(name, false, value)
+    html = editor.innerHTML
+  }
+
+  async function link() {
+    const sel = window.getSelection()
+    const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null
+    const url = await askText(t('mailclient.compose.linkUrl'), 'https://')
+    if (!url || !/^(https?:|mailto:)/i.test(url.trim())) return
+    editor?.focus()
+    if (range) {
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+    cmd('createLink', url.trim())
+  }
+
+  function switchMode(next) {
+    if (next === mode) return
+    if (next === 'text') text = htmlToText(html)
+    else html = textToHtml(text)
+    mode = next
+    setComposeMode(acc, next)
+  }
+
+  function onkey(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault()
+      send()
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault()
+      save()
+    }
+  }
+
+  const savedText = $derived(savedAt ? t('mailclient.compose.savedAt', { time: new Date(savedAt).toLocaleTimeString(currentLanguage(), { hour: '2-digit', minute: '2-digit' }) }) : '')
+</script>
+
+<Dialog {title} onclose={close} large>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="composer" class:drag={dragOver} onkeydown={onkey} {ondrop} {ondragover} ondragleave={() => (dragOver = false)}>
+    {#if error}<p class="error">{error}</p>{/if}
+    {#if loading}
+      <p class="dim">{t('app.loading')}</p>
+    {:else}
+      <div class="fields">
+        <div class="row">
+          <label class="lbl" for="mc-from">{t('mailclient.compose.from')}</label>
+          <select id="mc-from" bind:value={acc}>
+            {#each sendable as a (a.id)}<option value={a.id}>{a.displayName ? a.displayName + ' <' + (a.address || a.username) + '>' : a.address || a.username}</option>{/each}
+          </select>
+          {#if !showCc}<button type="button" class="plain small" onclick={() => (showCc = true)}>{t('mailclient.compose.ccBcc')}</button>{/if}
+        </div>
+        {#if account && !account.canSend}<p class="note small">{t('mailclient.compose.noSmtp')}</p>{/if}
+        <AddressInput bind:this={toInput} id="mc-to" label={t('mailclient.to')} bind:list={to} autofocus={start.mode === 'new' || start.mode === 'forward' || start.mode === 'forwardAttachment'} />
+        {#if showCc}
+          <AddressInput bind:this={ccInput} id="mc-cc" label={t('mailclient.cc')} bind:list={cc} />
+          <AddressInput bind:this={bccInput} id="mc-bcc" label={t('mailclient.compose.bcc')} bind:list={bcc} />
+        {/if}
+        <div class="row">
+          <label class="lbl" for="mc-subject">{t('mailclient.compose.subject')}</label>
+          <input id="mc-subject" class="subject" bind:value={subject} maxlength="998" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="toolbar">
+        {#if mode === 'html'}
+          <button type="button" class="icon" onclick={() => cmd('bold')} title={t('mailclient.compose.bold')}><b>B</b></button>
+          <button type="button" class="icon" onclick={() => cmd('italic')} title={t('mailclient.compose.italic')}><i>I</i></button>
+          <button type="button" class="icon" onclick={() => cmd('insertUnorderedList')} title={t('mailclient.compose.list')}><Icon name="list" size={16} /></button>
+          <button type="button" class="icon" onclick={link} title={t('mailclient.compose.link')}><Icon name="link" size={16} /></button>
+          <button type="button" class="icon" onclick={() => cmd('formatBlock', 'blockquote')} title={t('mailclient.compose.quote')}><Icon name="quote" size={16} /></button>
+          <button type="button" class="icon" onclick={() => cmd('removeFormat')} title={t('mailclient.compose.clear')}><Icon name="close" size={14} /></button>
+        {/if}
+        <span class="grow"></span>
+        <button type="button" class="plain small" onclick={() => switchMode(mode === 'html' ? 'text' : 'html')}>
+          {mode === 'html' ? t('mailclient.compose.toText') : t('mailclient.compose.toHtml')}
+        </button>
+      </div>
+
+      {#if mode === 'html'}
+        <div
+          class="editor md-mail"
+          contenteditable="true"
+          role="textbox"
+          tabindex="0"
+          aria-multiline="true"
+          aria-label={t('mailclient.compose.body')}
+          bind:this={editor}
+          bind:innerHTML={html}
+          {onpaste}
+        ></div>
+      {:else}
+        <textarea class="editor text" bind:value={text} aria-label={t('mailclient.compose.body')} {onpaste}></textarea>
+      {/if}
+
+      {#if attachments.length}
+        <div class="atts">
+          {#each attachments as a (a.id || a.key)}
+            <span class="att" title={a.name}>
+              <Icon name="paperclip" size={14} />
+              <span class="att-name">{a.name}</span>
+              {#if a.id}
+                <span class="dim">{formatBytes(a.size)}</span>
+              {:else}
+                <progress value={a.progress || 0} max="1"></progress>
+              {/if}
+              <button type="button" class="x" onclick={() => removeAttachment(a)} aria-label={t('mailclient.compose.removeAttachment')}><Icon name="close" size={12} /></button>
+            </span>
+          {/each}
+        </div>
+      {/if}
+    {/if}
+  </div>
+
+  {#snippet actions()}
+    <input type="file" multiple hidden bind:this={fileInput} onchange={(e) => { addFiles([...e.currentTarget.files]); e.currentTarget.value = '' }} />
+    <button type="button" onclick={() => fileInput?.click()} disabled={loading} title={t('mailclient.compose.attach')}><Icon name="paperclip" size={16} /> <span class="lbltext">{t('mailclient.compose.attach')}</span></button>
+    <button type="button" onclick={() => (picking = true)} disabled={loading} title={t('mailclient.compose.fromFiles')}><Icon name="folder" size={16} /> <span class="lbltext">{t('mailclient.compose.fromFiles')}</span></button>
+    <span class="grow dim small">{savedText}</span>
+    <button type="button" class="danger-text" onclick={discard} disabled={busy}>{t('mailclient.compose.discard')}</button>
+    <button type="button" onclick={() => save()} disabled={busy || loading}>{t('mailclient.compose.saveDraft')}</button>
+    <button type="button" class="accent" onclick={send} disabled={busy || uploading || loading || (account && !account.canSend)} title="Strg+Enter">
+      <Icon name="send" size={16} /> {t('mailclient.compose.send')}
+    </button>
+  {/snippet}
+</Dialog>
+
+{#if picking}
+  <MoveDialog {areas} startArea={areas.find((a) => a.own)?.id || areas[0]?.id} startPath="" title={t('mailclient.compose.fromFiles')} pick={() => true} onpick={picked} onclose={() => (picking = false)} />
+{/if}
+
+<style>
+  .composer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: min(70vh, 640px);
+  }
+
+  .composer.drag {
+    outline: 2px dashed var(--accent);
+    outline-offset: 4px;
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .lbl {
+    flex: none;
+    width: 64px;
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 0.88rem;
+  }
+
+  .row select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .subject {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 6px 4px;
+  }
+
+  .note {
+    margin: 4px 0;
+    color: var(--warning, #d97706);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0;
+  }
+
+  .toolbar .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+  }
+
+  .toolbar .icon:hover {
+    background: var(--surface-2);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .editor {
+    flex: 1;
+    min-height: 260px;
+    overflow: auto;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input);
+    color: var(--text);
+    line-height: 1.55;
+    outline: none;
+  }
+
+  .editor:focus {
+    border-color: var(--accent);
+  }
+
+  .editor.text {
+    width: 100%;
+    font: inherit;
+    font-family: var(--mono, ui-monospace, monospace);
+    font-size: 0.92rem;
+    resize: none;
+  }
+
+  .editor :global(blockquote) {
+    margin: 8px 0;
+    padding-left: 12px;
+    border-left: 3px solid var(--border);
+    color: var(--text-dim);
+  }
+
+  .editor :global(img) {
+    max-width: 100%;
+  }
+
+  .editor :global(a) {
+    color: var(--accent-text-on-bg, var(--accent));
+  }
+
+  .atts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .att {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 280px;
+    padding: 4px 6px 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.88rem;
+  }
+
+  .att-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .att progress {
+    width: 70px;
+  }
+
+  .x {
+    display: inline-flex;
+    padding: 2px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 720px) {
+    .composer {
+      min-height: calc(100dvh - 180px);
+    }
+
+    .lbltext {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,1178 @@
+<script>
+  // Musik: Ordner der Ablage als Alben (keine Bibliothek zum Pflegen), Kategorien (Interpreten,
+  // Titel, Genres, Jahre, zuletzt hinzugefügt, zuletzt gespielt, meist gespielt, top bewertet,
+  // Favoriten) und Wiedergabelisten. Abgespielt wird über die Player-Leiste im Browser. Die
+  // Abfrage der Adresse wählt, was offen ist: album=<id>, area und dir (ein Ordner der Ablage),
+  // list=<id>, tab=<Kategorie>, dazu die Filter artist, genre, year, decade; lyrion=<Server> mit
+  // lalbum=<Album> und artist=<Interpret> zeigt die Bibliothek eines Lyrion-Servers;
+  // tab=conversions die Umwandlungen; action=tags|convert mit area, dir und wahlweise file öffnet
+  // den Tag-Editor bzw. Umwandeln (Einstieg aus dem Kontextmenü der Ablage).
+  import { onMount, onDestroy, untrack } from 'svelte'
+  import AppFrame from '../AppFrame.svelte'
+  import Icon from '../Icon.svelte'
+  import CoverArt from '../music/CoverArt.svelte'
+  import Rating from '../music/Rating.svelte'
+  import TrackTable from '../music/TrackTable.svelte'
+  import MoveDialog from '../files/MoveDialog.svelte'
+  import TagEditor from '../music/TagEditor.svelte'
+  import ConvertDialog from '../music/ConvertDialog.svelte'
+  import ConversionList from '../music/ConversionList.svelte'
+  import RootsDialog from '../music/RootsDialog.svelte'
+  import LyrionView from '../music/LyrionView.svelte'
+  import LyrionServersDialog from '../music/LyrionServersDialog.svelte'
+  import { getServers as getLyrionServers } from '../../lib/lyrion.js'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { get } from '../../lib/api.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { baseName, parentPath, fileUrl, routeFor } from '../../lib/files.js'
+  import { askText, askConfirm } from '../../lib/ask.svelte.js'
+  import {
+    getAlbums,
+    getAlbum, getAlbumAt,
+    getArtists,
+    getPlaylists,
+    getPlaylist,
+    createPlaylist,
+    updatePlaylist,
+    deletePlaylist,
+    importPlaylist,
+    playlistExportUrl,
+    formatTime,
+    discBreaks,
+    moveItem,
+    trackFromFile,
+    getTracks,
+    getGenres,
+    getYears,
+    setRating,
+    categorySpec,
+    getRoots,
+    groupByDecade,
+    getMetaStatus,
+    metaBusy,
+    metaPercent,
+  } from '../../lib/music.js'
+  import { playList, enqueue, rememberTracks, infoOf, rateTrack } from '../../lib/player.svelte.js'
+  import { offlineSupported } from '../../lib/offline.js'
+  import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
+
+  let { me, onLogout, query = '' } = $props()
+
+  let drawer = $state(false)
+  let tab = $state('albums') // eine der categories aus lib/music.js
+  let genre = $state('')
+  let year = $state(0)
+  let decade = $state(0)
+  let randomAlbums = $state([])
+  let trackItems = $state([])
+  let trackTotal = $state(0)
+  let trackSort = $state('title')
+  let trackOrder = $state('asc')
+  let genres = $state([])
+  let decades = $state([])
+  let albums = $state([])
+  let total = $state(0)
+  let artists = $state([])
+  let lists = $state([])
+  let q = $state('')
+  let artist = $state('')
+  let sort = $state('added')
+  let order = $state('desc')
+  let loading = $state(true)
+  let error = $state('')
+  let message = $state('')
+  let album = $state(null) // {album, tracks}
+  // Wo in der Titelliste eine neue CD beginnt (nur bei mehreren CDs).
+  let albumDiscs = $derived(album ? discBreaks(album.tracks || [], (tr) => tr.disc) : {})
+  let off = $state(new Set()) // abgewählte Titel im offenen Album
+  let list = $state(null) // offene Wiedergabeliste
+  let picking = $state(false)
+  let areas = $state([])
+  let tagDialog = $state(null) // {area, dir, path}
+  let convDialog = $state(null) // {area, dir, items}
+  let roots = $state(null) // Musikordner des Kontos (null: noch nicht geladen)
+  let rootsDialog = $state(false)
+  // Lyrion: eigene Server, offener Server (lyrion=<id>), Album (lalbum) und Interpret (lartist).
+  let lyrionServers = $state([])
+  let lyrion = $state(0)
+  let lyrionAlbum = $state('')
+  let lyrionArtist = $state('')
+  let lyrionManage = $state(false)
+  let lyrionServer = $derived(lyrionServers.find((s) => s.id === lyrion) || null)
+  const canOffline = offlineSupported()
+
+  let run = 0
+  let spec = $derived(categorySpec(tab, { artist, genre, year, decade, sort, order }))
+
+  // loadAlbums lädt die Alben der Kategorie (mit Suche), loadTracks deren Titel.
+  async function loadAlbums() {
+    const n = ++run
+    const sp = spec
+    if (!sp.albums) {
+      albums = []
+      total = 0
+      loading = false
+      return
+    }
+    loading = true
+    try {
+      const res = await getAlbums({ ...sp.albums, q, sort: tab === 'albums' ? sort : sp.albums.sort, order: tab === 'albums' ? order : sp.albums.order })
+      if (n !== run) return
+      albums = res.items || []
+      total = res.total || albums.length
+      error = ''
+    } catch (err) {
+      if (n === run) error = errorText(err)
+    } finally {
+      if (n === run) loading = false
+    }
+  }
+
+  let trun = 0
+  async function loadTracks(more = false) {
+    const sp = spec
+    if (!sp.tracks) {
+      trackItems = []
+      trackTotal = 0
+      return
+    }
+    const n = ++trun
+    const params = { ...sp.tracks, q: tab === 'tracks' ? q : '' }
+    if (tab === 'tracks') {
+      params.sort = trackSort
+      params.order = trackOrder
+    }
+    params.limit = params.limit || 200
+    params.offset = more ? trackItems.length : 0
+    try {
+      const res = await getTracks(params)
+      if (n !== trun) return
+      rememberTracks(res.items || [])
+      trackItems = more ? [...trackItems, ...(res.items || [])] : res.items || []
+      trackTotal = sp.tracks.limit ? Math.min(res.total || 0, trackItems.length) : res.total || 0
+    } catch (err) {
+      if (n === trun) error = errorText(err)
+    }
+  }
+
+  async function loadCategory() {
+    message = ''
+    if (tab === 'genres') genres = await getGenres().catch(() => [])
+    if (tab === 'years') {
+      const res = await getYears().catch(() => null)
+      decades = groupByDecade(res?.years || [])
+    }
+    if (tab === 'artists' && !artists.length) artists = await getArtists().catch(() => [])
+    if (spec.random) {
+      getAlbums({ sort: 'random', limit: 8 })
+        .then((r) => (randomAlbums = r.items || []))
+        .catch(() => (randomAlbums = []))
+    } else randomAlbums = []
+    loadAlbums()
+    loadTracks()
+  }
+
+  function sortTracksBy(key) {
+    if (trackSort === key) trackOrder = trackOrder === 'asc' ? 'desc' : 'asc'
+    else {
+      trackSort = key
+      trackOrder = ['plays', 'rating', 'year', 'duration', 'lastPlayed'].includes(key) ? 'desc' : 'asc'
+    }
+    loadTracks()
+  }
+
+  function playTracks(list, i) {
+    playList(list.map((x) => ({ ...x, enabled: true })), i)
+  }
+
+  async function rateAlbum(change) {
+    const a = album?.album
+    if (!a) return
+    const before = { rating: a.rating, favorite: a.favorite }
+    album = { ...album, album: { ...a, ...change } }
+    try {
+      const res = await setRating({ area: a.area, dir: a.dir }, change)
+      album = { ...album, album: { ...album.album, rating: res.rating, favorite: res.favorite } }
+    } catch (err) {
+      album = { ...album, album: { ...album.album, ...before } }
+      error = errorText(err)
+    }
+  }
+
+  async function loadLists() {
+    lists = await getPlaylists().catch(() => [])
+  }
+
+  // Fortschritt des Einlesens: solange noch Titel fehlen, alle 10 s fragen und Alben und
+  // Interpreten nachladen, sobald neue Angaben da sind.
+  let meta = $state(null)
+  let metaTimer
+  // Bibliothek nur nachladen, wenn spürbar mehr gelesen ist (oder das Einlesen fertig ist): ihr
+  // Aufbau auf dem Server bremst das Einlesen selbst.
+  let metaShown = -1
+  async function pollMeta() {
+    const st = await getMetaStatus().catch(() => null)
+    if (!st) return
+    meta = st
+    if (metaShown < 0) metaShown = st.read
+    if (st.read - metaShown >= 2000 || (!metaBusy(st) && st.read !== metaShown)) {
+      metaShown = st.read
+      if (tab === 'albums' && !album && !list && !lyrion) loadAlbums()
+      getArtists()
+        .then((a) => (artists = a || []))
+        .catch(() => {})
+    }
+    clearTimeout(metaTimer)
+    if (metaBusy(st)) metaTimer = setTimeout(pollMeta, document.visibilityState === 'visible' ? 10000 : 30000)
+  }
+  onDestroy(() => clearTimeout(metaTimer))
+
+  onMount(() => {
+    pollMeta()
+    loadLists()
+    getRoots()
+      .then((r) => (roots = r.roots || []))
+      .catch(() => (roots = []))
+    getLyrionServers()
+      .then((l) => (lyrionServers = l || []))
+      .catch(() => {})
+    getArtists()
+      .then((a) => (artists = a || []))
+      .catch(() => {})
+  })
+
+  // Abfrage der Adresse auswerten (auch bei Sprüngen aus der Player-Leiste).
+  $effect(() => {
+    const p = new URLSearchParams(query || '')
+    untrack(() => applyQuery(p))
+  })
+
+  async function applyQuery(p) {
+    album = null
+    list = null
+    lyrion = Number(p.get('lyrion')) || 0
+    lyrionAlbum = p.get('lalbum') || ''
+    lyrionArtist = p.get('artist') && lyrion ? p.get('artist') : ''
+    if (lyrion) return
+    tab = p.get('tab') || (p.get('list') ? 'lists' : 'albums')
+    artist = p.get('artist') || ''
+    genre = p.get('genre') || ''
+    year = Number(p.get('year')) || 0
+    decade = Number(p.get('decade')) || 0
+    const action = p.get('action')
+    if (action && p.get('area')) {
+      const a = Number(p.get('area'))
+      const file = p.get('file') || ''
+      const d = file ? parentPath(file) : p.get('dir') || ''
+      if (action === 'tags') tagDialog = { area: a, dir: d, path: file }
+      if (action === 'convert') convDialog = { area: a, dir: d, items: file ? [trackFromFile(a, file)] : null }
+      return openDir(a, d)
+    }
+    if (p.get('album')) return openAlbum(p.get('album'), false)
+    if (p.get('list')) return openList(Number(p.get('list')), false)
+    if (p.get('area')) return openDir(Number(p.get('area')), p.get('dir') || '')
+    loadCategory()
+  }
+
+  // Filter setzen und in der Kategorie bleiben (Interpret, Genre, Jahr, Jahrzehnt).
+  function filterBy(params, toTab = 'albums') {
+    setQuery({ tab: toTab, ...params })
+  }
+
+  function go(path) {
+    drawer = false
+    navigate(path)
+  }
+
+  function setQuery(params) {
+    const s = new URLSearchParams(params).toString()
+    navigate('/music' + (s ? '?' + s : ''))
+  }
+
+  // Ordner der Ablage als Album öffnen: der Server kennt das Album zum Ordner.
+  async function openDir(area, dir) {
+    loading = true
+    try {
+      const res = await getAlbumAt(area, dir)
+      rememberTracks(res.tracks)
+      album = res
+      off = new Set()
+      error = ''
+    } catch (err) {
+      error = err?.status === 404 ? t('music.albumNotFound') : errorText(err)
+      if (err?.status === 404) loadAlbums()
+    } finally {
+      loading = false
+    }
+  }
+
+  async function openAlbum(id, push = true) {
+    if (push) return setQuery({ album: id })
+    try {
+      const res = await getAlbum(id)
+      rememberTracks(res.tracks)
+      album = res
+      off = new Set()
+      error = ''
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function albumTracks() {
+    return (album?.tracks || []).map((tr) => ({ ...tr, enabled: !off.has(tr.path) }))
+  }
+
+  function playAlbum(start = 0, shuffle = false) {
+    playList(albumTracks(), start, { shuffle })
+  }
+
+  function toggleOff(path) {
+    const s = new Set(off)
+    s.has(path) ? s.delete(path) : s.add(path)
+    off = s
+  }
+
+  function offlineItem(a) {
+    return { kind: 'album', albumId: a.id, area: a.area, path: a.dir, name: a.title }
+  }
+
+  // --- Wiedergabelisten ---
+
+  async function openList(id, push = true) {
+    if (push) return setQuery({ list: id })
+    try {
+      list = await getPlaylist(id)
+      error = ''
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function newList() {
+    const name = await askText(t('music.newListName'), '')
+    if (!name) return
+    try {
+      const pl = await createPlaylist(name, [])
+      await loadLists()
+      openList(pl.id)
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function addToList(items) {
+    if (!lists.length) await loadLists()
+    const names = lists.map((l) => l.name).join(', ')
+    const name = await askText(t('music.addToListName', { names: names || '-' }), lists[0]?.name || '')
+    if (!name) return
+    try {
+      const found = lists.find((l) => l.name === name)
+      const add = items.map((i) => ({ area: i.area, path: i.path, enabled: i.enabled !== false }))
+      if (found) {
+        const pl = await getPlaylist(found.id)
+        await updatePlaylist(found.id, { name: pl.name, items: [...(pl.items || []), ...add] })
+      } else await createPlaylist(name, add)
+      await loadLists()
+      message = t('music.addedToList', { n: add.length, name })
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function saveList(items) {
+    try {
+      list = await updatePlaylist(list.id, { name: list.name, items })
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function renameList() {
+    const name = await askText(t('music.renameList'), list.name)
+    if (!name || name === list.name) return
+    try {
+      list = await updatePlaylist(list.id, { name, items: list.items })
+      loadLists()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function removeList() {
+    if (!(await askConfirm(t('music.deleteListConfirm', { name: list.name }), { danger: true }))) return
+    try {
+      await deletePlaylist(list.id)
+      list = null
+      await loadLists()
+      setQuery({ tab: 'lists' })
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function listTracks(pl) {
+    return (pl.items || []).map((i) => ({ ...(infoOf(i) || trackFromFile(i.area, i.path)), enabled: i.enabled !== false }))
+  }
+
+  async function startImport() {
+    if (!areas.length) areas = await get('/m/files/areas').catch(() => [])
+    picking = true
+  }
+
+  async function pickM3u(area, path, name) {
+    picking = false
+    try {
+      const res = await fetch(fileUrl(area, path), { credentials: 'same-origin' })
+      if (!res.ok) throw new Error('read_failed')
+      const text = await res.text()
+      const pl = await importPlaylist(text, area, parentPath(path), name.replace(/\.m3u8?$/i, ''))
+      await loadLists()
+      if (pl?.id) openList(pl.id)
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  let timer
+  function onsearch() {
+    clearTimeout(timer)
+    timer = setTimeout(() => (tab === 'tracks' ? loadTracks() : loadAlbums()), 250)
+  }
+
+  let albumTotal = $derived((album?.tracks || []).reduce((s, x) => s + (Number(x.duration) || 0), 0))
+</script>
+
+<AppFrame {me} {onLogout} bind:drawer>
+  {#snippet sidebar()}
+    <nav class="side">
+      <div class="section">{t('music.title')}</div>
+      {#each [['albums', 'disc'], ['artists', 'users'], ['tracks', 'music'], ['genres', 'tag'], ['years', 'calendar']] as [c, ic] (c)}
+        <button class="item" class:here={tab === c && !album && !list && !lyrion} onclick={() => go(c === 'albums' ? '/music' : '/music?tab=' + c)}><Icon name={ic} size={18} /><span>{t('music.cat.' + c)}</span></button>
+      {/each}
+      <div class="section">{t('music.discover')}</div>
+      {#each [['recent', 'plus'], ['recentPlayed', 'history'], ['mostPlayed', 'trending'], ['topRated', 'star'], ['favorites', 'heart']] as [c, ic] (c)}
+        <button class="item" class:here={tab === c && !album && !list && !lyrion} onclick={() => go('/music?tab=' + c)}><Icon name={ic} size={18} /><span>{t('music.cat.' + c)}</span></button>
+      {/each}
+      <div class="section">{t('music.playlists')}</div>
+      <button class="item" class:here={tab === 'lists' && !list && !lyrion} onclick={() => go('/music?tab=lists')}><Icon name="queue-music" size={18} /><span>{t('music.allLists')}</span></button>
+      {#each lists as l (l.id)}
+        <button class="item sub" class:here={list?.id === l.id} onclick={() => openList(l.id)}><span>{l.name}</span></button>
+      {/each}
+      <div class="section">{t('music.tools')}</div>
+      <button class="item" class:here={tab === 'conversions' && !album && !list} onclick={() => go('/music?tab=conversions')}><Icon name="convert" size={18} /><span>{t('convert.listTitle')}</span></button>
+      <button class="item" onclick={() => (rootsDialog = true)}><Icon name="folder" size={18} /><span>{t('roots.action')}</span></button>
+      <div class="section srow"><span>{t('lyrion.title')}</span><button class="ghost" title={t('lyrion.servers')} aria-label={t('lyrion.servers')} onclick={() => (lyrionManage = true)}><Icon name="settings" size={14} /></button></div>
+      {#each lyrionServers as s (s.id)}
+        <button class="item" class:here={lyrion === s.id} onclick={() => go('/music?lyrion=' + s.id)}><Icon name="server" size={18} /><span>{s.name}</span></button>
+      {:else}
+        <button class="item" onclick={() => (lyrionManage = true)}><Icon name="plus" size={18} /><span>{t('lyrion.addServer')}</span></button>
+      {/each}
+    </nav>
+  {/snippet}
+
+  {#snippet toolbar()}
+    <h1 class="title">{t('music.title')}</h1>
+    {#if lyrionServer}<span class="dim lname">{lyrionServer.name}</span>{/if}
+    {#if (tab === 'albums' || tab === 'tracks') && !album && !list && !lyrion}
+      <span class="tools">
+        <input class="search" type="search" bind:value={q} oninput={onsearch} placeholder={t('music.search')} aria-label={t('music.search')} />
+        {#if tab === 'albums'}<select bind:value={sort} onchange={loadAlbums} aria-label={t('music.sort')}>
+          {#each ['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'] as s (s)}<option value={s}>{t('music.sort.' + s)}</option>{/each}
+        </select>
+        <button class="icon-btn" title={t('music.order')} aria-label={t('music.order')} onclick={() => ((order = order === 'desc' ? 'asc' : 'desc'), loadAlbums())}>
+          <Icon name={order === 'desc' ? 'chevron-down' : 'chevron-up'} size={18} />
+        </button>{/if}
+      </span>
+    {/if}
+  {/snippet}
+
+  {#if lyrion}
+    {#if lyrionServer}
+      <LyrionView server={lyrionServer} albumId={lyrionAlbum} artistId={lyrionArtist} />
+    {:else if lyrionServers.length}
+      <p class="dim">{t('lyrion.unknownServer')}</p>
+    {/if}
+  {:else}
+  {#if error}<p class="error">{error}</p>{/if}
+  {#if message}<p class="dim">{message}</p>{/if}
+  {#if metaBusy(meta) && roots && roots.some((r) => r.ok)}
+    <div class="metabar card" role="status">
+      <div class="metatext">
+        <strong>{t('music.meta.reading')}</strong>
+        <span class="dim">{meta.known ? t('music.meta.progress', { read: meta.read.toLocaleString(), total: meta.total.toLocaleString() }) : t('music.meta.counting')}</span>
+      </div>
+      <div class="metatrack"><div class="metafill" style:width="{metaPercent(meta)}%"></div></div>
+      <span class="dim small">{t('music.meta.hint')}</span>
+    </div>
+  {/if}
+
+  {#if album}
+    {@const a = album.album}
+    <section class="albumview">
+      <button class="plain back" onclick={() => history.back()}><Icon name="chevron-left" size={16} /> {t('music.back')}</button>
+      <div class="ahead">
+        <span class="acover"><CoverArt area={a.area} dir={a.dir} size={512} /></span>
+        <div class="ainfo">
+          <h2>{a.title}</h2>
+          <button class="link artist" onclick={() => setQuery({ artist: a.artist })}>{a.artist}</button>
+          <p class="dim">{[a.year, t('music.tracksCount', { n: (album.tracks || []).length }), formatTime(albumTotal), a.plays ? t('music.playsCount', { n: a.plays }) : ''].filter(Boolean).join(' · ')}</p>
+          <Rating rating={a.rating || 0} favorite={!!a.favorite} size={18} onrate={(n) => rateAlbum({ rating: n })} onfav={(v) => rateAlbum({ favorite: v })} />
+          <div class="abtns">
+            <button class="primary" onclick={() => playAlbum(0)}><Icon name="play" size={16} /> {t('music.playAll')}</button>
+            <button onclick={() => playAlbum(0, true)}><Icon name="shuffle" size={16} /> {t('music.shufflePlay')}</button>
+            <button onclick={() => enqueue(albumTracks())}><Icon name="queue-music" size={16} /> {t('music.addQueue')}</button>
+            <button onclick={() => addToList(albumTracks())}><Icon name="plus" size={16} /> {t('music.addList')}</button>
+            {#if canOffline}
+              <button class:on={isMarked(offlineItem(a))} disabled={!!offline.job} onclick={() => toggleMark(offlineItem(a))}>
+                <Icon name="download" size={16} /> {isMarked(offlineItem(a)) ? t('offline.unmark') : t('offline.mark')}
+              </button>
+            {/if}
+            <button onclick={() => navigate(routeFor(a.area, a.dir))}><Icon name="folder" size={16} /> {t('files.showInFolder')}</button>
+            <button onclick={() => (tagDialog = { area: a.area, dir: a.dir, path: '' })}><Icon name="tag" size={16} /> {t('tags.action')}</button>
+            <button onclick={() => (convDialog = { area: a.area, dir: a.dir, items: album.tracks })}><Icon name="convert" size={16} /> {t('convert.action')}</button>
+          </div>
+        </div>
+      </div>
+      <div class="tracks">
+        {#each album.tracks as tr, i (tr.path)}
+          {@const live = infoOf(tr) || tr}
+          {#if albumDiscs[i]}<div class="disc dim">{t('music.discN', { n: albumDiscs[i] })}</div>{/if}
+          <div class="trow" class:off={off.has(tr.path)}>
+            <input type="checkbox" checked={!off.has(tr.path)} onchange={() => toggleOff(tr.path)} aria-label={t('music.enabled')} />
+            <span class="no dim">{tr.track || i + 1}</span>
+            <button class="tname" onclick={() => playAlbum(i)} title={tr.path}>
+              <span>{tr.title || tr.name}</span>
+              {#if tr.artist && tr.artist !== a.artist}<span class="dim small"> {tr.artist}</span>{/if}
+            </button>
+            <span class="tech dim small">{[tr.codec ? String(tr.codec).toUpperCase() : '', tr.sampleRate ? Math.round(tr.sampleRate / 100) / 10 + ' kHz' : '', tr.bitDepth ? tr.bitDepth + ' bit' : ''].filter(Boolean).join(' · ')}</span>
+            <span class="dur dim">{formatTime(tr.duration)}</span>
+            <Rating rating={live.rating || 0} favorite={!!live.favorite} onrate={(n) => rateTrack(tr, { rating: n })} onfav={(v) => rateTrack(tr, { favorite: v })} />
+            <button class="ib" title={t('music.addQueue')} aria-label={t('music.addQueue')} onclick={() => enqueue([tr])}><Icon name="plus" size={14} /></button>
+          </div>
+        {/each}
+      </div>
+    </section>
+  {:else if list}
+    <section class="listview">
+      <div class="lhead">
+        <h2>{list.name}</h2>
+        <span class="dim">{t('music.tracksCount', { n: (list.items || []).length })}</span>
+        <span class="grow"></span>
+        <button class="primary" disabled={!(list.items || []).length} onclick={() => playList(listTracks(list), 0)}><Icon name="play" size={16} /> {t('music.playAll')}</button>
+        <button disabled={!(list.items || []).length} onclick={() => playList(listTracks(list), 0, { shuffle: true })}><Icon name="shuffle" size={16} /> {t('music.shufflePlay')}</button>
+        <button onclick={renameList}>{t('music.rename')}</button>
+        <a class="button" href={playlistExportUrl(list.id)} download>{t('music.export')}</a>
+        <button class="danger-text" onclick={removeList}>{t('music.deleteList')}</button>
+      </div>
+      <div class="tracks">
+        {#each list.items || [] as it, i (it.area + ':' + it.path + ':' + i)}
+          {@const info = infoOf(it)}
+          <div class="trow" class:off={it.enabled === false}>
+            <input type="checkbox" checked={it.enabled !== false} aria-label={t('music.enabled')} onchange={() => saveList(list.items.map((x, j) => (j === i ? { ...x, enabled: x.enabled === false } : x)))} />
+            <span class="no dim">{i + 1}</span>
+            <button class="tname" onclick={() => playList(listTracks(list), i)} title={it.path}><span>{info.title || info.name}</span>{#if info.artist}<span class="dim small"> {info.artist}</span>{/if}</button>
+            <span class="dur dim">{info.duration ? formatTime(info.duration) : ''}</span>
+            <button class="ib" aria-label={t('music.moveUp')} disabled={i === 0} onclick={() => saveList(moveItem(list.items, i, i - 1))}><Icon name="chevron-up" size={14} /></button>
+            <button class="ib" aria-label={t('music.moveDown')} disabled={i === list.items.length - 1} onclick={() => saveList(moveItem(list.items, i, i + 1))}><Icon name="chevron-down" size={14} /></button>
+            <button class="ib" aria-label={t('music.remove')} onclick={() => saveList(list.items.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
+          </div>
+        {:else}
+          <p class="dim">{t('music.listEmpty')}</p>
+        {/each}
+      </div>
+    </section>
+  {:else if tab === 'conversions'}
+    <ConversionList />
+  {:else if roots && !roots.some((r) => r.ok) && tab !== 'lists'}
+    <div class="noroots card">
+      <Icon name="folder" size={32} />
+      <h2>{t('roots.emptyTitle')}</h2>
+      <p class="dim">{t('roots.emptyText')}</p>
+      <button class="primary" onclick={() => (rootsDialog = true)}>{t('roots.pick')}</button>
+    </div>
+  {:else if tab === 'artists' && !artist}
+    <div class="artists">
+      {#each artists as ar (ar.name)}
+        <button class="arow card" onclick={() => filterBy({ artist: ar.name })}>
+          <Icon name="users" size={18} /><span class="grow">{ar.name || t('music.unknownArtist')}</span>
+          <span class="dim small">{t('music.albumsCount', { n: ar.albums })}{' · '}{t('music.tracksCount', { n: ar.tracks || 0 })}</span>
+        </button>
+      {:else}
+        <p class="dim">{t('music.noArtists')}</p>
+      {/each}
+    </div>
+  {:else if tab === 'genres'}
+    <div class="artists">
+      {#each genres as g (g.name)}
+        <button class="arow card" onclick={() => filterBy({ genre: g.name })}>
+          <Icon name="tag" size={18} /><span class="grow">{g.name}</span>
+          <span class="dim small">{t('music.albumsCount', { n: g.albums })}{' · '}{t('music.tracksCount', { n: g.tracks })}</span>
+        </button>
+      {:else}
+        <p class="dim">{t('music.noGenres')}</p>
+      {/each}
+    </div>
+  {:else if tab === 'years'}
+    <div class="decades">
+      {#each decades as d (d.decade)}
+        <section class="decade card">
+          <button class="dhead" onclick={() => filterBy({ decade: d.decade })}>
+            <strong>{t('music.decade', { n: d.decade })}</strong>
+            <span class="dim small">{t('music.albumsCount', { n: d.albums })}</span>
+          </button>
+          <div class="chips">
+            {#each d.years as y (y.year)}
+              <button class="chip" onclick={() => filterBy({ year: y.year })}>{y.year}<span class="dim">{' '}{y.albums || y.tracks}</span></button>
+            {/each}
+          </div>
+        </section>
+      {:else}
+        <p class="dim">{t('music.noYears')}</p>
+      {/each}
+    </div>
+  {:else if tab === 'lists'}
+    <div class="lists">
+      <div class="lbtns">
+        <button class="primary" onclick={newList}><Icon name="plus" size={16} /> {t('music.newList')}</button>
+        <button onclick={startImport}><Icon name="upload" size={16} /> {t('music.importM3u')}</button>
+      </div>
+      {#each lists as l (l.id)}
+        <button class="arow card" onclick={() => openList(l.id)}><Icon name="queue-music" size={18} /><span class="grow">{l.name}</span><span class="dim small">{t('music.tracksCount', { n: (l.items || []).length })}</span></button>
+      {:else}
+        <p class="dim">{t('music.noLists')}</p>
+      {/each}
+    </div>
+  {:else}
+    {#if artist || genre || year || decade}
+      <p class="filter">
+        {#if artist}{t('music.artistFilter', { name: artist })}{/if}
+        {#if genre}{t('music.genreFilter', { name: genre })}{/if}
+        {#if year}{t('music.yearFilter', { n: year })}{/if}
+        {#if decade}{t('music.decadeFilter', { n: decade })}{/if}
+        <button class="plain small" onclick={() => setQuery({ tab: tab === 'artists' ? 'artists' : 'albums' })}>{t('music.clearFilter')}</button>
+      </p>
+    {/if}
+    {#if randomAlbums.length && !q}
+      <h3 class="sub">{t('music.randomAlbums')}</h3>
+      <div class="grid random">
+        {#each randomAlbums as a (a.id)}
+          <div class="tile">
+            <button class="tcover" onclick={() => openAlbum(a.id)} title={a.title}><CoverArt area={a.area} dir={a.dir} size={256} /></button>
+            <strong class="tt">{a.title}</strong>
+            <span class="dim small tt">{a.artist}</span>
+          </div>
+        {/each}
+      </div>
+    {/if}
+    {#if spec.albums}
+      {#if loading && !albums.length}
+        <p class="dim">{t('app.loading')}</p>
+      {:else if !albums.length && !spec.tracks}
+        <div class="empty card"><Icon name="music" size={44} /><p>{q || artist || genre || year || decade ? t('music.noneFiltered') : t('music.none')}</p></div>
+      {:else if albums.length}
+        {#if tab !== 'albums'}<h3 class="sub">{t('music.cat.' + tab)}{' · '}{t('music.albums')}</h3>{/if}
+        <p class="dim small">{t('music.albumsCount', { n: total })}</p>
+        <div class="grid">
+          {#each albums as a (a.id)}
+            <div class="tile">
+              <button class="tcover" onclick={() => openAlbum(a.id)} title={a.title}>
+                <CoverArt area={a.area} dir={a.dir} size={256} />
+                <span class="tplay" role="button" tabindex="-1" aria-label={t('music.play')} onclick={(e) => { e.stopPropagation(); getAlbum(a.id).then((r) => playList(r.tracks || [], 0)) }} onkeydown={() => {}}><Icon name="play" size={20} /></span>
+              </button>
+              <strong class="tt">{a.title}</strong>
+              <span class="dim small tt">{a.artist}{a.year ? ' · ' + a.year : ''}</span>
+              {#if a.rating || a.favorite || (a.plays && (tab === 'mostPlayed' || tab === 'recentPlayed'))}
+                <span class="tmeta"><Rating rating={a.rating || 0} favorite={!!a.favorite} heart={!!a.favorite} size={12} />{#if a.plays}<span class="dim small">{' '}{t('music.playsCount', { n: a.plays })}</span>{/if}</span>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
+    {/if}
+    {#if spec.tracks}
+      {#if spec.albums}<h3 class="sub">{t('music.titles')}</h3>{/if}
+      <TrackTable
+        items={trackItems}
+        total={trackTotal}
+        sort={tab === 'tracks' ? trackSort : spec.tracks.sort}
+        order={tab === 'tracks' ? trackOrder : spec.tracks.order}
+        onsort={tab === 'tracks' ? sortTracksBy : null}
+        onplay={(i) => playTracks(trackItems, i)}
+        onqueue={(tr) => enqueue([tr])}
+        onrate={(tr, change) => rateTrack(tr, change)}
+        onmore={tab === 'tracks' || !spec.tracks.limit ? () => loadTracks(true) : null}
+      />
+    {/if}
+  {/if}
+  {/if}
+</AppFrame>
+
+{#if lyrionManage}
+  <LyrionServersDialog servers={lyrionServers} onchanged={(l) => (lyrionServers = l)} onclose={() => (lyrionManage = false)} />
+{/if}
+
+{#if rootsDialog}
+  <RootsDialog
+    onclose={() => (rootsDialog = false)}
+    onchange={(r) => {
+      roots = r
+      artists = []
+      if (!album && !list) loadCategory()
+    }}
+  />
+{/if}
+
+{#if tagDialog}
+  <TagEditor area={tagDialog.area} dir={tagDialog.dir} path={tagDialog.path} onclose={() => (tagDialog = null)} ondone={() => album && openDir(album.album.area, album.album.dir)} />
+{/if}
+
+{#if convDialog}
+  <ConvertDialog area={convDialog.area} dir={convDialog.dir} items={convDialog.items} onclose={() => (convDialog = null)} onstarted={() => setQuery({ tab: 'conversions' })} />
+{/if}
+
+{#if picking}
+  <MoveDialog
+    {areas}
+    startArea={areas[0]?.id}
+    startPath=""
+    title={t('music.importM3u')}
+    pick={(n) => /\.m3u8?$/i.test(n)}
+    onpick={pickM3u}
+    onclose={() => (picking = false)}
+  />
+{/if}
+
+<style>
+  .metabar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+  }
+
+  .metatext {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: baseline;
+  }
+
+  .metatext .dim {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+
+  .metatrack {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .metafill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .noroots {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: 520px;
+    margin: 40px auto;
+    padding: 28px;
+    text-align: center;
+  }
+
+  .section {
+    margin: 14px 12px 4px;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .srow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ghost {
+    display: inline-flex;
+    padding: 4px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .ghost:hover {
+    background: var(--surface-2);
+  }
+
+  .lname {
+    margin-left: 4px;
+  }
+
+  .item.sub {
+    padding-left: 40px;
+  }
+
+  .item:hover {
+    background: var(--surface-2);
+  }
+
+  .item.here {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    min-width: 0;
+  }
+
+  .search {
+    width: min(260px, 40vw);
+  }
+
+  .tools select {
+    width: auto;
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 18px;
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .tcover {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: none;
+    box-shadow: var(--shadow);
+  }
+
+  .tplay {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .tcover:hover .tplay,
+  .tcover:focus-visible .tplay {
+    opacity: 1;
+  }
+
+  .tt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px;
+    color: var(--text-dim);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .ahead {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .acover {
+    display: block;
+    width: 220px;
+    height: 220px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .ainfo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ainfo h2 {
+    margin: 0;
+  }
+
+  .artist {
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-size: 1.05rem;
+  }
+
+  .abtns,
+  .lbtns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .abtns button,
+  .lbtns button,
+  .lhead button,
+  .lhead .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .abtns button.on {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .tracks {
+    display: flex;
+    flex-direction: column;
+  }
+
+  h3.sub {
+    margin: 18px 0 8px;
+    font-size: 0.95rem;
+  }
+
+  .tmeta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .decades {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+  }
+
+  .decade {
+    margin: 0;
+    padding: 10px 12px;
+  }
+
+  .dhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    padding: 4px 0 8px;
+    border: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+  }
+
+  .disc {
+    padding: 12px 8px 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .trow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 8px;
+    border-radius: 8px;
+  }
+
+  .trow:hover {
+    background: var(--surface-2);
+  }
+
+  .trow.off .tname {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+
+  .trow input {
+    margin: 0;
+  }
+
+  .no {
+    width: 32px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tname {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+    border: none;
+    background: none;
+    color: var(--text);
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tech {
+    white-space: nowrap;
+  }
+
+  .dur {
+    font-variant-numeric: tabular-nums;
+    width: 52px;
+    text-align: right;
+  }
+
+  .ib {
+    display: inline-flex;
+    padding: 4px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .ib:disabled {
+    opacity: 0.3;
+  }
+
+  .lhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .lhead h2 {
+    margin: 0;
+  }
+
+  .artists,
+  .lists {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 720px;
+  }
+
+  .arow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    text-align: left;
+    color: var(--text);
+  }
+
+  .filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @media (max-width: 700px) {
+    .tech {
+      display: none;
+    }
+
+    .acover {
+      width: 160px;
+      height: 160px;
+    }
+  }
+</style>

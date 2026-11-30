@@ -1,0 +1,55 @@
+// Zugriff auf die API des Go-Servers. Jede Anfrage trägt die Kopfzeile X-FerrumNix; ohne sie
+// lehnt der Server alles ab, was etwas ändert (Schutz gegen CSRF).
+
+export class ApiError extends Error {
+  constructor(status, code) {
+    super(code || `HTTP ${status}`)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code || ''
+  }
+}
+
+// Haken für "Offline lesen" (offlinestore.svelte.js): erfährt, ob eine Antwort aus dem
+// Offline-Speicher kam, und sperrt Schreibvorgänge, solange die Oberfläche offline liest. Als
+// Haken statt Import, damit api.js ohne Kreis bleibt.
+let responseHook = null
+let readOnly = () => false
+export function setOfflineHooks(onResponse, isReadOnly) {
+  responseHook = onResponse
+  readOnly = isReadOnly
+}
+
+export async function api(method, path, body, fetchImpl = globalThis.fetch) {
+  if (method !== 'GET' && readOnly()) throw new ApiError(0, 'offline_readonly')
+  const init = {
+    method,
+    credentials: 'same-origin',
+    headers: { 'X-FerrumNix': '1' },
+  }
+  if (body !== undefined) {
+    init.headers['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(body)
+  }
+  const res = await fetchImpl('/api' + path, init)
+  if (responseHook) responseHook(!!res.headers?.get?.('X-FerrumNix-Offline'))
+  const text = await res.text()
+  let data = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = null
+    }
+  }
+  if (!res.ok) {
+    const err = new ApiError(res.status, data && data.error)
+    // Zusätzliche Angaben des Servers (etwa die kurze Meldung bei send_failed).
+    err.data = data
+    throw err
+  }
+  return data
+}
+
+export const get = (path, fetchImpl) => api('GET', path, undefined, fetchImpl)
+export const post = (path, body, fetchImpl) => api('POST', path, body ?? {}, fetchImpl)
