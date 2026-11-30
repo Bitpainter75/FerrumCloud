@@ -132,8 +132,9 @@
       display: none;
     }
 
+    /* Nicht rollbar machen: ein Rand mit overflow schneidet die aufklappenden Menüs ab. */
     .pb-tools {
-      overflow-x: auto;
+      flex-wrap: wrap;
     }
   }
 
@@ -146,11 +147,6 @@
     .pb-title {
       min-height: 0;
       white-space: nowrap;
-    }
-
-    .pb-tools {
-      overflow-x: auto;
-      scrollbar-width: none;
     }
   }
 </style>
