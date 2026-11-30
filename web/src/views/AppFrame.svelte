@@ -124,9 +124,6 @@
           </button>
         {/if}
         <NotificationBell />
-        <button class="icon-btn desk" title={t('appearance.title')} aria-label={t('appearance.title')} onclick={() => (dialog = 'appearance')}>
-          <Icon name="palette" />
-        </button>
         <Menu items={userItems} align="right" header={me.username}>
           {#snippet trigger()}<span class="avatar" title={me.username}>{me.username.slice(0, 1).toUpperCase()}</span>{/snippet}
         </Menu>
@@ -512,9 +509,6 @@
       flex-shrink: 0;
     }
 
-    .desk {
-      display: none;
-    }
 
     .content {
       padding: 0 10px calc(16px + env(safe-area-inset-bottom));
