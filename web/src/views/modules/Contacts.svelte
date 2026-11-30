@@ -8,6 +8,7 @@
   import Menu from '../Menu.svelte'
   import Resizer from '../Resizer.svelte'
   import ContactView from '../contacts/ContactView.svelte'
+  import PageBar from '../PageBar.svelte'
   import ContactEditor from '../contacts/ContactEditor.svelte'
   import BooksDialog from '../contacts/BooksDialog.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
@@ -192,21 +193,19 @@
     </nav>
   {/snippet}
 
-  {#snippet toolbar()}
-    <h1 class="title">{t('contacts.title')}</h1>
-    <span class="tools">
-      <input class="search" type="search" bind:value={q} oninput={onsearch} placeholder={t('contacts.search')} aria-label={t('contacts.search')} />
-      {#if canWriteAny}<button class="accent new" onclick={startNew}><Icon name="plus" size={16} /><span class="lbl">{t('contacts.new')}</span></button>{/if}
-      <Menu items={menuItems} align="right" label={t('contacts.more')}>
-        {#snippet trigger()}<span class="btn" title={t('contacts.more')}><Icon name="settings" size={18} /></span>{/snippet}
-      </Menu>
-    </span>
-  {/snippet}
 
   <input type="file" accept=".vcf,text/vcard,text/x-vcard" bind:this={importInput} onchange={doImport} hidden />
 
   {#if error}<p class="error">{error}</p>{/if}
   {#if importInfo}<p class="info card">{importInfo} <button class="plain small" onclick={() => (importInfo = '')}>{t('contacts.close')}</button></p>{/if}
+
+  <PageBar icon="contacts" title={t('contacts.title')} newLabel={t('contacts.new')} onnew={canWriteAny ? startNew : null} bind:search={q} searchPlaceholder={t('contacts.search')} oninput={onsearch}>
+    {#snippet tools()}
+      <Menu items={menuItems} align="right" label={t('contacts.more')}>
+        {#snippet trigger()}<span class="btn" title={t('contacts.more')}><Icon name="settings" size={18} /></span>{/snippet}
+      </Menu>
+    {/snippet}
+  </PageBar>
 
   <div class="layout" class:detail-open={selected || mode === 'new'} style={panelStyle('contacts-list')}>
     <section class="list card">
@@ -338,32 +337,6 @@
     border-radius: 50%;
   }
 
-  .title {
-    margin: 0;
-    font-size: 1.2rem;
-  }
-
-  .tools {
-    display: flex;
-    flex: 1;
-    gap: 8px;
-    align-items: center;
-    justify-content: flex-end;
-    min-width: 0;
-  }
-
-  .search {
-    width: min(320px, 100%);
-    margin: 0;
-  }
-
-  .new {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-  }
-
   .btn {
     display: inline-flex;
     padding: 8px;
@@ -395,7 +368,7 @@
     position: sticky;
     top: calc(var(--topbar, 56px) + 8px);
     display: flex;
-    max-height: calc(100dvh - var(--topbar, 56px) - 32px);
+    max-height: calc(100dvh - var(--topbar, 56px) - 86px);
     padding: 0;
     overflow: hidden;
   }
@@ -540,8 +513,5 @@
       display: inline-flex;
     }
 
-    .lbl {
-      display: none;
-    }
   }
 </style>

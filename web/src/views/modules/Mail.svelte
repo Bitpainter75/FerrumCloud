@@ -4,6 +4,7 @@
   // gewählte Mail. Die Liste ist in der Breite verstellbar. Auf dem Handy eine Spalte: Liste,
   // nach einem Tipp die Mail mit Weg zurück. Gelesen wird direkt vom IMAP-Server; geschrieben
   // wird im Schreibfenster (mail/Composer.svelte), Mails im Entwürfe-Ordner öffnen sich dort.
+  import PageBar from '../PageBar.svelte'
   import { onMount, onDestroy, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -779,18 +780,6 @@
     </nav>
   {/snippet}
 
-  {#snippet toolbar()}
-    <h1 class="title">{folderLabel}{#if total && !searching}<span class="sub">{' '}{total}</span>{/if}</h1>
-    <span class="tools desk-only">
-      <input class="search" type="search" bind:value={search.q} oninput={onsearch} placeholder={t('mailclient.search')} aria-label={t('mailclient.search')} />
-      <Menu items={filterItems} align="right" label={t('mailclient.filters')}>
-        {#snippet trigger()}<span class="btn" class:on={search.unseen || search.flagged || search.all} title={t('mailclient.filters')}><Icon name="filter" size={18} /></span>{/snippet}
-      </Menu>
-      {#if account}<button class="btn compose" data-write onclick={() => compose('new')} title={t('mailclient.compose.new') + ' (c)'}><Icon name="pen" size={18} /><span class="lbl">{t('mailclient.compose.newShort')}</span></button>{/if}
-      <button class="btn" onclick={() => { loadFolders(account); loadList() }} title={t('mailclient.refresh')}><Icon name="refresh" size={18} /></button>
-      {#if account}<button class="btn" data-write onclick={() => newFolder('')} title={t('mailclient.newFolder')}><Icon name="plus" size={18} /></button>{/if}
-    </span>
-  {/snippet}
 
   {#if error}<p class="error">{error} <button class="plain small" onclick={() => (error = '')}>{t('mailclient.close')}</button></p>{/if}
   {#if info}<p class="info">{info} <button class="plain small" onclick={() => (info = '')}>{t('mailclient.close')}</button></p>{/if}
@@ -802,22 +791,19 @@
       <button class="accent" onclick={() => (showAccounts = true)}><Icon name="plus" size={16} /> {t('mailclient.addAccount')}</button>
     </div>
   {:else}
+    <PageBar icon="mail" title={folderLabel} newLabel={t('mailclient.compose.newShort')} onnew={account ? () => compose('new') : null} bind:search={search.q} searchPlaceholder={t('mailclient.search')} oninput={onsearch}>
+      {#snippet info()}{#if total && !searching}<span class="dim small">{total}</span>{/if}{/snippet}
+      {#snippet tools()}
+        <Menu items={filterItems} align="right" label={t('mailclient.filters')}>
+          {#snippet trigger()}<span class="btn" class:on={search.unseen || search.flagged || search.all} title={t('mailclient.filters')}><Icon name="filter" size={18} /></span>{/snippet}
+        </Menu>
+        <button onclick={() => { loadFolders(account); loadList() }} title={t('mailclient.refresh')} aria-label={t('mailclient.refresh')}><Icon name="refresh" size={18} /></button>
+        {#if account}<button data-write onclick={() => newFolder('')} title={t('mailclient.newFolder')} aria-label={t('mailclient.newFolder')}><Icon name="folder-plus" size={18} /></button>{/if}
+      {/snippet}
+    </PageBar>
+
     <div class="layout" class:reading={message} style={panelStyle('mail-list')}>
       <section class="list card">
-        <!-- Handy: Ordner, Suche und Filter über der Liste statt in der engen Kopfleiste. -->
-        <div class="mhead mobile-only">
-          <div class="mtitle">
-            <strong>{folderLabel}</strong>{#if total && !searching}<span class="dim small">{' '}{total}</span>{/if}
-            <span class="grow"></span>
-            <button class="btn" onclick={() => { loadFolders(account); loadList() }} title={t('mailclient.refresh')} aria-label={t('mailclient.refresh')}><Icon name="refresh" size={18} /></button>
-          </div>
-          <div class="msearchrow">
-            <input class="search" type="search" bind:value={search.q} oninput={onsearch} placeholder={t('mailclient.search')} aria-label={t('mailclient.search')} />
-            <Menu items={filterItems} align="right" label={t('mailclient.filters')}>
-              {#snippet trigger()}<span class="btn" class:on={search.unseen || search.flagged || search.all} title={t('mailclient.filters')}><Icon name="filter" size={18} /></span>{/snippet}
-            </Menu>
-          </div>
-        </div>
         {#if searching}
           <div class="searchbar">
             <span class="grow">{t('mailclient.searchResults', { n: items.length })}</span>
@@ -925,9 +911,6 @@
         {/if}
       </section>
     </div>
-    {#if account && !message}
-      <button class="fab mobile-only" data-write onclick={() => compose('new')} title={t('mailclient.compose.new')} aria-label={t('mailclient.compose.new')}><Icon name="pen" size={24} /></button>
-    {/if}
   {/if}
 </AppFrame>
 
@@ -1009,23 +992,6 @@
     background: var(--surface-2);
   }
 
-  .title .sub {
-    color: var(--text-dim);
-    font-weight: 400;
-    font-size: 0.9rem;
-  }
-
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .search {
-    width: min(320px, 40vw);
-    margin: 0;
-  }
-
   .btn {
     display: inline-flex;
     padding: 8px;
@@ -1034,20 +1000,6 @@
     background: none;
     color: var(--text);
     cursor: pointer;
-  }
-
-  .btn.compose {
-    align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
-    background: var(--accent);
-    color: var(--accent-text);
-    font-weight: 600;
-  }
-
-  .btn.compose:hover {
-    background: var(--accent);
-    filter: brightness(1.08);
   }
 
   .info {
@@ -1068,7 +1020,7 @@
     display: grid;
     grid-template-columns: min(var(--panel-mail-list, 380px), 45vw) minmax(0, 1fr);
     gap: var(--gap-edge, 16px);
-    height: calc(100dvh - var(--topbar, 56px) - 2 * var(--gap-edge, 16px));
+    height: calc(100dvh - var(--topbar, 56px) - 2 * var(--gap-edge, 16px) - 54px);
     min-height: 0;
   }
 
@@ -1267,65 +1219,8 @@
     text-align: center;
   }
 
-  .mobile-only {
-    display: none;
-  }
-
   @media (max-width: 900px) {
-    .desk-only,
-    .title {
-      display: none;
-    }
-
-    .mobile-only {
-      display: block;
-    }
-
-    .mhead {
-      padding: 8px 10px 6px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .mtitle,
-    .msearchrow {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .mtitle {
-      margin-bottom: 6px;
-    }
-
-    .mtitle strong {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .msearchrow .search {
-      flex: 1;
-      min-width: 0;
-      width: auto;
-    }
-
     /* Schreiben als runder Knopf unten rechts, über der unteren Leiste und dem Player. */
-    .fab {
-      position: fixed;
-      right: 18px;
-      bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px) + 16px);
-      z-index: 30;
-      display: grid;
-      place-items: center;
-      width: 56px;
-      height: 56px;
-      border: none;
-      border-radius: 18px;
-      background: var(--accent);
-      color: var(--accent-text);
-      box-shadow: var(--shadow);
-    }
-
     .layout {
       grid-template-columns: 1fr;
       height: auto;
@@ -1334,7 +1229,7 @@
     /* Volle Höhe bis zur unteren Leiste und zum Player, sonst wird unten abgeschnitten. */
     .list,
     .reader {
-      height: calc(100dvh - var(--topbar, 56px) - env(safe-area-inset-top) - var(--bottom-nav, 0px) - var(--player-space, 0px) - 12px);
+      height: calc(100dvh - var(--topbar, 56px) - env(safe-area-inset-top) - var(--bottom-nav, 0px) - var(--player-space, 0px) - 120px);
     }
 
     .layout.reading .list {
@@ -1345,8 +1240,5 @@
       display: none;
     }
 
-    .search {
-      width: 40vw;
-    }
   }
 </style>

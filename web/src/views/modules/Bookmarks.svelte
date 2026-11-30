@@ -604,19 +604,13 @@
     />
   {/snippet}
 
-  {#snippet toolbar()}
-    <span class="new-desktop">
-      <button class="new-btn" onclick={openNew}><Icon name="plus" size={20} /><span>{t('bookmarks.newShort')}</span></button>
-    </span>
-    <label class="search">
-      <Icon name="search" size={18} />
-      <input type="search" placeholder={t('bookmarks.searchHint')} bind:value={query} bind:this={searchInput} oninput={onSearchInput} />
-      <kbd>/</kbd>
-    </label>
-  {/snippet}
 
   <div class="layout">
+    <!-- Wie in der Ablage: "Neu" am Anfang der Leiste, dann der Ort, die Suche, die Werkzeuge. -->
     <div class="bar">
+      <span class="new-desktop">
+        <button class="new-btn" onclick={openNew}><Icon name="plus" size={20} /><span>{t('bookmarks.newShort')}</span></button>
+      </span>
       <div class="crumbs card">
         <span class="crumb-ico"><Icon name={folder ? 'folder' : folder === 0 ? 'box' : 'bookmark'} size={18} /></span>
         {#if chain.length > 1}
@@ -639,6 +633,11 @@
         {#if q}<span class="dim small">{t('bookmarks.searchFor', { q })}</span>{/if}
         <span class="dim small total">{t('bookmarks.count', { n: total })}</span>
       </div>
+      <label class="search">
+        <Icon name="search" size={18} />
+        <input type="search" placeholder={t('bookmarks.searchHint')} bind:value={query} bind:this={searchInput} oninput={onSearchInput} />
+        <kbd>/</kbd>
+      </label>
       <div class="seg card">
         <button title={t('bookmarks.reload')} onclick={reload}><Icon name="refresh" size={18} /></button>
         <button title={t('bookmarks.view')} onclick={() => setView(view === 'grid' ? 'list' : 'grid')}>
@@ -807,9 +806,10 @@
 
   .search {
     display: flex;
+    flex: 0 1 300px;
     align-items: center;
     gap: 8px;
-    width: min(420px, 100%);
+    min-width: 160px;
     height: 44px;
     margin: 0;
     padding: 0 10px 0 14px;
@@ -1232,7 +1232,8 @@
     }
 
     .search {
-      width: 100%;
+      flex: 1 1 100%;
+      order: 5;
     }
 
     .bar {

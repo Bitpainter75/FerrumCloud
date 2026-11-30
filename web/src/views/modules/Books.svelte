@@ -2,6 +2,7 @@
   // Bibliothek "Bücher": alle E-Books, die das Konto lesen darf, mit Cover, Titel, Autor, Serie
   // und eigenem Fortschritt. Die Bücher bleiben gewöhnliche Dateien in ihren Ordnern; hier ist nur
   // eine Sicht darauf. Oben eine Reihe "Weiterlesen", links Filter nach Stand, Autor und Serie.
+  import PageBar from '../PageBar.svelte'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -132,18 +133,19 @@
     </nav>
   {/snippet}
 
-  {#snippet toolbar()}
-    <h1 class="title">{t('books.title')}</h1>
-    <span class="tools">
-      <input class="search" type="search" bind:value={q} oninput={onsearch} placeholder={t('books.searchLibrary')} aria-label={t('books.searchLibrary')} />
-      <select bind:value={sort} onchange={load} aria-label={t('books.sort')}>
-        <option value="title">{t('books.sort.title')}</option>
-        <option value="author">{t('books.sort.author')}</option>
-        <option value="added">{t('books.sort.added')}</option>
-        <option value="read">{t('books.sort.read')}</option>
-      </select>
-    </span>
-  {/snippet}
+
+  {#if rootsSet}
+    <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))} bind:search={q} searchPlaceholder={t('books.searchLibrary')} oninput={onsearch}>
+      {#snippet tools()}
+        <select bind:value={sort} onchange={load} aria-label={t('books.sort')}>
+          <option value="title">{t('books.sort.title')}</option>
+          <option value="author">{t('books.sort.author')}</option>
+          <option value="added">{t('books.sort.added')}</option>
+          <option value="read">{t('books.sort.read')}</option>
+        </select>
+      {/snippet}
+    </PageBar>
+  {/if}
 
   {#if error}<p class="error">{error}</p>{/if}
 
@@ -289,23 +291,6 @@
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
-  }
-
-  .title {
-    margin: 0;
-    font-size: 1.2rem;
-  }
-
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    min-width: 0;
-  }
-
-  .search {
-    width: min(260px, 40vw);
   }
 
   h2 {
@@ -507,8 +492,5 @@
       grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     }
 
-    .search {
-      width: 38vw;
-    }
   }
 </style>

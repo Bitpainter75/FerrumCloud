@@ -214,24 +214,25 @@
     </nav>
   {/snippet}
 
-  {#snippet toolbar()}
-    <span class="new-desktop">
-      <button class="new-btn" onclick={() => (dialog = { kind: 'new' })}><Icon name="plus" size={20} /><span>{t('watch.newShort')}</span></button>
-    </span>
-    <label class="search">
-      <Icon name="search" size={18} />
-      <input type="search" placeholder={t('watch.searchHint')} bind:value={query} bind:this={searchInput} />
-      <kbd>/</kbd>
-    </label>
-  {/snippet}
 
   <div class="layout">
     <div class="main-col">
-      <div class="bar card">
-        <span class="crumb-ico"><Icon name={filterIcons[filter]} size={18} /></span>
-        <strong>{t('watch.filter.' + filter)}</strong>
-        <span class="dim small total">{t('watch.count', { n: shown.length })}</span>
-        <button class="plain" title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
+      <!-- Wie in der Ablage: "Neu" am Anfang, dann der Ort, die Suche. -->
+      <div class="topbar">
+        <span class="new-desktop">
+          <button class="new-btn" onclick={() => (dialog = { kind: 'new' })}><Icon name="plus" size={20} /><span>{t('watch.newShort')}</span></button>
+        </span>
+        <div class="bar card">
+          <span class="crumb-ico"><Icon name={filterIcons[filter]} size={18} /></span>
+          <strong>{t('watch.filter.' + filter)}</strong>
+          <span class="dim small total">{t('watch.count', { n: shown.length })}</span>
+          <button class="plain" title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
+        </div>
+        <label class="search">
+          <Icon name="search" size={18} />
+          <input type="search" placeholder={t('watch.searchHint')} bind:value={query} bind:this={searchInput} />
+          <kbd>/</kbd>
+        </label>
       </div>
 
       {#if error}
@@ -393,11 +394,23 @@
     font-weight: 600;
   }
 
+  .topbar {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .topbar .bar {
+    flex: 1;
+    min-width: 0;
+  }
+
   .search {
     display: flex;
+    flex: 0 1 300px;
     align-items: center;
     gap: 8px;
-    width: min(420px, 100%);
+    min-width: 160px;
     height: 44px;
     margin: 0;
     padding: 0 10px 0 14px;
@@ -621,8 +634,12 @@
       display: none;
     }
 
+    .topbar {
+      flex-wrap: wrap;
+    }
+
     .search {
-      width: 100%;
+      flex: 1 1 100%;
     }
 
     .pane {

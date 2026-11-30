@@ -7,6 +7,7 @@
   // lalbum=<Album> und artist=<Interpret> zeigt die Bibliothek eines Lyrion-Servers;
   // tab=conversions die Umwandlungen; action=tags|convert mit area, dir und wahlweise file öffnet
   // den Tag-Editor bzw. Umwandeln (Einstieg aus dem Kontextmenü der Ablage).
+  import PageBar from '../PageBar.svelte'
   import { onMount, onDestroy, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -471,21 +472,6 @@
     </nav>
   {/snippet}
 
-  {#snippet toolbar()}
-    <h1 class="title">{t('music.title')}</h1>
-    {#if lyrionServer}<span class="dim lname">{lyrionServer.name}</span>{/if}
-    {#if (tab === 'albums' || tab === 'tracks') && !album && !list && !lyrion}
-      <span class="tools">
-        <input class="search" type="search" bind:value={q} oninput={onsearch} placeholder={t('music.search')} aria-label={t('music.search')} />
-        {#if tab === 'albums'}<select bind:value={sort} onchange={loadAlbums} aria-label={t('music.sort')}>
-          {#each ['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'] as s (s)}<option value={s}>{t('music.sort.' + s)}</option>{/each}
-        </select>
-        <button class="icon-btn" title={t('music.order')} aria-label={t('music.order')} onclick={() => ((order = order === 'desc' ? 'asc' : 'desc'), loadAlbums())}>
-          <Icon name={order === 'desc' ? 'chevron-down' : 'chevron-up'} size={18} />
-        </button>{/if}
-      </span>
-    {/if}
-  {/snippet}
 
   {#if lyrion}
     {#if lyrionServer}
@@ -494,6 +480,20 @@
       <p class="dim">{t('lyrion.unknownServer')}</p>
     {/if}
   {:else}
+  {#if (tab === 'albums' || tab === 'tracks') && !album && !list}
+    <PageBar icon={tab === 'tracks' ? 'music' : 'disc'} title={t('music.cat.' + tab)} bind:search={q} searchPlaceholder={t('music.search')} oninput={onsearch}>
+      {#snippet tools()}
+        {#if tab === 'albums'}
+          <select bind:value={sort} onchange={loadAlbums} aria-label={t('music.sort')}>
+            {#each ['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'] as s (s)}<option value={s}>{t('music.sort.' + s)}</option>{/each}
+          </select>
+          <button title={t('music.order')} aria-label={t('music.order')} onclick={() => ((order = order === 'desc' ? 'asc' : 'desc'), loadAlbums())}>
+            <Icon name={order === 'desc' ? 'chevron-down' : 'chevron-up'} size={18} />
+          </button>
+        {/if}
+      {/snippet}
+    </PageBar>
+  {/if}
   {#if error}<p class="error">{error}</p>{/if}
   {#if message}<p class="dim">{message}</p>{/if}
   {#if metaBusy(meta) && roots && roots.some((r) => r.ok)}
@@ -839,10 +839,6 @@
     background: var(--surface-2);
   }
 
-  .lname {
-    margin-left: 4px;
-  }
-
   .item.sub {
     padding-left: 40px;
   }
@@ -855,27 +851,6 @@
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
-  }
-
-  .title {
-    margin: 0;
-    font-size: 1.2rem;
-  }
-
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    min-width: 0;
-  }
-
-  .search {
-    width: min(260px, 40vw);
-  }
-
-  .tools select {
-    width: auto;
   }
 
   .grow {

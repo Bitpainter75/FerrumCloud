@@ -3,6 +3,7 @@
   // Ansicht und Zeitraum, in der Mitte Monat, Woche, Tag, Agenda oder Aufgaben. Adressen wie
   // /calendar?event=5&at=2026-12-01 öffnen einen Termin (Links aus Erinnerungen),
   // /calendar?doc=<bereich>:<pfad> legt einen Termin zu einem Dokument an.
+  import PageBar from '../PageBar.svelte'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -321,24 +322,19 @@
     </nav>
   {/snippet}
 
-  {#snippet toolbar()}
-    <h1 class="title">{title}</h1>
-    <span class="tools">
+
+  <PageBar icon="calendar" {title} newLabel={t('calendar.new')} newItems={canCreate ? newItems : null}>
+    {#snippet tools()}
       {#if mode !== 'tasks'}
-        <button class="nav" onclick={() => step(-1)} title={t('calendar.previous')} aria-label={t('calendar.previous')}><Icon name="chevron-left" size={18} /></button>
+        <button onclick={() => step(-1)} title={t('calendar.previous')} aria-label={t('calendar.previous')}><Icon name="chevron-left" size={18} /></button>
         <button onclick={today}>{t('calendar.today')}</button>
-        <button class="nav" onclick={() => step(1)} title={t('calendar.next')} aria-label={t('calendar.next')}><Icon name="chevron-right" size={18} /></button>
+        <button onclick={() => step(1)} title={t('calendar.next')} aria-label={t('calendar.next')}><Icon name="chevron-right" size={18} /></button>
       {/if}
       <select value={mode} onchange={(e) => setMode(e.currentTarget.value)} aria-label={t('calendar.view')}>
         {#each modes as m (m)}<option value={m}>{t('calendar.mode.' + m)}</option>{/each}
       </select>
-      {#if canCreate}
-        <Menu items={newItems} align="right">
-          {#snippet trigger()}<span class="new accent" data-write><Icon name="plus" size={18} /><span class="lbl">{t('calendar.new')}</span></span>{/snippet}
-        </Menu>
-      {/if}
-    </span>
-  {/snippet}
+    {/snippet}
+  </PageBar>
 
   {#if error}<p class="error">{error}</p>{/if}
   <div class="board card" class:busy={loading}>
@@ -445,47 +441,10 @@
     color: var(--text-dim);
   }
 
-  .title {
-    overflow: hidden;
-    margin: 0;
-    font-size: 1.2rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .tools {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-  }
-
-  .tools select {
-    width: auto;
-  }
-
-  .nav {
-    display: inline-flex;
-    padding: 8px;
-  }
-
-  .new {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border-radius: 8px;
-    background: var(--accent);
-    color: var(--accent-text);
-    font-weight: 600;
-    cursor: pointer;
-  }
-
   .board {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - var(--topbar, 56px) - 24px);
+    height: calc(100dvh - var(--topbar, 56px) - 78px);
     min-height: 420px;
     overflow: hidden;
     padding: 0;
@@ -496,16 +455,5 @@
   }
 
   @media (max-width: 720px) {
-    .lbl {
-      display: none;
-    }
-
-    .title {
-      font-size: 1rem;
-    }
-
-    .new {
-      padding: 8px;
-    }
   }
 </style>
