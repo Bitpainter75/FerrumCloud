@@ -1,0 +1,89 @@
+<script>
+  // Kachel Neueste Mails: die neuesten Mails aus den Posteingängen aller Postfächer, ungelesene
+  // fett. Ein Klick öffnet die Mail im Mail-Client.
+  import Tile from './Tile.svelte'
+  import Icon from '../Icon.svelte'
+  import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { getLatestMails, mailPath, mailOpenPath } from '../../lib/mailclient.js'
+
+  let { version = 0 } = $props()
+
+  let items = $state([])
+  let failed = $state(0)
+  let loading = $state(true)
+  let error = $state('')
+  let lang = $derived(currentLanguage())
+
+  async function load() {
+    try {
+      const res = await getLatestMails(8)
+      items = res.items || []
+      failed = (res.failed || []).length
+      error = ''
+    } catch (err) {
+      error = errorText(err)
+    } finally {
+      loading = false
+    }
+  }
+
+  $effect(() => {
+    version
+    load()
+  })
+
+  function when(sec) {
+    if (!sec) return ''
+    const d = new Date(sec * 1000)
+    const today = new Date()
+    return d.toDateString() === today.toDateString()
+      ? d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' })
+  }
+</script>
+
+<Tile icon="mail" title={t('overview.mail.title')} href={mailPath} {loading} {error}>
+  {#if items.length === 0}
+    <p class="ov-empty">{failed ? t('overview.mail.failed') : t('overview.mail.none')}</p>
+  {:else}
+    <ul class="ov-list">
+      {#each items as m (m.account + ':' + m.uid)}
+        <li>
+          <button class="ov-row" class:unread={!m.seen} onclick={() => navigate(mailOpenPath(m.account, 'INBOX', m.uid))}>
+            <span class="ov-main">
+              <span class="ov-name">{m.fromName || m.fromAddr || t('mailclient.noSender')}</span>
+              <span class="ov-sub">{m.subject || t('mailclient.noSubject')}</span>
+            </span>
+            <span class="ov-side">
+              {when(m.date)}
+              {#if m.attachment}<br /><Icon name="paperclip" size={12} />{/if}
+            </span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+    {#if failed}<p class="ov-empty small">{t('overview.mail.someFailed')}</p>{/if}
+  {/if}
+</Tile>
+
+<style>
+  .unread .ov-name {
+    font-weight: 700;
+  }
+
+  .unread .ov-name::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: middle;
+  }
+
+  .small {
+    font-size: 0.8rem;
+  }
+</style>

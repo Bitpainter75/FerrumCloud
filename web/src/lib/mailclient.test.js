@@ -167,3 +167,13 @@ describe('extendSelection', () => {
     expect(extendSelection(items, 0, 0, 1)).toEqual({ anchor: 9, cursor: 9, selected: [9] })
   })
 })
+
+describe('mail links from the overview', () => {
+  it('opens a mail by folder and uid', async () => {
+    const { parseMailQuery, mailOpenPath } = await import('./mailclient.js')
+    expect(mailOpenPath(10, 'INBOX', 7)).toBe('/mail?account=10&folder=INBOX&uid=7')
+    expect(parseMailQuery('account=10&folder=INBOX&uid=7')).toEqual({ account: 10, folder: 'INBOX', uid: 7 })
+    expect(parseMailQuery('account=10&mid=abc')).toEqual({ account: 10, mid: 'abc' })
+    expect(parseMailQuery('account=10&folder=INBOX')).toBe(null)
+  })
+})

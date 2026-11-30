@@ -2001,6 +2001,10 @@ export default {
   'notify.calendarAnniversaryTitle': "Morgen Jahrestag: {name}",
   'overview.calendar.title': "Termine",
   'overview.calendar.none': "Keine Termine in den nächsten zwei Wochen.",
+  'overview.mail.title': "Neueste Mails",
+  'overview.mail.none': "Keine Mails im Posteingang.",
+  'overview.mail.failed': "Die Postfächer antworten gerade nicht.",
+  'overview.mail.someFailed': "Ein Postfach antwortet gerade nicht.",
   // Mail-Client
   'mailclient.title': "Mail",
   'mailclient.open': "Posteingang",

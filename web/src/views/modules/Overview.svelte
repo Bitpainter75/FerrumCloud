@@ -19,6 +19,7 @@
   import { availableTiles, visibleTiles, arrangeColumns } from '../../lib/overview.js'
   import BooksTile from '../overview/BooksTile.svelte'
   import CalendarTile from '../overview/CalendarTile.svelte'
+  import MailTile from '../overview/MailTile.svelte'
   import ClockTile from '../overview/ClockTile.svelte'
   import WeatherTile from '../overview/WeatherTile.svelte'
   import NoteTile from '../overview/NoteTile.svelte'
@@ -26,7 +27,7 @@
 
   let { me, onLogout } = $props()
 
-  const components = { inbox: InboxTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
+  const components = { inbox: InboxTile, mail: MailTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
 
   let modules = $state(null)
   let version = $state(0)

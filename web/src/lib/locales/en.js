@@ -2002,6 +2002,10 @@ export default {
   'notify.calendarAnniversaryTitle': "Anniversary tomorrow: {name}",
   'overview.calendar.title': "Events",
   'overview.calendar.none': "No events in the next two weeks.",
+  'overview.mail.title': "Latest mail",
+  'overview.mail.none': "No mail in the inbox.",
+  'overview.mail.failed': "The mailboxes are not responding right now.",
+  'overview.mail.someFailed': "One mailbox is not responding right now.",
   // Mail-Client
   'mailclient.title': "Mail",
   'mailclient.open': "Inbox",

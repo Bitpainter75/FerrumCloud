@@ -20,6 +20,7 @@ export const maxColumns = 4
 // nicht plötzlich erscheinen; im Dialog "Anpassen" lassen sie sich einschalten.
 export const tiles = [
   { id: 'inbox', icon: 'folder-up', module: 'files', admin: false },
+  { id: 'mail', icon: 'mail', module: 'mail', admin: false },
   { id: 'calendar', icon: 'calendar', module: 'calendar', admin: false },
   { id: 'watch', icon: 'eye', module: 'watch', admin: false },
   { id: 'backup', icon: 'backup', module: 'backup', admin: true },

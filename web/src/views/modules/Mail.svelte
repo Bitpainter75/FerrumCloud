@@ -242,6 +242,20 @@
     }
   }
 
+  // Mail aus der Übersicht öffnen: Postfach, Ordner und UID.
+  async function openByUid(target) {
+    if (!accounts.some((a) => a.id === target.account)) {
+      error = t('mailclient.mailGone')
+      return
+    }
+    try {
+      if (account !== target.account || folder !== target.folder) await pick(target.account, target.folder)
+      await open({ uid: target.uid, folder: target.folder, seen: false })
+    } catch (err) {
+      error = err?.status === 404 ? t('mailclient.mailGone') : errorText(err)
+    }
+  }
+
   // Mail aus einem Termin öffnen: "/mail?account=..&mid=.." sucht sie über die Message-ID.
   async function openByMessageId(target) {
     if (!accounts.some((a) => a.id === target.account)) {
@@ -261,7 +275,7 @@
   $effect(() => {
     const target = parseMailQuery(query)
     if (!ready || !target) return
-    untrack(() => openByMessageId(target))
+    untrack(() => (target.mid ? openByMessageId(target) : openByUid(target)))
   })
 
   // isDraftFolder: Mails dort öffnen sich im Schreibfenster.

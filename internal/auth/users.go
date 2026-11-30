@@ -233,7 +233,7 @@ func (s *Users) SetAppearance(ctx context.Context, id int64, theme, accent strin
 // DashboardTiles sind die Kacheln der Übersicht, die ein Konto anordnen kann.
 // Die Helfer-Kacheln (weather, calc, note, clock) sind für bestehende Konten zunächst aus; das
 // entscheidet die Oberfläche, gespeichert wird nur, was das Konto wählt.
-var DashboardTiles = []string{"inbox", "calendar", "watch", "backup", "recent", "books", "system",
+var DashboardTiles = []string{"inbox", "mail", "calendar", "watch", "backup", "recent", "books", "system",
 	"weather", "calc", "note", "clock"}
 
 // DashboardTile ist ein Eintrag der Anordnung: welche Kachel, eingeschaltet oder nicht, und bei

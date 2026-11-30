@@ -53,8 +53,20 @@ export function parseMailQuery(query) {
   const q = new URLSearchParams(query || '')
   const account = Number(q.get('account')) || 0
   const mid = (q.get('mid') || '').trim()
-  return account > 0 && mid ? { account, mid } : null
+  if (account > 0 && mid) return { account, mid }
+  // Direkt über Ordner und UID (Kachel "Neueste Mails").
+  const folder = q.get('folder') || ''
+  const uid = Number(q.get('uid')) || 0
+  return account > 0 && folder && uid > 0 ? { account, folder, uid } : null
 }
+
+// mailOpenPath: Adresse, die im Mail-Client genau diese Mail öffnet.
+export function mailOpenPath(account, folder, uid) {
+  return `${mailPath}?${new URLSearchParams({ account: String(account), folder, uid: String(uid) })}`
+}
+
+// Neueste Mails der Posteingänge aller Postfächer (Kachel der Übersicht).
+export const getLatestMails = (limit = 8) => get(`${base}/latest?limit=${limit}`)
 
 // messagePath: Adresse einer Mail. Ohne markSeen und images ist es genau die Adresse, unter der
 // "Offline lesen" die Mail speichert.

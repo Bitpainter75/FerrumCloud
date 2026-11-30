@@ -24,8 +24,9 @@ const all = mods('files', 'watch', 'backup', 'system', 'bookmarks')
 
 describe('availableTiles', () => {
   it('keeps the default order and shows admin tiles only to admins', () => {
-    expect(tiles.map((t) => t.id)).toEqual(['inbox', 'calendar', 'watch', 'backup', 'recent', 'books', 'system', 'clock', 'weather', 'note', 'calc'])
+    expect(tiles.map((t) => t.id)).toEqual(['inbox', 'mail', 'calendar', 'watch', 'backup', 'recent', 'books', 'system', 'clock', 'weather', 'note', 'calc'])
     expect(availableTiles(false, mods('files', 'calendar')).map((t) => t.id)).toEqual(['inbox', 'calendar', 'recent', 'books', 'calc'])
+    expect(availableTiles(false, mods('files', 'mail')).map((t) => t.id)).toEqual(['inbox', 'mail', 'recent', 'books', 'calc'])
     expect(availableTiles(true, all).map((t) => t.id)).toEqual(['inbox', 'watch', 'backup', 'recent', 'books', 'system', 'calc'])
     expect(availableTiles(false, all).map((t) => t.id)).toEqual(['inbox', 'watch', 'recent', 'books', 'calc'])
     expect(availableTiles(false, mods('files', 'widgets')).map((t) => t.id)).toEqual(['inbox', 'recent', 'books', 'clock', 'weather', 'note', 'calc'])

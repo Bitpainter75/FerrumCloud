@@ -122,6 +122,7 @@ func (m *Module) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /accounts", m.handleAccounts)
 	mux.HandleFunc("GET /unread", m.handleUnread)
+	mux.HandleFunc("GET /latest", m.handleLatest)
 	mux.HandleFunc("GET /accounts/{id}/folders", m.handleFolders)
 	mux.HandleFunc("POST /accounts/{id}/folders", m.handleFolderCreate)
 	mux.HandleFunc("PUT /accounts/{id}/folders", m.handleFolderRename)
