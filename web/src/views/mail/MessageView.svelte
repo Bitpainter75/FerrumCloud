@@ -497,5 +497,28 @@
     .mobile-only {
       display: inline-flex;
     }
+
+    /* Oben Zurück und die Knöpfe, darunter der Betreff in voller Breite; sonst bleibt für den
+       Betreff neben acht Knöpfen kein Platz. */
+    .bar {
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .bar .tools {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      margin-left: auto;
+    }
+
+    .subject {
+      order: 2;
+      flex-basis: 100%;
+      margin: 6px 0 4px;
+    }
+
+    .head {
+      padding: 8px 10px;
+    }
   }
 </style>

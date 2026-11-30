@@ -767,7 +767,7 @@
 
   {#snippet toolbar()}
     <h1 class="title">{folderLabel}{#if total && !searching}<span class="sub">{' '}{total}</span>{/if}</h1>
-    <span class="tools">
+    <span class="tools desk-only">
       <input class="search" type="search" bind:value={search.q} oninput={onsearch} placeholder={t('mailclient.search')} aria-label={t('mailclient.search')} />
       <Menu items={filterItems} align="right" label={t('mailclient.filters')}>
         {#snippet trigger()}<span class="btn" class:on={search.unseen || search.flagged || search.all} title={t('mailclient.filters')}><Icon name="filter" size={18} /></span>{/snippet}
@@ -790,6 +790,20 @@
   {:else}
     <div class="layout" class:reading={message} style={panelStyle('mail-list')}>
       <section class="list card">
+        <!-- Handy: Ordner, Suche und Filter über der Liste statt in der engen Kopfleiste. -->
+        <div class="mhead mobile-only">
+          <div class="mtitle">
+            <strong>{folderLabel}</strong>{#if total && !searching}<span class="dim small">{' '}{total}</span>{/if}
+            <span class="grow"></span>
+            <button class="btn" onclick={() => { loadFolders(account); loadList() }} title={t('mailclient.refresh')} aria-label={t('mailclient.refresh')}><Icon name="refresh" size={18} /></button>
+          </div>
+          <div class="msearchrow">
+            <input class="search" type="search" bind:value={search.q} oninput={onsearch} placeholder={t('mailclient.search')} aria-label={t('mailclient.search')} />
+            <Menu items={filterItems} align="right" label={t('mailclient.filters')}>
+              {#snippet trigger()}<span class="btn" class:on={search.unseen || search.flagged || search.all} title={t('mailclient.filters')}><Icon name="filter" size={18} /></span>{/snippet}
+            </Menu>
+          </div>
+        </div>
         {#if searching}
           <div class="searchbar">
             <span class="grow">{t('mailclient.searchResults', { n: items.length })}</span>
@@ -897,6 +911,9 @@
         {/if}
       </section>
     </div>
+    {#if account && !message}
+      <button class="fab mobile-only" data-write onclick={() => compose('new')} title={t('mailclient.compose.new')} aria-label={t('mailclient.compose.new')}><Icon name="pen" size={24} /></button>
+    {/if}
   {/if}
 </AppFrame>
 
@@ -1236,9 +1253,63 @@
     text-align: center;
   }
 
+  .mobile-only {
+    display: none;
+  }
+
   @media (max-width: 900px) {
-    .btn.compose .lbl {
+    .desk-only,
+    .title {
       display: none;
+    }
+
+    .mobile-only {
+      display: block;
+    }
+
+    .mhead {
+      padding: 8px 10px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mtitle,
+    .msearchrow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mtitle {
+      margin-bottom: 6px;
+    }
+
+    .mtitle strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .msearchrow .search {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+    }
+
+    /* Schreiben als runder Knopf unten rechts, über der unteren Leiste und dem Player. */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px) + 16px);
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border: none;
+      border-radius: 18px;
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: var(--shadow);
     }
 
     .layout {
@@ -1246,8 +1317,10 @@
       height: auto;
     }
 
-    .list {
-      height: calc(100dvh - var(--topbar, 56px) - 2 * var(--gap-edge, 16px));
+    /* Volle Höhe bis zur unteren Leiste und zum Player, sonst wird unten abgeschnitten. */
+    .list,
+    .reader {
+      height: calc(100dvh - var(--topbar, 56px) - env(safe-area-inset-top) - var(--bottom-nav, 0px) - var(--player-space, 0px) - 12px);
     }
 
     .layout.reading .list {
@@ -1256,10 +1329,6 @@
 
     .layout:not(.reading) .reader {
       display: none;
-    }
-
-    .reader {
-      height: calc(100dvh - var(--topbar, 56px) - 2 * var(--gap-edge, 16px));
     }
 
     .search {
