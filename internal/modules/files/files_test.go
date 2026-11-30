@@ -759,3 +759,36 @@ func TestSearchKindFilter(t *testing.T) {
 		t.Fatalf("unknown kind: %d", r.code)
 	}
 }
+
+// Die Seite "Bereiche" der Einstellungen liest und setzt Rechte an der Wurzel eines Bereichs:
+// Administratoren dürfen das in gemeinsamen Bereichen, nicht in persönlichen Bereichen anderer.
+func TestACLAreaRootForAdmins(t *testing.T) {
+	e := newEnv(t)
+	shared, err := e.m.areas.CreateShared(context.Background(), "Familie")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, Path: "", PrincipalType: PrincipalUser, PrincipalID: e.ben.ID, Level: Read}); r.code != 200 {
+		t.Fatalf("grant root: %d %s", r.code, r.body)
+	}
+	var acl struct {
+		Path     string     `json:"path"`
+		AreaKind string     `json:"areaKind"`
+		Entries  []ACLEntry `json:"entries"`
+	}
+	e.do(e.admin, "GET", fmt.Sprintf("/acl?area=%d&path=", shared.ID), nil).json(t, &acl)
+	if acl.Path != "" || acl.AreaKind != "shared" || len(acl.Entries) != 1 || acl.Entries[0].Inherited || acl.Entries[0].Level != Read {
+		t.Fatalf("root acl: %+v", acl)
+	}
+	if r, _ := e.list(e.ben, shared.ID, ""); r.code != 200 {
+		t.Fatalf("ben lists shared root: %d", r.code)
+	}
+	// Ben darf die Rechte nicht sehen, der Administrator die des persönlichen Bereichs von Anna nicht.
+	if r := e.do(e.ben, "GET", fmt.Sprintf("/acl?area=%d&path=", shared.ID), nil); r.code != 403 {
+		t.Fatalf("ben reads root acl: %d", r.code)
+	}
+	a := e.personal(e.anna)
+	if r := e.do(e.admin, "GET", fmt.Sprintf("/acl?area=%d&path=", a.ID), nil); r.code != 404 {
+		t.Fatalf("admin reads anna's root acl: %d", r.code)
+	}
+}

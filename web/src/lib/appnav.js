@@ -87,8 +87,9 @@ export function railEntries(mods, wikis = [], { docs = null } = {}) {
   return out
 }
 
-// Module der Verwaltung, die unter dem Eintrag "Einstellungen" liegen.
-const adminIds = ['settings', 'accounts', 'system', 'backup']
+// Module der Verwaltung, die unter dem Eintrag "Einstellungen" liegen ("areas" ist die Seite
+// "Bereiche" ohne eigenes Modul).
+const adminIds = ['settings', 'accounts', 'areas', 'system', 'backup']
 
 // railActive ordnet den aktiven Eintrag der Navigation (activeNav) einem Eintrag der
 // Symbolleiste zu: alle Dokument-Ansichten gehören zu "docs", jedes Wiki zu "wiki".

@@ -38,6 +38,7 @@ describe('railEntries', () => {
     expect(railActive('wiki:2')).toBe('wiki')
     expect(railActive('mail')).toBe('mail')
     expect(railActive('backup')).toBe('admin')
+    expect(railActive(activeNav(parseRoute('/m/areas')))).toBe('admin')
     expect(railActive('accounts')).toBe('admin')
     expect(railActive('')).toBe('')
   })

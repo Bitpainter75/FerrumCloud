@@ -25,6 +25,7 @@
   import PlayerHost from './music/PlayerHost.svelte'
   import WikiPage from './wiki/WikiPage.svelte'
   import { backupPages, backupPath, pageOf } from '../lib/backup.js'
+  import AreaAdminPanel from './files/AreaAdminPanel.svelte'
 
   let { me, onLogout } = $props()
   let modules = $state([])
@@ -40,9 +41,22 @@
   let isFiles = $derived(current.view === 'home' || (current.view === 'module' && current.id === 'files'))
   let isBookmarks = $derived(current.view === 'module' && current.id === 'bookmarks')
   let isWatch = $derived(current.view === 'module' && current.id === 'watch')
-  let active = $derived(current.view === 'module' ? modules.find((m) => m.id === current.id) : null)
+  // "Bereiche" ist eine Seite der Verwaltung ohne eigenes Modul: sie nutzt die Wege der Ablage
+  // für Administratoren und steht in der Leiste nach den Konten.
+  let areasEntry = $derived(me?.isAdmin && modules.some((m) => m.id === 'files') ? { id: 'areas', icon: 'server', name: 'Areas' } : null)
+  let isAreas = $derived(current.view === 'module' && current.id === 'areas' && !!areasEntry)
+  let active = $derived(current.view === 'module' ? (isAreas ? areasEntry : modules.find((m) => m.id === current.id)) : null)
   // Backup hat einen eigenen Abschnitt mit Unterseiten statt eines Eintrags unter Verwaltung.
-  let adminModules = $derived(modules.filter((m) => m.id !== 'files' && m.id !== 'backup' && m.id !== 'bookmarks' && m.id !== 'watch' && m.id !== 'contacts' && m.id !== 'calendar' && m.id !== 'mail' && m.id !== 'music' && m.id !== 'lyrion' && m.id !== 'widgets'))
+  let adminModules = $derived(withAreas(modules.filter((m) => m.id !== 'files' && m.id !== 'backup' && m.id !== 'bookmarks' && m.id !== 'watch' && m.id !== 'contacts' && m.id !== 'calendar' && m.id !== 'mail' && m.id !== 'music' && m.id !== 'lyrion' && m.id !== 'widgets')))
+
+  // withAreas setzt den Eintrag "Bereiche" hinter "Konten" (sonst ans Ende).
+  function withAreas(list) {
+    if (!areasEntry) return list
+    const i = list.findIndex((m) => m.id === 'accounts')
+    const out = [...list]
+    out.splice(i < 0 ? out.length : i + 1, 0, areasEntry)
+    return out
+  }
   let hasBackup = $derived(modules.some((m) => m.id === 'backup'))
   let backupPage = $derived(active?.id === 'backup' ? pageOf(current.rest).page : null)
 
@@ -102,7 +116,9 @@
       <h1 class="title">{active ? label(active) : ''}{#if backupPage}<span class="sub">{' '}/ {t(backupPages.find((p) => p.id === backupPage).label)}</span>{/if}</h1>
     {/snippet}
     <div class="page">
-      {#if current.view === 'module' && active}
+      {#if isAreas}
+        <AreaAdminPanel page />
+      {:else if current.view === 'module' && active}
         {@const Page = pages[active.id]}
         {#if Page}<Page {me} rest={current.rest} />{:else}<p class="dim">{t('module.missing')}</p>{/if}
       {:else if modules.length === 0}
