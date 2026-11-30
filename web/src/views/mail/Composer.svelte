@@ -20,6 +20,7 @@
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { formatBytes } from '../../lib/format.js'
   import { mailErrorText } from '../../lib/mail.js'
+  import { createBackLayer, narrowScreen } from '../../lib/backlayer.js'
   import {
     composeFrom,
     sendMail,
@@ -95,7 +96,16 @@
     text = '\n\n' + (sigT ? sigT + '\n' : '') + String(prefillText || '').replace(/^\n+/, '\n')
   }
 
+  // Handy: das Schreibfenster ist eine Ebene im Verlauf (lib/backlayer.js); die Zurück-Taste
+  // schließt es wie der Knopf Schließen, ungesicherte Änderungen werden also als Entwurf gespeichert.
+  // Während gesendet oder gespeichert wird, bleibt es offen.
+  const backLayer = createBackLayer(() => {
+    if (busy) backLayer.open()
+    else close()
+  })
+
   onMount(async () => {
+    if (narrowScreen()) backLayer.open()
     try {
       if (start.mode === 'new') {
         withSignature('', '')
@@ -134,7 +144,11 @@
     }, 30000)
   })
 
-  onDestroy(() => clearInterval(timer))
+  onDestroy(() => {
+    clearInterval(timer)
+    // Geschlossen über Senden, Verwerfen oder Schließen: den eigenen Eintrag zurücknehmen.
+    backLayer.close()
+  })
 
   function body() {
     const b = {
@@ -400,14 +414,21 @@
     {/if}
   </div>
 
+  {#snippet head()}
+    <!-- Auf dem Handy steht Senden fest im Kopf, damit es auch bei offener Tastatur erreichbar ist. -->
+    <button type="button" class="accent head-send" onclick={send} disabled={busy || uploading || loading || (account && !account.canSend)} aria-label={t('mailclient.compose.send')}>
+      <Icon name="send" size={18} />
+    </button>
+  {/snippet}
+
   {#snippet actions()}
     <input type="file" multiple hidden bind:this={fileInput} onchange={(e) => { addFiles([...e.currentTarget.files]); e.currentTarget.value = '' }} />
-    <button type="button" onclick={() => fileInput?.click()} disabled={loading} title={t('mailclient.compose.attach')}><Icon name="paperclip" size={16} /> <span class="lbltext">{t('mailclient.compose.attach')}</span></button>
-    <button type="button" onclick={() => (picking = true)} disabled={loading} title={t('mailclient.compose.fromFiles')}><Icon name="folder" size={16} /> <span class="lbltext">{t('mailclient.compose.fromFiles')}</span></button>
+    <button type="button" class="foot-btn" onclick={() => fileInput?.click()} disabled={loading} title={t('mailclient.compose.attach')}><Icon name="paperclip" size={16} /> <span class="lbltext">{t('mailclient.compose.attach')}</span></button>
+    <button type="button" class="foot-btn" onclick={() => (picking = true)} disabled={loading} title={t('mailclient.compose.fromFiles')}><Icon name="folder" size={16} /> <span class="lbltext">{t('mailclient.compose.fromFiles')}</span></button>
     <span class="grow dim small">{savedText}</span>
-    <button type="button" class="danger-text" onclick={discard} disabled={busy}>{t('mailclient.compose.discard')}</button>
-    <button type="button" onclick={() => save()} disabled={busy || loading}>{t('mailclient.compose.saveDraft')}</button>
-    <button type="button" class="accent" onclick={send} disabled={busy || uploading || loading || (account && !account.canSend)} title="Strg+Enter">
+    <button type="button" class="danger-text foot-btn" onclick={discard} disabled={busy}>{t('mailclient.compose.discard')}</button>
+    <button type="button" class="foot-btn" onclick={() => save()} disabled={busy || loading}>{t('mailclient.compose.saveDraft')}</button>
+    <button type="button" class="accent foot-send" onclick={send} disabled={busy || uploading || loading || (account && !account.canSend)} title="Strg+Enter">
       <Icon name="send" size={16} /> {t('mailclient.compose.send')}
     </button>
   {/snippet}
@@ -571,13 +592,69 @@
     color: var(--text-dim);
   }
 
-  @media (max-width: 720px) {
+  .head-send {
+    display: none;
+  }
+
+  /* Handy: das Schreibfenster füllt das Vollbild-Blatt. Kopffelder kompakt, der Editor nimmt den
+     übrigen Platz, die Werkzeugleiste rollt seitlich statt umzubrechen, Senden steht im Kopf. */
+  @media (max-width: 900px) {
     .composer {
-      min-height: calc(100dvh - 180px);
+      min-height: 100%;
+    }
+
+    .row {
+      gap: 6px;
+    }
+
+    .lbl {
+      width: 52px;
+    }
+
+    .toolbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .toolbar .icon {
+      min-width: 40px;
+      height: 40px;
+    }
+
+    .toolbar .plain {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    .editor {
+      min-height: 200px;
+      font-size: 16px;
+    }
+
+    .att {
+      max-width: 100%;
     }
 
     .lbltext {
       display: none;
+    }
+
+    .head-send {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 40px;
+      padding: 6px 12px;
+    }
+
+    .foot-send {
+      display: none;
+    }
+
+    .foot-btn {
+      padding: 9px 10px;
     }
   }
 </style>

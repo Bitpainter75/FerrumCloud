@@ -6,13 +6,47 @@
 
 <script>
   // Ein schlichter Dialog über der Seite. Schließt mit ESC, mit dem Knopf oben und mit einem
-  // Klick auf den Hintergrund. Auf dem Handy füllt er die Breite und sitzt unten. Breite in drei
-  // Stufen: normal für kurze Rückfragen, wide für Formulare, large für große Formulare mit
-  // Vorschau oder Vergleich.
+  // Klick auf den Hintergrund. Breite in drei Stufen: normal für kurze Rückfragen, wide für
+  // Formulare, large für große Formulare mit Vorschau oder Vergleich. Auf dem Handy (bis 900 px)
+  // sitzt ein normaler Dialog als Blatt unten, wide und large füllen als Vollbild-Blatt den
+  // sichtbaren Bereich; Kopf und Fuß stehen fest, nur der Inhalt rollt. head ist ein
+  // wahlweiser Teil im Kopf vor dem Schließen-Knopf (etwa Senden im Schreibfenster).
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
 
-  let { title, onclose, children, actions, wide = false, large = false } = $props()
+  let { title, onclose, children, actions, head, wide = false, large = false } = $props()
+
+  // Der Dialog hängt am Ende der Seite (portal) wie die Aufklappmenüs: so liegt er über
+  // Player-Leiste, unterer Leiste und Volldarstellung des Players, auch wenn er aus einem Teil
+  // mit eigenem Stapelkontext (Kopfleiste, Player) geöffnet wird, und Ereignisse im Dialog
+  // erreichen keine Ablagefläche der Seite darunter.
+  function portal(node) {
+    document.body.appendChild(node)
+    return { destroy: () => node.remove() }
+  }
+
+  // Sichtbarer Bereich: iOS und Chrome auf Android verkleinern bei offener Bildschirmtastatur nur
+  // den visualViewport, nicht 100dvh (das Layout bleibt, die Tastatur legt sich darüber). Der
+  // Hintergrund folgt deshalb dessen Höhe und Lage, damit Kopf und Knöpfe über der Tastatur
+  // sichtbar bleiben. Absichtlich ohne interactive-widget=resizes-content: dann stünden auf den
+  // Seiten untere Leiste und Player über der Tastatur und verdeckten die Felder.
+  let vv = $state(null)
+  onMount(() => {
+    const v = window.visualViewport
+    if (!v) return
+    const update = () => {
+      // Nur bei merklicher Abweichung setzen (Tastatur, Zoom); sonst gilt das CSS.
+      const off = document.documentElement.clientHeight - v.height > 40 || v.offsetTop > 0
+      vv = off ? { top: v.offsetTop, height: v.height } : null
+    }
+    update()
+    v.addEventListener('resize', update)
+    v.addEventListener('scroll', update)
+    return () => {
+      v.removeEventListener('resize', update)
+      v.removeEventListener('scroll', update)
+    }
+  })
 
   const token = {}
   onMount(() => {
@@ -45,10 +79,20 @@
 <svelte:window onkeydown={onkey} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<div class="backdrop" role="presentation" onpointerdown={backdropDown} onclick={backdropClick}>
-  <div class="dialog card" class:wide class:large role="dialog" aria-modal="true" aria-label={title}>
+<div
+  class="backdrop"
+  role="presentation"
+  use:portal
+  style:top={vv ? vv.top + 'px' : null}
+  style:height={vv ? vv.height + 'px' : null}
+  style:bottom={vv ? 'auto' : null}
+  onpointerdown={backdropDown}
+  onclick={backdropClick}
+>
+  <div class="dialog card" class:wide class:large class:full={wide || large} role="dialog" aria-modal="true" aria-label={title}>
     <header>
       <h2>{title}</h2>
+      {#if head}<div class="head">{@render head()}</div>{/if}
       <button class="icon" onclick={() => onclose?.()} aria-label="close"><Icon name="close" /></button>
     </header>
     <div class="body">{@render children?.()}</div>
@@ -60,7 +104,9 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    /* Über Player-Leiste (60), Miniplayer (65), Volldarstellung (70) und unterer Leiste (40);
+       Aufklappmenüs (1000) liegen weiter darüber. */
+    z-index: 80;
     display: grid;
     place-items: center;
     padding: 16px;
@@ -85,22 +131,38 @@
   }
 
   header {
+    flex: none;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 8px;
     padding: 12px 12px 0 16px;
   }
 
   header h2 {
+    flex: 1;
+    min-width: 0;
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .body {
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 12px 16px;
     overflow: auto;
+    overscroll-behavior: contain;
   }
 
   footer {
+    flex: none;
     display: flex;
     justify-content: flex-end;
     gap: 8px;
@@ -115,9 +177,14 @@
     color: var(--text-dim);
   }
 
-  @media (max-width: 720px) {
+  /* Handy und schmale Fenster: Blatt über die volle Breite. Normale Dialoge sitzen unten und
+     wachsen höchstens bis zum oberen Rand, wide und large füllen den sichtbaren Bereich ganz.
+     Der Fuß bleibt einzeilig und rollt seitlich, statt Knöpfe aus dem Bild zu schieben. */
+  @media (max-width: 900px) {
     .backdrop {
-      place-items: end stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
       padding: 0;
     }
 
@@ -125,8 +192,47 @@
     .dialog.wide,
     .dialog.large {
       max-width: none;
+      max-height: 100%;
       border-radius: var(--radius) var(--radius) 0 0;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
       padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .dialog.full {
+      flex: 1 1 auto;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    header {
+      padding: 8px 4px 0 16px;
+      min-height: 48px;
+    }
+
+    .body {
+      padding: 12px;
+    }
+
+    /* safe: passt der Fuß nicht, beginnt er links statt Knöpfe links aus dem Rollbereich zu
+       schieben (bei flex-end läge der Überstand links und wäre nicht erreichbar). */
+    footer {
+      flex-wrap: nowrap;
+      justify-content: safe flex-end;
+      overflow-x: auto;
+      padding: 8px 12px;
+    }
+
+    footer :global(button) {
+      flex: none;
+      min-height: 40px;
+    }
+
+    .icon {
+      min-width: 40px;
+      min-height: 40px;
     }
   }
 </style>

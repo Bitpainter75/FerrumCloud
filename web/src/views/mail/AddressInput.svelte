@@ -170,6 +170,14 @@
     border-bottom: none;
   }
 
+  /* Handy: dieselbe schmale Beschriftung wie die übrigen Kopffelder des Schreibfensters. */
+  @media (max-width: 900px) {
+    .addr:not(.stacked) .lbl {
+      width: 52px;
+      padding-top: 9px;
+    }
+  }
+
   .stacked .lbl {
     width: auto;
     padding-top: 0;

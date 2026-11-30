@@ -548,10 +548,11 @@
 </div>
 
 <style>
+  /* Vollbild über Player und unterer Leiste wie der Betrachter (siehe Viewer.svelte). */
   .reader {
     position: fixed;
     inset: 0;
-    z-index: 45;
+    z-index: 75;
     display: flex;
     flex-direction: column;
     background: var(--book-bg, var(--bg));

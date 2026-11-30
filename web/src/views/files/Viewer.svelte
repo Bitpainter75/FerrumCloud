@@ -236,10 +236,12 @@
 {/if}
 
 <style>
+  /* Vollbild über Player-Leiste (60), Miniplayer (65), Volldarstellung (70) und unterer Leiste
+     (40); die Musik läuft weiter. Dialoge (80) und Menüs (1000) liegen darüber. */
   .viewer {
     position: fixed;
     inset: 0;
-    z-index: 40;
+    z-index: 74;
     display: flex;
     flex-direction: column;
     /* Bilder, Videos und PDF wirken auf fast schwarzem Grund am besten, unabhängig vom Thema. */

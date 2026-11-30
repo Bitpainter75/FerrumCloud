@@ -53,7 +53,9 @@
   .scrim {
     position: fixed;
     inset: 0;
-    z-index: 55;
+    /* Über Player-Leiste (60), Miniplayer, unterer Leiste und Betrachter (74), unter Dialogen (80):
+       als Blatt von unten lag es sonst unter dem Player. */
+    z-index: 78;
   }
 
   .scrim.sheet {
@@ -69,6 +71,8 @@
 
   .menu.sheet {
     inset: auto 0 0 0;
+    max-height: 85dvh;
+    overflow-y: auto;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }

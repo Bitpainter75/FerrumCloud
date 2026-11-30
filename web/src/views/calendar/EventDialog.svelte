@@ -531,6 +531,7 @@
 
   .ends {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -667,5 +668,32 @@
   .lbl-static {
     color: var(--text-dim);
     font-size: 0.9rem;
+  }
+
+  /* Handy: Felder volle Breite, Knöpfe mit genug Fläche für den Finger. */
+  @media (max-width: 900px) {
+    .ends select {
+      flex: 1 1 140px;
+    }
+
+    .ends input {
+      flex: 1 1 140px;
+      width: auto;
+    }
+
+    .dt input[type='time'] {
+      width: 116px;
+    }
+
+    .x {
+      min-width: 32px;
+      min-height: 32px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .day {
+      min-height: 40px;
+    }
   }
 </style>

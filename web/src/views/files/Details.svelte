@@ -274,7 +274,8 @@
   @media (max-width: 1100px) {
     .details {
       position: fixed;
-      inset: auto 0 0 0;
+      /* Über Player-Leiste und unterer Leiste stehen, nicht darunter. */
+      inset: auto 0 calc(var(--player-space, 0px) + var(--bottom-nav, 0px)) 0;
       top: auto;
       z-index: 35;
       width: auto;

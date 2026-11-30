@@ -426,4 +426,35 @@
       width: 110px;
     }
   }
+
+  /* Handy: Entfernen-Knöpfe neben den Feldern mit genug Fläche für den Finger. */
+  @media (max-width: 900px) {
+    .icon {
+      min-width: 40px;
+      min-height: 40px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .head {
+      flex-wrap: wrap;
+    }
+
+    /* Speichern und Abbrechen bleiben am unteren Rand über Player und unterer Leiste stehen,
+       statt erst am Ende des langen Formulars zu erscheinen. */
+    .actions {
+      position: sticky;
+      bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px));
+      z-index: 2;
+      margin: 0 -16px -16px;
+      padding: 10px 16px;
+      border-radius: 0 0 var(--radius) var(--radius);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .actions button {
+      min-height: 40px;
+    }
+  }
 </style>

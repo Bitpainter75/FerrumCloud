@@ -579,7 +579,8 @@
   @media (max-width: 1100px) {
     .detail {
       position: fixed;
-      inset: var(--topbar) 0 0 0;
+      /* Unten bis über Player-Leiste und untere Leiste, sonst verdecken sie das Ende. */
+      inset: var(--topbar) 0 calc(var(--player-space, 0px) + var(--bottom-nav, 0px)) 0;
       z-index: 35;
       width: auto;
       height: auto;

@@ -263,10 +263,11 @@
 {/if}
 
 <style>
+  /* Vollbild über Player und unterer Leiste wie der Betrachter (siehe Viewer.svelte). */
   .editor {
     position: fixed;
     inset: 0;
-    z-index: 42;
+    z-index: 75;
     display: flex;
     flex-direction: column;
     background: var(--bg);

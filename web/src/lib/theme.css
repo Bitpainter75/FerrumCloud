@@ -361,6 +361,15 @@ body.fnx-offline [data-write] {
   :root {
     --bottom-nav: calc(60px + env(safe-area-inset-bottom));
   }
+
+  /* Eingabefelder mit mindestens 16 px Schrift: darunter vergrößert iOS die Seite beim Fokus und
+     schiebt Dialoge und Leisten aus dem Bild. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea,
+  [contenteditable='true'] {
+    font-size: 16px;
+  }
 }
 
 /* Auslöser der Menüs in den Werkzeugleisten (Sortieren, Filter, Ansicht): gleich in allen
