@@ -368,23 +368,6 @@ export function signatureFor(acc, html) {
   return text ? '-- \n' + text : ''
 }
 
-// composeMode merkt sich je Postfach, ob mit Formatierung (html) oder als Text geschrieben wird.
-export function composeMode(accountId) {
-  try {
-    return localStorage.getItem('fnx-mail-mode-' + accountId) === 'text' ? 'text' : 'html'
-  } catch {
-    return 'html'
-  }
-}
-
-export function setComposeMode(accountId, mode) {
-  try {
-    localStorage.setItem('fnx-mail-mode-' + accountId, mode)
-  } catch {
-    // nicht gemerkt
-  }
-}
-
 // --- Querverbindungen (Etappe 3) ---
 
 export const saveAttachments = (id, body) => api('POST', `${base}/accounts/${id}/save-attachments`, body)

@@ -30,9 +30,6 @@
     attachFromFiles,
     deleteUpload,
     signatureFor,
-    composeMode,
-    setComposeMode,
-    htmlToText,
     textToHtml,
   } from '../../lib/mailclient.js'
 
@@ -47,7 +44,8 @@
   let bcc = $state([])
   let showCc = $state(false)
   let subject = $state('')
-  let mode = $state(untrack(() => composeMode(accountId)))
+  // Geschrieben wird immer mit Formatierung; der Text-Teil entsteht beim Senden aus dem HTML.
+  let mode = $state('html')
   let html = $state('')
   let text = $state('')
   let attachments = $state([]) // { id, name, size, type } oder während des Hochladens { key, name, progress }
@@ -122,8 +120,8 @@
         inReplyTo = d.inReplyTo || ''
         references = d.references || []
         if (start.mode === 'draft') {
-          mode = d.html ? 'html' : 'text'
-          html = d.html || ''
+          // Entwürfe ohne HTML-Teil werden in Formatierung übernommen.
+          html = d.html || textToHtml(d.text || '')
           text = d.text || ''
         } else {
           withSignature(d.html, d.text)
@@ -316,14 +314,6 @@
     cmd('createLink', url.trim())
   }
 
-  function switchMode(next) {
-    if (next === mode) return
-    if (next === 'text') text = htmlToText(html)
-    else html = textToHtml(text)
-    mode = next
-    setComposeMode(acc, next)
-  }
-
   function onkey(e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault()
@@ -373,10 +363,6 @@
           <button type="button" class="icon" onclick={() => cmd('formatBlock', 'blockquote')} title={t('mailclient.compose.quote')}><Icon name="quote" size={16} /></button>
           <button type="button" class="icon" onclick={() => cmd('removeFormat')} title={t('mailclient.compose.clear')}><Icon name="close" size={14} /></button>
         {/if}
-        <span class="grow"></span>
-        <button type="button" class="plain small" onclick={() => switchMode(mode === 'html' ? 'text' : 'html')}>
-          {mode === 'html' ? t('mailclient.compose.toText') : t('mailclient.compose.toHtml')}
-        </button>
       </div>
 
       {#if mode === 'html'}
@@ -620,11 +606,6 @@
     .toolbar .icon {
       min-width: 40px;
       height: 40px;
-    }
-
-    .toolbar .plain {
-      flex: none;
-      white-space: nowrap;
     }
 
     .editor {

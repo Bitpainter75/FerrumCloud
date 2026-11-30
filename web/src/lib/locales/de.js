@@ -2121,8 +2121,6 @@ export default {
   'mailclient.compose.linkUrl': "Adresse des Links",
   'mailclient.compose.quote': "Zitat",
   'mailclient.compose.clear': "Formatierung entfernen",
-  'mailclient.compose.toText': "Als reinen Text schreiben",
-  'mailclient.compose.toHtml': "Mit Formatierung schreiben",
   'mailclient.compose.attach': "Anhängen",
   'mailclient.compose.fromFiles': "Aus der Ablage",
   'mailclient.compose.removeAttachment': "Anhang entfernen",
