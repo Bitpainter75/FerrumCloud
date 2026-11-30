@@ -129,4 +129,21 @@
       overflow-x: auto;
     }
   }
+
+  /* Auf dem Rechner überall dieselbe Höhe wie die Leisten von Ablage und Lesezeichen. */
+  @media (min-width: 901px) {
+    .pagebar {
+      height: var(--bar-h, 44px);
+    }
+
+    .pb-title {
+      min-height: 0;
+      white-space: nowrap;
+    }
+
+    .pb-tools {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+  }
 </style>

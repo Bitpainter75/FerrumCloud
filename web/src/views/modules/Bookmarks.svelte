@@ -1237,4 +1237,20 @@
       box-shadow: var(--shadow);
     }
   }
+
+  /* Leiste über dem Inhalt: auf dem Rechner überall dieselbe Höhe (--bar-h); was nicht passt,
+     rollt seitlich statt die Leiste höher zu machen. */
+  @media (min-width: 901px) {
+    .bar {
+      height: var(--bar-h, 44px);
+    }
+
+    .crumbs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      white-space: nowrap;
+    }
+  }
 </style>

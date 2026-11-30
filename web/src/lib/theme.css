@@ -5,6 +5,8 @@
    surface-3 = Bg.Active, input = Bg.Input, border = Border.Normal, text = Text.Primary,
    text-dim = Text.Muted (beim dunklen Thema etwas heller, damit Nebentexte lesbar bleiben). */
 :root {
+  /* Höhe der Leisten über dem Inhalt (Ablage, Lesezeichen, Beobachten, PageBar): überall gleich. */
+  --bar-h: 44px;
   --bg: #0b0e11;
   --surface: #141a20;
   --surface-2: #1f2830;
