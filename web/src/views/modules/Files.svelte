@@ -34,6 +34,8 @@
   import { listBookmarks, hostOf, linkHref } from '../../lib/bookmarks.js'
   import { fileKind, filterKinds } from '../../lib/files.js'
   import { coarsePointer } from '../files/press.js'
+  import SelectionBar from '../SelectionBar.svelte'
+  import { setHeaderActions } from '../../lib/headerbar.svelte.js'
   import { startDrag, currentDrag, endDrag, finePointer } from '../files/dnd.js'
   import { iconFor } from '../files/icons.js'
   import { get, post } from '../../lib/api.js'
@@ -744,6 +746,14 @@
     viewer = { items: fileItems, index: Math.max(0, i) }
   }
 
+  // Aktionen zur Auswahl in der Kopfleiste (nicht in Suche, Freigaben und Dokumenten; die
+  // Dokumente setzen ihre eigenen).
+  let showSelActions = $derived(selected.size > 0 && !hits && !loc.shares && !loc.docs)
+  $effect(() => {
+    setHeaderActions('files', showSelActions ? selActions : null)
+    return () => setHeaderActions('files', null)
+  })
+
   function clickItem(e, it) {
     // Werkbank: Strg+Klick auf einen Ordner öffnet ihn in einem neuen Reiter.
     if (tabsShown && it.isDir && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
@@ -1355,7 +1365,7 @@
 
 
   <div class="layout" role="region" ondragover={dragover} ondragleave={() => (dragging = false)} ondrop={drop}>
-    <div class="main-col" class:selecting={selected.size > 0 && !hits && !loc.shares && !loc.docs}>
+    <div class="main-col">
       {#if dualShown}
         <div class="bar dual-bar">
           {#if canWrite}
@@ -1470,39 +1480,6 @@
         {/if}
       </div>
 
-      {#if selected.size > 0 && !hits && !loc.shares && !loc.docs}
-        <div class="selbar card">
-          <span class="count">{t('files.selected', { n: selected.size })}</span>
-          {#if canDownloadSelection}
-            <button title={t('files.download')} onclick={downloadSelection}><Icon name="download" size={16} /><span class="lbl">{t('files.download')}</span></button>
-          {/if}
-          <!-- Ein Link gilt für genau einen Eintrag (Datei oder Ordner); bei mehreren lieber die
-               Einträge in einen Ordner legen und den teilen. -->
-          {#if inFolder && canManage && instance.sharesEnabled && selectedItems.length === 1}
-            <button title={t('share.action')} onclick={() => (dialog = { kind: 'share', item: selectedItems[0] })}><Icon name="share" size={16} /><span class="lbl">{t('share.action')}</span></button>
-          {/if}
-          {#if inFolder && pdfOk && canWrite && selectedItems.length === 1 && !selectedItems[0].isDir && isPdf(selectedItems[0].name)}
-            <button title={t('pdf.edit')} onclick={() => (dialog = { kind: 'pdf', item: selectedItems[0] })}><Icon name="pages" size={16} /><span class="lbl">{t('pdf.edit')}</span></button>
-          {/if}
-          {#if inFolder && pdfOk && canWrite && selectedItems.length > 1 && selectedItems.every((x) => !x.isDir && isPdf(x.name))}
-            <button title={t('pdf.merge')} onclick={() => (dialog = { kind: 'pdfmerge', list: selectedItems })}><Icon name="merge" size={16} /><span class="lbl">{t('pdf.merge')}</span></button>
-          {/if}
-          {#if inFolder && canWrite}
-            <button title={t('archive.saveZip')} onclick={() => saveZip(selectedItems)}><Icon name="archive" size={16} /><span class="lbl">{t('archive.saveZip')}</span></button>
-          {/if}
-          {#if inFolder}
-            <button title={t('files.copy')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: true })}><Icon name="copy" size={16} /><span class="lbl">{t('files.copy')}</span></button>
-            {#if canWrite}
-              <button title={t('files.move')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: false })}><Icon name="move" size={16} /><span class="lbl">{t('files.move')}</span></button>
-              <button title={t('files.delete')} onclick={() => remove(selectedItems)}><Icon name="trash" size={16} /><span class="lbl">{t('files.delete')}</span></button>
-            {/if}
-          {/if}
-          <span class="sep"></span>
-          <button title={t('select.all')} onclick={selectAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
-          <button title={t('select.invert')} onclick={invertSelection}><Icon name="invert" size={16} /><span class="lbl">{t('select.invert')}</span></button>
-          <button class="plain" title={t('select.none')} onclick={() => (selected = new Set())}><Icon name="close" size={16} /></button>
-        </div>
-      {/if}
 
       {#if error}
         <p class="error">{error} <button class="plain" onclick={() => (error = '')}><Icon name="close" size={14} /></button></p>
@@ -1699,6 +1676,42 @@
   <AreaAdmin onclose={() => (dialog = null)} onchange={loadAreas} />
 {/if}
 
+
+{#snippet selActions()}
+  <SelectionBar label={t('files.selected', { n: selected.size })} onclear={() => (selected = new Set())}>
+          {#if selectedItems.length === 1}
+            <button title={t('files.open')} onclick={() => open(selectedItems[0])}><Icon name="eye" size={16} /><span class="lbl">{t('files.open')}</span></button>
+          {/if}
+          {#if canDownloadSelection}
+            <button title={t('files.download')} onclick={downloadSelection}><Icon name="download" size={16} /><span class="lbl">{t('files.download')}</span></button>
+          {/if}
+          <!-- Ein Link gilt für genau einen Eintrag (Datei oder Ordner); bei mehreren lieber die
+               Einträge in einen Ordner legen und den teilen. -->
+          {#if inFolder && canManage && instance.sharesEnabled && selectedItems.length === 1}
+            <button title={t('share.action')} onclick={() => (dialog = { kind: 'share', item: selectedItems[0] })}><Icon name="share" size={16} /><span class="lbl">{t('share.action')}</span></button>
+          {/if}
+          {#if inFolder && pdfOk && canWrite && selectedItems.length === 1 && !selectedItems[0].isDir && isPdf(selectedItems[0].name)}
+            <button title={t('pdf.edit')} onclick={() => (dialog = { kind: 'pdf', item: selectedItems[0] })}><Icon name="pages" size={16} /><span class="lbl">{t('pdf.edit')}</span></button>
+          {/if}
+          {#if inFolder && pdfOk && canWrite && selectedItems.length > 1 && selectedItems.every((x) => !x.isDir && isPdf(x.name))}
+            <button title={t('pdf.merge')} onclick={() => (dialog = { kind: 'pdfmerge', list: selectedItems })}><Icon name="merge" size={16} /><span class="lbl">{t('pdf.merge')}</span></button>
+          {/if}
+          {#if inFolder && canWrite}
+            <button title={t('archive.saveZip')} onclick={() => saveZip(selectedItems)}><Icon name="archive" size={16} /><span class="lbl">{t('archive.saveZip')}</span></button>
+          {/if}
+          {#if inFolder}
+            <button title={t('files.copy')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: true })}><Icon name="copy" size={16} /><span class="lbl">{t('files.copy')}</span></button>
+            {#if canWrite}
+              <button title={t('files.move')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: false })}><Icon name="move" size={16} /><span class="lbl">{t('files.move')}</span></button>
+              <button title={t('files.delete')} onclick={() => remove(selectedItems)}><Icon name="trash" size={16} /><span class="lbl">{t('files.delete')}</span></button>
+            {/if}
+          {/if}
+          <span class="sep"></span>
+          <button title={t('select.all')} onclick={selectAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
+          <button title={t('select.invert')} onclick={invertSelection}><Icon name="invert" size={16} /><span class="lbl">{t('select.invert')}</span></button>
+  </SelectionBar>
+{/snippet}
+
 <style>
   .new-btn {
     display: inline-flex;
@@ -1818,68 +1831,6 @@
 
   .seg > button.on {
     color: var(--accent);
-  }
-
-  /* Aktionen zur Auswahl schweben unten über der Liste, statt sie nach unten zu schieben: die
-     Ansicht springt beim Auswählen nicht. Über Statusleiste, Player und Handy-Leiste. */
-  /* Mittig über left und right samt width: fit-content. Mit left: 50% und translate stand der
-     Leiste nur die halbe Fensterbreite zur Verfügung, bei einer einzelnen Auswahl (mehr Knöpfe)
-     lief sie dann in einen Rollbalken. */
-  .selbar {
-    position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: calc(var(--player-space, 0px) + var(--statusbar, 0px) + var(--bottom-nav, 0px) + 14px);
-    z-index: 35;
-    width: fit-content;
-    margin: 0 auto;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 4px;
-    max-width: calc(100vw - 32px);
-    overflow-x: auto;
-    padding: 6px 8px 6px 16px;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-lg);
-    background: var(--surface-2);
-    box-shadow: var(--shadow);
-  }
-
-  /* Platz unter der Liste, damit die letzten Zeilen nicht unter der schwebenden Leiste liegen. */
-  .main-col.selecting {
-    padding-bottom: 64px;
-  }
-
-  .selbar .count {
-    margin-right: 6px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  /* Immer eine Zeile: Beschriftungen nur bei breitem Fenster, sonst Symbole mit Tooltip. */
-  .selbar .lbl {
-    display: none;
-  }
-
-  @media (min-width: 1500px) {
-    .selbar .lbl {
-      display: inline;
-    }
-  }
-
-  .selbar button {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-  }
-
-  .selbar .sep {
-    width: 1px;
-    height: 22px;
-    background: var(--border);
   }
 
   .crumb.drop {

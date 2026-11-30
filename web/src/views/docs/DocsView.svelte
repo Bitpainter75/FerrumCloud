@@ -29,6 +29,9 @@
   import { parentPath, thumbUrl, hasThumb } from '../../lib/files.js'
   import { iconFor } from '../files/icons.js'
   import { t, errorText } from '../../lib/i18n.js'
+  import SelectionBar from '../SelectionBar.svelte'
+  import { setHeaderActions } from '../../lib/headerbar.svelte.js'
+  import { coarsePointer } from '../files/press.js'
 
   // view: Nummer einer gespeicherten Ansicht; onview(id) öffnet eine (null: alle Dokumente).
   // presetTag und presetCorrespondent kommen aus der linken Leiste (Adresse mit tag= bzw.
@@ -351,6 +354,39 @@
     selected = next
   }
 
+  // Klick wählt aus (Strg/Befehl ergänzt, Umschalt bis hierher), Doppelklick öffnet. Auf
+  // Geräten ohne Maus öffnet ein Tipp, solange nichts ausgewählt ist.
+  let anchor = null
+  let selectedDocs = $derived(items.filter((d) => d.id && selected.has(d.id)))
+
+  function clickDoc(e, d, list) {
+    if (coarsePointer() && selected.size === 0) {
+      onopen?.(d, list)
+      return
+    }
+    if (!d.id) return
+    const next = new Set(selected)
+    if (e.shiftKey && anchor !== null) {
+      const ids = list.filter((x) => x.id).map((x) => x.id)
+      const a = ids.indexOf(anchor)
+      const b = ids.indexOf(d.id)
+      if (a >= 0 && b >= 0) for (const id of ids.slice(Math.min(a, b), Math.max(a, b) + 1)) next.add(id)
+    } else if (e.ctrlKey || e.metaKey || coarsePointer()) {
+      next.has(d.id) ? next.delete(d.id) : next.add(d.id)
+      anchor = d.id
+    } else {
+      next.clear()
+      next.add(d.id)
+      anchor = d.id
+    }
+    selected = next
+  }
+
+  $effect(() => {
+    setHeaderActions('docs', selected.size > 0 ? selActions : null)
+    return () => setHeaderActions('docs', null)
+  })
+
   function toggleAll() {
     selected = allSelected ? new Set() : new Set(items.filter((d) => d.id).map((d) => d.id))
   }
@@ -452,21 +488,6 @@
 
   {#if error}<p class="error">{error}</p>{/if}
   {#if bulkResult}<p class="dim result" role="status">{bulkResult}</p>{/if}
-  {#if selected.size > 0}
-    <div class="bulkbar card">
-      <strong>{t('docbulk.selected', { n: selected.size })}</strong>
-      <button onclick={() => (bulkMode = 'addTags')}><Icon name="tag" size={16} /> {t('docbulk.addTags')}</button>
-      <button onclick={() => (bulkMode = 'removeTags')}>{t('docbulk.removeTags')}</button>
-      <button onclick={() => (bulkMode = 'setCorrespondent')}><Icon name="users" size={16} /> {t('docbulk.correspondent')}</button>
-      <button onclick={() => (bulkMode = 'setDate')}>{t('docbulk.date')}</button>
-      {#if docData.storagePaths.length}<button onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /> {t('docbulk.storagePath')}</button>{/if}
-      {#if anyInbox}<button onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /> {t('docbulk.file')}</button>{/if}
-      {#if anyInbox}<button onclick={() => runBulk('reprocess')} title={t('docbulk.reprocessHint')}><Icon name="refresh" size={16} /> {t('docbulk.reprocess')}</button>{/if}
-      {#if offline.supported}<button onclick={bulkOffline}><Icon name="download" size={16} /> {t('offline.mark')}</button>{/if}
-      <button class="danger-text" onclick={bulkDelete}><Icon name="trash" size={16} /> {t('docbulk.delete')}</button>
-      <button class="plain" onclick={() => (selected = new Set())} title={t('docbulk.clear')} aria-label={t('docbulk.clear')}><Icon name="close" size={16} /></button>
-    </div>
-  {/if}
 
   {#if inbox}
     {#if !loading && visible.length === 0}
@@ -524,7 +545,7 @@
         </thead>
         <tbody>
           {#each items as d (d.areaId + ':' + d.path)}
-            <tr onclick={() => onopen?.(d, items)} class:picked={selected.has(d.id)}>
+            <tr onclick={(e) => clickDoc(e, d, items)} ondblclick={() => onopen?.(d, items)} class:picked={selected.has(d.id)}>
               <td class="sel">
                 {#if d.id}<input type="checkbox" checked={selected.has(d.id)} onclick={(e) => e.stopPropagation()} onchange={() => toggle(d)} aria-label={t('docbulk.select', { name: docTitle(d) })} />{/if}
               </td>
@@ -554,11 +575,30 @@
   {/if}
 </div>
 
+{#snippet selActions()}
+  <SelectionBar label={t('docbulk.selected', { n: selected.size })} onclear={() => (selected = new Set())}>
+    {#if selectedDocs.length === 1}
+      <button title={t('files.open')} onclick={() => onopen?.(selectedDocs[0], items)}><Icon name="eye" size={16} /><span class="lbl">{t('files.open')}</span></button>
+    {/if}
+    <button title={t('docbulk.addTags')} onclick={() => (bulkMode = 'addTags')}><Icon name="tag" size={16} /><span class="lbl">{t('docbulk.addTags')}</span></button>
+    <button title={t('docbulk.removeTags')} onclick={() => (bulkMode = 'removeTags')}><Icon name="broom" size={16} /><span class="lbl">{t('docbulk.removeTags')}</span></button>
+    <button title={t('docbulk.correspondent')} onclick={() => (bulkMode = 'setCorrespondent')}><Icon name="users" size={16} /><span class="lbl">{t('docbulk.correspondent')}</span></button>
+    <button title={t('docbulk.date')} onclick={() => (bulkMode = 'setDate')}><Icon name="calendar" size={16} /><span class="lbl">{t('docbulk.date')}</span></button>
+    {#if docData.storagePaths.length}<button title={t('docbulk.storagePath')} onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /><span class="lbl">{t('docbulk.storagePath')}</span></button>{/if}
+    {#if anyInbox}<button title={t('docbulk.file')} onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /><span class="lbl">{t('docbulk.file')}</span></button>{/if}
+    {#if anyInbox}<button title={t('docbulk.reprocessHint')} onclick={() => runBulk('reprocess')}><Icon name="refresh" size={16} /><span class="lbl">{t('docbulk.reprocess')}</span></button>{/if}
+    {#if offline.supported}<button title={t('offline.mark')} onclick={bulkOffline}><Icon name="download" size={16} /><span class="lbl">{t('offline.mark')}</span></button>{/if}
+    <button class="danger-text" title={t('docbulk.delete')} onclick={bulkDelete}><Icon name="trash" size={16} /><span class="lbl">{t('docbulk.delete')}</span></button>
+    <span class="sep"></span>
+    <button title={t('select.all')} onclick={toggleAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
+  </SelectionBar>
+{/snippet}
+
 {#snippet tiles(list)}
   <div class="tiles" style="--tile: {tileWidth(tileSize)}px">
     {#each list as d (d.areaId + ':' + d.path)}
       <div class="tile card" class:picked={selected.has(d.id)}>
-        <button class="thumb" onclick={() => onopen?.(d, list)} title={t('files.open')}>
+        <button class="thumb" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)} title={docTitle(d)}>
           {#if hasThumb(d.path) && !failedThumbs.has(d.areaId + ':' + d.path)}
             <img src={thumbUrl(d.areaId, d.path, 512)} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
           {:else}
@@ -572,7 +612,7 @@
         {#if d.id}
           <input class="pick" type="checkbox" checked={selected.has(d.id)} onchange={() => toggle(d)} aria-label={t('docbulk.select', { name: docTitle(d) })} />
         {/if}
-        <button class="info" onclick={() => onopen?.(d, list)}>
+        <button class="info" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)}>
           <span class="t">{docTitle(d)}</span>
           <span class="m dim">{[correspondentName[d.correspondentId], formatDocDate(d.date)].filter(Boolean).join(', ')}</span>
         </button>
@@ -726,8 +766,10 @@
     vertical-align: middle;
   }
 
+  /* Klick wählt, Doppelklick öffnet: kein Markieren von Text beim Doppelklick. */
   tbody tr {
-    cursor: pointer;
+    cursor: default;
+    user-select: none;
   }
 
   tbody tr:hover {
@@ -868,21 +910,6 @@
 
   .result {
     margin: 0;
-  }
-
-  .bulkbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-  }
-
-  .bulkbar button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
   }
 
   th.sel,

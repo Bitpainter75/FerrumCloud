@@ -2,6 +2,7 @@
   // Rahmen jeder Seite: links die Leiste (auf dem Handy als ausklappbare Schublade), oben die
   // Kopfleiste mit dem Werkzeugteil der Seite, rechts Hinweise, Erscheinungsbild, Verwaltung und
   // Konto.
+  import { headerbar } from '../lib/headerbar.svelte.js'
   import Resizer from './Resizer.svelte'
   import { panelWidth } from '../lib/panels.svelte.js'
   import Icon from './Icon.svelte'
@@ -121,7 +122,7 @@
     <header class="top">
       <button class="icon-btn burger" onclick={() => (drawer = !drawer)} aria-label="menu"><Icon name="menu" /></button>
       <div class="msearch"><SearchField /></div>
-      <div class="tools">{@render toolbar?.()}</div>
+      <div class="tools">{@render toolbar?.()}{#if headerbar.snippet}{@render headerbar.snippet()}{/if}</div>
       <div class="right">
         {#if offline.active}
           <button class="offline-chip" title={t('offline.readOnlyHint')} onclick={() => (dialog = 'offline')}>{t('offline.readOnly')}</button>
