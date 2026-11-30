@@ -123,9 +123,26 @@ a {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
+}
+
+/* Mehrzeilige Felder wie einzeilige: sonst bringt der Browser seine eigene Fläche mit (etwa die
+   Notiz im Termin-Dialog). Seiten mit eigener Gestaltung überschreiben das. */
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+  outline: none;
+  resize: vertical;
+}
+
+textarea:focus {
+  border-color: var(--accent);
 }
 
 input {
