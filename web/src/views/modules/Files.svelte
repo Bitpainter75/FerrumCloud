@@ -2126,7 +2126,8 @@
       display: block;
       position: fixed;
       right: 18px;
-      bottom: calc(18px + env(safe-area-inset-bottom));
+      /* Über der unteren Leiste und dem Player; --bottom-nav enthält schon den sicheren Rand. */
+      bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px) + 16px);
       z-index: 30;
     }
 

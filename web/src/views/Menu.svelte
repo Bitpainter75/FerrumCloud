@@ -6,6 +6,25 @@
   let { items, trigger, align = 'left', header = '', label = '' } = $props()
   let open = $state(false)
   let root
+  let menuEl = $state(null)
+  // Ausrichtung nach dem Öffnen: ragt das Menü über einen Rand des Fensters, klappt es zur anderen
+  // Seite bzw. nach oben (etwa beim runden Knopf unten rechts auf dem Handy).
+  let flipX = $state(false)
+  let flipY = $state(false)
+
+  $effect(() => {
+    if (!open || !menuEl) return
+    flipX = false
+    flipY = false
+    requestAnimationFrame(() => {
+      if (!menuEl) return
+      const r = menuEl.getBoundingClientRect()
+      const w = window.innerWidth
+      const h = window.innerHeight
+      if (r.right > w - 4 || r.left < 4) flipX = true
+      if (r.bottom > h - 4 && r.top - r.height > 0) flipY = true
+    })
+  })
 
   function onwindowclick(e) {
     if (open && root && !root.contains(e.target)) open = false
@@ -28,7 +47,7 @@
     {@render trigger()}
   </button>
   {#if open}
-    <div class="menu card" class:right={align === 'right'} role="menu">
+    <div class="menu card" class:right={(align === 'right') !== flipX} class:up={flipY} role="menu" bind:this={menuEl}>
       {#if header}<div class="header">{header}</div>{/if}
       {#each items as it, i (i)}
         {#if it.divider}
@@ -74,6 +93,18 @@
   .menu.right {
     left: auto;
     right: 0;
+  }
+
+  .menu.up {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+
+  /* Nie breiter als das Fenster. */
+  .menu {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow: auto;
   }
 
   .header {
