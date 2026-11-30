@@ -1680,35 +1680,35 @@
 {#snippet selActions()}
   <SelectionBar label={t('files.selected', { n: selected.size })} onclear={() => (selected = new Set())}>
           {#if selectedItems.length === 1}
-            <button title={t('files.open')} onclick={() => open(selectedItems[0])}><Icon name="eye" size={16} /><span class="lbl">{t('files.open')}</span></button>
+            <button data-prio="1" title={t('files.open')} onclick={() => open(selectedItems[0])}><Icon name="eye" size={16} /><span class="lbl">{t('files.open')}</span></button>
           {/if}
           {#if canDownloadSelection}
-            <button title={t('files.download')} onclick={downloadSelection}><Icon name="download" size={16} /><span class="lbl">{t('files.download')}</span></button>
+            <button data-prio="2" title={t('files.download')} onclick={downloadSelection}><Icon name="download" size={16} /><span class="lbl">{t('files.download')}</span></button>
           {/if}
           <!-- Ein Link gilt für genau einen Eintrag (Datei oder Ordner); bei mehreren lieber die
                Einträge in einen Ordner legen und den teilen. -->
           {#if inFolder && canManage && instance.sharesEnabled && selectedItems.length === 1}
-            <button title={t('share.action')} onclick={() => (dialog = { kind: 'share', item: selectedItems[0] })}><Icon name="share" size={16} /><span class="lbl">{t('share.action')}</span></button>
+            <button data-prio="4" title={t('share.action')} onclick={() => (dialog = { kind: 'share', item: selectedItems[0] })}><Icon name="share" size={16} /><span class="lbl">{t('share.action')}</span></button>
           {/if}
           {#if inFolder && pdfOk && canWrite && selectedItems.length === 1 && !selectedItems[0].isDir && isPdf(selectedItems[0].name)}
-            <button title={t('pdf.edit')} onclick={() => (dialog = { kind: 'pdf', item: selectedItems[0] })}><Icon name="pages" size={16} /><span class="lbl">{t('pdf.edit')}</span></button>
+            <button data-prio="4" title={t('pdf.edit')} onclick={() => (dialog = { kind: 'pdf', item: selectedItems[0] })}><Icon name="pages" size={16} /><span class="lbl">{t('pdf.edit')}</span></button>
           {/if}
           {#if inFolder && pdfOk && canWrite && selectedItems.length > 1 && selectedItems.every((x) => !x.isDir && isPdf(x.name))}
-            <button title={t('pdf.merge')} onclick={() => (dialog = { kind: 'pdfmerge', list: selectedItems })}><Icon name="merge" size={16} /><span class="lbl">{t('pdf.merge')}</span></button>
+            <button data-prio="4" title={t('pdf.merge')} onclick={() => (dialog = { kind: 'pdfmerge', list: selectedItems })}><Icon name="merge" size={16} /><span class="lbl">{t('pdf.merge')}</span></button>
           {/if}
           {#if inFolder && canWrite}
-            <button title={t('archive.saveZip')} onclick={() => saveZip(selectedItems)}><Icon name="archive" size={16} /><span class="lbl">{t('archive.saveZip')}</span></button>
+            <button data-prio="5" title={t('archive.saveZip')} onclick={() => saveZip(selectedItems)}><Icon name="archive" size={16} /><span class="lbl">{t('archive.saveZip')}</span></button>
           {/if}
           {#if inFolder}
-            <button title={t('files.copy')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: true })}><Icon name="copy" size={16} /><span class="lbl">{t('files.copy')}</span></button>
+            <button data-prio="3" title={t('files.copy')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: true })}><Icon name="copy" size={16} /><span class="lbl">{t('files.copy')}</span></button>
             {#if canWrite}
-              <button title={t('files.move')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: false })}><Icon name="move" size={16} /><span class="lbl">{t('files.move')}</span></button>
-              <button title={t('files.delete')} onclick={() => remove(selectedItems)}><Icon name="trash" size={16} /><span class="lbl">{t('files.delete')}</span></button>
+              <button data-prio="3" title={t('files.move')} onclick={() => (dialog = { kind: 'move', list: selectedItems, copy: false })}><Icon name="move" size={16} /><span class="lbl">{t('files.move')}</span></button>
+              <button data-prio="2" title={t('files.delete')} onclick={() => remove(selectedItems)}><Icon name="trash" size={16} /><span class="lbl">{t('files.delete')}</span></button>
             {/if}
           {/if}
           <span class="sep"></span>
-          <button title={t('select.all')} onclick={selectAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
-          <button title={t('select.invert')} onclick={invertSelection}><Icon name="invert" size={16} /><span class="lbl">{t('select.invert')}</span></button>
+          <button data-prio="6" title={t('select.all')} onclick={selectAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
+          <button data-prio="6" title={t('select.invert')} onclick={invertSelection}><Icon name="invert" size={16} /><span class="lbl">{t('select.invert')}</span></button>
   </SelectionBar>
 {/snippet}
 

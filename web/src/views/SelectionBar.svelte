@@ -1,14 +1,51 @@
 <script>
   // Aktionen zur Auswahl, einheitlich für Ablage und Dokumente: Zahl, Knöpfe (als children, je mit
   // Symbol und Beschriftung in <span class="lbl">), am Ende Auswahl aufheben. Steht in der
-  // Kopfleiste; Beschriftungen nur bei breitem Fenster, sonst Symbole mit Tooltip.
+  // Kopfleiste. Reicht der Platz nicht, verschwinden Beschriftungen nach Wichtigkeit: jeder Knopf
+  // trägt data-prio (1 am wichtigsten, ohne Angabe 5); zuerst fallen die mit der höchsten Zahl weg,
+  // bis die Leiste passt. Ohne Beschriftung bleibt der Tooltip.
+  import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
   import { t } from '../lib/i18n.js'
+  import { labelCutoff } from '../lib/selectionbar.js'
 
   let { label, onclear, children } = $props()
+  let el = $state(null)
+
+  function fit() {
+    if (!el) return
+    const buttons = [...el.querySelectorAll('button')].filter((b) => b.querySelector('.lbl'))
+    for (const b of buttons) b.classList.remove('nolbl')
+    const prios = buttons.map((b) => Number(b.dataset.prio) || 5)
+    const fits = () => el.scrollWidth <= el.clientWidth + 1
+    const cut = labelCutoff(prios, (limit) => {
+      buttons.forEach((b, i) => b.classList.toggle('nolbl', prios[i] > limit))
+      return fits()
+    })
+    buttons.forEach((b, i) => b.classList.toggle('nolbl', prios[i] > cut))
+  }
+
+  let frame = 0
+  function schedule() {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(fit)
+  }
+
+  onMount(() => {
+    schedule()
+    const ro = new ResizeObserver(schedule)
+    ro.observe(el.parentElement || el)
+    const mo = new MutationObserver(schedule)
+    mo.observe(el, { childList: true, subtree: true, characterData: true })
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  })
 </script>
 
-<div class="selbar" role="toolbar" aria-label={label}>
+<div class="selbar" role="toolbar" aria-label={label} bind:this={el}>
   <span class="count">{label}</span>
   {@render children?.()}
   <button class="clear" title={t('select.none')} aria-label={t('select.none')} onclick={onclear}><Icon name="close" size={16} /></button>
@@ -45,14 +82,8 @@
     white-space: nowrap;
   }
 
-  .selbar :global(.lbl) {
+  .selbar :global(.nolbl .lbl) {
     display: none;
-  }
-
-  @media (min-width: 1500px) {
-    .selbar :global(.lbl) {
-      display: inline;
-    }
   }
 
   .selbar :global(.sep) {

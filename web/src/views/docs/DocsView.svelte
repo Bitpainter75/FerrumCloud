@@ -578,19 +578,19 @@
 {#snippet selActions()}
   <SelectionBar label={t('docbulk.selected', { n: selected.size })} onclear={() => (selected = new Set())}>
     {#if selectedDocs.length === 1}
-      <button title={t('files.open')} onclick={() => onopen?.(selectedDocs[0], items)}><Icon name="eye" size={16} /><span class="lbl">{t('files.open')}</span></button>
+      <button data-prio="1" title={t('files.open')} onclick={() => onopen?.(selectedDocs[0], items)}><Icon name="eye" size={16} /><span class="lbl">{t('files.open')}</span></button>
     {/if}
-    <button title={t('docbulk.addTags')} onclick={() => (bulkMode = 'addTags')}><Icon name="tag" size={16} /><span class="lbl">{t('docbulk.addTags')}</span></button>
-    <button title={t('docbulk.removeTags')} onclick={() => (bulkMode = 'removeTags')}><Icon name="broom" size={16} /><span class="lbl">{t('docbulk.removeTags')}</span></button>
-    <button title={t('docbulk.correspondent')} onclick={() => (bulkMode = 'setCorrespondent')}><Icon name="users" size={16} /><span class="lbl">{t('docbulk.correspondent')}</span></button>
-    <button title={t('docbulk.date')} onclick={() => (bulkMode = 'setDate')}><Icon name="calendar" size={16} /><span class="lbl">{t('docbulk.date')}</span></button>
-    {#if docData.storagePaths.length}<button title={t('docbulk.storagePath')} onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /><span class="lbl">{t('docbulk.storagePath')}</span></button>{/if}
-    {#if anyInbox}<button title={t('docbulk.file')} onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /><span class="lbl">{t('docbulk.file')}</span></button>{/if}
-    {#if anyInbox}<button title={t('docbulk.reprocessHint')} onclick={() => runBulk('reprocess')}><Icon name="refresh" size={16} /><span class="lbl">{t('docbulk.reprocess')}</span></button>{/if}
-    {#if offline.supported}<button title={t('offline.mark')} onclick={bulkOffline}><Icon name="download" size={16} /><span class="lbl">{t('offline.mark')}</span></button>{/if}
-    <button class="danger-text" title={t('docbulk.delete')} onclick={bulkDelete}><Icon name="trash" size={16} /><span class="lbl">{t('docbulk.delete')}</span></button>
+    <button data-prio="2" title={t('docbulk.addTags')} onclick={() => (bulkMode = 'addTags')}><Icon name="tag" size={16} /><span class="lbl">{t('docbulk.addTags')}</span></button>
+    <button data-prio="4" title={t('docbulk.removeTags')} onclick={() => (bulkMode = 'removeTags')}><Icon name="broom" size={16} /><span class="lbl">{t('docbulk.removeTags')}</span></button>
+    <button data-prio="2" title={t('docbulk.correspondent')} onclick={() => (bulkMode = 'setCorrespondent')}><Icon name="users" size={16} /><span class="lbl">{t('docbulk.correspondent')}</span></button>
+    <button data-prio="3" title={t('docbulk.date')} onclick={() => (bulkMode = 'setDate')}><Icon name="calendar" size={16} /><span class="lbl">{t('docbulk.date')}</span></button>
+    {#if docData.storagePaths.length}<button data-prio="4" title={t('docbulk.storagePath')} onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /><span class="lbl">{t('docbulk.storagePath')}</span></button>{/if}
+    {#if anyInbox}<button data-prio="1" title={t('docbulk.file')} onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /><span class="lbl">{t('docbulk.file')}</span></button>{/if}
+    {#if anyInbox}<button data-prio="5" title={t('docbulk.reprocessHint')} onclick={() => runBulk('reprocess')}><Icon name="refresh" size={16} /><span class="lbl">{t('docbulk.reprocess')}</span></button>{/if}
+    {#if offline.supported}<button data-prio="5" title={t('offline.mark')} onclick={bulkOffline}><Icon name="download" size={16} /><span class="lbl">{t('offline.mark')}</span></button>{/if}
+    <button data-prio="2" class="danger-text" title={t('docbulk.delete')} onclick={bulkDelete}><Icon name="trash" size={16} /><span class="lbl">{t('docbulk.delete')}</span></button>
     <span class="sep"></span>
-    <button title={t('select.all')} onclick={toggleAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
+    <button data-prio="6" title={t('select.all')} onclick={toggleAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
   </SelectionBar>
 {/snippet}
 
