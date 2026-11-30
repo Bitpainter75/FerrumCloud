@@ -605,16 +605,22 @@
       <button class="primary" onclick={() => (rootsDialog = true)}>{t('roots.pick')}</button>
     </div>
   {:else if tab === 'artists' && !artist}
-    <div class="artists">
-      {#each artists as ar (ar.name)}
-        <button class="arow card" onclick={() => filterBy({ artist: ar.name })}>
-          <Icon name="users" size={18} /><span class="grow">{ar.name || t('music.unknownArtist')}</span>
-          <span class="dim small">{t('music.albumsCount', { n: ar.albums })}{' · '}{t('music.tracksCount', { n: ar.tracks || 0 })}</span>
-        </button>
-      {:else}
-        <p class="dim">{t('music.noArtists')}</p>
-      {/each}
-    </div>
+    {#if artists.length}
+      <div class="grid">
+        {#each artists as ar (ar.name)}
+          {@const name = ar.name || t('music.unknownArtist')}
+          <div class="tile">
+            <button class="tcover" onclick={() => filterBy({ artist: ar.name })} title={name}>
+              {#if ar.cover}<CoverArt area={ar.cover.area} dir={ar.cover.dir} size={256} />{:else}<span class="initial">{name.slice(0, 1).toUpperCase()}</span>{/if}
+            </button>
+            <strong class="tt">{name}</strong>
+            <span class="dim small tt">{#if ar.albums}{t('music.albumsCount', { n: ar.albums })}{' · '}{/if}{t('music.tracksCount', { n: ar.tracks || 0 })}</span>
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <p class="dim">{t('music.noArtists')}</p>
+    {/if}
   {:else if tab === 'genres'}
     <div class="artists">
       {#each genres as g (g.name)}
@@ -914,6 +920,19 @@
   .tcover:hover .tplay,
   .tcover:focus-visible .tplay {
     opacity: 1;
+  }
+
+  /* Platzhalter einer Interpreten-Kachel ohne Cover: der Anfangsbuchstabe */
+  .initial {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    color: var(--accent);
+    font-size: 3.5rem;
+    font-weight: 600;
   }
 
   .tt {

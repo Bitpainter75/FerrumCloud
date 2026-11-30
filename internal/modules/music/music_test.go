@@ -741,3 +741,64 @@ func TestTrackAndAlbumByDir(t *testing.T) {
 		t.Fatalf("missing album %d", r.code)
 	}
 }
+
+// Jeder Interpret nennt das Album, dessen Cover seine Kachel zeigt: eigene Alben mit Cover vor
+// Samplern, davon das neueste; ohne Album mit Cover keine Angabe.
+func TestArtistsCover(t *testing.T) {
+	e := newEnv(t)
+	fakeTags["k1"] = probeResult{Title: "Alt", Artist: "Kachel", Album: "Alt", Year: 1990, Codec: "mp3"}
+	fakeTags["k2"] = probeResult{Title: "Neu", Artist: "Kachel", Album: "Neu", Year: 2005, Codec: "mp3"}
+	fakeTags["k3"] = probeResult{Title: "Ohne", Artist: "Kachel", Album: "Ohne", Year: 2010, Codec: "mp3"}
+	fakeTags["k4"] = probeResult{Title: "Gastspiel", Artist: "Gast", Album: "Mix", Year: 2020, Codec: "mp3"}
+	fakeTags["k5"] = probeResult{Title: "Noch einer", Artist: "Kachel", Album: "Mix", Year: 2020, Codec: "mp3"}
+	fakeTags["k6"] = probeResult{Title: "Dritter", Artist: "Dritte", Album: "Mix", Year: 2020, Codec: "mp3"}
+	fakeTags["k7"] = probeResult{Title: "Kahl", Artist: "Nackt", Album: "Kahl", Year: 2000, Codec: "mp3"}
+	t.Cleanup(func() {
+		for _, k := range []string{"k1", "k2", "k3", "k4", "k5", "k6", "k7"} {
+			delete(fakeTags, k)
+		}
+	})
+	e.useFakeProbe()
+	a := e.ownArea(e.anna)
+	e.setRoots(e.anna, a, "")
+	e.upload(e.anna, a, "Musik/Alt", "01.mp3", []byte("k1 x"))
+	e.upload(e.anna, a, "Musik/Alt", "cover.jpg", []byte("bild"))
+	e.upload(e.anna, a, "Musik/Neu", "01.mp3", []byte("k2 x"))
+	e.upload(e.anna, a, "Musik/Neu", "cover.jpg", []byte("bild"))
+	e.upload(e.anna, a, "Musik/Ohne", "01.mp3", []byte("k3 x"))
+	e.upload(e.anna, a, "Musik/Mix", "01.mp3", []byte("k4 x"))
+	e.upload(e.anna, a, "Musik/Mix", "02.mp3", []byte("k5 x"))
+	e.upload(e.anna, a, "Musik/Mix", "03.mp3", []byte("k6 x"))
+	e.upload(e.anna, a, "Musik/Mix", "folder.jpg", []byte("bild"))
+	e.upload(e.anna, a, "Musik/Kahl", "01.mp3", []byte("k7 x"))
+	e.waitIndexed(e.anna, 7)
+	e.waitPath(e.anna, a, "Musik/Mix/folder.jpg")
+
+	var artists []struct {
+		Name   string `json:"name"`
+		Albums int    `json:"albums"`
+		Cover  *struct {
+			Area int64  `json:"area"`
+			Dir  string `json:"dir"`
+		} `json:"cover"`
+	}
+	r := e.req(e.h, e.anna, "GET", "/artists", nil, nil)
+	e.json(r, &artists)
+	got := map[string]string{}
+	for _, ar := range artists {
+		if ar.Cover == nil {
+			got[ar.Name] = ""
+			continue
+		}
+		if ar.Cover.Area != a {
+			t.Fatalf("cover area %+v", ar)
+		}
+		got[ar.Name] = ar.Cover.Dir
+	}
+	want := map[string]string{"Kachel": "Musik/Neu", "Gast": "Musik/Mix", "Dritte": "Musik/Mix", "Nackt": "", "Various Artists": "Musik/Mix"}
+	for name, dir := range want {
+		if d, ok := got[name]; !ok || d != dir {
+			t.Fatalf("artist %s cover %q, all %s", name, d, r.body)
+		}
+	}
+}

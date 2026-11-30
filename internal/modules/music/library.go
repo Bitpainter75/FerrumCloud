@@ -534,12 +534,40 @@ func (m *Module) handleArtists(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	type artistCover struct {
+		Area int64  `json:"area"`
+		Dir  string `json:"dir"`
+	}
 	type artist struct {
-		Name   string `json:"name"`
-		Albums int    `json:"albums"`
-		Tracks int    `json:"tracks"`
+		Name   string       `json:"name"`
+		Albums int          `json:"albums"`
+		Tracks int          `json:"tracks"`
+		Cover  *artistCover `json:"cover,omitempty"`
+		pick   *album
+		own    bool
 	}
 	byKey := map[string]*artist{}
+	// consider merkt das Album, dessen Cover die Kachel des Interpreten zeigt: nur Alben mit
+	// Cover, eigene Alben vor Samplern, dann das neueste (Jahr, dann Änderungszeit).
+	consider := func(a *artist, al *album, own bool) {
+		if !al.Cover {
+			return
+		}
+		if p := a.pick; p != nil {
+			if a.own != own {
+				if a.own {
+					return
+				}
+			} else if al.Year != p.Year {
+				if al.Year < p.Year {
+					return
+				}
+			} else if al.AddedAt <= p.AddedAt {
+				return
+			}
+		}
+		a.pick, a.own = al, own
+	}
 	get := func(name string) *artist {
 		key := strings.ToLower(strings.TrimSpace(name))
 		if key == "" {
@@ -555,6 +583,7 @@ func (m *Module) handleArtists(w http.ResponseWriter, r *http.Request) {
 	for _, al := range lib.albums {
 		if a := get(al.Artist); a != nil {
 			a.Albums++
+			consider(a, al, true)
 		}
 		for _, t := range al.tracks {
 			name := t.Artist
@@ -563,11 +592,15 @@ func (m *Module) handleArtists(w http.ResponseWriter, r *http.Request) {
 			}
 			if a := get(name); a != nil {
 				a.Tracks++
+				consider(a, al, false)
 			}
 		}
 	}
 	out := make([]artist, 0, len(byKey))
 	for _, a := range byKey {
+		if a.pick != nil {
+			a.Cover = &artistCover{Area: a.pick.AreaID, Dir: a.pick.Dir}
+		}
 		out = append(out, *a)
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
