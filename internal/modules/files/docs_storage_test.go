@@ -223,7 +223,9 @@ func TestStoragePathPrecedenceAndRefile(t *testing.T) {
 	}
 	r = e.do(e.anna, "POST", "/docs/item", docMetaReq{Area: a.ID, Path: "Patrick/Vertrag neu.pdf", Title: strPtr("Anders")})
 	r.json(t, &d)
-	if d.Path != "Patrick/Vertrag neu.pdf" || d.PathManaged || d.Title != "Anders" {
+	// Von Hand verschoben: kein Nachziehen nach der Vorlage, aber der neue Titel benennt die Datei
+	// im selben Ordner um.
+	if d.Path != "Patrick/Anders.pdf" || d.PathManaged || d.Title != "Anders" {
 		t.Fatalf("manually moved document moved again: %+v", d)
 	}
 	// Ohne Schreibrecht zieht nichts nach.

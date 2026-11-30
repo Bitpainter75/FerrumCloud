@@ -419,12 +419,12 @@ func TestManualDocumentAndPrivateTags(t *testing.T) {
 	}
 	// Nur übergebene Felder ändern sich.
 	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "title": "Mietvertrag"})
-	if _, d := e.doc(e.anna, shared.ID, "vertrag.pdf"); d.Title != "Mietvertrag" || len(d.TagIDs) != 1 {
+	if _, d := e.doc(e.anna, shared.ID, "Mietvertrag.pdf"); d.Title != "Mietvertrag" || len(d.TagIDs) != 1 {
 		t.Fatalf("partial update: %+v", d)
 	}
 	// Ohne Schreibrecht keine Angaben.
 	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.ben.ID, Level: Read})
-	if r := e.do(e.ben, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "title": "x"}); r.code != 403 {
+	if r := e.do(e.ben, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "Mietvertrag.pdf", "title": "x"}); r.code != 403 {
 		t.Fatalf("ben without write: %d", r.code)
 	}
 	if r := e.do(e.anna, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "fehlt.pdf", "title": "x"}); r.code != 404 {
@@ -553,13 +553,13 @@ func TestDocumentsFollowMovesAndTrash(t *testing.T) {
 	a := e.personal(e.anna)
 	tag := e.createTag(e.anna, "Steuer", true)
 	e.upload(e.anna, a.ID, "Ordner", "a.pdf", "%PDF-1.4")
-	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": a.ID, "path": "Ordner/a.pdf", "title": "A", "tagIds": []int64{tag.ID}})
+	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": a.ID, "path": "Ordner/a.pdf", "title": "a", "tagIds": []int64{tag.ID}})
 
 	// Umbenennen des Ordners: Angaben ziehen mit.
 	if r := e.do(e.anna, "POST", "/rename", locReq{Area: a.ID, Path: "Ordner", Name: "Neu"}); r.code != 200 {
 		t.Fatalf("rename: %d", r.code)
 	}
-	if _, d := e.doc(e.anna, a.ID, "Neu/a.pdf"); d.Title != "A" || len(d.TagIDs) != 1 {
+	if _, d := e.doc(e.anna, a.ID, "Neu/a.pdf"); d.Title != "a" || len(d.TagIDs) != 1 {
 		t.Fatalf("after rename: %+v", d)
 	}
 
@@ -579,7 +579,7 @@ func TestDocumentsFollowMovesAndTrash(t *testing.T) {
 	r := e.do(e.anna, "POST", fmt.Sprintf("/trash/%d/restore", trash[0].ID), nil)
 	var restored map[string]string
 	r.json(t, &restored)
-	if _, d := e.doc(e.anna, a.ID, restored["path"]); restored["path"] != "Neu/a (2).pdf" || d.Title != "A" || len(d.TagIDs) != 1 {
+	if _, d := e.doc(e.anna, a.ID, restored["path"]); restored["path"] != "Neu/a (2).pdf" || d.Title != "a" || len(d.TagIDs) != 1 {
 		t.Fatalf("restored document: %v %+v", restored, d)
 	}
 
@@ -596,9 +596,9 @@ func TestDocumentsFollowMovesAndTrash(t *testing.T) {
 	// Verschieben in einen anderen Bereich nimmt die Angaben mit.
 	shared, _ := e.m.areas.CreateShared(context.Background(), "Haushalt")
 	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.anna.ID, Level: Write})
-	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": a.ID, "path": "Neu/a.pdf", "title": "B"})
+	e.do(e.anna, "POST", "/docs/item", map[string]any{"area": a.ID, "path": "Neu/a.pdf", "title": "a", "correspondentId": 0})
 	e.do(e.anna, "POST", "/move", moveReq{Area: a.ID, Paths: []string{"Neu/a.pdf"}, ToArea: shared.ID})
-	if _, d := e.doc(e.anna, shared.ID, "a.pdf"); d.Title != "B" {
+	if _, d := e.doc(e.anna, shared.ID, "a.pdf"); d.Title != "a" {
 		t.Fatalf("after cross-area move: %+v", d)
 	}
 }

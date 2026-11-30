@@ -140,7 +140,7 @@ func TestDocBulk(t *testing.T) {
 	shared, _ := e.m.areas.CreateShared(context.Background(), "Haushalt")
 	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.anna.ID, Level: Read})
 	e.upload(e.admin, shared.ID, "", "fremd.pdf", "%PDF-1.4")
-	e.do(e.admin, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "fremd.pdf", "title": "x"})
+	e.do(e.admin, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "fremd.pdf", "title": "fremd"})
 	e.upload(e.anna, a.ID, personalInboxName, "eins.pdf", "%PDF-1.4 eins")
 	e.upload(e.anna, a.ID, personalInboxName, "zwei.pdf", "%PDF-1.4 zwei")
 	e.intake()
