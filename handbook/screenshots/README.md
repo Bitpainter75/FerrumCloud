@@ -4,12 +4,18 @@
 Handbuchs automatisch und wiederholbar:
 
 1. `make build` (überspringen mit `NO_BUILD=1`).
-2. Ein frischer Temp-Ordner (`mktemp -d`) als Datenordner, Server `bin/ferrumcloud` auf
-   `127.0.0.1` mit freiem Port.
-3. `shots.mjs --phase setup`: die Ersteinrichtung, solange es noch kein Konto gibt.
-4. `seed.mjs`: legt Demodaten über die normale HTTP-API an, wie es Benutzer täten.
-5. `shots.mjs --phase main` je Sprache (`de`, `en`): alle übrigen Bilder.
-6. Server beenden, Temp-Ordner löschen (behalten mit `KEEP_TMP=1`).
+2. Je Sprache (`de`, `en`) nacheinander:
+   1. ein frischer Temp-Ordner (`mktemp -d`) als Datenordner, Server `bin/ferrumcloud` auf
+      `127.0.0.1` mit freiem Port;
+   2. `shots.mjs --phase setup`: die Ersteinrichtung, solange es noch kein Konto gibt;
+   3. `seed.mjs --lang <sprache>`: legt Demodaten dieser Sprache über die normale HTTP-API an,
+      wie es Benutzer täten;
+   4. `shots.mjs --phase main`: alle übrigen Bilder;
+   5. Server beenden.
+3. Temp-Ordner löschen (behalten mit `KEEP_TMP=1`).
+
+Die englischen Bilder zeigen also englische Inhalte (Ordner "Photos", Rechnungen von
+"Maplewood Utilities", Kontakte, Wiki, Musik, Bücher), die deutschen deutsche.
 
 Ergebnis: `handbook/site/de/images/<name>.png` und `handbook/site/en/images/<name>.png`
 (Desktop 1600 x 1000, Handy 390 x 844 mit doppelter Pixeldichte). Ist `pngquant` installiert,
@@ -22,13 +28,21 @@ Postfächer. Der Server läuft nur mit dem Temp-Ordner, `lib.mjs` weigert sich, 
 als `127.0.0.1` oder `localhost` zu sprechen, und `seed.mjs` bricht ab, wenn die Ersteinrichtung
 schon erledigt ist (also kein frischer Server).
 
-Alle Inhalte sind erfunden und werden selbst erzeugt:
+Alle Inhalte sind erfunden und werden selbst erzeugt. Namen, Texte und Ordner stehen je Sprache
+in `demo.mjs`; `seed.mjs` legt sie an, `scenes.mjs` klickt sie, `fakes.mjs` passt Mail, Wetter
+und Beobachten dazu an. Wer Demo-Inhalte ändert, ändert sie dort in beiden Sprachen.
 
 - Konten `anna` (Administratorin, zweiter Faktor mit einem im Skript erzeugten Code), `ben`,
-  `clara`, Gruppe `Familie`, gemeinsame Bereiche `Familie` und `Archiv`.
+  `clara`, Gruppe `Familie`/`Family`, gemeinsame Bereiche `Familie` und `Archiv` bzw. `Family`
+  und `Archive`.
+- Was der Server selbst deutsch anlegt, benennt der englische Seed um: den persönlichen
+  Eingang (Ordner umbenannt, Markierung neu als "Inbox"), das Hauptadressbuch ("Contacts");
+  der Notizzettel zeigt auf `Notes/Pinboard.md`, der erste Kalender heißt nach der Sprache
+  des Kontos ohnehin "Calendar".
 - Fotos, Cover, Kontaktbilder: gezeichnet von `scene.py` (Pillow), ohne Pillow Farbverläufe aus
   ffmpeg.
-- Dokumente: Rechnungen erfundener Firmen (etwa "Stadtwerke Musterstadt") als PDF mit
+- Dokumente: Rechnungen erfundener Firmen (etwa "Stadtwerke Musterstadt" bzw. "Maplewood
+  Utilities") als PDF mit
   WeasyPrint, ohne WeasyPrint als schlichtes PDF; dazu Korrespondenten, Schlagworte,
   Speicherpfade, Regeln und gespeicherte Ansichten.
 - Musik: kurze Sinustöne mit ffmpeg, Tags erfundener Interpreten und Alben.
@@ -44,7 +58,7 @@ dann gar nicht erst:
 
 - Mail-Client: Postfach `anna@example.org`, Ordner, Mails, eine geöffnete HTML-Mail, Antwort
   (kein IMAP- oder SMTP-Server).
-- Wetter: feste Vorhersage für "Musterstadt" (keine Anfrage bei Open-Meteo).
+- Wetter: feste Vorhersage für "Musterstadt" bzw. "Maplewood" (keine Anfrage bei Open-Meteo).
 - Beobachten: Zustand und Verlauf der angelegten Beobachtungen (keine Anfrage bei GitHub oder
   fremden Seiten).
 
@@ -66,7 +80,7 @@ und Symbol.
 ## Einzelne Bilder
 
 ```
-LANGS=de handbook/screenshots/run.sh                 # nur Deutsch
+LANGS=de handbook/screenshots/run.sh                 # nur Deutsch (ein Server)
 ONLY=files,docs-inbox handbook/screenshots/run.sh    # nur diese Bilder
 NO_BUILD=1 KEEP_TMP=1 handbook/screenshots/run.sh    # ohne Bauen, Temp-Ordner behalten
 ```

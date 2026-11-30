@@ -70,8 +70,12 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-// invoice schreibt ein Dokument als PDF. Mit WeasyPrint schön gesetzt, sonst schlicht.
-export function pdfDoc(file, { sender, address, title, date, lines = [], total = '', body = [] }) {
+// Beschriftungen der Dokumente; die Sprache kommt aus demo.mjs (labels).
+const pdfLabelsDe = { dateLabel: 'Datum', recipient: 'Familie Beispiel, Musterweg 5, 12345 Musterstadt', total: 'Gesamtbetrag', footer: 'Dieses Dokument ist ein erfundenes Beispiel.' }
+
+// pdfDoc schreibt ein Dokument als PDF. Mit WeasyPrint schön gesetzt, sonst schlicht.
+export function pdfDoc(file, { sender, address, title, date, lines = [], total = '', body = [], labels = pdfLabelsDe }) {
+  const L = labels
   if (has('weasyprint')) {
     const rows = lines.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="r">${esc(b)}</td></tr>`).join('')
     const html = `<!doctype html><meta charset="utf-8"><style>
@@ -88,19 +92,19 @@ export function pdfDoc(file, { sender, address, title, date, lines = [], total =
       .foot{position:fixed;bottom:0;font-size:8pt;color:#777;border-top:1px solid #ccc;width:100%;padding-top:2mm}
     </style>
     <div class="head"><div><div class="logo">${esc(sender)}</div><div class="small">${esc(address)}</div></div>
-    <div class="small r">Datum: ${esc(date)}</div></div>
-    <div class="small">Familie Beispiel, Musterweg 5, 12345 Musterstadt</div>
+    <div class="small r">${esc(L.dateLabel)}: ${esc(date)}</div></div>
+    <div class="small">${esc(L.recipient)}</div>
     <h1>${esc(title)}</h1>
     ${body.map((p) => `<p>${esc(p)}</p>`).join('')}
-    ${rows ? `<table>${rows}${total ? `<tr class="sum"><td>Gesamtbetrag</td><td class="r">${esc(total)}</td></tr>` : ''}</table>` : ''}
-    <div class="foot">${esc(sender)} · ${esc(address)} · Dieses Dokument ist ein erfundenes Beispiel.</div>`
+    ${rows ? `<table>${rows}${total ? `<tr class="sum"><td>${esc(L.total)}</td><td class="r">${esc(total)}</td></tr>` : ''}</table>` : ''}
+    <div class="foot">${esc(sender)} · ${esc(address)} · ${esc(L.footer)}</div>`
     const tmp = file + '.html'
     fs.writeFileSync(tmp, html)
     execFileSync('weasyprint', [tmp, file], { stdio: ['ignore', 'ignore', 'ignore'] })
     fs.rmSync(tmp)
     return
   }
-  const text = [sender, address, '', title, 'Datum: ' + date, '', ...body, '', ...lines.map(([a, b]) => `${a}  ${b}`), total ? 'Gesamtbetrag ' + total : '']
+  const text = [sender, address, '', title, L.dateLabel + ': ' + date, '', ...body, '', ...lines.map(([a, b]) => `${a}  ${b}`), total ? L.total + ' ' + total : '']
   fs.writeFileSync(file, simplePdf(text))
 }
 

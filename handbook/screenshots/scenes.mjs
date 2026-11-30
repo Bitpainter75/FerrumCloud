@@ -1,12 +1,16 @@
 // Die einzelnen Screenshots: je Name eine Szene, die eine Seite öffnet und in einen sinnvollen
 // Zustand bringt. Aufgerufen aus shots.mjs. Beschriftungen kommen aus den Sprachdateien der
-// Oberfläche, damit dieselben Schritte in jeder Sprache greifen.
+// Oberfläche, Namen von Ordnern, Dateien, Alben und Seiten aus demo.mjs, damit dieselben
+// Schritte in jeder Sprache greifen.
 import { Client, sleep } from './lib.mjs'
 import { mailReply } from './fakes.mjs'
+import { demo } from './demo.mjs'
 
 export async function defineMain(env) {
   const { shot, open, newContext, settle, save, state, lang, PHONE, BASE } = env
   const ids = state.ids || {}
+  const D = demo(lang)
+  const Fd = D.files
   const locale = (await import(new URL(`../../web/src/lib/locales/${lang}.js`, import.meta.url).href)).default
   const T = (key, vars = {}) => (locale[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '')
   const enc = (p) => p.split('/').map(encodeURIComponent).join('/')
@@ -52,34 +56,34 @@ export async function defineMain(env) {
   scene('overview-search', '/overview', async (page) => {
     const input = page.locator(`main input[placeholder="${T('search.everywhere')}"]:visible`).first()
     await input.click()
-    await input.pressSequentially('Rechnung', { delay: 40 })
+    await input.pressSequentially(D.docs.searchWord, { delay: 40 })
     await sleep(1500)
   })
 
   // ------------------------------------------------------------------ Ablage
-  scene('files', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See'), async (page) => {
-    await page.getByText('Sonnenuntergang.jpg', { exact: true }).first().click()
+  scene('files', () => filesUrl(ids.personal, Fd.shotFolder), async (page) => {
+    await page.getByText(Fd.shotFile, { exact: true }).first().click()
     const info = page.locator(`button[title="${T('files.details')}"]`).first()
     if (!(await info.getAttribute('class'))?.includes('on')) await info.click()
     await sleep(800)
   })
-  scene('files-dual', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See'), async (page) => {
+  scene('files-dual', () => filesUrl(ids.personal, Fd.shotFolder), async (page) => {
     await page.locator(`button.dual-toggle`).click()
     await settle(page)
     // Rechte Hälfte: anderer Ordner über die linke Leiste, links zwei Dateien markiert.
     await page.keyboard.press('Tab')
-    await page.locator('nav, aside').getByText('Notizen', { exact: true }).first().click()
+    await page.locator('nav, aside').getByText(Fd.notesFolder, { exact: true }).first().click()
     await settle(page)
     await page.keyboard.press('Tab')
     await page.keyboard.press('Insert')
     await page.keyboard.press('Insert')
     await sleep(400)
   })
-  scene('files-viewer', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See', '?open=' + encodeURIComponent('Strand am Morgen.jpg')), async () => {
+  scene('files-viewer', () => filesUrl(ids.personal, Fd.shotFolder, '?open=' + encodeURIComponent(Fd.viewerFile)), async () => {
     await sleep(800)
   })
-  scene('files-share', () => filesUrl(ids.personal, 'Fotos'), async (page) => {
-    await page.locator('main').getByText('Urlaub an der See', { exact: true }).first().click({ button: 'right' })
+  scene('files-share', () => filesUrl(ids.personal, Fd.shareParent), async (page) => {
+    await page.locator('main').getByText(Fd.shareName, { exact: true }).first().click({ button: 'right' })
     await page.getByText(T('share.action'), { exact: true }).last().click()
     await sleep(600)
   })
@@ -87,7 +91,7 @@ export async function defineMain(env) {
     await page.getByText(T('files.trash'), { exact: true }).first().click()
     await settle(page)
   })
-  scene('files-versions', () => filesUrl(ids.family, 'Haushalt', '?open=Putzplan.md'), async (page) => {
+  scene('files-versions', () => filesUrl(ids.family, Fd.versionsDir, '?open=' + encodeURIComponent(Fd.versionsFile)), async (page) => {
     await page.locator(`button[title="${T('editor.edit')}"]`).first().click()
     await page.locator(`button[title="${T('editor.history')}"]`).waitFor()
     await sleep(500)
@@ -120,15 +124,15 @@ export async function defineMain(env) {
   })
 
   // ------------------------------------------------------------------ Wiki und Veröffentlichen
-  scene('wiki', () => `/wiki/${ids.wiki}/Haushalt/Heizung.md`)
-  scene('wiki-edit', () => `/wiki/${ids.wiki}/Technik/WLAN.md`, async (page) => {
+  scene('wiki', () => `/wiki/${ids.wiki}/${enc(D.wiki.shotPage)}`)
+  scene('wiki-edit', () => `/wiki/${ids.wiki}/${enc(D.wiki.editPage)}`, async (page) => {
     await page.keyboard.press('e')
     await sleep(1500)
   })
   shot('site', async () => {
     const ctx = await newContext()
     const page = await ctx.newPage()
-    await page.goto(BASE + '/p/' + (ids.site || 'familienwiki'), { waitUntil: 'load' })
+    await page.goto(BASE + '/p/' + (ids.site || D.wiki.slug), { waitUntil: 'load' })
     await settle(page, 800)
     await save(page, 'site')
     await ctx.close()
@@ -158,7 +162,7 @@ export async function defineMain(env) {
   scene('contacts', async () => {
     const list = await lookup('/api/m/contacts/contacts')
     const items = list.items || list
-    const c = items.find((x) => x.name === 'Maria Sommer') || items[0]
+    const c = items.find((x) => x.name === D.contacts.shotName) || items[0]
     return '/contacts?id=' + c.id
   })
   scene('calendar', '/calendar', null, { init: () => localStorage.setItem('fnx-calendar-mode', 'week') })
@@ -186,14 +190,14 @@ export async function defineMain(env) {
   // ------------------------------------------------------------------ Bücher
   scene('books', '/books')
   scene('book-reader', '/books', async (page) => {
-    await page.getByText('Die Reise zum Leuchtturm', { exact: true }).first().click()
+    await page.getByText(D.books.defs[0].title, { exact: true }).first().click()
     await sleep(3000)
   }, { wait: 1500 })
 
   // ------------------------------------------------------------------ Lesezeichen, Beobachten
   scene('bookmarks', '/m/bookmarks')
   scene('watch', '/m/watch', async (page) => {
-    await page.getByText('Notizblock', { exact: true }).first().click()
+    await page.getByText(D.watch.app.name, { exact: true }).first().click()
     await sleep(800)
   })
 
@@ -206,6 +210,6 @@ export async function defineMain(env) {
 
   // ------------------------------------------------------------------ Handy
   scene('phone-overview', '/overview', null, { kind: PHONE })
-  scene('phone-files', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See'), null, { kind: PHONE })
+  scene('phone-files', () => filesUrl(ids.personal, Fd.shotFolder), null, { kind: PHONE })
   scene('phone-mail', '/mail', null, { kind: PHONE })
 }

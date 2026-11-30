@@ -34,7 +34,14 @@ const DESKTOP = { viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
 const LOADING = /Wird geladen|Loading|wird gelesen|is being read|werden geladen/
 
-const browser = await chromium.launch({ executablePath: browserPath(), args: ['--no-sandbox', '--disable-features=Translate', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] })
+// Sprache auch für den Browser selbst: Datumsfelder und andere eingebaute Bedienelemente
+// richten sich unter Linux nach LANG, nicht nach dem locale des Kontexts.
+const sysLocale = lang === 'de' ? 'de_DE.UTF-8' : 'en_US.UTF-8'
+const browser = await chromium.launch({
+  executablePath: browserPath(),
+  args: ['--no-sandbox', '--disable-features=Translate', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required', '--mute-audio', `--lang=${lang === 'de' ? 'de-DE' : 'en-US'}`],
+  env: { ...process.env, LANG: sysLocale, LC_ALL: sysLocale, LANGUAGE: lang === 'de' ? 'de_DE' : 'en_US' },
+})
 const pngquant = (() => {
   try {
     execFileSync('sh', ['-c', 'command -v pngquant'], { stdio: 'ignore' })

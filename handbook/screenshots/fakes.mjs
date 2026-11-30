@@ -1,7 +1,10 @@
 // Vorgetäuschte Antworten für alles, was sonst einen echten Dienst im Netz bräuchte: den
 // Mail-Client (kein IMAP-Server), das Wetter (kein Abruf bei Open-Meteo) und den Verlauf von
 // Beobachten (kein Abruf bei GitHub oder fremden Seiten). Der Browser fragt dann den
-// Wegwerf-Server gar nicht erst, also verlässt keine Anfrage den Rechner.
+// Wegwerf-Server gar nicht erst, also verlässt keine Anfrage den Rechner. Namen und Orte
+// kommen aus demo.mjs, passend zu den Kontakten und Dokumenten derselben Sprache.
+import { demo } from './demo.mjs'
+
 const MIN = 60
 const HOUR = 3600
 const DAY = 86400
@@ -10,19 +13,21 @@ function mailData(lang) {
   const de = lang === 'de'
   const now = Math.floor(Date.now() / 1000)
   const L = (a, b) => (de ? a : b)
+  const Md = demo(lang).mail
+  const f = Md.from
   const msgs = [
-    { from: ['Maria Sommer', 'maria.sommer@example.org'], subject: L('Grillabend am Samstag', 'Barbecue on Saturday'), ago: 25 * MIN, seen: false, attachment: false, flagged: true },
-    { from: ['Stadtwerke Musterstadt', 'service@stadtwerke.example'], subject: L('Ihre Rechnung für November', 'Your invoice for November'), ago: 2 * HOUR, seen: false, attachment: true },
-    { from: ['Lena Herbst', 'lena.herbst@example.net'], subject: L('Fotos vom Ausflug', 'Photos from the trip'), ago: 5 * HOUR, seen: false, attachment: true },
-    { from: ['Grundschule Musterstadt', 'sekretariat@schule.example'], subject: L('Elternbrief: Klassenfahrt', 'Letter to parents: class trip'), ago: 9 * HOUR, seen: true },
-    { from: ['Jonas Winter', 'jonas.winter@example.com'], subject: L('Termin für die Inspektion', 'Appointment for the service'), ago: DAY + 2 * HOUR, seen: true, answered: true },
-    { from: ['Bibliothek Musterstadt', 'info@bibliothek.example.org'], subject: L('Erinnerung: Rückgabe in 3 Tagen', 'Reminder: return in 3 days'), ago: DAY + 6 * HOUR, seen: true },
-    { from: ['Paul Frühling', 'info@schreinerei.example'], subject: L('Angebot Einbauschrank', 'Quote for a fitted wardrobe'), ago: 2 * DAY, seen: true, attachment: true },
-    { from: ['Tim Tal', 'tim.tal@example.org'], subject: L('Re: Fahrrad leihen?', 'Re: Borrow your bike?'), ago: 3 * DAY, seen: true, answered: true },
-    { from: ['Versicherung Beispiel AG', 'kundenservice@versicherung.example'], subject: L('Ihre Beitragsrechnung', 'Your premium statement'), ago: 4 * DAY, seen: true, attachment: true },
-    { from: ['Noah Feld', 'noah.feld@example.com'], subject: L('Spieleabend nächste Woche', 'Game night next week'), ago: 5 * DAY, seen: true },
-    { from: ['Gartenfreunde Musterstadt', 'vorstand@gartenfreunde.example'], subject: L('Einladung zur Jahresversammlung', 'Invitation to the annual meeting'), ago: 7 * DAY, seen: true },
-    { from: ['Emma Wald', 'e.wald@schule.example'], subject: L('Danke für die Hilfe beim Fest', 'Thanks for helping at the fair'), ago: 9 * DAY, seen: true, flagged: true },
+    { from: f.neighbor, subject: L('Grillabend am Samstag', 'Barbecue on Saturday'), ago: 25 * MIN, seen: false, attachment: false, flagged: true },
+    { from: f.utility, subject: L('Ihre Rechnung für November', 'Your invoice for November'), ago: 2 * HOUR, seen: false, attachment: true },
+    { from: f.friend, subject: L('Fotos vom Ausflug', 'Photos from the trip'), ago: 5 * HOUR, seen: false, attachment: true },
+    { from: f.school, subject: L('Elternbrief: Klassenfahrt', 'Letter to parents: class trip'), ago: 9 * HOUR, seen: true },
+    { from: f.garage, subject: L('Termin für die Inspektion', 'Appointment for the service'), ago: DAY + 2 * HOUR, seen: true, answered: true },
+    { from: f.library, subject: L('Erinnerung: Rückgabe in 3 Tagen', 'Reminder: return in 3 days'), ago: DAY + 6 * HOUR, seen: true },
+    { from: f.carpenter, subject: L('Angebot Einbauschrank', 'Quote for a fitted wardrobe'), ago: 2 * DAY, seen: true, attachment: true },
+    { from: f.friend2, subject: L('Re: Fahrrad leihen?', 'Re: Borrow your bike?'), ago: 3 * DAY, seen: true, answered: true },
+    { from: f.insurer, subject: L('Ihre Beitragsrechnung', 'Your premium statement'), ago: 4 * DAY, seen: true, attachment: true },
+    { from: f.friend3, subject: L('Spieleabend nächste Woche', 'Game night next week'), ago: 5 * DAY, seen: true },
+    { from: f.club, subject: L('Einladung zur Jahresversammlung', 'Invitation to the annual meeting'), ago: 7 * DAY, seen: true },
+    { from: f.teacher, subject: L('Danke für die Hilfe beim Fest', 'Thanks for helping at the fair'), ago: 9 * DAY, seen: true, flagged: true },
   ]
   const items = msgs.map((m, i) => ({
     uid: 200 - i, folder: 'INBOX', fromName: m.from[0], fromAddr: m.from[1], to: 'anna@example.org', subject: m.subject,
@@ -34,27 +39,27 @@ function mailData(lang) {
 <p>am <b>Samstag ab 18 Uhr</b> grillen wir bei uns im Garten. Wir würden uns freuen, wenn ihr kommt!</p>
 <table style="border-collapse:collapse;width:100%;margin:12px 0">
 <tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>Wann</b></td><td style="padding:6px 10px;border:1px solid #ddd">Samstag, 18 Uhr</td></tr>
-<tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>Wo</b></td><td style="padding:6px 10px;border:1px solid #ddd">Musterweg 3, Garten hinter dem Haus</td></tr>
+<tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>Wo</b></td><td style="padding:6px 10px;border:1px solid #ddd">${Md.where}</td></tr>
 <tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>Mitbringen</b></td><td style="padding:6px 10px;border:1px solid #ddd">Salat oder Nachtisch</td></tr>
 </table>
 <p>Getränke und Würstchen sind da. Sagt mir bis Donnerstag kurz Bescheid, wie viele ihr seid.</p>
-<p>Viele Grüße<br>Maria</p></div>`
+<p>Viele Grüße<br>${f.neighbor[0].split(' ')[0]}</p></div>`
     : `<div style="font-family:Arial,sans-serif;max-width:560px">
 <p>Hi Anna,</p>
 <p>we are having a <b>barbecue on Saturday from 6 pm</b> in our garden. We would love for you to come!</p>
 <table style="border-collapse:collapse;width:100%;margin:12px 0">
 <tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>When</b></td><td style="padding:6px 10px;border:1px solid #ddd">Saturday, 6 pm</td></tr>
-<tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>Where</b></td><td style="padding:6px 10px;border:1px solid #ddd">Musterweg 3, garden behind the house</td></tr>
+<tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>Where</b></td><td style="padding:6px 10px;border:1px solid #ddd">${Md.where}</td></tr>
 <tr><td style="padding:6px 10px;background:#f4f1ea;border:1px solid #ddd"><b>Bring</b></td><td style="padding:6px 10px;border:1px solid #ddd">A salad or dessert</td></tr>
 </table>
 <p>Drinks and sausages are taken care of. Let me know by Thursday how many of you are coming.</p>
-<p>Best wishes<br>Maria</p></div>`
+<p>Best wishes<br>${f.neighbor[0].split(' ')[0]}</p></div>`
   const text = html.replace(/<[^>]+>/g, '').replace(/\n+/g, '\n')
   const message = {
-    uid: 200, folder: 'INBOX', subject: msgs[0].subject, from: [{ name: 'Maria Sommer', addr: 'maria.sommer@example.org' }],
+    uid: 200, folder: 'INBOX', subject: msgs[0].subject, from: [{ name: f.neighbor[0], addr: f.neighbor[1] }],
     to: [{ name: 'Anna', addr: 'anna@example.org' }], cc: [], replyTo: [], date: items[0].date, messageId: 'grill-2026@example.org',
     seen: true, flagged: true, text, html, remoteImages: 0, imagesLoaded: false, trusted: false, attachments: [], events: [],
-    fromContact: { id: 1, addressBookId: 1, name: 'Maria Sommer' },
+    fromContact: { id: 1, addressBookId: 1, name: f.neighbor[0] },
   }
   const folders = [
     { path: 'INBOX', name: L('Posteingang', 'Inbox'), delim: '/', special: 'inbox', total: 128, unseen: 3 },
@@ -63,18 +68,18 @@ function mailData(lang) {
     { path: 'Archive', name: L('Archiv', 'Archive'), delim: '/', special: 'archive', total: 1204, unseen: 0 },
     { path: 'Junk', name: 'Spam', delim: '/', special: 'junk', total: 4, unseen: 0 },
     { path: 'Trash', name: L('Papierkorb', 'Trash'), delim: '/', special: 'trash', total: 17, unseen: 0 },
-    { path: 'Familie', name: L('Familie', 'Family'), delim: '/', total: 56, unseen: 0 },
-    { path: 'Verein', name: L('Verein', 'Club'), delim: '/', total: 23, unseen: 0 },
+    { path: Md.folders.family[0], name: Md.folders.family[1], delim: '/', total: 56, unseen: 0 },
+    { path: Md.folders.club[0], name: Md.folders.club[1], delim: '/', total: 23, unseen: 0 },
     { path: 'Consume', name: 'Consume', delim: '/', total: 0, unseen: 0 },
   ]
-  const account = { id: 1, name: L('Privat', 'Personal'), address: 'anna@example.org', username: 'anna@example.org', displayName: 'Anna Beispiel', signatureText: L('Viele Grüße\nAnna', 'Best wishes\nAnna'), signatureHtml: '', canSend: true }
+  const account = { id: 1, name: Md.me.account, address: 'anna@example.org', username: 'anna@example.org', displayName: Md.me.display, signatureText: L('Viele Grüße\nAnna', 'Best wishes\nAnna'), signatureHtml: '', canSend: true }
   const compose = {
-    to: [{ name: 'Maria Sommer', addr: 'maria.sommer@example.org' }], cc: [], bcc: [], subject: 'Re: ' + msgs[0].subject,
-    text: '', html: '<p>' + L('Maria Sommer schrieb:', 'Maria Sommer wrote:') + '</p><blockquote>' + html + '</blockquote>',
+    to: [{ name: f.neighbor[0], addr: f.neighbor[1] }], cc: [], bcc: [], subject: 'Re: ' + msgs[0].subject,
+    text: '', html: '<p>' + L(f.neighbor[0] + ' schrieb:', f.neighbor[0] + ' wrote:') + '</p><blockquote>' + html + '</blockquote>',
     attachments: [], inReplyTo: '<grill-2026@example.org>', references: ['<grill-2026@example.org>'], ref: { folder: 'INBOX', uid: 200, kind: 'reply' },
   }
-  const reply = L(['Hallo Maria,', 'wir kommen gern, zu dritt. Ich bringe einen Kartoffelsalat mit.', 'Bis Samstag!'], ['Hi Maria,', 'we would love to come, three of us. I will bring a potato salad.', 'See you on Saturday!'])
-  return { items, message, folders, account, compose, reply }
+  const reply = L(['Hallo ' + f.neighbor[0].split(' ')[0] + ',', 'wir kommen gern, zu dritt. Ich bringe einen Kartoffelsalat mit.', 'Bis Samstag!'], ['Hi ' + f.neighbor[0].split(' ')[0] + ',', 'we would love to come, three of us. I will bring a potato salad.', 'See you on Saturday!'])
+  return { items, message, folders, account, compose, reply, from: f }
 }
 
 function weatherData(lang) {
@@ -88,7 +93,7 @@ function weatherData(lang) {
   const t = new Date()
   const pad = (n) => String(n).padStart(2, '0')
   return {
-    place: { name: 'Musterstadt', admin: lang === 'de' ? 'Beispielland' : 'Example State', country: lang === 'de' ? 'Deutschland' : 'Germany', lat: 52.52, lon: 13.41 },
+    place: demo(lang).overview.weather,
     timezone: 'Europe/Berlin',
     current: { time: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}T${pad(t.getHours())}:00`, temperature: 5.4, apparent: 2.1, code: 3, isDay: true, wind: 14, windDir: 250, precipitation: 0, humidity: 81 },
     days,
@@ -100,14 +105,15 @@ function weatherData(lang) {
 function watchEvents(lang, watches) {
   const now = Math.floor(Date.now() / 1000)
   const de = lang === 'de'
+  const app = demo(lang).watch.app
   const byId = {}
   for (const w of watches) {
     if (w.kind === 'release') {
-      const vs = w.release?.repo?.includes('notiz') ? ['2.4.0', '2.3.1', '2.3.0'] : ['1.8.0-beta.2', '1.7.3']
+      const vs = w.release?.repo === app.repo ? ['2.4.0', '2.3.1', '2.3.0'] : ['1.8.0-beta.2', '1.7.3']
       byId[w.id] = vs.map((v, i) => ({
         id: w.id * 100 + i, watchId: w.id, at: now - (i * 9 + 1) * DAY - 3 * HOUR, kind: 'release', summary: '',
         release: { tag: 'v' + v, name: (de ? 'Version ' : 'Version ') + v, url: 'https://github.com/' + w.release.repo + '/releases/tag/v' + v, publishedAt: now - (i * 9 + 1) * DAY - 4 * HOUR, prerelease: v.includes('beta'),
-          assets: w.release.download ? [{ name: `Notizblock-${v}-x86_64.AppImage`, size: 48_200_000 + i * 120_000, downloaded: true, path: `Downloads/Notizblock-${v}-x86_64.AppImage` }] : [] },
+          assets: w.release.download ? [{ name: `${app.asset}-${v}-x86_64.AppImage`, size: 48_200_000 + i * 120_000, downloaded: true, path: `${w.release.path || 'Downloads'}/${app.asset}-${v}-x86_64.AppImage` }] : [] },
       }))
     } else {
       byId[w.id] = [0, 1].map((i) => ({ id: w.id * 100 + i, watchId: w.id, at: now - (i * 6 + 2) * DAY, kind: 'change', release: null, summary: i ? '+1 -1' : '+3 -2' }))
@@ -156,9 +162,9 @@ export async function installFakes(ctx, { lang }) {
       return json(route, { ...mail.message, uid, subject: h.subject, from: [{ name: h.fromName, addr: h.fromAddr }], date: h.date, html: '', text: h.subject + '\n\n' + (lang === 'de' ? 'Viele Grüße' : 'Best wishes'), fromContact: null })
     }
     if (p === '/accounts/1/compose') return json(route, mail.compose)
-    if (p === '/recipients') return json(route, [{ name: 'Maria Sommer', addr: 'maria.sommer@example.org', contact: true }, { name: 'Lena Herbst', addr: 'lena.herbst@example.net', contact: true }])
+    if (p === '/recipients') return json(route, [{ name: mail.from.neighbor[0], addr: mail.from.neighbor[1], contact: true }, { name: mail.from.friend[0], addr: mail.from.friend[1], contact: true }])
     if (p === '/trusted') return json(route, [])
-    if (p === '/contact') return json(route, { found: true, contact: { id: 1, addressBookId: 1, name: 'Maria Sommer' } })
+    if (p === '/contact') return json(route, { found: true, contact: { id: 1, addressBookId: 1, name: mail.from.neighbor[0] } })
     return json(route, {})
   })
   await ctx.route(/\/api\/m\/widgets\/weather/, (route) => {
@@ -166,6 +172,7 @@ export async function installFakes(ctx, { lang }) {
     return json(route, weatherData(lang))
   })
   // Beobachten: echte Einträge aus dem Server, Zustand und Verlauf vorgetäuscht.
+  const app = demo(lang).watch.app
   let watchCache = null
   const watches = async (route) => {
     if (watchCache) return watchCache
@@ -175,7 +182,7 @@ export async function installFakes(ctx, { lang }) {
     watchCache = list.map((w, i) => ({
       ...w, enabled: true, lastCheck: now - (12 + i * 7) * MIN, nextCheck: now + (40 + i * 11) * MIN, lastError: '', running: false,
       lastChange: now - (i + 1) * DAY, unseen: i < 2,
-      current: w.kind === 'release' ? (w.release?.repo?.includes('notiz') ? 'v2.4.0' : 'v1.8.0-beta.2') : '',
+      current: w.kind === 'release' ? (w.release?.repo === app.repo ? 'v2.4.0' : 'v1.8.0-beta.2') : '',
     }))
     return watchCache
   }

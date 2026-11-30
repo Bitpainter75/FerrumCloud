@@ -59,11 +59,12 @@ außerhalb des Repositorys wird gebraucht.
    Kopfzeile anlegen; Kapitelliste, Inhaltstabelle und Weiter/Zurück entstehen von selbst.
 3. **Neues oder geändertes Bild:** in `screenshots/scenes.mjs` eine Szene mit dem Namen des
    Bildes anlegen oder anpassen (Seite öffnen, Zustand herstellen, warten, aufnehmen). Fehlen
-   dafür Inhalte, sie in `screenshots/seed.mjs` ergänzen, immer erfunden und selbst erzeugt; was
+   dafür Inhalte, sie in `screenshots/demo.mjs` (Namen und Texte, beide Sprachen) und
+   `screenshots/seed.mjs` (Anlegen) ergänzen, immer erfunden und selbst erzeugt; was
    ins Netz ginge, in `screenshots/fakes.mjs` vortäuschen. Im Markdown als
    `![Beschreibung](images/<name>.png)` einbinden.
 4. **Bilder erzeugen:** `ONLY=<name>,<name> handbook/screenshots/run.sh` für einzelne Bilder,
-   `make handbook-shots` für alle (etwa 4 Minuten). Danach einige Bilder ansehen: keine
+   `make handbook-shots` für alle (etwa 5 Minuten, je Sprache ein eigener Server mit Demodaten in dieser Sprache). Danach einige Bilder ansehen: keine
    Ladekreisel, keine Fehlermeldungen.
 5. **Bauen:** `make handbook`. Die Ausgabe nennt fehlende Bilder; tote Links brechen ab.
 6. **Prüfen vor dem Commit:** keine Gedankenstriche, Pfeile, Symbole oder Emoji im Text; keine
