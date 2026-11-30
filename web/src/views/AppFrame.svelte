@@ -377,10 +377,16 @@
       display: flex;
     }
 
+    /* Das Suchfeld nimmt den freien Platz; der Werkzeugteil nur, was sein Inhalt braucht (oft
+       nichts), und gibt bei Platzmangel nach (die Aktionsleiste rollt dann). */
     .msearch {
       display: block;
-      flex: 1;
-      min-width: 0;
+      flex: 1 1 auto;
+      min-width: 140px;
+    }
+
+    .tools {
+      flex: 0 1 auto;
     }
 
     .frame {
