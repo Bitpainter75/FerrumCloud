@@ -1,0 +1,158 @@
+---
+title: Verwaltung
+description: Für Administratoren: Einstellungen, Konten und Gruppen, Bereiche und Zugriff, Bibliotheksordner, Backup und Wiederherstellen, System, Diagnose und Notfallzugang
+---
+
+# Verwaltung
+
+Dieses Kapitel richtet sich an Administratoren, also an die Personen, die FerrumCloud eingerichtet haben und betreuen. Alles hier erreichst du über den letzten Eintrag der Symbolleiste, **Einstellungen**. Seine Leiste nennt **Einstellungen**, **Konten**, **Bereiche** und **System**, darunter die Seiten des **Backup**.
+
+Administratoren müssen immer einen zweiten Faktor haben. Und auch als Administrator siehst du die persönlichen Bereiche, Mails, Lesezeichen und Kalender anderer nicht, solange sie sie nicht mit dir teilen.
+
+## Einstellungen
+
+![Die Einstellungen der Installation](images/settings.png)
+
+Die Seite **Einstellungen** gilt für die ganze Installation. Jede Änderung wirkt sofort, ohne Neustart. Werte, die in der Umgebung des Containers gesetzt sind, zeigt die Seite an, lässt sie aber nur dort ändern.
+
+| Abschnitt | Was du einstellst |
+|---|---|
+| **Allgemein** | **Name der Installation** (Anmeldeseite, Browser-Tab), **Öffentliche Adresse** (Anfang von Freigabelinks und veröffentlichten Seiten), **Standardsprache**, **Standard-Erscheinungsbild**, **Standard-Akzentfarbe** und ein eigenes **Logo** |
+| **Fristen und Grenzen** | **Papierkorb aufbewahren (Tage)**, **Angemeldet bleiben (Tage)**, wie oft Ordner auf Änderungen geprüft werden, **Änderungen sofort erkennen**, **Größte Datei beim Hochladen (MB)**, **Versionen je Seite** |
+| **Dokumente und Texterkennung** | **Texterkennung** an oder aus, **Sprachen der Texterkennung**, wie oft Eingänge und Postfächer geprüft werden, Größe gesendeter Anhänge, **Standardordner fürs Ablegen** |
+| **Sicherheit** | **Zweiter Faktor für alle**, **Kürzestes Kennwort (Zeichen)**, **Freigabelinks erlauben**, **Längste Gültigkeit von Freigabelinks (Tage)** |
+| **Datenbank-Schnappschuss** | **Ordner für Schnappschüsse** und **Schnappschüsse aufbewahren (Tage)** |
+| **Lesezeichen** | **Titel und Symbol auch aus dem Heimnetz holen** |
+| **Beobachten** | **Abstand neuer Beobachtungen (Minuten)**, **Größte Release-Datei (MB)**, **Seiten auch im Heimnetz beobachten** |
+| **Diagnose** | **Diagnose-Log mitschreiben**, **Ausführlichkeit**, **Logs aufbewahren (Tage)** |
+
+Das eigene **Logo** (PNG, JPEG, WebP oder SVG bis 1 MB) erscheint in der Leiste, auf der Anmeldeseite, auf Freigabeseiten, im Browser-Tab und auf veröffentlichten Seiten ohne eigenes Logo.
+
+### Der Datenbank-Schnappschuss
+
+Jede Nacht schreibt FerrumCloud eine Kopie seiner Datenbank, in der Vorgabe nach `data/backup`, und behält sie sieben Tage. Wählst du einen anderen Ordner, sollte er nur für Administratoren lesbar sein: ein Schnappschuss enthält alles aus der Datenbank, auch Kennwort-Hashes und Angaben aller Konten. Persönliche Bereiche nimmt FerrumCloud dafür gar nicht erst an.
+
+## Konten und Gruppen
+
+![Die Kontenverwaltung](images/accounts.png)
+
+Unter **Konten** legst du mit **Neuer Benutzer** ein Konto an: Benutzername und Kennwort. Für bestehende Konten gibt es:
+
+- **Kennwort setzen**: ein neues Kennwort; alle Sitzungen dieses Kontos werden beendet
+- **Zum Administrator machen** und **Administratorrechte entziehen**; ein Administrator muss immer bleiben
+- **Zweiten Faktor zurücksetzen**, etwa wenn das Handy verloren ging; das Konto richtet ihn bei der nächsten Anmeldung neu ein
+- **Löschen**
+
+Beim Löschen fragt FerrumCloud, was mit dem persönlichen Bereich geschehen soll. **Dateien behalten** (die Vorgabe) macht daraus einen gemeinsamen Bereich "Ehemals ...", den zunächst nur Administratoren sehen. **Dateien endgültig löschen** entfernt ihn; dafür musst du den Benutzernamen zur Bestätigung eintippen.
+
+Unter **Gruppen** fasst du Konten zusammen, etwa "Familie". Rechte und Freigaben kannst du dann an die ganze Gruppe vergeben. Neue Mitglieder bekommen sie sofort.
+
+## Bereiche und Zugriff
+
+![Die Seite Bereiche](images/areas.png)
+
+Die Seite **Bereiche** zeigt alle gemeinsamen Bereiche und Serverordner. Persönliche Bereiche verwaltet ihr Besitzer selbst.
+
+**Neuer Bereich** legt an:
+
+- einen **gemeinsamen Bereich**: nur ein **Name**, der Ordner entsteht im Datenverzeichnis von FerrumCloud
+- einen **Serverordner**: zusätzlich unter **Ordner auf dem Server** ein absoluter Pfad zu einem vorhandenen Ordner, etwa eine Freigabe des NAS, die in den Container eingehängt ist. Die Dateien bleiben, wo sie sind.
+
+Unter **Zugriff** siehst du je Bereich, wer ihn nutzen darf; ohne Eintrag sind es **Nur Administratoren**. **Rechte für den ganzen Bereich** vergibt **Lesen**, **Lesen und schreiben** oder **Rechte vergeben** an Konten und Gruppen. Feinere Rechte auf einzelne Ordner setzt du wie gewohnt in der Ablage über **Rechte**.
+
+**Bereich entfernen** nimmt einen Bereich aus FerrumCloud heraus; die Dateien auf der Platte bleiben unberührt. **Alles neu einlesen** gleicht den Suchindex mit der Platte ab, falls dir etwas fehlt.
+
+Unter **Verwaiste Ordner** findest du persönliche Ordner von Konten, die früher gelöscht wurden. **Übernehmen** macht daraus einen gemeinsamen Bereich, **Endgültig löschen** entfernt sie nach Eingabe des Ordnernamens.
+
+> **Tipp:** Ist FerrumCloud auf dem NAS installiert, hänge die Freigaben, die du in FerrumCloud sehen willst, in der Compose-Datei unter `/nas/...` ein und lege sie dann hier als Serverordner an. Setze `PUID` und `PGID` so, dass FerrumCloud dort schreiben darf.
+
+## Bibliotheksordner zuweisen
+
+Musik- und Bücherordner wählt jedes Konto selbst. Als Administrator kannst du Ordner zusätzlich allen Konten, Gruppen oder einzelnen Konten zuweisen, etwa die gemeinsame Musiksammlung der Familie. Sie erscheinen dann bei den gewählten Konten unter **Vom Administrator** neben deren eigenen Ordnern.
+
+Zuweisen geht an zwei Stellen: in deinem eigenen Dialog **Musikordner** bzw. **Bücherordner** über **Anderen Konten zuweisen** bei einem Ordner, und unter **Konten** im Abschnitt **Bibliotheksordner** mit **Ordner zuweisen**. Unter **Für wen** wählst du **Alle Konten**, Gruppen oder einzelne Konten, auch zusammen.
+
+Rechte vergibt eine Zuweisung nicht: ein Ordner zählt nur für Konten, die ihn lesen dürfen. Die Liste zeigt dir, wie vielen Konten das Leserecht fehlt.
+
+## Backup
+
+![Die Übersicht des Backup](images/backup.png)
+
+FerrumCloud sichert den Server selbst, mit BorgBackup: auf eine Hetzner Storage Box, einen anderen SSH-Server oder eine lokal eingehängte Platte. Die Sicherungen sind dedupliziert und verschlüsselt. Der Abschnitt **Backup** hat diese Seiten:
+
+| Seite | Inhalt |
+|---|---|
+| **Übersicht** | Je Plan Zustand, letzter und nächster Lauf, neuestes Archiv, belegter Platz; **Jetzt sichern** |
+| **Pläne** | Was wohin gesichert wird, wann, und wie viele Archive bleiben |
+| **Repositorys** | Die Speicherorte von Borg |
+| **Archive** | Inhalt der Sicherungen durchsehen und wiederherstellen |
+| **SSH-Schlüssel** | Schlüssel für die Verbindung zu SSH-Zielen |
+| **Ohne FerrumCloud wiederherstellen** | Anleitung für den Ernstfall |
+
+### Einrichten in drei Schritten
+
+1. **SSH-Schlüssel**: **Schlüssel erzeugen** legt einen neuen an. **Öffentlichen Schlüssel kopieren** und auf dem Ziel eintragen, bei der Storage Box in `.ssh/authorized_keys`. Die Seite hat dafür eine kurze Anleitung. Einen vorhandenen Schlüssel ohne Kennwort bindest du mit **Vorhandenen einbinden** ein.
+2. **Repository**: **Neues anlegen** legt ein leeres Repository an, **Vorhandenes einbinden** nutzt eines, das es schon gibt, auch aus anderen Programmen; die alten Archive bleiben lesbar, und FerrumCloud sichert dort weiter. Du gibst Art (SSH oder lokaler Ordner), **Adresse**, **SSH-Schlüssel** und **Passphrase** an und prüfst mit **Verbindung testen**.
+3. **Plan**: **Neuer Plan** legt fest, was gesichert wird und wohin.
+
+> **Tipp:** Nach dem Anlegen eines Repositorys gleich mit **Schlüssel exportieren** den Repository-Schlüssel sichern und zusammen mit der Passphrase getrennt aufbewahren. Ohne beides kommt niemand mehr an die Sicherung, auch du nicht.
+
+### Ein Plan
+
+Ein Plan hat mehrere Teile:
+
+- **Ziel**: **Ein Repository für alles**, oder **Je Ordner ein Repository** unter einer **Basisadresse**. Bei der zweiten Art legt FerrumCloud mit **Fehlende Repositorys anlegen** auf Wunsch neue an.
+- **Quellen**: eine **Feste Liste von Ordnern**, oder alle Ordner unterhalb eines **Wurzelordners**, wahlweise nur bestimmte (**Weißliste**) oder alle außer bestimmten (**Schwarzliste**). Die **Vorschau** zeigt, welche Ordner gerade gefunden werden.
+- **FerrumCloud selbst sichern**: nimmt das Datenverzeichnis von FerrumCloud mit, samt `secret.key` und einem frischen Schnappschuss der Datenbank, der unmittelbar vor jeder Sicherung entsteht.
+- **Ausschlüsse und Kompression**, dazu der **Name der Archive**.
+- **Zeitplan**: **Täglich** oder **Wöchentlich** zu einer Uhrzeit, oder **Nur von Hand**.
+- **Ausdünnen**: wie viele tägliche, wöchentliche, monatliche und jährliche Archive bleiben, dazu wahlweise alle der letzten Tage. Eine Vorgabe gibt es bewusst nicht.
+- **Repositorys prüfen (borg check)**: **Monatlich**, **Wöchentlich** oder **Nie**, jeweils direkt nach einer geplanten Sicherung.
+
+Ein Lauf zeigt seinen Fortschritt live, mit Protokoll. Hängende Sperren räumt FerrumCloud vorher auf, und bei vorübergehenden Fehlern versucht es die Sicherung bis zu dreimal. Danach dünnt es aus und gibt Platz frei. Scheitert ein Lauf oder endet er mit Warnungen, bekommen alle Administratoren einen Hinweis.
+
+> **Tipp:** Die Kachel **Backup** auf der Übersicht warnt, solange kein Plan **FerrumCloud selbst sichern** eingeschaltet hat. Ohne `secret.key` sind nach einer Wiederherstellung alle gespeicherten Mail-Kennwörter und Backup-Passphrasen verloren, und niemand mit zweitem Faktor kommt mehr herein.
+
+### Prüfen
+
+Neben der regelmäßigen Prüfung kannst du unter **Pläne** jederzeit **Jetzt prüfen** wählen, auch **Gründlich prüfen (alle Daten lesen)**. Eine **Probe-Wiederherstellung** holt eine zufällige Datei aus dem neuesten Archiv und vergleicht sie, ohne etwas zu schreiben.
+
+### Wiederherstellen
+
+Unter **Archive** wählst du ein Repository und ein Archiv und blätterst durch seine Ordner. Wähle Dateien oder Ordner aus und klicke auf **Wiederherstellen**. FerrumCloud fragt **In welchen Ordner der Ablage?** und legt dort einen neuen Ordner an. Es überschreibt nie etwas Vorhandenes.
+
+### Ohne FerrumCloud wiederherstellen
+
+Für den Ernstfall, wenn FerrumCloud selbst nicht mehr läuft, gibt es die Seite **Ohne FerrumCloud wiederherstellen**. Sie zeigt Schritt für Schritt, wie du mit Borg auf einem beliebigen Linux-Rechner an deine Daten kommst, mit den passenden Befehlen für deine Repositorys. Dafür brauchst du drei Dinge, die du getrennt aufbewahren solltest: die Passphrase, den exportierten Repository-Schlüssel und einen eigenen SSH-Zugang zum Ziel.
+
+## System
+
+![Die Seite System](images/system.png)
+
+Die Seite **System** zeigt die Version und alle **Jobs**, also die Aufgaben, die regelmäßig im Hintergrund laufen: Ordner abgleichen, Eingänge bearbeiten, Mails abrufen, Beobachtungen prüfen, Papierkorb leeren, Musik einlesen und so weiter. Du siehst, wann jeder Job zuletzt lief und ob er Fehler hatte, und kannst ihn mit **Jetzt ausführen** sofort starten.
+
+### Diagnose
+
+FerrumCloud passt auf sich selbst auf. Bleibt etwas hängen, etwa weil die Datenbank nicht antwortet oder eine Anfrage ungewöhnlich lange läuft, schreibt es von selbst einen Bericht nach `data/logs` und gibt allen Administratoren einen Hinweis.
+
+Im Abschnitt **Diagnose** findest du diese Berichte mit **Herunterladen** und **Löschen**. **Stapelabzug jetzt** legt sofort einen Bericht an. Ein ausführliches Log schaltest du in den Einstellungen mit **Diagnose-Log mitschreiben** ein. Kennwörter, Inhalte von Dateien und Mails und andere private Angaben stehen nie in einem Log.
+
+Antwortet die Seite gar nicht mehr, legt dieser Befehl auf dem Server einen Bericht ab, ohne etwas anzuhalten:
+
+```
+docker kill -s USR1 ferrumcloud
+```
+
+## Notfallzugang
+
+Hast du dein Kennwort vergessen und keinen Wiederherstellungscode mehr, hilft ein Befehl auf dem Server. Setze dabei deine `PUID` und `PGID` ein, damit die Datenbank nicht dem Benutzer root gehört:
+
+```
+docker compose exec -u 1000:1000 ferrumcloud ferrumcloud reset-access <benutzername>
+```
+
+Das Konto bekommt ein neues, zufälliges Kennwort, das einmal angezeigt wird. Der zweite Faktor wird zurückgesetzt, alle Sitzungen und App-Kennwörter werden beendet, und bei der nächsten Anmeldung richtest du den zweiten Faktor neu ein.
+
+## Über FerrumCloud
+
+Im Kontomenü zeigt **Über FerrumCloud** allen Angemeldeten die Version, die Lizenz AGPL-3.0, einen Link zum Quelltext und alle Projekte, auf denen FerrumCloud aufbaut, mit Zweck und Lizenz. Dazu siehst du, welche externen Programme auf dem Server vorhanden sind, etwa die Texterkennung oder BorgBackup.

@@ -2,7 +2,7 @@
 VERSION := $(shell cat VERSION)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: all web build test test-go test-web run dev image backup clean
+.PHONY: all web build test test-go test-web run dev image backup clean handbook handbook-shots
 
 all: build
 
@@ -38,6 +38,14 @@ dev: web/node_modules
 
 image:
 	podman build --build-arg VERSION=$(VERSION) -t ghcr.io/bitpainter75/ferrumcloud:$(VERSION) -t ghcr.io/bitpainter75/ferrumcloud:latest .
+
+# Benutzerhandbuch (Deutsch und Englisch) nach handbook/site bauen.
+handbook: web/node_modules
+	node handbook/build.mjs
+
+# Screenshots des Handbuchs neu erzeugen: frischer Wegwerf-Server mit Demodaten, nie ./data.
+handbook-shots: build
+	NO_BUILD=1 handbook/screenshots/run.sh
 
 # Repo sichern über ein lokales Skript (nicht im Repository), falls vorhanden.
 backup:

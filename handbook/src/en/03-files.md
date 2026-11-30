@@ -1,0 +1,204 @@
+---
+title: Files
+nav: Files
+description: Areas, folders, uploading, views, tabs, two panes, the viewer, the PDF editor, archives, sharing, permissions, versions, trash and search
+---
+
+# Files
+
+Files are the heart of FerrumCloud and the page you land on after signing in. Here your files live in ordinary folders, exactly as they do on disk. Documents and wiki pages are nothing but files in these folders; the **Documents** and **Wikis** views just show them in their own way.
+
+![Files with folder tree, list and details panel](images/files.png)
+
+## Areas
+
+Your files are organized in areas, which you see in the side bar:
+
+- **My files** is your personal area. You can do anything in it, and nobody else sees it unless you share something. Even administrators only see it if you let them.
+- **Shared areas** belong to nobody in particular, such as a "Family" area for household paperwork and holiday photos. An administrator decides who may do what in them.
+- **Server folders** are existing folders on the server, such as shares of your NAS, that an administrator has added. The files stay where they are.
+- Folders that someone else has shared with you show up in the side bar as well.
+
+Below them come **Documents** with inboxes, tags and correspondents, **My shares**, the **Trash** and, at the very bottom, **Storage**: how much space is used and how much of it your own files take up. Administrators also see **Areas** and the state of the **Backup**.
+
+## Folders and files
+
+Click a folder in the tree or in the list to open it. The breadcrumbs above the list show where you are; click any part to jump there.
+
+### New and uploading
+
+The **New** button on the left of the bar above the content offers:
+
+| Entry | What it does |
+|---|---|
+| **Upload files** | Picks files from your device |
+| **Upload folder** | Uploads a whole folder with its subfolders |
+| **New folder** | Creates an empty folder |
+| **New Markdown file** | Creates a note and opens it in the editor |
+
+The quickest way to upload is to drag files from your file manager into the window. Drop them on a folder and they land in that folder. Progress is shown at the bottom.
+
+### When a name is already taken
+
+If the destination already has a file with the same name, FerrumCloud asks, whether you are uploading, copying or moving. The dialog shows both versions side by side with a preview, size and modification time, with the differences highlighted. You choose:
+
+| Choice | Result |
+|---|---|
+| **Skip** | This file is left out |
+| **Replace** | The existing one goes to the trash and the new one takes its place |
+| **Rename** | You give the new file a different name |
+| **Keep both** | The new one gets a free name like "Name (2)" |
+| **Cancel** | Nothing happens at all |
+
+**Do the same for the next conflicts** applies your choice to all the ones that follow.
+
+### Selecting, context menu and dragging
+
+A click selects a file, a double-click opens it. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects up to here, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything. When you hover over an item a checkbox appears that also selects it; on the phone the checkboxes are always there.
+
+As soon as something is selected, the action bar appears at the top: **Download** (a single file directly, several as a ZIP), **Copy**, **Move**, **Delete**, **Share link** (for exactly one item), **Select all** and **Invert selection**.
+
+A right-click opens the context menu. What's in it depends on the file and your permissions, including: **Open**, **Open in new tab**, **Edit**, **Download**, **Rename**, **Move**, **Copy**, **Share link**, **Permissions**, **Mark as wiki**, **Edit pages** (PDF), **Extract here** (archives), **Save as ZIP**, **Create an event for this document**, **Available offline**, **Details** and **Delete**. For music there are also **Play**, **Add to queue**, **Edit tags** and **Convert**.
+
+You can also drag items with the mouse: onto a folder in the list, in the tree or in the breadcrumbs. Hold <kbd>Ctrl</kbd> to copy instead of move. When you rename or move something, its permissions, share links, versions and links in wiki pages move along with it.
+
+### View and sorting
+
+On the right of the bar you switch between a **grid** with thumbnails and a compact **list**. Under **Sort** you choose name, modified or size; clicking the same field again reverses the order.
+
+FerrumCloud remembers the view and sorting for every folder separately, on every device. A folder without its own choice inherits it from the nearest parent. The **Sort** menu also has **Use this view for subfolders** and **Reset view to default**.
+
+### Details
+
+The details panel on the right shows the size, modification time, location and your permission for the selected item. For pictures it shows the dimensions and, under **Media info**, what the camera recorded; for folders, the number of items. From here you can also create an event for a file or make it available offline.
+
+### Tabs
+
+From a certain window width there are tabs for open folders above the list, just like in a browser. **+** opens a new tab; clicking a folder while holding <kbd>Ctrl</kbd>, or with the middle mouse button, opens it straight in a new tab, as does **Open in new tab** in the context menu. Up to twelve tabs stay open, even after a reload.
+
+## Two panes
+
+If you like working with two folders side by side, **Two panes** in the bar above the content splits your files into two halves. Each half has its own place, breadcrumbs, view and sorting. The active half has a colored frame; <kbd>Tab</kbd> switches between the halves, and the side bar always navigates the active one. Two panes are not available on the phone.
+
+![Two panes with the key bar at the bottom](images/files-dual.png)
+
+A click puts the cursor on an item. <kbd>Ctrl</kbd> marks single items, <kbd>Shift</kbd> marks a range, <kbd>Insert</kbd> marks and moves on one row. Every action works on the marked items, otherwise on the item under the cursor.
+
+| Key | Action |
+|---|---|
+| <kbd>F2</kbd> | Rename |
+| <kbd>F3</kbd> | View |
+| <kbd>F4</kbd> | Edit (text files) |
+| <kbd>F5</kbd> | Copy to the other half |
+| <kbd>F6</kbd> | Move to the other half |
+| <kbd>F7</kbd> | New folder |
+| <kbd>F8</kbd> or <kbd>Delete</kbd> | Delete |
+| <kbd>Enter</kbd> | Open |
+| <kbd>Backspace</kbd> | One level up |
+| <kbd>Esc</kbd> | Clear marks |
+
+With <kbd>F5</kbd> and <kbd>F6</kbd> FerrumCloud asks briefly first; the folder of the other half is already in the field and can still be changed. The key bar at the bottom shows the same keys to click. Dragging between the halves works too, of course, and files from your file manager land in the half you drop them on.
+
+## Viewing files
+
+A double-click opens a file in the viewer. <kbd>Left arrow</kbd> and <kbd>Right arrow</kbd> step to the previous and next file in the folder, <kbd>Esc</kbd> closes the viewer.
+
+![The viewer with a Markdown file and table of contents](images/files-viewer.png)
+
+| Kind | How it is shown |
+|---|---|
+| Pictures | Large, turned the right way round according to the camera |
+| PDF | In the browser's own frame; on the phone as page images with **Open in PDF app** |
+| Text and Markdown | Nicely set for reading, Markdown with a table of contents on the right |
+| Video and audio | With the browser's controls; music plays in FerrumCloud's player |
+| E-books | In the built-in reader, see [Books](09-books.html) |
+| ZIP and TAR | As a tree of their contents, without extracting them |
+
+For Markdown and text, **Reading width** sets the text **Narrow**, **Normal** or **Wide**. Code blocks have a **Copy** button.
+
+### Editing and versions
+
+**Edit** opens text and Markdown files in the editor. Markdown has the views **Write**, **Side by side** and **Preview**, a small toolbar for headings, bold, lists, checklists, links and more, and you can simply paste or drop pictures in. They land in an `assets` folder next to the page. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.
+
+If someone else saved the file while you were editing it, the editor asks: **Load their version** or **Save mine**.
+
+Before anything is overwritten, FerrumCloud keeps the old state. Open the **Version history** in the editor. It lists every earlier version with time and account and highlights what changed compared to now. **Restore this version** brings an old state back; the current one stays in the history.
+
+![The version history comparing two versions](images/files-versions.png)
+
+> **Tip:** If you save several times within ten minutes, only one version is created. The history stays tidy even if you save often.
+
+## Editing PDF files
+
+**Edit pages** in the context menu of a PDF opens the page editor. It shows every page as a tile; **Page size** sets how big they are.
+
+Select one or more pages and use the buttons and menus:
+
+- **Rotate left**, **Rotate right**, **Delete page**, **Duplicate**
+- Reorder by dragging or with **Move forward** and **Move back**
+- **Insert**: **Pages from file ...** (from another PDF or a picture in your files), **Blank page before**, **Blank page after**
+- **Crop** with the mouse, optionally with **Remove white margins**, and for all selected pages at once
+- **Split into halves** (left and right, or top and bottom), for scanned double pages for example
+- **Arrange**: **Reverse order**, **Swap odd and even** and **Interleave front and back sides**, when you scanned a double-sided stack fronts first and backs afterwards
+- **Select**: all, none, odd, even, invert or a **Range ...** like `1-3, 7, 10-`
+- **Metadata**: title, author, subject, keywords
+- **Export as images**: selected or all pages as PNG or JPEG at 72, 150 or 300 dpi into a folder of your files
+
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes a step, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes it. When you **Save**, choose **As a new file** or **Replace the original (old version goes to the trash)**. Replacing keeps the file in its place, with its permissions and shares.
+
+With several PDF files selected, **Merge** joins them into one; change the order in the dialog by dragging.
+
+## Archives
+
+You open ZIP and TAR files like any other file: the viewer shows their contents as a tree, and you can look at single files without extracting everything. **Extract here** in the context menu puts the contents into a new folder next to the archive. The other way round, **Save as ZIP** packs your selection into a ZIP file in your files.
+
+FerrumCloud only extracts what is safe: it skips entries with suspicious paths or links and tells you how many there were.
+
+## Sharing
+
+### Share links
+
+**Share link** passes a file or folder on to people without an account. In the dialog you set:
+
+- **Valid for**: a number of days or **No expiry** (if the administrator allows it)
+- **Password**: optional, at least four characters
+- **Allow download**: without it, people can only view pictures, PDF, videos and text
+
+**Create link and copy** creates the link and copies it straight away. Below, **Existing links** lists every link for this item with its expiry, number of views and when it was last opened; here you change the expiry or withdraw a link with **Revoke link**.
+
+![The dialog for sharing by link](images/files-share.png)
+
+All your links are listed in the side bar under **My shares**. Creating links requires the **Manage permissions** permission on the folder; sharing publicly is more than writing.
+
+### Sharing folders with other accounts
+
+To share a folder with someone who has an account, open **Permissions** in the context menu. Under **Choose a user or group** pick the person or group and give them one of three levels:
+
+| Level | What it allows |
+|---|---|
+| **Read** | View and download |
+| **Read and write** | Also upload, change, rename, delete |
+| **Manage permissions** | Also change permissions, share links, mark as wiki or inbox, publish |
+
+Permissions apply to the folder and everything below it. The dialog shows separately what is **Set on this folder** and what is **Inherited from parent folders**. There are only grants, no denials; the highest level wins. Anyone without any permission doesn't see the folder at all.
+
+## The trash
+
+Deleted items go to the **Trash** first. By default they stay there for 30 days, after which FerrumCloud removes them for good. In the trash you choose **Restore** or **Delete forever**.
+
+![The trash](images/files-trash.png)
+
+Restoring brings back everything that belonged to the item: permissions, share links with their old address, versions and document details. A published site only comes back if its address hasn't been taken in the meantime; otherwise FerrumCloud tells you so.
+
+## Searching
+
+The search field at the top of the side bar searches your files as you type. <kbd>/</kbd> jumps into it. It searches names and the text inside files, across every area you can read.
+
+Above the results are chips for the kind: **Images**, **Videos**, **Audio** and **Documents**. A click narrows the search to that kind. Two little shortcuts help with documents:
+
+- `tag:Invoice` finds documents with this tag
+- `from:Utility` finds documents from this correspondent
+
+Put names with spaces in quotes, like `from:"City Utility Company"`. Both show up as chips above the results and can be removed with a click.
+
+> **Tip:** FerrumCloud notices changes you make outside of it, directly on the NAS for example. On network drives this can take until the next regular scan, 15 minutes by default.

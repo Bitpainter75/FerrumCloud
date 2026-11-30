@@ -1,0 +1,147 @@
+---
+title: Willkommen
+description: Was FerrumCloud ist, Installation, Ersteinrichtung, Anmeldung mit zweitem Faktor und die Oberfläche im Überblick
+---
+
+# Willkommen
+
+Irgendwo auf einem NAS im Flur liegt ein Ordner "Scans", daneben einer "Scans neu", ein Wiki, das niemand mehr pflegt, ein Export der Lesezeichen von vor Jahren und ein Sicherungsskript, von dem du hoffst, dass es noch läuft. FerrumCloud holt all das wieder zusammen.
+
+Dieses Kapitel erklärt, was FerrumCloud kann, wie du es installierst und einrichtest und wie die Oberfläche aufgebaut ist. Wenn dir jemand ein Konto angelegt hat und du dich nur zurechtfinden willst, springst du direkt zu [Die Anmeldung](#die-anmeldung).
+
+## Was FerrumCloud kann
+
+FerrumCloud fasst Aufgaben zusammen, für die sonst einzelne Programme laufen müssten:
+
+| Bereich | Was du damit machst |
+|---|---|
+| **Ablage** | Dateien hochladen, ansehen, ordnen, teilen; Ordner des NAS einbinden |
+| **Dokumente** | Briefe und Rechnungen per Texterkennung durchsuchbar machen, verschlagworten und ablegen |
+| **Wiki** | Notizen und Anleitungen in Markdown schreiben und auf Wunsch als Website veröffentlichen |
+| **Mail** | Postfächer lesen und schreiben, Anhänge ablegen, Mails in den Eingang legen |
+| **Kontakte und Kalender** | Adressbücher und Kalender, abgeglichen mit Handy und Thunderbird |
+| **Musik** | Deine Alben im Browser hören, mit Wiedergabelisten, Bewertungen und Tag-Editor |
+| **Bücher** | E-Books lesen, mit Lesestand und Markierungen auf jedem Gerät |
+| **Lesezeichen** | Lesezeichen für alle Browser und das Handy, auf Wunsch abgeglichen |
+| **Beobachten** | Neue Versionen von GitHub-Projekten und Änderungen an Webseiten melden lassen |
+| **Backup** | Den Server mit Borg sichern, prüfen und wiederherstellen (für Administratoren) |
+
+Dazu kommen die Dinge, die zwischen diesen Bereichen passieren: eine Anmeldung, eine Suche über alles, Hinweise in der Glocke und auf dem Handy, und Querverbindungen, etwa ein Mail-Anhang, der mit einem Klick in deiner Ablage landet.
+
+## Installation
+
+FerrumCloud läuft als ein einzelner Container. Das Abbild liegt öffentlich unter `ghcr.io/bitpainter75/ferrumcloud`; du brauchst kein Konto, um es zu laden.
+
+### Mit Docker Compose
+
+Im Repository liegt eine fertige Vorlage `docker-compose.yml`. Lege sie in einen Ordner auf deinem Server und starte FerrumCloud:
+
+```
+docker compose pull
+docker compose up -d
+```
+
+Danach öffnest du `http://<server>:8080` im Browser. Alle Daten landen im Ordner `data` neben der Vorlage.
+
+Ein paar Einstellungen in der Vorlage lohnen einen Blick:
+
+| Einstellung | Wozu |
+|---|---|
+| `PUID` und `PGID` | Benutzer und Gruppe, unter denen FerrumCloud läuft, damit neue Dateien dem richtigen Konto gehören |
+| `TZ` | Zeitzone, etwa `Europe/Berlin`; bestimmt Zeiten in Dateinamen und im Kalender |
+| `FERRUMCLOUD_SECURE_COOKIES` | auf `true`, sobald FerrumCloud über HTTPS erreichbar ist |
+| `FERRUMCLOUD_TRUST_PROXY` | auf `true` hinter einem Reverse Proxy |
+| `FERRUMCLOUD_PUBLIC_URL` | die Adresse, unter der man FerrumCloud von außen erreicht |
+
+Für Benachrichtigungen auf dem Handy, den Abgleich mit dem Handy und die Installation als App brauchst du HTTPS. Am einfachsten setzt du dafür einen Reverse Proxy vor FerrumCloud.
+
+### Auf einem Synology
+
+Die Vorlage `docker-compose.synology.yml` ist für den Container Manager gedacht: Daten unter `/volume1/docker/ferrumcloud/data`, deine Freigaben eingehängt, damit du sie in FerrumCloud als Bereiche hinzufügen kannst, und HTTPS über den Reverse Proxy des DSM.
+
+Setze `PUID` und `PGID` auf das Konto, dem deine Freigaben gehören. Welche Nummern das sind, zeigt dir `id <konto>` auf dem NAS.
+
+> **Tipp:** Solange du FerrumCloud ausprobierst, binde Ordner deines NAS ein, statt deine einzige Kopie hineinzuschieben, und lass deine gewohnte Sicherung noch eine Weile laufen.
+
+### Updates
+
+Ein Update ist dasselbe wie die Installation: `docker compose pull` und `docker compose up -d`. Braucht eine neue Fassung Änderungen an der Datenbank, legt FerrumCloud vorher eine vollständige Kopie unter `data/backup/pre-update/` an. Gelingt diese Kopie nicht, startet es gar nicht erst. Die letzten fünf Kopien bleiben liegen.
+
+## Die Ersteinrichtung
+
+![Die Ersteinrichtung: das Administratorkonto anlegen](images/setup.png)
+
+Beim allerersten Aufruf begrüßt dich **Willkommen bei FerrumCloud**. Hier legst du das Administratorkonto an: Benutzername, Kennwort und **Kennwort wiederholen**, dann **Konto anlegen**. Das Kennwort muss mindestens 8 Zeichen lang sein; ein Administrator kann die Grenze später höher setzen.
+
+Gleich nach der ersten Anmeldung richtest du den zweiten Faktor ein. Für Administratoren ist er Pflicht, ohne ihn geht es nicht weiter.
+
+### Zweiten Faktor einrichten
+
+Der Dialog **Zweiten Faktor einrichten** zeigt einen QR-Code. Scanne ihn mit einer Authenticator-App auf deinem Handy, oder tippe den **Geheimen Schlüssel** darunter ab. Auf dem Handy selbst öffnet **In der Authenticator-App öffnen** die App direkt. Danach gibst du den sechsstelligen Code ein, den die App zeigt, und klickst auf **Bestätigen**.
+
+Jetzt bekommst du zehn **Wiederherstellungscodes**. Diese Codes gibt es nur in diesem Moment zu sehen. Jeder gilt genau einmal anstelle des Codes aus der App, für den Tag, an dem dein Handy nicht zur Hand ist. Kopiere sie mit **Kopieren** oder lade sie **Als Textdatei** herunter und bewahre sie getrennt vom Handy auf, etwa im Kennwortmanager oder ausgedruckt. Mit **Gespeichert, weiter** geht es in die Anwendung.
+
+## Die Anmeldung
+
+![Die Anmeldeseite](images/login.png)
+
+Zum **Anmelden** gibst du Benutzername und Kennwort ein. Hast du einen zweiten Faktor, fragt FerrumCloud danach den **Code aus der Authenticator-App** ab.
+
+Ist dein Handy nicht zur Hand, klickst du auf **Telefon nicht zur Hand? Wiederherstellungscode verwenden** und gibst einen deiner Wiederherstellungscodes ein. Bindestriche, Leerzeichen und Groß- oder Kleinschreibung spielen dabei keine Rolle. Nach so einer Anmeldung bekommst du einen Hinweis in der Glocke, damit es auffällt, falls es nicht du warst.
+
+Wie viele Codes noch offen sind, siehst du im Kontomenü oben rechts unter **Wiederherstellungscodes**. Dort erzeugst du mit **Neue Codes erzeugen** einen frischen Satz; alle bisherigen werden damit ungültig. Werden die Codes knapp, erinnert dich ein Hinweis oben auf jeder Seite daran.
+
+> **Tipp:** Nach zehn falschen Versuchen sperrt FerrumCloud die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der [Notfallzugang](12-administration.html#notfallzugang) auf dem Server.
+
+## Die Oberfläche im Überblick
+
+FerrumCloud ist auf jeder Seite gleich aufgebaut. Wenn du dich einmal zurechtgefunden hast, findest du dich überall zurecht.
+
+![Die Ablage mit Symbolleiste, Bereichsleiste, Inhalt und Statusleiste](images/files.png)
+
+### Die Symbolleiste
+
+Ganz links steht eine schmale Leiste mit einem Symbol je Abschnitt: **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail**, **Kalender**, **Kontakte**, **Wikis**, **Bücher**, **Musik**, **Lesezeichen** und **Beobachten**. Der aktive Abschnitt ist farbig hinterlegt. Kleine Zahlen zeigen dir neue Dokumente in deinen Eingängen, ungelesene Mails und ungesehene Beobachtungen. Hinter **Wikis** steckt eine Liste aller Wikis, die du lesen darfst.
+
+Administratoren finden als letzten Eintrag **Einstellungen**. Dahinter liegen die Einstellungen der Installation, die Konten, die Bereiche, das System und das Backup.
+
+### Die Bereichsleiste
+
+Rechts daneben steht die Leiste des aktuellen Abschnitts. Ganz oben ist das eine Suchfeld der App. Es sucht immer dort, wo du gerade bist: in Mail heißt es "In Mail suchen", in der Musik sucht es in der Musik. Auf Seiten ohne eigene Liste sucht es in der Ablage. Darunter folgen Ordner, Filter oder Listen des Abschnitts.
+
+Die Breite der Leiste kannst du an ihrer Kante mit der Maus ziehen; ein Doppelklick auf die Kante setzt sie zurück.
+
+### Kopfleiste und Leiste über dem Inhalt
+
+Oben rechts sitzen die **Glocke** mit deinen Hinweisen und das **Kontomenü** mit deinem Anfangsbuchstaben. Im Kontomenü findest du:
+
+- **Erscheinungsbild**: Thema (Dunkel, Hell, Grau dunkel, Grau hell, Blaugrau), Akzentfarbe und Akzentstärke
+- **Benachrichtigungen**: Hinweise auf diesem Gerät, siehe [Unterwegs](11-mobile.html#benachrichtigungen-auf-dem-gerät)
+- **Offline verfügbar**: was dieses Gerät ohne Netz lesen kann
+- **Wiederherstellungscodes** (nur mit zweitem Faktor)
+- **Geräte und App-Kennwörter**: für Handy, Thunderbird und Floccus
+- **Über FerrumCloud**: Version, Lizenz und alle verwendeten Projekte
+- **Sprache**: Deutsch, Englisch oder **Wie der Browser**
+- **Abmelden**
+
+Sprache und Erscheinungsbild gehören zu deinem Konto und gelten auf jedem Gerät, an dem du dich anmeldest.
+
+Über dem Inhalt jeder Seite steht eine Leiste mit immer demselben Aufbau: links der Knopf **Neu**, daneben Symbol und Name des Orts, rechts die Werkzeuge in fester Reihenfolge: **Filter**, **Sortieren**, **Ansicht**, **Aktualisieren** und das Zahnrad für Einstellungen des Abschnitts.
+
+Wählst du Einträge aus, etwa Dateien oder Dokumente, erscheint oben eine Aktionsleiste mit allem, was du mit der Auswahl tun kannst. Ist wenig Platz, verschwinden zuerst die Beschriftungen weniger wichtiger Knöpfe; die Symbole bleiben, und ein Tooltip verrät ihre Bedeutung.
+
+### Die Statusleiste
+
+Am unteren Rand zeigt eine schmale Statusleiste links, was die aktuelle Seite meldet, etwa die Zahl der Elemente oder der ausgewählten Einträge. Rechts stehen die Verbindung zum Server, neue Dokumente, ungelesene Mails, der Name der Installation und die Version.
+
+### Auf dem Handy
+
+Auf dem Handy ersetzt eine untere Leiste Symbolleiste und Statusleiste. Sie bietet **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail** und **Mehr**. **Mehr** öffnet eine Schublade mit allen Abschnitten als Raster, darüber die Suche und darunter die Leiste der aktuellen Seite.
+
+Die Kopfleiste ist auf dem Handy aufgeräumt: Menü, Name des Abschnitts, Glocke und Konto. Filter, Sortierung und Aktionen stehen in einer eigenen Reihe darunter, die du seitlich wischen kannst. Mehr dazu im Kapitel [Unterwegs](11-mobile.html).
+
+### Kontextmenüs und Auswahl
+
+Fast überall gilt: ein Klick wählt aus, ein Doppelklick öffnet. Mit <kbd>Strg</kbd> ergänzt du die Auswahl, mit <kbd>Umschalt</kbd> wählst du einen ganzen Bereich. Ein Rechtsklick öffnet das Kontextmenü. Auf dem Handy öffnet ein Tipp, und ein langes Drücken bringt das Kontextmenü.
+
+Rückfragen erscheinen als Dialog in FerrumCloud selbst. Mit <kbd>Esc</kbd> schließt du den obersten Dialog; liegen mehrere übereinander, bleibt der darunter offen.

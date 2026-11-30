@@ -1,0 +1,9 @@
+{
+  "name": "ferrumcloud-handbook-screenshots",
+  "private": true,
+  "type": "module",
+  "description": "Screenshots für das Benutzerhandbuch, nur mit Demodaten",
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

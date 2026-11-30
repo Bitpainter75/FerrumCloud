@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Ablage: FerrumCloud Handbuch</title>
+<meta name="description" content="Bereiche, Ordner, Hochladen, Ansichten, Reiter, zwei Fenster, Betrachter, PDF-Editor, Archive, Teilen, Rechte, Versionen, Papierkorb und Suche">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<nav class="top"><div class="bar">
+  <button class="burger" type="button" aria-label="Kapitel"><span></span><span></span><span></span></button>
+  <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Handbuch</em></a>
+  <div class="links"><a href="https://github.com/Bitpainter75/FerrumCloud">Quelltext auf GitHub</a></div>
+  <div class="lang"><a class="on" href="../de/03-files.html" hreflang="de" lang="de">DE</a><a href="../en/03-files.html" hreflang="en" lang="en">EN</a></div>
+</div></nav>
+<div class="layout">
+<aside class="side"><div class="sidein">
+  <p class="kicker">Inhalt</p>
+  <ol class="chap"><li><a href="index.html">Startseite</a></li><li><a href="01-welcome.html"><span class="num">01</span>Willkommen</a></li><li><a href="02-overview.html"><span class="num">02</span>Die Übersicht</a></li><li><a class="on" href="03-files.html"><span class="num">03</span>Die Ablage</a></li><li><a href="04-documents.html"><span class="num">04</span>Dokumente</a></li><li><a href="05-wiki.html"><span class="num">05</span>Wiki und Veröffentlichen</a></li><li><a href="06-mail.html"><span class="num">06</span>Mail</a></li><li><a href="07-contacts-calendar.html"><span class="num">07</span>Kontakte und Kalender</a></li><li><a href="08-music.html"><span class="num">08</span>Musik</a></li><li><a href="09-books.html"><span class="num">09</span>Bücher</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Lesezeichen und Beobachten</a></li><li><a href="11-mobile.html"><span class="num">11</span>Unterwegs</a></li><li><a href="12-administration.html"><span class="num">12</span>Verwaltung</a></li><li><a href="13-shortcuts.html"><span class="num">13</span>Tastenkürzel</a></li></ol>
+</div></aside>
+<main class="content">
+<article>
+<p class="kicker chapnum">Kapitel 03</p>
+<h1 id="die-ablage">Die Ablage</h1>
+<p>Die Ablage ist das Herz von FerrumCloud und die Startseite nach der Anmeldung. Hier liegen deine Dateien in gewöhnlichen Ordnern, genau so, wie sie auch auf der Platte liegen. Dokumente und Wiki-Seiten sind nichts anderes als Dateien in diesen Ordnern; die Sichten <strong>Dokumente</strong> und <strong>Wikis</strong> zeigen sie dir nur auf ihre eigene Weise.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/files.png" alt="Die Ablage mit Ordnerbaum, Liste und Detailleiste">
+
+<h2 id="bereiche">Bereiche</h2>
+<p>Die Ablage ist in Bereiche gegliedert. Du siehst sie in der linken Leiste:</p>
+<ul>
+<li><strong>Meine Dateien</strong> ist dein persönlicher Bereich. Darin darfst du alles, und niemand sonst sieht ihn, solange du nichts teilst. Auch Administratoren sehen ihn nur, wenn du es ihnen erlaubst.</li>
+<li><strong>Gemeinsame Bereiche</strong> gehören niemandem allein, etwa ein Bereich &quot;Familie&quot; für Haushaltspost und Urlaubsfotos. Wer was darin darf, legt ein Administrator fest.</li>
+<li><strong>Serverordner</strong> sind vorhandene Ordner des Servers, etwa Freigaben des NAS, die ein Administrator eingebunden hat. Die Dateien bleiben dort, wo sie sind.</li>
+<li>Ordner, die dir jemand anderes freigegeben hat, erscheinen ebenfalls in der Leiste.</li>
+</ul>
+<p>Darunter folgen <strong>Dokumente</strong> mit Eingängen, Schlagworten und Korrespondenten, <strong>Meine Freigaben</strong>, der <strong>Papierkorb</strong> und ganz unten der <strong>Speicher</strong>: wie viel Platz belegt ist und wie viel davon deine eigenen Dateien brauchen. Administratoren sehen zusätzlich <strong>Bereiche</strong> und den Zustand des <strong>Backup</strong>.</p>
+<h2 id="ordner-und-dateien">Ordner und Dateien</h2>
+<p>Ein Klick auf einen Ordner im Baum oder in der Liste öffnet ihn. Die Brotkrumen über der Liste zeigen dir, wo du bist; ein Klick auf einen Teil davon springt dorthin.</p>
+<h3 id="neu-und-hochladen">Neu und Hochladen</h3>
+<p>Der Knopf <strong>Neu</strong> links in der Leiste über dem Inhalt bietet:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Eintrag</th>
+<th>Was er tut</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dateien hochladen</strong></td>
+<td>Wählt Dateien von deinem Gerät aus</td>
+</tr>
+<tr>
+<td><strong>Ordner hochladen</strong></td>
+<td>Lädt einen ganzen Ordner samt Unterordnern hoch</td>
+</tr>
+<tr>
+<td><strong>Neuer Ordner</strong></td>
+<td>Legt einen leeren Ordner an</td>
+</tr>
+<tr>
+<td><strong>Neue Markdown-Datei</strong></td>
+<td>Legt eine Notiz an und öffnet sie im Editor</td>
+</tr>
+</tbody></table></div>
+<p>Am schnellsten lädst du hoch, indem du Dateien aus deinem Dateimanager in das Fenster ziehst. Über einem Ordner losgelassen, landen sie in diesem Ordner. Ein Fortschritt unten zeigt, wie weit es ist.</p>
+<h3 id="wenn-ein-name-schon-vergeben-ist">Wenn ein Name schon vergeben ist</h3>
+<p>Gibt es im Ziel schon eine Datei gleichen Namens, fragt FerrumCloud nach, beim Hochladen genauso wie beim Kopieren und Verschieben. Der Dialog zeigt beide Fassungen nebeneinander, mit Vorschau, Größe und Änderungszeit; Unterschiede sind farbig hervorgehoben. Du wählst:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Wahl</th>
+<th>Ergebnis</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Überspringen</strong></td>
+<td>Diese Datei wird ausgelassen</td>
+</tr>
+<tr>
+<td><strong>Ersetzen</strong></td>
+<td>Die vorhandene geht in den Papierkorb, die neue nimmt ihren Platz ein</td>
+</tr>
+<tr>
+<td><strong>Umbenennen</strong></td>
+<td>Du gibst der neuen Datei einen anderen Namen</td>
+</tr>
+<tr>
+<td><strong>Beide behalten</strong></td>
+<td>Die neue bekommt einen freien Namen wie &quot;Name (2)&quot;</td>
+</tr>
+<tr>
+<td><strong>Abbrechen</strong></td>
+<td>Es passiert gar nichts</td>
+</tr>
+</tbody></table></div>
+<p>Mit <strong>Für die weiteren Konflikte genauso</strong> gilt deine Wahl für alle folgenden.</p>
+<h3 id="auswählen-kontextmenü-und-ziehen">Auswählen, Kontextmenü und Ziehen</h3>
+<p>Ein Klick wählt eine Datei aus, ein Doppelklick öffnet sie. <kbd>Strg</kbd> ergänzt die Auswahl, <kbd>Umschalt</kbd> wählt bis hierher, <kbd>Strg</kbd>+<kbd>A</kbd> wählt alles. Fährst du mit der Maus über einen Eintrag, erscheint ein Kästchen, mit dem du ebenfalls auswählst; auf dem Handy sind die Kästchen immer da.</p>
+<p>Sobald etwas ausgewählt ist, steht oben die Aktionsleiste: <strong>Herunterladen</strong> (eine Datei direkt, mehrere als ZIP), <strong>Kopieren</strong>, <strong>Verschieben</strong>, <strong>Löschen</strong>, <strong>Link teilen</strong> (bei genau einem Eintrag), <strong>Alle auswählen</strong> und <strong>Auswahl umkehren</strong>.</p>
+<p>Ein Rechtsklick öffnet das Kontextmenü. Was darin steht, hängt von der Datei und deinen Rechten ab, unter anderem: <strong>Öffnen</strong>, <strong>In neuem Reiter öffnen</strong>, <strong>Bearbeiten</strong>, <strong>Herunterladen</strong>, <strong>Umbenennen</strong>, <strong>Verschieben</strong>, <strong>Kopieren</strong>, <strong>Link teilen</strong>, <strong>Rechte</strong>, <strong>Als Wiki markieren</strong>, <strong>Seiten bearbeiten</strong> (PDF), <strong>Hier entpacken</strong> (Archive), <strong>Als ZIP speichern</strong>, <strong>Termin zu diesem Dokument anlegen</strong>, <strong>Offline verfügbar</strong>, <strong>Details</strong> und <strong>Löschen</strong>. Für Musik kommen <strong>Abspielen</strong>, <strong>Zur Warteschlange</strong>, <strong>Tags bearbeiten</strong> und <strong>Umwandeln</strong> dazu.</p>
+<p>Du kannst Einträge auch mit der Maus ziehen: auf einen Ordner in der Liste, im Baum oder in den Brotkrumen. Mit gedrückter <kbd>Strg</kbd>-Taste wird kopiert statt verschoben. Beim Umbenennen und Verschieben ziehen Rechte, Freigabelinks, Versionen und Links in Wiki-Seiten mit.</p>
+<h3 id="ansicht-und-sortierung">Ansicht und Sortierung</h3>
+<p>Rechts in der Leiste wechselst du zwischen <strong>Raster</strong> mit Vorschaubildern und einer dichten <strong>Liste</strong>. Unter <strong>Sortieren</strong> wählst du Name, Geändert oder Größe; ein zweiter Klick auf dasselbe Feld kehrt die Richtung um.</p>
+<p>Ansicht und Sortierung merkt sich FerrumCloud für jeden Ordner einzeln, auf jedem Gerät. Ein Ordner ohne eigene Wahl erbt sie vom nächsten Elternordner. Im Menü <strong>Sortieren</strong> findest du dazu <strong>Ansicht für Unterordner übernehmen</strong> und <strong>Ansicht auf Vorgabe zurücksetzen</strong>.</p>
+<h3 id="details">Details</h3>
+<p>Die Detailleiste rechts zeigt zum gewählten Eintrag Größe, Änderungszeit, Speicherort und dein Recht darauf. Bei Bildern stehen dort Abmessungen und unter <strong>Aufnahme</strong> die Angaben der Kamera, bei Ordnern die Zahl der Einträge. Von hier aus legst du auch einen Termin zu einer Datei an oder machst sie offline verfügbar.</p>
+<h3 id="reiter">Reiter</h3>
+<p>Ab einer gewissen Fensterbreite stehen über der Liste Reiter für offene Ordner, wie in einem Browser. Mit <strong>+</strong> öffnest du einen neuen Reiter; ein Klick mit gedrückter <kbd>Strg</kbd>-Taste oder mit der mittleren Maustaste auf einen Ordner öffnet ihn gleich in einem neuen Reiter, ebenso <strong>In neuem Reiter öffnen</strong> im Kontextmenü. Bis zu zwölf Reiter bleiben offen, auch nach dem Neuladen.</p>
+<h2 id="zwei-fenster">Zwei Fenster</h2>
+<p>Wer gern mit zwei Ordnern nebeneinander arbeitet, schaltet mit <strong>Zwei Fenster</strong> in der Leiste über dem Inhalt die Ablage in zwei Hälften. Jede Hälfte hat ihren eigenen Ort, ihre Brotkrumen, ihre Ansicht und Sortierung. Die aktive Hälfte trägt einen farbigen Rahmen; <kbd>Tab</kbd> wechselt zwischen den Hälften, und die linke Leiste navigiert immer die aktive. Auf dem Handy gibt es diese Ansicht nicht.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/files-dual.png" alt="Zwei Fenster mit der Tastenleiste am unteren Rand">
+
+<p>Ein Klick setzt den Zeiger auf einen Eintrag. Mit <kbd>Strg</kbd> markierst du einzelne Einträge, mit <kbd>Umschalt</kbd> einen Bereich, mit <kbd>Einfg</kbd> markierst du und gehst eine Zeile weiter. Alle Aktionen wirken auf die Markierten, sonst auf den Eintrag unter dem Zeiger.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Taste</th>
+<th>Wirkung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><kbd>F2</kbd></td>
+<td>Umbenennen</td>
+</tr>
+<tr>
+<td><kbd>F3</kbd></td>
+<td>Ansehen</td>
+</tr>
+<tr>
+<td><kbd>F4</kbd></td>
+<td>Bearbeiten (Textdateien)</td>
+</tr>
+<tr>
+<td><kbd>F5</kbd></td>
+<td>In die andere Hälfte kopieren</td>
+</tr>
+<tr>
+<td><kbd>F6</kbd></td>
+<td>In die andere Hälfte verschieben</td>
+</tr>
+<tr>
+<td><kbd>F7</kbd></td>
+<td>Neuer Ordner</td>
+</tr>
+<tr>
+<td><kbd>F8</kbd> oder <kbd>Entf</kbd></td>
+<td>Löschen</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd></td>
+<td>Öffnen</td>
+</tr>
+<tr>
+<td><kbd>Rücktaste</kbd></td>
+<td>Eine Ebene höher</td>
+</tr>
+<tr>
+<td><kbd>Esc</kbd></td>
+<td>Markierungen aufheben</td>
+</tr>
+</tbody></table></div>
+<p>Bei <kbd>F5</kbd> und <kbd>F6</kbd> fragt FerrumCloud kurz nach; der Zielordner der anderen Hälfte steht schon im Feld und lässt sich noch ändern. Die Tastenleiste am unteren Rand zeigt dieselben Tasten zum Anklicken. Ziehen zwischen den Hälften geht natürlich auch, und Dateien aus deinem Dateimanager landen in der Hälfte, über der du sie loslässt.</p>
+<h2 id="dateien-ansehen">Dateien ansehen</h2>
+<p>Ein Doppelklick öffnet eine Datei im Betrachter. Mit <kbd>Pfeil links</kbd> und <kbd>Pfeil rechts</kbd> blätterst du zur vorigen und nächsten Datei des Ordners, <kbd>Esc</kbd> schließt den Betrachter.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/files-viewer.png" alt="Der Betrachter mit einer Markdown-Datei und Inhaltsverzeichnis">
+
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Art</th>
+<th>Wie sie gezeigt wird</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bilder</td>
+<td>Groß, nach der Kamera richtig gedreht</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>Im Rahmen des Browsers; auf dem Handy als Seitenbilder mit <strong>Im PDF-Programm öffnen</strong></td>
+</tr>
+<tr>
+<td>Text und Markdown</td>
+<td>Lesbar gesetzt, Markdown mit Inhaltsverzeichnis am rechten Rand</td>
+</tr>
+<tr>
+<td>Video und Ton</td>
+<td>Mit den Bedienelementen des Browsers; Musik spielt im Player von FerrumCloud</td>
+</tr>
+<tr>
+<td>E-Books</td>
+<td>Im eingebauten Leser, siehe <a href="09-books.html">Bücher</a></td>
+</tr>
+<tr>
+<td>ZIP und TAR</td>
+<td>Als Baum ihres Inhalts, ohne sie zu entpacken</td>
+</tr>
+</tbody></table></div>
+<p>Bei Markdown und Text stellst du über <strong>Lesebreite</strong> ein, ob der Text <strong>Schmal</strong>, <strong>Normal</strong> oder <strong>Breit</strong> gesetzt wird. Codeblöcke tragen einen Knopf <strong>Kopieren</strong>.</p>
+<h3 id="bearbeiten-und-versionen">Bearbeiten und Versionen</h3>
+<p>Text- und Markdown-Dateien öffnest du mit <strong>Bearbeiten</strong> im Editor. Für Markdown gibt es die Ansichten <strong>Schreiben</strong>, <strong>Nebeneinander</strong> und <strong>Vorschau</strong>, eine kleine Werkzeugleiste für Überschriften, Fett, Listen, Checklisten, Links und mehr, und Bilder fügst du einfach ein oder ziehst sie hinein. Sie landen im Ordner <code>assets</code> neben der Seite. Mit <kbd>Strg</kbd>+<kbd>S</kbd> speicherst du.</p>
+<p>Hat jemand anderes die Datei gespeichert, während du sie bearbeitet hast, fragt der Editor nach: <strong>Andere Fassung laden</strong> oder <strong>Meine speichern</strong>.</p>
+<p>Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf. Den <strong>Versionsverlauf</strong> öffnest du im Editor. Er zeigt alle früheren Fassungen mit Zeit und Konto und hebt hervor, was sich zur jetzigen geändert hat. <strong>Diese Fassung zurückholen</strong> stellt einen alten Stand wieder her; der aktuelle bleibt dabei selbst im Verlauf erhalten.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/files-versions.png" alt="Der Versionsverlauf mit dem Vergleich zweier Fassungen">
+
+<blockquote>
+<p><strong>Tipp:</strong> Speicherst du innerhalb von zehn Minuten mehrfach, entsteht nur eine Version. Der Verlauf bleibt so übersichtlich, auch wenn du oft zwischendurch speicherst.</p>
+</blockquote>
+<h2 id="pdf-bearbeiten">PDF bearbeiten</h2>
+<p><strong>Seiten bearbeiten</strong> im Kontextmenü einer PDF öffnet den Seiteneditor. Er zeigt alle Seiten als Kacheln, deren Größe du über <strong>Größe der Seiten</strong> einstellst.</p>
+<p>Wähle eine oder mehrere Seiten aus und nutze die Knöpfe und Menüs:</p>
+<ul>
+<li><strong>Nach links drehen</strong>, <strong>Nach rechts drehen</strong>, <strong>Seite löschen</strong>, <strong>Duplizieren</strong></li>
+<li>Umsortieren per Ziehen oder mit <strong>Nach vorn</strong> und <strong>Nach hinten</strong></li>
+<li><strong>Einfügen</strong>: <strong>Seiten aus Datei ...</strong> (aus einer anderen PDF oder einem Bild der Ablage), <strong>Leerseite davor</strong>, <strong>Leerseite danach</strong></li>
+<li><strong>Zuschneiden</strong> mit der Maus, auf Wunsch mit <strong>Weiße Ränder entfernen</strong>, und auf alle ausgewählten Seiten anwendbar</li>
+<li><strong>In Hälften teilen</strong> (links und rechts oder oben und unten), etwa für eingescannte Doppelseiten</li>
+<li><strong>Anordnen</strong>: <strong>Reihenfolge umkehren</strong>, <strong>Ungerade und gerade tauschen</strong> und <strong>Vorder- und Rückseiten verzahnen</strong>, wenn du einen beidseitigen Stapel erst vorne und dann hinten gescannt hast</li>
+<li><strong>Auswahl</strong>: alle, keine, ungerade, gerade, umkehren oder ein <strong>Bereich ...</strong> wie <code>1-3, 7, 10-</code></li>
+<li><strong>Metadaten</strong>: Titel, Autor, Betreff, Stichworte</li>
+<li><strong>Als Bilder exportieren</strong>: ausgewählte oder alle Seiten als PNG oder JPEG mit 72, 150 oder 300 dpi in einen Ordner der Ablage</li>
+</ul>
+<p>Mit <kbd>Strg</kbd>+<kbd>Z</kbd> machst du einen Schritt rückgängig, mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Z</kbd> oder <kbd>Strg</kbd>+<kbd>Y</kbd> wiederholst du ihn. Beim <strong>Speichern</strong> wählst du <strong>Als neue Datei</strong> oder <strong>Original ersetzen (alte Fassung in den Papierkorb)</strong>. Beim Ersetzen behält die Datei ihren Platz, ihre Rechte und Freigaben.</p>
+<p>Hast du mehrere PDF ausgewählt, fügt <strong>Zusammenführen</strong> sie zu einer Datei zusammen; die Reihenfolge änderst du im Dialog per Ziehen.</p>
+<h2 id="archive">Archive</h2>
+<p>ZIP- und TAR-Dateien öffnest du wie jede andere Datei: der Betrachter zeigt ihren Inhalt als Baum, und einzelne Dateien daraus kannst du ansehen, ohne alles zu entpacken. <strong>Hier entpacken</strong> im Kontextmenü legt den Inhalt in einen neuen Ordner neben dem Archiv. Umgekehrt packt <strong>Als ZIP speichern</strong> deine Auswahl in eine ZIP-Datei in der Ablage.</p>
+<p>FerrumCloud entpackt nur, was sicher ist: Einträge mit verdächtigen Pfaden oder Verknüpfungen überspringt es und sagt dir, wie viele es waren.</p>
+<h2 id="teilen">Teilen</h2>
+<h3 id="freigabelinks">Freigabelinks</h3>
+<p>Mit <strong>Link teilen</strong> gibst du eine Datei oder einen Ordner an Menschen ohne Konto weiter. Im Dialog legst du fest:</p>
+<ul>
+<li><strong>Gültig für</strong>: eine Zahl von Tagen oder <strong>Unbegrenzt</strong> (sofern der Administrator das erlaubt)</li>
+<li><strong>Kennwort</strong>: optional, mindestens vier Zeichen</li>
+<li><strong>Herunterladen erlauben</strong>: ohne diesen Haken kann man Bilder, PDF, Videos und Texte nur ansehen</li>
+</ul>
+<p><strong>Link erstellen und kopieren</strong> legt den Link an und kopiert ihn gleich. Darunter siehst du unter <strong>Bestehende Links</strong> alle Links zu diesem Eintrag, mit Ablauf, Zahl der Aufrufe und zuletzt geöffnet; hier änderst du die Gültigkeit oder ziehst einen Link mit <strong>Link zurückziehen</strong> zurück.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/files-share.png" alt="Der Dialog zum Teilen per Link">
+
+<p>Alle deine Links auf einen Blick findest du in der linken Leiste unter <strong>Meine Freigaben</strong>. Links anlegen darf, wer auf dem Ordner das Recht <strong>Rechte vergeben</strong> hat; öffentlich teilen ist mehr als schreiben.</p>
+<h3 id="ordner-mit-anderen-konten-teilen">Ordner mit anderen Konten teilen</h3>
+<p>Willst du einen Ordner mit jemandem teilen, der ein Konto hat, öffnest du im Kontextmenü <strong>Rechte</strong>. Unter <strong>Konto oder Gruppe wählen</strong> suchst du die Person oder Gruppe aus und gibst ihr eine von drei Stufen:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Stufe</th>
+<th>Was sie erlaubt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Lesen</strong></td>
+<td>Ansehen und herunterladen</td>
+</tr>
+<tr>
+<td><strong>Lesen und schreiben</strong></td>
+<td>Dazu hochladen, ändern, umbenennen, löschen</td>
+</tr>
+<tr>
+<td><strong>Rechte vergeben</strong></td>
+<td>Dazu Rechte ändern, Links teilen, als Wiki oder Eingang markieren, veröffentlichen</td>
+</tr>
+</tbody></table></div>
+<p>Rechte gelten für den Ordner und alles darunter. Der Dialog zeigt getrennt, was <strong>Auf diesem Ordner gesetzt</strong> ist und was <strong>Geerbt von Elternordnern</strong> kommt. Es gibt nur Erlaubnisse, keine Verbote; die höchste Stufe gewinnt. Wer gar kein Recht hat, sieht den Ordner überhaupt nicht.</p>
+<h2 id="der-papierkorb">Der Papierkorb</h2>
+<p>Gelöschtes landet zuerst im <strong>Papierkorb</strong>. In der Vorgabe bleibt es dort 30 Tage, dann räumt FerrumCloud es endgültig weg. Im Papierkorb wählst du <strong>Wiederherstellen</strong> oder <strong>Endgültig löschen</strong>.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/files-trash.png" alt="Der Papierkorb">
+
+<p>Beim Wiederherstellen kommt alles zurück, was an dem Eintrag hing: Rechte, Freigabelinks mit ihrem alten Link, Versionen und Angaben von Dokumenten. Eine veröffentlichte Seite kommt nur zurück, wenn ihre Adresse inzwischen nicht anderweitig vergeben ist; sonst sagt dir FerrumCloud das.</p>
+<h2 id="suchen">Suchen</h2>
+<p>Das Suchfeld oben in der Leiste sucht in der Ablage, sobald du tippst. <kbd>/</kbd> springt hinein. Gesucht wird in Namen und im Text der Dateien, über alle Bereiche, die du lesen darfst.</p>
+<p>Über den Treffern stehen Chips für die Art: <strong>Bilder</strong>, <strong>Videos</strong>, <strong>Audio</strong> und <strong>Dokumente</strong>. Ein Klick grenzt die Suche darauf ein. Zwei kleine Kürzel helfen bei Dokumenten:</p>
+<ul>
+<li><code>tag:Rechnung</code> findet Dokumente mit diesem Schlagwort</li>
+<li><code>von:Stadtwerke</code> findet Dokumente dieses Korrespondenten</li>
+</ul>
+<p>Namen mit Leerzeichen setzt du in Anführungszeichen, etwa <code>von:&quot;Stadtwerke Musterstadt&quot;</code>. Beide erscheinen dann als Chips über den Treffern und lassen sich mit einem Klick wieder entfernen.</p>
+<blockquote>
+<p><strong>Tipp:</strong> Änderungen, die du außerhalb von FerrumCloud machst, etwa direkt auf dem NAS, erkennt FerrumCloud von selbst. Auf Netzlaufwerken kann das bis zum nächsten regelmäßigen Abgleich dauern, in der Vorgabe 15 Minuten.</p>
+</blockquote>
+</article>
+<div class="pager"><a class="pn prev" href="02-overview.html"><span>Zurück</span><b>Die Übersicht</b></a><a class="pn next" href="04-documents.html"><span>Weiter</span><b>Dokumente</b></a></div>
+<footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
+</main>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#bereiche">Bereiche</a></li><li><a href="#ordner-und-dateien">Ordner und Dateien</a></li><li class="sub"><a href="#neu-und-hochladen">Neu und Hochladen</a></li><li class="sub"><a href="#wenn-ein-name-schon-vergeben-ist">Wenn ein Name schon vergeben ist</a></li><li class="sub"><a href="#auswählen-kontextmenü-und-ziehen">Auswählen, Kontextmenü und Ziehen</a></li><li class="sub"><a href="#ansicht-und-sortierung">Ansicht und Sortierung</a></li><li class="sub"><a href="#details">Details</a></li><li class="sub"><a href="#reiter">Reiter</a></li><li><a href="#zwei-fenster">Zwei Fenster</a></li><li><a href="#dateien-ansehen">Dateien ansehen</a></li><li class="sub"><a href="#bearbeiten-und-versionen">Bearbeiten und Versionen</a></li><li><a href="#pdf-bearbeiten">PDF bearbeiten</a></li><li><a href="#archive">Archive</a></li><li><a href="#teilen">Teilen</a></li><li class="sub"><a href="#freigabelinks">Freigabelinks</a></li><li class="sub"><a href="#ordner-mit-anderen-konten-teilen">Ordner mit anderen Konten teilen</a></li><li><a href="#der-papierkorb">Der Papierkorb</a></li><li><a href="#suchen">Suchen</a></li></ul></div></aside>
+</div>
+<div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

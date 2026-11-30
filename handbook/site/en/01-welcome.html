@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome: FerrumCloud Manual</title>
+<meta name="description" content="What FerrumCloud is, installation, first-time setup, signing in with a second factor and a tour of the interface">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<nav class="top"><div class="bar">
+  <button class="burger" type="button" aria-label="Chapters"><span></span><span></span><span></span></button>
+  <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Manual</em></a>
+  <div class="links"><a href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
+  <div class="lang"><a href="../de/01-welcome.html" hreflang="de" lang="de">DE</a><a class="on" href="../en/01-welcome.html" hreflang="en" lang="en">EN</a></div>
+</div></nav>
+<div class="layout">
+<aside class="side"><div class="sidein">
+  <p class="kicker">Contents</p>
+  <ol class="chap"><li><a href="index.html">Start page</a></li><li><a class="on" href="01-welcome.html"><span class="num">01</span>Welcome</a></li><li><a href="02-overview.html"><span class="num">02</span>The overview</a></li><li><a href="03-files.html"><span class="num">03</span>Files</a></li><li><a href="04-documents.html"><span class="num">04</span>Documents</a></li><li><a href="05-wiki.html"><span class="num">05</span>Wiki and publishing</a></li><li><a href="06-mail.html"><span class="num">06</span>Mail</a></li><li><a href="07-contacts-calendar.html"><span class="num">07</span>Contacts and calendar</a></li><li><a href="08-music.html"><span class="num">08</span>Music</a></li><li><a href="09-books.html"><span class="num">09</span>Books</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Bookmarks and watch</a></li><li><a href="11-mobile.html"><span class="num">11</span>On the go</a></li><li><a href="12-administration.html"><span class="num">12</span>Administration</a></li><li><a href="13-shortcuts.html"><span class="num">13</span>Keyboard shortcuts</a></li></ol>
+</div></aside>
+<main class="content">
+<article>
+<p class="kicker chapnum">Chapter 01</p>
+<h1 id="welcome">Welcome</h1>
+<p>Somewhere on a NAS in the hallway there is a folder called &quot;Scans&quot;, another one called &quot;Scans new&quot;, a wiki nobody updates, a bookmark export from years ago and a backup script you hope still runs. FerrumCloud brings all of that back together.</p>
+<p>This chapter explains what FerrumCloud can do, how to install and set it up, and how the interface is laid out. If someone has already created an account for you and you just want to find your way around, skip ahead to <a href="#signing-in">Signing in</a>.</p>
+<h2 id="what-ferrumcloud-does">What FerrumCloud does</h2>
+<p>FerrumCloud brings together jobs that would otherwise need a separate program each:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What you do there</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Files</strong></td>
+<td>Upload, view, organize and share files; add folders from your NAS</td>
+</tr>
+<tr>
+<td><strong>Documents</strong></td>
+<td>Make letters and invoices searchable with text recognition, tag them and file them away</td>
+</tr>
+<tr>
+<td><strong>Wiki</strong></td>
+<td>Write notes and how-tos in Markdown and, if you like, publish them as a website</td>
+</tr>
+<tr>
+<td><strong>Mail</strong></td>
+<td>Read and write mail, save attachments to your files, send mail to your inbox</td>
+</tr>
+<tr>
+<td><strong>Contacts and Calendar</strong></td>
+<td>Address books and calendars, synced with your phone and Thunderbird</td>
+</tr>
+<tr>
+<td><strong>Music</strong></td>
+<td>Listen to your albums in the browser, with playlists, ratings and a tag editor</td>
+</tr>
+<tr>
+<td><strong>Books</strong></td>
+<td>Read e-books, with your reading position and highlights on every device</td>
+</tr>
+<tr>
+<td><strong>Bookmarks</strong></td>
+<td>Bookmarks for every browser and your phone, synced if you like</td>
+</tr>
+<tr>
+<td><strong>Watch</strong></td>
+<td>Get told about new releases of GitHub projects and changes to web pages</td>
+</tr>
+<tr>
+<td><strong>Backup</strong></td>
+<td>Back up the server with Borg, check and restore (for administrators)</td>
+</tr>
+</tbody></table></div>
+<p>On top of that come the things that happen between these sections: one sign-in, one search across everything, notifications in the bell and on your phone, and connections such as a mail attachment that lands in your files with a single click.</p>
+<h2 id="installation">Installation</h2>
+<p>FerrumCloud runs as a single container. The image is public at <code>ghcr.io/bitpainter75/ferrumcloud</code>; you don&#39;t need an account to pull it.</p>
+<h3 id="with-docker-compose">With Docker Compose</h3>
+<p>The repository contains a ready-made <code>docker-compose.yml</code>. Put it in a folder on your server and start FerrumCloud:</p>
+<pre><code>docker compose pull
+docker compose up -d
+</code></pre>
+<p>Then open <code>http://&lt;server&gt;:8080</code> in your browser. All data ends up in the <code>data</code> folder next to the compose file.</p>
+<p>A few settings in the file are worth a look:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it&#39;s for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>PUID</code> and <code>PGID</code></td>
+<td>The user and group FerrumCloud runs as, so new files belong to the right account</td>
+</tr>
+<tr>
+<td><code>TZ</code></td>
+<td>Time zone, such as <code>Europe/Berlin</code>; used for times in file names and in the calendar</td>
+</tr>
+<tr>
+<td><code>FERRUMCLOUD_SECURE_COOKIES</code></td>
+<td>Set to <code>true</code> once FerrumCloud is reachable over HTTPS</td>
+</tr>
+<tr>
+<td><code>FERRUMCLOUD_TRUST_PROXY</code></td>
+<td>Set to <code>true</code> behind a reverse proxy</td>
+</tr>
+<tr>
+<td><code>FERRUMCLOUD_PUBLIC_URL</code></td>
+<td>The address people use to reach FerrumCloud from outside</td>
+</tr>
+</tbody></table></div>
+<p>Notifications on your phone, syncing with your phone and installing FerrumCloud as an app all need HTTPS. The easiest way is to put a reverse proxy in front of FerrumCloud.</p>
+<h3 id="on-a-synology">On a Synology</h3>
+<p><code>docker-compose.synology.yml</code> is a template for the Container Manager: data under <code>/volume1/docker/ferrumcloud/data</code>, your shared folders mounted so you can add them in FerrumCloud as areas, and HTTPS through the reverse proxy of DSM.</p>
+<p>Set <code>PUID</code> and <code>PGID</code> to the account that owns your shared folders. <code>id &lt;account&gt;</code> on the NAS shows you the numbers.</p>
+<blockquote>
+<p><strong>Tip:</strong> While you are trying FerrumCloud out, add folders from your NAS rather than moving your only copy into it, and keep your usual backup running for a while.</p>
+</blockquote>
+<h3 id="updates">Updates</h3>
+<p>Updating works just like installing: <code>docker compose pull</code> and <code>docker compose up -d</code>. If a new version needs to change the database, FerrumCloud first saves a complete copy of it to <code>data/backup/pre-update/</code>. If that copy can&#39;t be written, it won&#39;t start at all. The last five copies are kept.</p>
+<h2 id="first-time-setup">First-time setup</h2>
+<img loading="lazy" decoding="async" width="1000" height="700" src="images/setup.png" alt="First-time setup: creating the administrator account">
+
+<p>The very first time you open FerrumCloud, you are greeted with <strong>Welcome to FerrumCloud</strong>. Here you create the administrator account: username, password and <strong>Repeat password</strong>, then <strong>Create account</strong>. The password needs at least 8 characters; an administrator can raise that limit later.</p>
+<p>Right after the first sign-in you set up a second factor. It is mandatory for administrators; you can&#39;t continue without it.</p>
+<h3 id="setting-up-a-second-factor">Setting up a second factor</h3>
+<p>The dialog <strong>Set up a second factor</strong> shows a QR code. Scan it with an authenticator app on your phone, or type in the <strong>Secret key</strong> below it. On the phone itself, <strong>Open in authenticator app</strong> opens the app directly. Then enter the six-digit code the app shows and click <strong>Confirm</strong>.</p>
+<p>Now you get ten <strong>Recovery codes</strong>. You can see these codes only now. Each one works exactly once instead of the code from the app, for the day your phone isn&#39;t at hand. Use <strong>Copy</strong> or <strong>As text file</strong> and keep them somewhere away from your phone, for example in a password manager or printed out. <strong>Saved, continue</strong> takes you into the app.</p>
+<h2 id="signing-in">Signing in</h2>
+<img loading="lazy" decoding="async" width="1000" height="700" src="images/login.png" alt="The sign-in page">
+
+<p>To <strong>Sign in</strong>, enter your username and password. If you have a second factor, FerrumCloud then asks for the <strong>Code from your authenticator app</strong>.</p>
+<p>If your phone isn&#39;t at hand, click <strong>Phone not at hand? Use a recovery code</strong> and enter one of your recovery codes. Hyphens, spaces and upper or lower case don&#39;t matter. After a sign-in like this you get a notification in the bell, so you notice if it wasn&#39;t you.</p>
+<p>The account menu at the top right shows under <strong>Recovery codes</strong> how many codes you have left. <strong>Create new codes</strong> makes a fresh set and invalidates all previous ones. When codes run low, a notice at the top of every page reminds you.</p>
+<blockquote>
+<p><strong>Tip:</strong> After ten wrong attempts FerrumCloud blocks signing in for a few minutes. If you are locked out and have no code left, the <a href="12-administration.html#emergency-access">emergency access</a> on the server helps.</p>
+</blockquote>
+<h2 id="a-tour-of-the-interface">A tour of the interface</h2>
+<p>Every page in FerrumCloud is built the same way. Once you know your way around one, you know your way around all of them.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/files.png" alt="Files with the rail, the side bar, the content and the status bar">
+
+<h3 id="the-rail">The rail</h3>
+<p>On the far left is a narrow rail with one icon per section: <strong>Overview</strong>, <strong>My files</strong>, <strong>Documents</strong>, <strong>Mail</strong>, <strong>Calendar</strong>, <strong>Contacts</strong>, <strong>Wikis</strong>, <strong>Books</strong>, <strong>Music</strong>, <strong>Bookmarks</strong> and <strong>Watch</strong>. The active section is highlighted. Small numbers show new documents in your inboxes, unread mail and unseen watch events. <strong>Wikis</strong> opens a list of every wiki you can read.</p>
+<p>Administrators have <strong>Settings</strong> as the last entry. Behind it are the settings of the installation, accounts, areas, the system and the backup.</p>
+<h3 id="the-side-bar">The side bar</h3>
+<p>Next to the rail is the side bar of the current section. At the very top sits the one search field of the app. It always searches where you are: in Mail it says &quot;Search Mail&quot;, in Music it searches your music. On pages without their own list it searches your files. Below it come the folders, filters or lists of the section.</p>
+<p>Drag the edge of the side bar to change its width; double-click the edge to reset it.</p>
+<h3 id="the-header-and-the-bar-above-the-content">The header and the bar above the content</h3>
+<p>At the top right are the <strong>bell</strong> with your notifications and the <strong>account menu</strong> with your initial. In the account menu you find:</p>
+<ul>
+<li><strong>Appearance</strong>: theme (Dark, Light, Gray dark, Gray light, Blue gray), accent color and accent strength</li>
+<li><strong>Notifications</strong>: notifications on this device, see <a href="11-mobile.html#notifications-on-your-device">On the go</a></li>
+<li><strong>Available offline</strong>: what this device can read without a connection</li>
+<li><strong>Recovery codes</strong> (only with a second factor)</li>
+<li><strong>Devices and app passwords</strong>: for your phone, Thunderbird and Floccus</li>
+<li><strong>About FerrumCloud</strong>: version, license and all projects FerrumCloud builds on</li>
+<li><strong>Language</strong>: German, English or <strong>Like the browser</strong></li>
+<li><strong>Sign out</strong></li>
+</ul>
+<p>Language and appearance belong to your account and apply on every device you sign in on.</p>
+<p>Above the content of every page is a bar that always has the same layout: the <strong>New</strong> button on the left, the icon and name of the place next to it, and the tools on the right in a fixed order: <strong>Filter</strong>, <strong>Sort</strong>, <strong>View</strong>, <strong>Refresh</strong> and the gear for the settings of the section.</p>
+<p>When you select items, such as files or documents, an action bar appears at the top with everything you can do with the selection. When space is tight, the labels of less important buttons disappear first; the icons stay, and a tooltip tells you what they do.</p>
+<h3 id="the-status-bar">The status bar</h3>
+<p>A slim status bar along the bottom shows on the left what the current page reports, such as the number of items or of selected entries. On the right are the connection to the server, new documents, unread mail, the name of the installation and the version.</p>
+<h3 id="on-the-phone">On the phone</h3>
+<p>On the phone, a bottom bar replaces the rail and the status bar. It offers <strong>Overview</strong>, <strong>My files</strong>, <strong>Documents</strong>, <strong>Mail</strong> and <strong>More</strong>. <strong>More</strong> opens a drawer with all sections as a grid, the search above them and the side bar of the current page below.</p>
+<p>The header on the phone is kept tidy: menu, section name, bell and account. Filters, sorting and actions sit in a row of their own below it that you can swipe sideways. There&#39;s more in the chapter <a href="11-mobile.html">On the go</a>.</p>
+<h3 id="context-menus-and-selection">Context menus and selection</h3>
+<p>Almost everywhere, a click selects and a double-click opens. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects a whole range. A right-click opens the context menu. On the phone a tap opens, and a long press brings up the context menu.</p>
+<p>Questions appear as dialogs inside FerrumCloud. <kbd>Esc</kbd> closes the topmost dialog; if several are stacked, the one below stays open.</p>
+</article>
+<div class="pager"><a class="pn prev" href="index.html"><span>Previous</span><b>Start page</b></a><a class="pn next" href="02-overview.html"><span>Next</span><b>The overview</b></a></div>
+<footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
+</main>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#what-ferrumcloud-does">What FerrumCloud does</a></li><li><a href="#installation">Installation</a></li><li class="sub"><a href="#with-docker-compose">With Docker Compose</a></li><li class="sub"><a href="#on-a-synology">On a Synology</a></li><li class="sub"><a href="#updates">Updates</a></li><li><a href="#first-time-setup">First-time setup</a></li><li class="sub"><a href="#setting-up-a-second-factor">Setting up a second factor</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#a-tour-of-the-interface">A tour of the interface</a></li><li class="sub"><a href="#the-rail">The rail</a></li><li class="sub"><a href="#the-side-bar">The side bar</a></li><li class="sub"><a href="#the-header-and-the-bar-above-the-content">The header and the bar above the content</a></li><li class="sub"><a href="#the-status-bar">The status bar</a></li><li class="sub"><a href="#on-the-phone">On the phone</a></li><li class="sub"><a href="#context-menus-and-selection">Context menus and selection</a></li></ul></div></aside>
+</div>
+<div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+// Erzeugt alle Demo-Dateien selbst: Bilder und Cover mit ffmpeg, Musik als Sinustöne mit Tags,
+// Rechnungen als PDF (WeasyPrint, sonst ein schlichtes PDF von Hand), E-Books als EPUB.
+// Nichts davon stammt aus fremden Quellen oder aus echten Daten.
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+
+function ff(args) {
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: ['ignore', 'ignore', 'inherit'] })
+}
+
+function has(cmd) {
+  try {
+    execFileSync('sh', ['-c', `command -v ${cmd}`], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Text für drawtext: Doppelpunkte und Anführungszeichen maskieren.
+function dt(text) {
+  return text.replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\u2019")
+}
+
+// image schreibt ein Bild aus einem Farbverlauf, wahlweise mit Beschriftung.
+export function image(file, { w = 1600, h = 1067, colors = ['0x1d3557', '0x457b9d', '0xa8dadc'], seed = 1, type = 'linear', text = '', size = 90 } = {}) {
+  const c = colors.map((x, i) => `c${i}=${x}`).join(':')
+  let vf = 'format=rgb24'
+  if (text) vf += `,drawtext=font=Noto Sans:text='${dt(text)}':fontsize=${size}:fontcolor=white:x=(w-tw)/2:y=h*0.72:shadowcolor=black@0.45:shadowx=3:shadowy=3`
+  ff(['-f', 'lavfi', '-i', `gradients=s=${w}x${h}:${c}:n=${colors.length}:seed=${seed}:type=${type}`, '-vf', vf, '-frames:v', '1', '-q:v', '3', file])
+}
+
+// scene zeichnet ein erfundenes Bild mit scene.py (Pillow); ohne Pillow ein Farbverlauf.
+const sceneScript = new URL('./scene.py', import.meta.url).pathname
+let pillow = null
+export function scene(file, kind, seed, { w = 1600, h = 1067, text = '' } = {}) {
+  if (pillow === null) {
+    try {
+      execFileSync('python3', ['-I', '-c', 'import PIL'], { stdio: 'ignore' })
+      pillow = true
+    } catch {
+      pillow = false
+    }
+  }
+  if (pillow) {
+    execFileSync('python3', ['-I', sceneScript, file, kind, String(seed), String(w), String(h), text], { stdio: ['ignore', 'ignore', 'inherit'] })
+    return
+  }
+  const palettes = { sea: ['0x78b4e6', '0x145a8c', '0xe6d2a0'], sunset: ['0x281e50', '0xfa783c', '0xffc86e'], mountains: ['0x6ea0dc', '0x3c506e', '0xf0f0f5'], garden: ['0x96c8f0', '0x3c823c', '0xfac832'], city: ['0x1e2850', '0xf08c5a', '0x19192a'], night: ['0x050a1e', '0x283c78', '0x0f1423'] }
+  image(file, { w, h, colors: palettes[kind] || ['0x1d3557', '0x457b9d', '0xa8dadc'], seed, text, size: Math.round(Math.min(w, h) / 9) })
+}
+
+export function fractal(file, { w = 1600, h = 1067, t = 3 } = {}) {
+  ff(['-f', 'lavfi', '-i', `mandelbrot=s=${w}x${h}:start_scale=1.5:end_scale=0.2:outer=normalized_iteration_count`, '-ss', String(t), '-frames:v', '1', '-q:v', '4', file])
+}
+
+// tone schreibt eine kurze Audiodatei (Akkord aus Sinustönen) mit Tags.
+export function tone(file, { seconds = 30, freq = 440, tags = {} } = {}) {
+  const meta = []
+  for (const [k, v] of Object.entries(tags)) meta.push('-metadata', `${k}=${v}`)
+  const src = `sine=frequency=${freq}:duration=${seconds},volume=0.25`
+  const src2 = `sine=frequency=${Math.round(freq * 1.25)}:duration=${seconds},volume=0.15`
+  const ext = path.extname(file)
+  const codec = ext === '.flac' ? ['-c:a', 'flac'] : ext === '.ogg' ? ['-c:a', 'libvorbis', '-q:a', '3'] : ['-c:a', 'libmp3lame', '-b:a', '96k', '-id3v2_version', '3']
+  ff(['-f', 'lavfi', '-i', src, '-f', 'lavfi', '-i', src2, '-filter_complex', 'amix=inputs=2:duration=shortest,afade=t=out:st=' + (seconds - 3) + ':d=3', ...codec, ...meta, file])
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+// invoice schreibt ein Dokument als PDF. Mit WeasyPrint schön gesetzt, sonst schlicht.
+export function pdfDoc(file, { sender, address, title, date, lines = [], total = '', body = [] }) {
+  if (has('weasyprint')) {
+    const rows = lines.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="r">${esc(b)}</td></tr>`).join('')
+    const html = `<!doctype html><meta charset="utf-8"><style>
+      @page{size:A4;margin:22mm 20mm}
+      body{font-family:"Noto Sans",sans-serif;font-size:10.5pt;color:#222}
+      .head{display:flex;justify-content:space-between;border-bottom:3px solid #0f766e;padding-bottom:6mm;margin-bottom:10mm}
+      .logo{font-size:20pt;font-weight:bold;color:#0f766e}
+      .small{font-size:8.5pt;color:#666}
+      h1{font-size:16pt;margin:12mm 0 4mm}
+      table{width:100%;border-collapse:collapse;margin-top:6mm}
+      td{padding:2.2mm 1mm;border-bottom:1px solid #ddd}
+      .r{text-align:right}
+      .sum td{font-weight:bold;border-top:2px solid #333;border-bottom:none}
+      .foot{position:fixed;bottom:0;font-size:8pt;color:#777;border-top:1px solid #ccc;width:100%;padding-top:2mm}
+    </style>
+    <div class="head"><div><div class="logo">${esc(sender)}</div><div class="small">${esc(address)}</div></div>
+    <div class="small r">Datum: ${esc(date)}</div></div>
+    <div class="small">Familie Beispiel, Musterweg 5, 12345 Musterstadt</div>
+    <h1>${esc(title)}</h1>
+    ${body.map((p) => `<p>${esc(p)}</p>`).join('')}
+    ${rows ? `<table>${rows}${total ? `<tr class="sum"><td>Gesamtbetrag</td><td class="r">${esc(total)}</td></tr>` : ''}</table>` : ''}
+    <div class="foot">${esc(sender)} · ${esc(address)} · Dieses Dokument ist ein erfundenes Beispiel.</div>`
+    const tmp = file + '.html'
+    fs.writeFileSync(tmp, html)
+    execFileSync('weasyprint', [tmp, file], { stdio: ['ignore', 'ignore', 'ignore'] })
+    fs.rmSync(tmp)
+    return
+  }
+  const text = [sender, address, '', title, 'Datum: ' + date, '', ...body, '', ...lines.map(([a, b]) => `${a}  ${b}`), total ? 'Gesamtbetrag ' + total : '']
+  fs.writeFileSync(file, simplePdf(text))
+}
+
+// simplePdf baut ein einseitiges PDF mit Helvetica, gut genug für Textsuche und Regeln.
+export function simplePdf(lines) {
+  const enc = (s) => s.replace(/[\\()]/g, '\\$&').replace(/[^\x20-\x7e]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss', '€': 'EUR' })[c] || '?')
+  let content = 'BT /F1 12 Tf 60 780 Td 16 TL\n'
+  for (const l of lines) content += `(${enc(l)}) '\n`
+  content += 'ET'
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+  ]
+  let out = '%PDF-1.4\n'
+  const offs = []
+  objs.forEach((o, i) => {
+    offs.push(out.length)
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`
+  })
+  const xref = out.length
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('')
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, 'latin1')
+}
+
+// epub schreibt ein kleines EPUB 3 mit Cover, Inhaltsverzeichnis und Kapiteln.
+export function epub(file, { title, author, lang = 'de', series = '', seriesIndex = 1, cover, chapters }, work) {
+  const dir = fs.mkdtempSync(path.join(work, 'epub-'))
+  const w = (p, s) => {
+    fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true })
+    fs.writeFileSync(path.join(dir, p), s)
+  }
+  w('mimetype', 'application/epub+zip')
+  w('META-INF/container.xml', `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`)
+  fs.mkdirSync(path.join(dir, 'OEBPS'), { recursive: true })
+  fs.copyFileSync(cover, path.join(dir, 'OEBPS/cover.jpg'))
+  const items = chapters.map((c, i) => `<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')
+  const spine = chapters.map((c, i) => `<itemref idref="c${i}"/>`).join('')
+  const seriesMeta = series ? `<meta name="calibre:series" content="${esc(series)}"/><meta name="calibre:series_index" content="${seriesIndex}"/>` : ''
+  w('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:demo-${Buffer.from(title).toString('hex').slice(0, 24)}</dc:identifier><dc:title>${esc(title)}</dc:title><dc:creator>${esc(author)}</dc:creator><dc:language>${lang}</dc:language><meta property="dcterms:modified">2026-01-01T00:00:00Z</meta><meta name="cover" content="cover"/>${seriesMeta}</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="cover" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>${items}</manifest><spine>${spine}</spine></package>`)
+  w('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${esc(title)}</title></head><body><nav epub:type="toc"><ol>${chapters.map((c, i) => `<li><a href="c${i}.xhtml">${esc(c.title)}</a></li>`).join('')}</ol></nav></body></html>`)
+  chapters.forEach((c, i) => {
+    w(`OEBPS/c${i}.xhtml`, `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${esc(c.title)}</title></head><body><h1>${esc(c.title)}</h1>${c.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</body></html>`)
+  })
+  const abs = path.resolve(file)
+  fs.rmSync(abs, { force: true })
+  execFileSync('zip', ['-X0q', abs, 'mimetype'], { cwd: dir })
+  execFileSync('zip', ['-Xr9q', abs, 'META-INF', 'OEBPS'], { cwd: dir })
+  fs.rmSync(dir, { recursive: true, force: true })
+}

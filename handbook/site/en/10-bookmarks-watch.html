@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmarks and watch: FerrumCloud Manual</title>
+<meta name="description" content="Bookmarks with folders and tags, import, syncing with Floccus, the bookmarklet and sharing from your phone; GitHub releases and page comparison">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<nav class="top"><div class="bar">
+  <button class="burger" type="button" aria-label="Chapters"><span></span><span></span><span></span></button>
+  <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Manual</em></a>
+  <div class="links"><a href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
+  <div class="lang"><a href="../de/10-bookmarks-watch.html" hreflang="de" lang="de">DE</a><a class="on" href="../en/10-bookmarks-watch.html" hreflang="en" lang="en">EN</a></div>
+</div></nav>
+<div class="layout">
+<aside class="side"><div class="sidein">
+  <p class="kicker">Contents</p>
+  <ol class="chap"><li><a href="index.html">Start page</a></li><li><a href="01-welcome.html"><span class="num">01</span>Welcome</a></li><li><a href="02-overview.html"><span class="num">02</span>The overview</a></li><li><a href="03-files.html"><span class="num">03</span>Files</a></li><li><a href="04-documents.html"><span class="num">04</span>Documents</a></li><li><a href="05-wiki.html"><span class="num">05</span>Wiki and publishing</a></li><li><a href="06-mail.html"><span class="num">06</span>Mail</a></li><li><a href="07-contacts-calendar.html"><span class="num">07</span>Contacts and calendar</a></li><li><a href="08-music.html"><span class="num">08</span>Music</a></li><li><a href="09-books.html"><span class="num">09</span>Books</a></li><li><a class="on" href="10-bookmarks-watch.html"><span class="num">10</span>Bookmarks and watch</a></li><li><a href="11-mobile.html"><span class="num">11</span>On the go</a></li><li><a href="12-administration.html"><span class="num">12</span>Administration</a></li><li><a href="13-shortcuts.html"><span class="num">13</span>Keyboard shortcuts</a></li></ol>
+</div></aside>
+<main class="content">
+<article>
+<p class="kicker chapnum">Chapter 10</p>
+<h1 id="bookmarks-and-watch">Bookmarks and watch</h1>
+<p>Two little helpers for everything that happens on the web: <strong>Bookmarks</strong> keeps your favorite pages for every browser and your phone in one place, and <strong>Watch</strong> tells you when a project releases a new version or a web page changes. Both are private; everyone only sees their own entries.</p>
+<h2 id="bookmarks">Bookmarks</h2>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/bookmarks.png" alt="Bookmarks with folder tree, tags and list">
+
+<p>The side bar shows <strong>All bookmarks</strong>, <strong>No folder</strong>, your <strong>Folders</strong> as a tree and your <strong>Tags</strong>. Click a tag to filter the list. The search field at the top searches titles, addresses, descriptions, notes and tags; <kbd>/</kbd> jumps into it.</p>
+<h3 id="adding-a-bookmark">Adding a bookmark</h3>
+<p><strong>New</strong> opens the dialog. Enter the <strong>Address</strong>, and FerrumCloud fetches the <strong>Title</strong>, <strong>Description</strong> and icon of the page itself, even from devices in your home network like your NAS or router. You can also give it a <strong>Folder</strong>, <strong>Tags</strong> and a <strong>Note</strong> that only you see, such as why you saved the page.</p>
+<p>If you&#39;ve saved the address before, FerrumCloud asks: <strong>Discard the new one, open the existing</strong> or <strong>Keep both</strong>. <strong>Reload</strong> in the context menu fetches title, description and icon fresh later on; anything you changed yourself stays as it is.</p>
+<p>Select several bookmarks the same way as files to move them together, tag them or delete them. Right-click folders to rename, nest or delete them.</p>
+<h3 id="import-and-export">Import and export</h3>
+<p>The gear of the bookmarks is called <strong>Import, export and more</strong>. There, <strong>Import</strong> reads the HTML file every browser writes when you export its bookmarks. Folders and tags are kept; without a chosen target everything goes into a new folder &quot;Import&quot; with today&#39;s date. <strong>Export (HTML)</strong> writes a file in the same format the other way round.</p>
+<h3 id="syncing-with-browsers-floccus">Syncing with browsers (Floccus)</h3>
+<p>With the Floccus extension your bookmarks sync both ways with Firefox, Chrome, Edge and other browsers, and with the Floccus app with your phone too. For this FerrumCloud speaks the language of a Linkwarden server. The whole account is always synced, with all folders and tags.</p>
+<p>Under the gear you&#39;ll find <strong>Sync with browsers (Floccus)</strong> with a guide in three steps:</p>
+<ol>
+<li><strong>Install Floccus</strong>, as an extension in your browser or as an app on your phone.</li>
+<li><strong>Create an app password</strong>: Floccus never signs in with your normal password. Create a separate app password for each browser; you can do that right in the dialog.</li>
+<li><strong>Enter it in Floccus</strong>: in Floccus choose <strong>Add profile</strong> and <strong>Linkwarden</strong> as the type. Then fill in the fields:</li>
+</ol>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Field in Floccus</th>
+<th>What goes in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The URL of your Linkwarden server</td>
+<td>The address the dialog shows (it ends in <code>/linkwarden</code>)</td>
+</tr>
+<tr>
+<td>Username</td>
+<td>Your username (only shown in Floccus)</td>
+</tr>
+<tr>
+<td>Access token</td>
+<td>The app password from step 2</td>
+</tr>
+<tr>
+<td>Server target</td>
+<td>Keep it as it is; another name works too, just not an empty one</td>
+</tr>
+</tbody></table></div>
+<p>In the browser, choose the folder to sync, such as all bookmarks, save the profile and start the first sync. Floccus merges existing bookmarks on both sides.</p>
+<blockquote>
+<p><strong>Tip:</strong> The order of bookmarks isn&#39;t synced; every browser keeps its own. And since the app password would otherwise travel unencrypted, FerrumCloud should run over HTTPS for this.</p>
+</blockquote>
+<h3 id="bookmarklet-and-sharing-from-your-phone">Bookmarklet and sharing from your phone</h3>
+<p>It works without an extension too. The entry <strong>From the browser and the phone</strong> under the gear explains both:</p>
+<ul>
+<li><strong>On the desktop: bookmarklet.</strong> Show the bookmarks bar of your browser and drag the <strong>Keep in FerrumCloud</strong> button from the dialog into it. On a page you want to keep, click it, and a small window for saving opens.</li>
+<li><strong>On the phone: share.</strong> Install FerrumCloud on your home screen (see <a href="11-mobile.html#installing-as-an-app">On the go</a>). FerrumCloud then appears in the share menu of every app, and a shared page opens the dialog for adding it right away.</li>
+</ul>
+<h2 id="watch">Watch</h2>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/watch.png" alt="Watch with the list and the history of a watch">
+
+<p>Watch takes the tedious checking off your hands. There are two kinds:</p>
+<ul>
+<li><strong>GitHub release</strong>: reports new versions of a project and, if you like, loads matching files straight into your files.</li>
+<li><strong>Page</strong>: compares a web page or a part of it and reports changes.</li>
+</ul>
+<p>New releases and changes appear in the bell, as a notification on your phone, as a number on the rail and in the <strong>Watch</strong> tile of the overview. Unseen ones are at the top of the list and highlighted.</p>
+<h3 id="github-releases">GitHub releases</h3>
+<p><strong>New</strong> and the kind <strong>GitHub release</strong>. Under <strong>Repository</strong> enter <code>owner/name</code> or simply the address of the project on GitHub; the <strong>Preview</strong> immediately shows the latest release with its files.</p>
+<ul>
+<li><strong>Also report pre-releases</strong> includes beta and test versions; it&#39;s off by default.</li>
+<li><strong>Load matching files into my files</strong>: under <strong>Files by pattern</strong> write one pattern per line, such as <code>*linux-amd64.tar.gz</code>. <code>*</code> stands for any number of characters, <code>?</code> for one. The preview shows how many files match. Then choose the target folder, which you must be able to write to, and optionally <strong>One subfolder per version</strong>.</li>
+<li><strong>Load the latest release right now</strong> fetches the files as soon as you create the watch.</li>
+</ul>
+<p>With every new release FerrumCloud lets you know, and the matching files are already in your folder by the time you look.</p>
+<h3 id="comparing-pages">Comparing pages</h3>
+<p>For the kind <strong>Page</strong>, enter the <strong>Address</strong>. Under <strong>Part of the page (CSS selector)</strong> you can limit the comparison to part of the page, such as <code>#version</code> or <code>main .price</code>. That keeps ads and changing bits out of it. Leave it empty to compare the whole page. The <strong>Preview</strong> shows the text FerrumCloud will compare.</p>
+<p>A <strong>Keyword</strong> makes it more targeted. Under <strong>When to report</strong> choose <strong>On every change</strong>, <strong>When it appears</strong> or <strong>When it disappears</strong>, for example when an item says &quot;in stock&quot;.</p>
+<p>Every new version is saved. In an open watch, <strong>Versions</strong> lets you compare any two; what disappeared and what&#39;s new is highlighted in color.</p>
+<p>Pages that are only built in the browser with JavaScript can&#39;t be compared; FerrumCloud only sees what the page&#39;s server delivers.</p>
+<h3 id="interval-and-managing-watches">Interval and managing watches</h3>
+<p>Under <strong>Check</strong> you decide how often to look, from every 15 minutes to daily; hourly by default. <strong>Check now</strong> looks right away, <strong>Pause</strong> stops a watch without deleting it. The <strong>History</strong> shows every event.</p>
+<p>If a check fails several times in a row, you get a notification, at most once a day. When you delete a watch, files it already loaded stay in your files.</p>
+</article>
+<div class="pager"><a class="pn prev" href="09-books.html"><span>Previous</span><b>Books</b></a><a class="pn next" href="11-mobile.html"><span>Next</span><b>On the go</b></a></div>
+<footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
+</main>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#bookmarks">Bookmarks</a></li><li class="sub"><a href="#adding-a-bookmark">Adding a bookmark</a></li><li class="sub"><a href="#import-and-export">Import and export</a></li><li class="sub"><a href="#syncing-with-browsers-floccus">Syncing with browsers (Floccus)</a></li><li class="sub"><a href="#bookmarklet-and-sharing-from-your-phone">Bookmarklet and sharing from your phone</a></li><li><a href="#watch">Watch</a></li><li class="sub"><a href="#github-releases">GitHub releases</a></li><li class="sub"><a href="#comparing-pages">Comparing pages</a></li><li class="sub"><a href="#interval-and-managing-watches">Interval and managing watches</a></li></ul></div></aside>
+</div>
+<div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration: FerrumCloud Manual</title>
+<meta name="description" content="For administrators: settings, accounts and groups, areas and access, library folders, backup and restore, system, diagnostics and emergency access">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<nav class="top"><div class="bar">
+  <button class="burger" type="button" aria-label="Chapters"><span></span><span></span><span></span></button>
+  <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Manual</em></a>
+  <div class="links"><a href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
+  <div class="lang"><a href="../de/12-administration.html" hreflang="de" lang="de">DE</a><a class="on" href="../en/12-administration.html" hreflang="en" lang="en">EN</a></div>
+</div></nav>
+<div class="layout">
+<aside class="side"><div class="sidein">
+  <p class="kicker">Contents</p>
+  <ol class="chap"><li><a href="index.html">Start page</a></li><li><a href="01-welcome.html"><span class="num">01</span>Welcome</a></li><li><a href="02-overview.html"><span class="num">02</span>The overview</a></li><li><a href="03-files.html"><span class="num">03</span>Files</a></li><li><a href="04-documents.html"><span class="num">04</span>Documents</a></li><li><a href="05-wiki.html"><span class="num">05</span>Wiki and publishing</a></li><li><a href="06-mail.html"><span class="num">06</span>Mail</a></li><li><a href="07-contacts-calendar.html"><span class="num">07</span>Contacts and calendar</a></li><li><a href="08-music.html"><span class="num">08</span>Music</a></li><li><a href="09-books.html"><span class="num">09</span>Books</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Bookmarks and watch</a></li><li><a href="11-mobile.html"><span class="num">11</span>On the go</a></li><li><a class="on" href="12-administration.html"><span class="num">12</span>Administration</a></li><li><a href="13-shortcuts.html"><span class="num">13</span>Keyboard shortcuts</a></li></ol>
+</div></aside>
+<main class="content">
+<article>
+<p class="kicker chapnum">Chapter 12</p>
+<h1 id="administration">Administration</h1>
+<p>This chapter is for administrators, the people who set up and look after FerrumCloud. You reach everything here through the last entry on the rail, <strong>Settings</strong>. Its side bar lists <strong>Settings</strong>, <strong>Accounts</strong>, <strong>Areas</strong> and <strong>System</strong>, with the pages of the <strong>Backup</strong> below.</p>
+<p>Administrators always need a second factor. And even as an administrator you don&#39;t see other people&#39;s personal areas, mail, bookmarks or calendars unless they share them with you.</p>
+<h2 id="settings">Settings</h2>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/settings.png" alt="The settings of the installation">
+
+<p>The <strong>Settings</strong> page applies to the whole installation. Every change takes effect immediately, without a restart. Values set in the container&#39;s environment are shown but can only be changed there.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What you set</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>General</strong></td>
+<td><strong>Name of the installation</strong> (sign-in page, browser tab), <strong>Public address</strong> (start of share links and published sites), <strong>Default language</strong>, <strong>Default theme</strong>, <strong>Default accent color</strong> and your own <strong>Logo</strong></td>
+</tr>
+<tr>
+<td><strong>Times and limits</strong></td>
+<td><strong>Keep the trash for (days)</strong>, <strong>Stay signed in for (days)</strong>, how often folders are checked for changes, <strong>Notice changes right away</strong>, <strong>Largest file to upload (MB)</strong>, <strong>Versions kept per page</strong></td>
+</tr>
+<tr>
+<td><strong>Documents and text recognition</strong></td>
+<td><strong>Text recognition</strong> on or off, <strong>Languages for text recognition</strong>, how often inboxes and mailboxes are checked, the size of sent attachments, <strong>Default folder for filing</strong></td>
+</tr>
+<tr>
+<td><strong>Security</strong></td>
+<td><strong>Second factor for everyone</strong>, <strong>Shortest password (characters)</strong>, <strong>Allow share links</strong>, <strong>Longest validity of share links (days)</strong></td>
+</tr>
+<tr>
+<td><strong>Database snapshot</strong></td>
+<td><strong>Folder for snapshots</strong> and <strong>Keep snapshots for (days)</strong></td>
+</tr>
+<tr>
+<td><strong>Bookmarks</strong></td>
+<td><strong>Fetch title and icon from the home network too</strong></td>
+</tr>
+<tr>
+<td><strong>Watch</strong></td>
+<td><strong>Interval for new watches (minutes)</strong>, <strong>Largest release file (MB)</strong>, <strong>Watch pages in the home network too</strong></td>
+</tr>
+<tr>
+<td><strong>Diagnostics</strong></td>
+<td><strong>Write a diagnostic log</strong>, <strong>Detail</strong>, <strong>Keep logs (days)</strong></td>
+</tr>
+</tbody></table></div>
+<p>Your own <strong>Logo</strong> (PNG, JPEG, WebP or SVG up to 1 MB) appears in the side bar, on the sign-in page, on share pages, in the browser tab and on published sites without a logo of their own.</p>
+<h3 id="the-database-snapshot">The database snapshot</h3>
+<p>Every night FerrumCloud writes a copy of its database, to <code>data/backup</code> by default, and keeps it for seven days. If you choose another folder, only administrators should be able to read it: a snapshot holds everything in the database, including password hashes and the details of every account. Personal areas aren&#39;t accepted for this at all.</p>
+<h2 id="accounts-and-groups">Accounts and groups</h2>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/accounts.png" alt="Managing accounts">
+
+<p>Under <strong>Accounts</strong>, <strong>New user</strong> creates an account: username and password. For existing accounts there are:</p>
+<ul>
+<li><strong>Set password</strong>: a new password; all sessions of this account are ended</li>
+<li><strong>Make administrator</strong> and <strong>Revoke administrator</strong>; there must always be one administrator left</li>
+<li><strong>Reset second factor</strong>, if the phone got lost for example; the account sets it up again at its next sign-in</li>
+<li><strong>Delete</strong></li>
+</ul>
+<p>When deleting, FerrumCloud asks what should happen to the personal area. <strong>Keep the files</strong> (the default) turns it into a shared area &quot;Ehemals ...&quot; that only administrators see at first. <strong>Delete the files for good</strong> removes it; for that you have to type the username to confirm.</p>
+<p>Under <strong>Groups</strong> you bundle accounts, such as &quot;Family&quot;. You can then give permissions and shares to the whole group. New members get them immediately.</p>
+<h2 id="areas-and-access">Areas and access</h2>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/areas.png" alt="The areas page">
+
+<p>The <strong>Areas</strong> page shows every shared area and server folder. Personal areas are managed by their owners.</p>
+<p><strong>New area</strong> creates:</p>
+<ul>
+<li>a <strong>shared area</strong>: just a <strong>Name</strong>; the folder is created in FerrumCloud&#39;s data directory</li>
+<li>a <strong>server folder</strong>: additionally, under <strong>Folder on the server</strong>, an absolute path to an existing folder, such as a NAS share mounted into the container. The files stay where they are.</li>
+</ul>
+<p>Under <strong>Access</strong> you see for each area who may use it; without an entry it&#39;s <strong>Administrators only</strong>. <strong>Permissions for the whole area</strong> grants <strong>Read</strong>, <strong>Read and write</strong> or <strong>Manage permissions</strong> to accounts and groups. Finer permissions on single folders are set in your files as usual, with <strong>Permissions</strong>.</p>
+<p><strong>Remove area</strong> takes an area out of FerrumCloud; the files on disk aren&#39;t touched. <strong>Rescan all</strong> brings the search index back in line with the disk if something seems to be missing.</p>
+<p>Under <strong>Orphaned folders</strong> you find personal folders of accounts that were deleted earlier. <strong>Take over</strong> turns one into a shared area, <strong>Delete for good</strong> removes it after you type the folder name.</p>
+<blockquote>
+<p><strong>Tip:</strong> If FerrumCloud runs on your NAS, mount the shares you want to see in FerrumCloud under <code>/nas/...</code> in the compose file and then add them here as server folders. Set <code>PUID</code> and <code>PGID</code> so that FerrumCloud is allowed to write there.</p>
+</blockquote>
+<h2 id="assigning-library-folders">Assigning library folders</h2>
+<p>Every account chooses its own music and book folders. As an administrator you can additionally assign folders to all accounts, to groups or to single accounts, such as the family&#39;s shared music collection. They then show up for the chosen accounts under <strong>From the administrator</strong>, next to their own folders.</p>
+<p>You can assign them in two places: in your own <strong>Music folders</strong> or <strong>Book folders</strong> dialog, with <strong>Assign to other accounts</strong> next to a folder, and under <strong>Accounts</strong> in the <strong>Library folders</strong> section with <strong>Assign folder</strong>. Under <strong>For whom</strong> choose <strong>All accounts</strong>, groups or single accounts, or a mix.</p>
+<p>An assignment doesn&#39;t grant permissions: a folder only counts for accounts that may read it. The list tells you how many accounts lack read access.</p>
+<h2 id="backup">Backup</h2>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/backup.png" alt="The backup overview">
+
+<p>FerrumCloud backs up the server itself, with BorgBackup: to a Hetzner Storage Box, another SSH server or a locally mounted disk. Backups are deduplicated and encrypted. The <strong>Backup</strong> section has these pages:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Overview</strong></td>
+<td>For each plan its state, last and next run, newest archive and used space; <strong>Back up now</strong></td>
+</tr>
+<tr>
+<td><strong>Plans</strong></td>
+<td>What is backed up where and when, and how many archives are kept</td>
+</tr>
+<tr>
+<td><strong>Repositories</strong></td>
+<td>Borg&#39;s storage locations</td>
+</tr>
+<tr>
+<td><strong>Archives</strong></td>
+<td>Browse the contents of backups and restore</td>
+</tr>
+<tr>
+<td><strong>SSH keys</strong></td>
+<td>Keys for connecting to SSH targets</td>
+</tr>
+<tr>
+<td><strong>Restore without FerrumCloud</strong></td>
+<td>A guide for when things go wrong</td>
+</tr>
+</tbody></table></div>
+<h3 id="setting-up-in-three-steps">Setting up in three steps</h3>
+<ol>
+<li><strong>SSH keys</strong>: <strong>Generate key</strong> creates a new one. <strong>Copy public key</strong> and add it on the target, in <code>.ssh/authorized_keys</code> for a Storage Box. The page has a short guide for that. Use <strong>Import existing</strong> for an existing key without a passphrase.</li>
+<li><strong>Repository</strong>: <strong>Create new</strong> creates an empty repository, <strong>Attach existing</strong> uses one that already exists, including ones from other programs; the old archives stay readable, and FerrumCloud keeps backing up there. Enter the type (SSH or local folder), <strong>Address</strong>, <strong>SSH key</strong> and <strong>Passphrase</strong>, and check with <strong>Test connection</strong>.</li>
+<li><strong>Plan</strong>: <strong>New plan</strong> sets what is backed up and where to.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> Right after creating a repository, save its repository key with <strong>Export key</strong> and keep it together with the passphrase in a separate place. Without both, nobody can get at the backup any more, including you.</p>
+</blockquote>
+<h3 id="a-plan">A plan</h3>
+<p>A plan has several parts:</p>
+<ul>
+<li><strong>Target</strong>: <strong>One repository for everything</strong>, or <strong>One repository per folder</strong> below a <strong>Base address</strong>. With the second kind, <strong>Create missing repositories</strong> lets FerrumCloud create new ones as needed.</li>
+<li><strong>Sources</strong>: a <strong>Fixed list of folders</strong>, or all folders below a <strong>Root folder</strong>, either only certain ones (<strong>allow list</strong>) or all except certain ones (<strong>deny list</strong>). The <strong>Preview</strong> shows which folders are found right now.</li>
+<li><strong>Back up FerrumCloud itself</strong>: includes FerrumCloud&#39;s data directory, with <code>secret.key</code> and a fresh snapshot of the database taken right before every backup.</li>
+<li><strong>Excludes and compression</strong>, plus the <strong>Archive name</strong>.</li>
+<li><strong>Schedule</strong>: <strong>Daily</strong> or <strong>Weekly</strong> at a set time, or <strong>Manual only</strong>.</li>
+<li><strong>Pruning</strong>: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. There is deliberately no default.</li>
+<li><strong>Check repositories (borg check)</strong>: <strong>Monthly</strong>, <strong>Weekly</strong> or <strong>Never</strong>, each time right after a scheduled backup.</li>
+</ul>
+<p>A run shows its progress live, with a log. FerrumCloud clears stuck locks first and retries the backup up to three times on temporary errors. Afterwards it prunes and frees space. If a run fails or ends with warnings, every administrator gets a notification.</p>
+<blockquote>
+<p><strong>Tip:</strong> The <strong>Backup</strong> tile on the overview warns as long as no plan has <strong>Back up FerrumCloud itself</strong> turned on. Without <code>secret.key</code>, all stored mail passwords and backup passphrases are lost after a restore, and nobody with a second factor can sign in any more.</p>
+</blockquote>
+<h3 id="checking">Checking</h3>
+<p>Besides the regular check, <strong>Plans</strong> lets you choose <strong>Check now</strong> at any time, including <strong>Thorough check (read all data)</strong>. A <strong>Test restore</strong> pulls a random file from the newest archive and compares it, without writing anything.</p>
+<h3 id="restoring">Restoring</h3>
+<p>Under <strong>Archives</strong> choose a repository and an archive and browse its folders. Select files or folders and click <strong>Restore</strong>. FerrumCloud asks <strong>Into which folder of your files?</strong> and creates a new folder there. It never overwrites anything that exists.</p>
+<h3 id="restoring-without-ferrumcloud">Restoring without FerrumCloud</h3>
+<p>For the worst case, when FerrumCloud itself no longer runs, there&#39;s the page <strong>Restore without FerrumCloud</strong>. It shows step by step how to get at your data with Borg on any Linux machine, with the right commands for your repositories. You need three things for it that you should keep separately: the passphrase, the exported repository key and an SSH login of your own to the target.</p>
+<h2 id="system">System</h2>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/system.png" alt="The system page">
+
+<p>The <strong>System</strong> page shows the version and all <strong>Jobs</strong>, the tasks that run regularly in the background: scanning folders, processing inboxes, fetching mail, checking watches, emptying the trash, reading music and so on. You see when each job last ran and whether it had errors, and <strong>Run now</strong> starts it immediately.</p>
+<h3 id="diagnostics">Diagnostics</h3>
+<p>FerrumCloud keeps an eye on itself. If something gets stuck, because the database doesn&#39;t answer or a request runs unusually long, it writes a report to <code>data/logs</code> on its own and notifies every administrator.</p>
+<p>The <strong>Diagnostics</strong> section lists these reports with <strong>Download</strong> and <strong>Delete</strong>. <strong>Stack dump now</strong> writes a report right away. Turn on a detailed log in the settings with <strong>Write a diagnostic log</strong>. Passwords, the contents of files and mail and other private details never end up in a log.</p>
+<p>If the page doesn&#39;t answer at all, this command on the server writes a report without stopping anything:</p>
+<pre><code>docker kill -s USR1 ferrumcloud
+</code></pre>
+<h2 id="emergency-access">Emergency access</h2>
+<p>If you&#39;ve forgotten your password and have no recovery code left, a command on the server helps. Use your <code>PUID</code> and <code>PGID</code> so the database doesn&#39;t end up belonging to root:</p>
+<pre><code>docker compose exec -u 1000:1000 ferrumcloud ferrumcloud reset-access &lt;username&gt;
+</code></pre>
+<p>The account gets a new random password, shown once. The second factor is reset, all sessions and app passwords are ended, and at the next sign-in you set up the second factor again.</p>
+<h2 id="about-ferrumcloud">About FerrumCloud</h2>
+<p>In the account menu, <strong>About FerrumCloud</strong> shows everyone who is signed in the version, the AGPL-3.0 license, a link to the source code and all projects FerrumCloud builds on, with their purpose and license. You also see which external programs are available on the server, such as text recognition or BorgBackup.</p>
+</article>
+<div class="pager"><a class="pn prev" href="11-mobile.html"><span>Previous</span><b>On the go</b></a><a class="pn next" href="13-shortcuts.html"><span>Next</span><b>Keyboard shortcuts</b></a></div>
+<footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
+</main>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#settings">Settings</a></li><li class="sub"><a href="#the-database-snapshot">The database snapshot</a></li><li><a href="#accounts-and-groups">Accounts and groups</a></li><li><a href="#areas-and-access">Areas and access</a></li><li><a href="#assigning-library-folders">Assigning library folders</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#setting-up-in-three-steps">Setting up in three steps</a></li><li class="sub"><a href="#a-plan">A plan</a></li><li class="sub"><a href="#checking">Checking</a></li><li class="sub"><a href="#restoring">Restoring</a></li><li class="sub"><a href="#restoring-without-ferrumcloud">Restoring without FerrumCloud</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#diagnostics">Diagnostics</a></li><li><a href="#emergency-access">Emergency access</a></li><li><a href="#about-ferrumcloud">About FerrumCloud</a></li></ul></div></aside>
+</div>
+<div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

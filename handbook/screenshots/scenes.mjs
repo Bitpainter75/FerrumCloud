@@ -1,0 +1,211 @@
+// Die einzelnen Screenshots: je Name eine Szene, die eine Seite öffnet und in einen sinnvollen
+// Zustand bringt. Aufgerufen aus shots.mjs. Beschriftungen kommen aus den Sprachdateien der
+// Oberfläche, damit dieselben Schritte in jeder Sprache greifen.
+import { Client, sleep } from './lib.mjs'
+import { mailReply } from './fakes.mjs'
+
+export async function defineMain(env) {
+  const { shot, open, newContext, settle, save, state, lang, PHONE, BASE } = env
+  const ids = state.ids || {}
+  const locale = (await import(new URL(`../../web/src/lib/locales/${lang}.js`, import.meta.url).href)).default
+  const T = (key, vars = {}) => (locale[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '')
+  const enc = (p) => p.split('/').map(encodeURIComponent).join('/')
+  const filesUrl = (area, p = '', extra = '') => `/m/files/${area}${p ? '/' + enc(p) : ''}${extra}`
+
+  // Nachschlagen über die API (eigene Sitzung von anna).
+  let api
+  const lookup = async (p) => {
+    if (!api) {
+      api = new Client()
+      await api.login('anna', state.totp.anna)
+    }
+    return api.get(p)
+  }
+
+  const scene = (name, url, steps, opts = {}) =>
+    shot(name, async () => {
+      const { ctx, page } = await open(opts.user || 'anna', typeof url === 'function' ? await url() : url, opts.kind, opts.init)
+      try {
+        if (steps) await steps(page, ctx)
+        await settle(page, opts.wait ?? 500)
+        await save(page, name, opts.save)
+      } finally {
+        await ctx.close()
+      }
+    })
+
+  // ------------------------------------------------------------------ Anmeldung
+  shot('login', async () => {
+    const ctx = await newContext()
+    const page = await ctx.newPage()
+    await page.goto(BASE + '/', { waitUntil: 'load' })
+    await page.locator('input[autocomplete="username"]').waitFor()
+    await page.fill('input[autocomplete="username"]', 'anna')
+    await page.fill('input[autocomplete="current-password"]', 'demo-kennwort-2026')
+    await settle(page)
+    await save(page, 'login', { screenshot: { clip: { x: 300, y: 150, width: 1000, height: 700 } } })
+    await ctx.close()
+  })
+
+  // ------------------------------------------------------------------ Übersicht
+  scene('overview', '/overview')
+  scene('overview-search', '/overview', async (page) => {
+    const input = page.locator(`main input[placeholder="${T('search.everywhere')}"]:visible`).first()
+    await input.click()
+    await input.pressSequentially('Rechnung', { delay: 40 })
+    await sleep(1500)
+  })
+
+  // ------------------------------------------------------------------ Ablage
+  scene('files', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See'), async (page) => {
+    await page.getByText('Sonnenuntergang.jpg', { exact: true }).first().click()
+    const info = page.locator(`button[title="${T('files.details')}"]`).first()
+    if (!(await info.getAttribute('class'))?.includes('on')) await info.click()
+    await sleep(800)
+  })
+  scene('files-dual', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See'), async (page) => {
+    await page.locator(`button.dual-toggle`).click()
+    await settle(page)
+    // Rechte Hälfte: anderer Ordner über die linke Leiste, links zwei Dateien markiert.
+    await page.keyboard.press('Tab')
+    await page.locator('nav, aside').getByText('Notizen', { exact: true }).first().click()
+    await settle(page)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Insert')
+    await page.keyboard.press('Insert')
+    await sleep(400)
+  })
+  scene('files-viewer', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See', '?open=' + encodeURIComponent('Strand am Morgen.jpg')), async () => {
+    await sleep(800)
+  })
+  scene('files-share', () => filesUrl(ids.personal, 'Fotos'), async (page) => {
+    await page.locator('main').getByText('Urlaub an der See', { exact: true }).first().click({ button: 'right' })
+    await page.getByText(T('share.action'), { exact: true }).last().click()
+    await sleep(600)
+  })
+  scene('files-trash', () => filesUrl(ids.personal), async (page) => {
+    await page.getByText(T('files.trash'), { exact: true }).first().click()
+    await settle(page)
+  })
+  scene('files-versions', () => filesUrl(ids.family, 'Haushalt', '?open=Putzplan.md'), async (page) => {
+    await page.locator(`button[title="${T('editor.edit')}"]`).first().click()
+    await page.locator(`button[title="${T('editor.history')}"]`).waitFor()
+    await sleep(500)
+    await page.locator(`button[title="${T('editor.history')}"]`).click()
+    await sleep(800)
+    // Ältere Fassung wählen, damit der Vergleich erscheint.
+    await page.locator('.dialog button.ver').nth(1).click().catch(() => {})
+    await sleep(800)
+  })
+
+  // ------------------------------------------------------------------ Dokumente
+  scene('docs', '/m/files/docs')
+  scene('docs-inbox', async () => {
+    const inboxes = await lookup('/api/m/files/docs/inboxes')
+    return '/m/files/docs?inbox=' + inboxes[0].id
+  })
+  const docsDialog = (name, label) =>
+    scene(name, '/m/files/docs', async (page) => {
+      await page.locator(`button[aria-label="${T('docs.manage')}"]`).click()
+      await page.getByText(label, { exact: true }).last().click()
+      await sleep(800)
+    })
+  docsDialog('docs-storagepaths', T('storage.title'))
+  scene('docs-rules', '/m/files/docs', async (page) => {
+    await page.locator(`button[aria-label="${T('docs.manage')}"]`).click()
+    await page.getByText(T('docs.manageRules'), { exact: true }).last().click()
+    await sleep(600)
+    await page.locator(`button[title="${T('files.rename')}"]`).first().click()
+    await sleep(800)
+  })
+
+  // ------------------------------------------------------------------ Wiki und Veröffentlichen
+  scene('wiki', () => `/wiki/${ids.wiki}/Haushalt/Heizung.md`)
+  scene('wiki-edit', () => `/wiki/${ids.wiki}/Technik/WLAN.md`, async (page) => {
+    await page.keyboard.press('e')
+    await sleep(1500)
+  })
+  shot('site', async () => {
+    const ctx = await newContext()
+    const page = await ctx.newPage()
+    await page.goto(BASE + '/p/' + (ids.site || 'familienwiki'), { waitUntil: 'load' })
+    await settle(page, 800)
+    await save(page, 'site')
+    await ctx.close()
+  })
+
+  // ------------------------------------------------------------------ Mail
+  scene('mail', '/mail', async (page) => {
+    await page.locator('.rows .row').first().click()
+    await sleep(1200)
+  })
+  scene('mail-compose', '/mail', async (page) => {
+    await page.locator('.rows .row').first().click()
+    await sleep(800)
+    await page.keyboard.press('r')
+    await sleep(1200)
+    const editor = page.locator('[contenteditable="true"]').first()
+    await editor.click()
+    await page.keyboard.press('Control+Home')
+    for (const [i, line] of mailReply(lang).entries()) {
+      if (i) await page.keyboard.press('Enter')
+      await page.keyboard.type(line, { delay: 5 })
+    }
+    await sleep(500)
+  })
+
+  // ------------------------------------------------------------------ Kontakte und Kalender
+  scene('contacts', async () => {
+    const list = await lookup('/api/m/contacts/contacts')
+    const items = list.items || list
+    const c = items.find((x) => x.name === 'Maria Sommer') || items[0]
+    return '/contacts?id=' + c.id
+  })
+  scene('calendar', '/calendar', null, { init: () => localStorage.setItem('fnx-calendar-mode', 'week') })
+
+  // ------------------------------------------------------------------ Musik
+  scene('music', '/music')
+  const albumUrl = () => `/music?area=${ids.family}&dir=${encodeURIComponent(ids.music.album)}`
+  scene('music-album', albumUrl)
+  scene('music-player', albumUrl, async (page) => {
+    await page.locator('button.primary', { hasText: T('music.playAll') }).first().click()
+    await sleep(2500)
+    await page.locator(`button[aria-label="${T('music.expand')}"]`).first().click()
+    await sleep(1500)
+  })
+  // Der Player merkt sich die Warteschlange: danach leeren, sonst steht die Leiste auf jedem Bild.
+  shot('music-player', async () => {
+    await lookup('/api/me')
+    await api.put('/api/m/music/state', { queue: [], index: 0, position: 0, shuffle: false, repeat: 'off', replayGain: 'auto', volume: 0.8 })
+  })
+  scene('music-roots', '/music', async (page) => {
+    await page.getByText(T('roots.action'), { exact: true }).first().click()
+    await sleep(800)
+  })
+
+  // ------------------------------------------------------------------ Bücher
+  scene('books', '/books')
+  scene('book-reader', '/books', async (page) => {
+    await page.getByText('Die Reise zum Leuchtturm', { exact: true }).first().click()
+    await sleep(3000)
+  }, { wait: 1500 })
+
+  // ------------------------------------------------------------------ Lesezeichen, Beobachten
+  scene('bookmarks', '/m/bookmarks')
+  scene('watch', '/m/watch', async (page) => {
+    await page.getByText('Notizblock', { exact: true }).first().click()
+    await sleep(800)
+  })
+
+  // ------------------------------------------------------------------ Verwaltung
+  scene('settings', '/m/settings')
+  scene('accounts', '/m/accounts')
+  scene('areas', '/m/areas')
+  scene('backup', '/m/backup')
+  scene('system', '/m/system')
+
+  // ------------------------------------------------------------------ Handy
+  scene('phone-overview', '/overview', null, { kind: PHONE })
+  scene('phone-files', () => filesUrl(ids.personal, 'Fotos/Urlaub an der See'), null, { kind: PHONE })
+  scene('phone-mail', '/mail', null, { kind: PHONE })
+}

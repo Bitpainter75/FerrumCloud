@@ -1,0 +1,163 @@
+---
+title: Documents
+description: Inboxes, text recognition, rules, correspondents, tags, storage paths, filing, duplicates, bulk editing, views and fetching mail
+---
+
+# Documents
+
+Paperwork in FerrumCloud almost sorts itself. You drop a scan into your inbox, or FerrumCloud picks up mail from a folder of your mailbox and turns it into a PDF. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, which date it carries and where it belongs. You confirm with one click, and the document lands in a folder like `Insurance/2026/Car`.
+
+A document is always an ordinary file in an ordinary folder of your files. Tags, correspondent and date are extra details attached to the file that travel with it when you rename or move it.
+
+![The documents view as a table with filters](images/docs.png)
+
+## What counts as a document
+
+Everything that came in through an inbox counts as a document, and so does any file you give a tag by hand. Photos and other files are left alone.
+
+Open the **Documents** view from its icon on the rail. Its side bar contains:
+
+- **All documents**, the table across all folders
+- your saved views
+- your **Inboxes** with the number of new documents
+- collapsible **Tags** and **Correspondents** with the number of their documents; a click shows exactly those documents
+
+## Inboxes
+
+An inbox is an ordinary folder. Everything that lands in it is made searchable and gets a suggestion for tags, correspondent and where to file it.
+
+Everyone has an inbox of their own: the folder **Eingang** in **My files**. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox with the gear of the documents view, under **Inboxes** and **Add inbox**; this needs the **Manage permissions** permission on the folder.
+
+New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts PDF, JPG, PNG and TIFF.
+
+### What happens to a new file
+
+1. **Text recognition**: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF. By default German and English are recognized.
+2. **Date**: FerrumCloud looks for the first plausible date in the text, such as `31.12.2026`, `2026-12-31` or `December 31, 2026`, and suggests it as the document date.
+3. **Rules**: The first matching rule suggests correspondent, tags, title and storage path.
+4. **Notification**: Everyone who can read the inbox gets a notification in the bell and, if enabled, on their phone.
+
+While recognition is running, the document shows **Recognising text...**. If it fails, **Try again** gives it another go.
+
+### Sorting your inbox
+
+Click an inbox to see its new documents as cards. Each card has a preview on the left and the details on the right: title, correspondent, date, tags and storage path, each filled in with the **Suggested** value.
+
+![An inbox with cards and suggestions](images/docs-inbox.png)
+
+Check the details, correct whatever is wrong, and click **File**. Only then is the document moved; until then it stays in the inbox, even if a rule matched. **Later** leaves it for now.
+
+- Pick a **correspondent** from the list or type a new name and create it with **Create correspondent "..."**.
+- Add a **tag** the same way. **Create private tag "..."** makes one that only you can see.
+- When you change the **title**, the file is renamed to match it.
+
+> **Tip:** **Event** on any card creates a linked event in the calendar straight away, for the due date of an invoice for example.
+
+## Storage paths
+
+Filing always goes through a storage path. It defines the whole location, including the file name, for example:
+
+```
+Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}
+```
+
+Slashes separate folders, the last part is the file name, and the file keeps its extension. Empty values become `none`. If a name is already taken, the new document gets "(2)" added; nothing is ever overwritten.
+
+![The storage paths dialog with template and preview](images/docs-storagepaths.png)
+
+Create storage paths with the gear under **Storage paths** and **Add storage path**. In the dialog you insert placeholders with a click and immediately see under **Preview** where a sample document would end up. Under **Area** you choose a fixed area or **Area of the document**.
+
+| Placeholder | Meaning |
+|---|---|
+| `{{ correspondent }}` or `{correspondent}` | Correspondent |
+| `{{ title }}` or `{title}` | Title |
+| `{{ created_year }}`, `{{ created_month }}`, `{{ created_day }}` | Year, month, day of the document date |
+| `{year}`, `{month}`, `{day}` | Short forms of the same |
+| `{{ created_month_name }}` | Name of the month |
+| `{{ added_year }}`, `{{ added_month }}`, `{{ added_day }}` | When the document came in |
+| `{{ tag_list }}` | The shared tags, separated by commas |
+| `{{ owner_username }}` | Owner of the personal area |
+| `{{ original_name }}` or `{filename}` | Original file name |
+
+Which storage path applies is decided in this order: the one chosen on the document, a rule's suggestion, the one set on the correspondent, the one set on the first tag. When the field says **Automatic: ...**, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumCloud takes it without asking.
+
+### Documents follow along
+
+The nice thing about storage paths is that a filed document stays where its details say it belongs. If you later change the correspondent, title, date, tags or storage path of a document, it is moved or renamed right away. If you change the template of a storage path or the name of a correspondent, FerrumCloud first shows how many documents are affected, with an example, and then moves them in the background.
+
+If you move a document somewhere else by hand, though, it stays there.
+
+## Rules
+
+Rules look at new documents and make suggestions. Nothing is filed without your confirmation. Manage them with the gear under **Rules**.
+
+![The rules dialog with conditions and suggestion](images/docs-rules.png)
+
+A rule has two parts. Under **When** are the conditions:
+
+- **Text contains** and **File name contains**, each with a **Kind of condition**: **contains words** (words separated by commas), **exact phrase** (exactly this text, line breaks count as spaces) or **regular expression** (such as `customer number \d{6}`)
+- **Sender is (mail only)**: an address or domain such as `example.com`; only applies to documents from fetched mail
+
+You also choose whether **One condition is enough** or **All conditions must match**.
+
+Under **Then suggest** you set correspondent, tags, title and storage path. **Test rule** tries the rule on an existing document and tells you right away whether it matches.
+
+Rules belong to you. Administrators can also create shared rules that apply to everyone.
+
+## Correspondents and tags
+
+Manage **Tags** and **Correspondents** with the gear. Tags come in two kinds: **Shared tags** for everyone, and **My private tags** that only you see. Every tag has a color. You can give correspondents and tags a default storage path.
+
+Anyone can create new tags and correspondents. Only administrators may rename or delete shared ones. When you delete a correspondent, the documents stay; only the assignment goes.
+
+## The table
+
+**All documents** lists every document you can read, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists. **Clear filters** resets everything.
+
+Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium** or **Large**. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them.
+
+As in your files, a click selects and a double-click or **Open** opens the document.
+
+### Several documents at once
+
+With several documents selected, the action bar offers:
+
+| Action | What it does |
+|---|---|
+| **Tags** | Add tags; existing ones stay |
+| **Remove tags** | Remove just these tags |
+| **Correspondent** | Set or remove the correspondent |
+| **Date** | Set or remove the document date |
+| **Storage path** | Set the storage path; filed documents move right away |
+| **File** | File documents from the inbox using their storage path |
+| **Recognize text again** | Run recognition and suggestions once more |
+| **Delete** | Move to the trash |
+
+### Saved views
+
+A combination of filters, sorting and layout you use often can be saved under **Views** with **Save view**. If you like, it then appears in the side bar with its number of results. If you later change the filters, FerrumCloud asks **Filters changed: update the view?**. **Manage views** lets you rename views, reorder them and choose which ones appear **In sidebar**. Saved views are private.
+
+## Duplicates
+
+Before text recognition starts, FerrumCloud compares the content of a new file with the existing documents. If the same content already exists, the card is marked **Duplicate**, with **Open existing** and **Delete duplicate**. If you file it anyway, FerrumCloud asks once more.
+
+## Mail into your inbox
+
+FerrumCloud can pick up mail from a folder of your mailbox and turn it into PDF files that look as close to the original as possible: with a header (From, To, Cc, Date, Subject), tables, colors and embedded pictures. All attachments land as separate files next to it in the inbox.
+
+Manage mailboxes with the gear under **Mailboxes** (or in Mail under **Manage mailboxes**; it is the same dialog). For fetching, these fields matter:
+
+| Field | Meaning |
+|---|---|
+| **IMAP server**, **Port**, **Encryption**, **Username**, **Password** | Access to your mailbox |
+| **Fetch into the inbox automatically** | Turns fetching on |
+| **Folder to fetch** | Only mail in this folder is fetched, `Consume` by default |
+| **After fetching** | **Move to another folder** (`Consume/Erledigt` by default), **Mark as read and keep** or **Delete (only if something was stored)** |
+| **Store in inbox** | **My inbox** or a shared inbox |
+| **Load images from the internet** | Makes the PDF look like the original mail; the sender may notice that it was opened |
+
+**Test connection** checks access, **Fetch now** fetches right away. Otherwise FerrumCloud checks every 10 minutes. If fetching fails, you get a notification at most once an hour.
+
+> **Tip:** Set up a filter with your mail provider that moves invoices from certain senders straight into the `Consume` folder. They then land in your inbox without you lifting a finger, and with the condition **Sender is** in a rule they get the right correspondent too.
+
+FerrumCloud stores passwords encrypted, and they never leave the server. Everyone sees and changes only their own mailboxes, administrators included.
