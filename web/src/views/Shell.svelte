@@ -82,6 +82,12 @@
   <AppFrame {me} {onLogout}>
     {#snippet sidebar()}
       <nav class="nav">
+        <div class="section">{t('frame.admin')}</div>
+        {#each adminModules as m (m.id)}
+          <a href={modulePath(m.id)} class:active={active?.id === m.id} onclick={(e) => go(e, modulePath(m.id))}>
+            <Icon name={m.icon} />{label(m)}
+          </a>
+        {/each}
         {#if hasBackup}
           <div class="section">{t('module.backup')}</div>
           {#each backupPages as p (p.id)}
@@ -90,12 +96,6 @@
             </a>
           {/each}
         {/if}
-        <div class="section">{t('frame.admin')}</div>
-        {#each adminModules as m (m.id)}
-          <a href={modulePath(m.id)} class:active={active?.id === m.id} onclick={(e) => go(e, modulePath(m.id))}>
-            <Icon name={m.icon} />{label(m)}
-          </a>
-        {/each}
       </nav>
     {/snippet}
     {#snippet toolbar()}

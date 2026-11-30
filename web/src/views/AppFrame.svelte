@@ -62,15 +62,6 @@
     navigate(path)
   }
 
-  let adminItems = $derived(
-    me.isAdmin
-      ? [
-          { icon: 'settings', label: t('module.settings'), action: () => go('/m/settings') },
-          { icon: 'users', label: t('module.accounts'), action: () => go('/m/accounts') },
-          { icon: 'server', label: t('module.system'), action: () => go('/m/system') },
-        ]
-      : [],
-  )
   // Sprache als Einstellung des Kontos: gilt auf jedem Gerät. "Wie der Browser" löscht die
   // eigene Wahl.
   async function chooseLanguage(code) {
@@ -136,11 +127,6 @@
         <button class="icon-btn" title={t('appearance.title')} aria-label={t('appearance.title')} onclick={() => (dialog = 'appearance')}>
           <Icon name="palette" />
         </button>
-        {#if adminItems.length}
-          <Menu items={adminItems} align="right">
-            {#snippet trigger()}<span class="icon-btn" title={t('frame.admin')}><Icon name="settings" /></span>{/snippet}
-          </Menu>
-        {/if}
         <Menu items={userItems} align="right" header={me.username}>
           {#snippet trigger()}<span class="avatar" title={me.username}>{me.username.slice(0, 1).toUpperCase()}</span>{/snippet}
         </Menu>

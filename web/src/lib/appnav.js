@@ -79,9 +79,16 @@ export function railEntries(mods, wikis = [], { docs = null } = {}) {
   if (has('music')) out.push({ id: 'music', icon: 'music', label: 'music.title', path: '/music' })
   if (has('bookmarks')) out.push({ id: 'bookmarks', icon: 'bookmark', label: 'bookmarks.title', path: bookmarksPath(null) })
   if (has('watch')) out.push({ id: 'watch', icon: 'eye', label: 'watch.title', path: watchPath(), badge: 'watch' })
-  if (has('backup')) out.push({ id: 'backup', icon: 'backup', label: 'module.backup', path: backupPath('') })
+  // Verwaltung (nur Administratoren, der Server meldet ihnen die Module): ein Eintrag
+  // "Einstellungen", dessen Leiste Einstellungen, Konten, System und Backup nennt.
+  if (has('settings') || has('accounts') || has('backup')) {
+    out.push({ id: 'admin', icon: 'settings', label: 'module.settings', path: has('settings') ? '/m/settings' : backupPath('') })
+  }
   return out
 }
+
+// Module der Verwaltung, die unter dem Eintrag "Einstellungen" liegen.
+const adminIds = ['settings', 'accounts', 'system', 'backup']
 
 // railActive ordnet den aktiven Eintrag der Navigation (activeNav) einem Eintrag der
 // Symbolleiste zu: alle Dokument-Ansichten gehören zu "docs", jedes Wiki zu "wiki".
@@ -89,5 +96,6 @@ export function railActive(active) {
   if (!active) return ''
   if (active === 'docs' || active.startsWith('docs:')) return 'docs'
   if (active.startsWith('wiki:')) return 'wiki'
+  if (adminIds.includes(active)) return 'admin'
   return active
 }

@@ -24,7 +24,7 @@ describe('activeNav', () => {
 describe('railEntries', () => {
   it('lists the sections with module checks and counts', () => {
     const r = railEntries(['mail', 'music', 'backup'], [{ id: 3, alias: 'Doku', site: null }], { docs: { inboxes: [{ count: 2 }, { count: 1 }] } })
-    expect(r.map((e) => e.id)).toEqual(['overview', 'files', 'docs', 'mail', 'wiki', 'books', 'music', 'backup'])
+    expect(r.map((e) => e.id)).toEqual(['overview', 'files', 'docs', 'mail', 'wiki', 'books', 'music', 'admin'])
     expect(r.find((e) => e.id === 'docs').count).toBe(3)
     expect(r.find((e) => e.id === 'wiki').menu).toHaveLength(1)
   })
@@ -37,6 +37,8 @@ describe('railEntries', () => {
     expect(railActive('docs:inbox:4')).toBe('docs')
     expect(railActive('wiki:2')).toBe('wiki')
     expect(railActive('mail')).toBe('mail')
+    expect(railActive('backup')).toBe('admin')
+    expect(railActive('accounts')).toBe('admin')
     expect(railActive('')).toBe('')
   })
 })
