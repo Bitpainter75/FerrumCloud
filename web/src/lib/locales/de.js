@@ -1345,6 +1345,9 @@ export default {
 
   // --- PDF-Werkzeuge ---
   'pdf.edit': "Seiten bearbeiten",
+  'pdf.openExternal': "Im PDF-Programm öffnen",
+  'pdf.pagesCount': "{n} Seiten",
+  'pdf.pageN': "Seite {n}",
   'pdf.title': "Seiten bearbeiten: {name}",
   'pdf.loading': "Seiten werden geladen ...",
   'pdf.pages': "{n} Seiten",

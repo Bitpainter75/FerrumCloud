@@ -12,6 +12,7 @@
   import { reading, readingPx } from '../../lib/reading.svelte.js'
   import { headingId } from '../../lib/sites.js'
   import { createScrollSpy } from '../../lib/scrollspy.js'
+  import PdfPages from './PdfPages.svelte'
   import { t } from '../../lib/i18n.js'
   import { fileKind, fileUrl, joinPath, parentPath } from '../../lib/files.js'
   import { renderMarkdown, isRelativeUrl, enhanceMarkdown } from '../../lib/markdown.js'
@@ -36,6 +37,11 @@
   let isBook = $derived(!!file && !urls && kind === 'book')
   let readerModule = $derived(isBook ? import('./BookReader.svelte') : null)
   let path = $derived(file ? file.path : '')
+  // PDF im Rahmen zeigen nur Browser auf dem Rechner; auf dem Handy (Chrome gar nicht, Safari nur
+  // die erste Seite) und ohne eingebauten PDF-Betrachter als Seitenbilder.
+  const pdfAsImages =
+    typeof window !== 'undefined' &&
+    (navigator.pdfViewerEnabled === false || window.matchMedia('(max-width: 900px), (pointer: coarse)').matches)
   let area = $derived(file ? file.area : 0)
   let text = $state('')
   let textError = $state(false)
@@ -186,7 +192,17 @@
       {:else if kind === 'audio'}
         <audio src={src} controls></audio>
       {:else if kind === 'pdf'}
-        <iframe src={src} title={file.name}></iframe>
+        {#if pdfAsImages && !urls}
+          <PdfPages {area} {path} mtime={file.mtime} {src} />
+        {:else if pdfAsImages}
+          <!-- Freigabelinks und Mail-Anhänge: keine Seitenbilder, also an das PDF-Programm geben. -->
+          <div class="pdfopen">
+            <Icon name="file" size={44} />
+            <a class="btn-open" href={src} target="_blank" rel="noopener">{t('pdf.openExternal')}</a>
+          </div>
+        {:else}
+          <iframe src={src} title={file.name}></iframe>
+        {/if}
       {:else if kind === 'markdown'}
         {#if textError}
           <p class="dim">{t('files.previewFailed')}</p>
@@ -320,6 +336,22 @@
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
+  }
+
+  .pdfopen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin: auto;
+    color: var(--text-dim);
+  }
+
+  .btn-open {
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-text);
   }
 
   iframe {

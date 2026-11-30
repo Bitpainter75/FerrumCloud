@@ -325,7 +325,7 @@ func TestPDFReplaceKeepsPermissions(t *testing.T) {
 
 func TestPDFPageBadRequest(t *testing.T) {
 	e, _, a := pdfEnv(t)
-	for _, q := range []string{"page=0", "page=x", "page=1&size=99"} {
+	for _, q := range []string{"page=0", "page=x", "page=1&size=99", "page=1&size=2048"} {
 		if r := e.do(e.anna, "GET", fmt.Sprintf("/pdfpage?area=%d&path=scan.pdf&%s", a.ID, q), nil); r.code != 400 {
 			t.Fatalf("%s: %d", q, r.code)
 		}

@@ -156,6 +156,11 @@ func (m *Module) pdfPageCount(ctx context.Context, root *os.Root, p string) (int
 	return n, nil
 }
 
+// pdfPageSizes sind die Kanten für Seitenbilder: die der Vorschaubilder und dazu große zum Lesen
+// (der Betrachter zeigt PDF auf dem Handy als Seitenbilder, weil die Browser dort keine PDF im
+// Rahmen anzeigen).
+var pdfPageSizes = map[int]bool{128: true, 256: true, 512: true, 1024: true, 1600: true}
+
 // handlePDFPage liefert die Vorschau einer einzelnen Seite (pdftoppm), zwischengespeichert wie
 // die Vorschaubilder. Der Schlüssel enthält Seite, Änderungszeit und Größe der Datei.
 func (m *Module) handlePDFPage(w http.ResponseWriter, r *http.Request) {
@@ -178,7 +183,7 @@ func (m *Module) handlePDFPage(w http.ResponseWriter, r *http.Request) {
 	edge := 256
 	if s := q.Get("size"); s != "" {
 		n, err := strconv.Atoi(s)
-		if err != nil || !thumbSizes[n] {
+		if err != nil || !pdfPageSizes[n] {
 			m.fail(w, errBadRequest)
 			return
 		}
