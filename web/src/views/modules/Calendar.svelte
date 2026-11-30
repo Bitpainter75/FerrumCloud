@@ -3,6 +3,7 @@
   // Ansicht und Zeitraum, in der Mitte Monat, Woche, Tag, Agenda oder Aufgaben. Adressen wie
   // /calendar?event=5&at=2026-12-01 öffnen einen Termin (Links aus Erinnerungen),
   // /calendar?doc=<bereich>:<pfad> legt einen Termin zu einem Dokument an.
+  import ToolMenu from '../ToolMenu.svelte'
   import PageBar from '../PageBar.svelte'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -330,9 +331,7 @@
         <button onclick={today}>{t('calendar.today')}</button>
         <button onclick={() => step(1)} title={t('calendar.next')} aria-label={t('calendar.next')}><Icon name="chevron-right" size={18} /></button>
       {/if}
-      <select value={mode} onchange={(e) => setMode(e.currentTarget.value)} aria-label={t('calendar.view')}>
-        {#each modes as m (m)}<option value={m}>{t('calendar.mode.' + m)}</option>{/each}
-      </select>
+      <ToolMenu icon="layout" label={t('calendar.mode.' + mode)} items={modes.map((m) => ({ label: t('calendar.mode.' + m), active: mode === m, action: () => setMode(m) }))} />
     {/snippet}
   </PageBar>
 

@@ -4,6 +4,7 @@
   // gewählte Mail. Die Liste ist in der Breite verstellbar. Auf dem Handy eine Spalte: Liste,
   // nach einem Tipp die Mail mit Weg zurück. Gelesen wird direkt vom IMAP-Server; geschrieben
   // wird im Schreibfenster (mail/Composer.svelte), Mails im Entwürfe-Ordner öffnen sich dort.
+  import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import { onMount, onDestroy, untrack } from 'svelte'
@@ -529,9 +530,9 @@
   }
 
   let filterItems = $derived([
-    { icon: search.unseen ? 'check' : 'mail', label: t('mailclient.filterUnseen'), action: () => ((search.unseen = !search.unseen), onsearch()) },
-    { icon: search.flagged ? 'check' : 'star', label: t('mailclient.filterFlagged'), action: () => ((search.flagged = !search.flagged), onsearch()) },
-    { icon: search.all ? 'check' : 'folder', label: t('mailclient.searchAll'), action: () => ((search.all = !search.all), onsearch()) },
+    { icon: 'mail', label: t('mailclient.filterUnseen'), active: search.unseen, action: () => ((search.unseen = !search.unseen), onsearch()) },
+    { icon: 'star', label: t('mailclient.filterFlagged'), active: search.flagged, action: () => ((search.flagged = !search.flagged), onsearch()) },
+    { icon: 'folder', label: t('mailclient.searchAll'), active: search.all, action: () => ((search.all = !search.all), onsearch()) },
   ])
 
   // --- Ordner verwalten ---
@@ -802,9 +803,7 @@
     <PageBar icon="mail" title={folderLabel} newLabel={t('mailclient.compose.newShort')} onnew={account ? () => compose('new') : null}>
       {#snippet info()}{#if total && !searching}<span class="dim small">{total}</span>{/if}{/snippet}
       {#snippet tools()}
-        <Menu items={filterItems} align="right" label={t('mailclient.filters')}>
-          {#snippet trigger()}<span class="btn" class:on={search.unseen || search.flagged || search.all} title={t('mailclient.filters')}><Icon name="filter" size={18} /></span>{/snippet}
-        </Menu>
+        <ToolMenu icon="filter" label={t('filter.title')} items={filterItems} highlight={search.unseen || search.flagged || search.all} />
         <button onclick={() => { loadFolders(account); loadList() }} title={t('mailclient.refresh')} aria-label={t('mailclient.refresh')}><Icon name="refresh" size={18} /></button>
         {#if account}<button data-write onclick={() => newFolder('')} title={t('mailclient.newFolder')} aria-label={t('mailclient.newFolder')}><Icon name="folder-plus" size={18} /></button>{/if}
       {/snippet}
@@ -1000,28 +999,9 @@
     background: var(--surface-2);
   }
 
-  .btn {
-    display: inline-flex;
-    padding: 8px;
-    border: none;
-    border-radius: 8px;
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-  }
-
   .info {
     margin: 0 0 8px;
     color: var(--text);
-  }
-
-  .btn:hover,
-  .btn.on {
-    background: var(--surface-2);
-  }
-
-  .btn.on {
-    color: var(--accent);
   }
 
   .layout {

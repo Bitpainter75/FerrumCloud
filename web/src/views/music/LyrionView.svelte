@@ -3,6 +3,9 @@
   // Tippen, Sortierung, Filter Favoriten und Interpret, Stern je Album (Favorit auf dem Server),
   // Album-Ansicht mit Titeln. Abgespielt wird im Browser über den Player oder, wenn ein Gerät
   // dieses Servers gewählt ist, auf dem Gerät.
+  import PageBar from '../PageBar.svelte'
+  import SortMenu from '../SortMenu.svelte'
+  import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import { untrack } from 'svelte'
   import Icon from '../Icon.svelte'
@@ -85,6 +88,13 @@
   })
 
   let timer
+  // Gleiches Feld noch einmal: Richtung umkehren, sonst nach dem neuen Feld.
+  function pickSort(id) {
+    if (sort === id) desc = !desc
+    else sort = id
+    load()
+  }
+
   function onsearch() {
     clearTimeout(timer)
     timer = setTimeout(() => load(), 250)
@@ -202,24 +212,20 @@
     </div>
   </section>
 {:else}
-  <div class="tools">
-    <select bind:value={sort} onchange={() => load()} aria-label={t('music.sort')}>
-      {#each ['added', 'artist', 'album', 'year'] as s (s)}<option value={s}>{t('lyrion.sort.' + s)}</option>{/each}
-    </select>
-    <button class="icon-btn" title={t('music.order')} aria-label={t('music.order')} onclick={() => ((desc = !desc), load())}>
-      <Icon name={desc ? 'chevron-up' : 'chevron-down'} size={18} />
-    </button>
-    <button class="chipbtn" class:on={fav} aria-pressed={fav} onclick={() => ((fav = !fav), load())}><Icon name="star" weight={fav ? 'fill' : 'regular'} size={16} /> {t('lyrion.favorites')}</button>
-    <select bind:value={artist} onchange={() => load()} aria-label={t('lyrion.artist')}>
-      <option value="">{t('lyrion.allArtists')}</option>
-      {#each artists as ar (ar.id)}<option value={ar.id}>{ar.name}</option>{/each}
-    </select>
-    <span class="grow"></span>
-    <!-- Wiedergabe auf: Gerät wählen, auch ohne dass schon etwas läuft (wie in FerrumKix). -->
-    <DevicePicker down labeled />
-    <button class="plain" onclick={refresh} title={t('lyrion.rescanHint')}><Icon name="refresh" size={16} /> {t('lyrion.rescan')}</button>
-    <button class="plain" onclick={() => (mirror = true)}><Icon name="download" size={16} /> {t('lyrion.mirror')}</button>
-  </div>
+  <PageBar icon="server" title={server.name}>
+    {#snippet tools()}
+      <ToolMenu icon="filter" label={t('filter.title')} highlight={fav} items={[{ icon: fav ? 'check' : 'star', label: t('lyrion.favorites'), active: fav, action: () => ((fav = !fav), load()) }]} />
+      <select bind:value={artist} onchange={() => load()} aria-label={t('lyrion.artist')}>
+        <option value="">{t('lyrion.allArtists')}</option>
+        {#each artists as ar (ar.id)}<option value={ar.id}>{ar.name}</option>{/each}
+      </select>
+      <SortMenu fields={['added', 'artist', 'album', 'year'].map((id) => ({ id, label: t('lyrion.sort.' + id) }))} key={sort} {desc} onpick={pickSort} />
+      <!-- Wiedergabe auf: Gerät wählen, auch ohne dass schon etwas läuft (wie in FerrumKix). -->
+      <DevicePicker down labeled />
+      <button onclick={refresh} title={t('lyrion.rescanHint')}><Icon name="refresh" size={16} /><span class="lbl">{t('lyrion.rescan')}</span></button>
+      <button onclick={() => (mirror = true)} title={t('lyrion.mirror')}><Icon name="download" size={16} /><span class="lbl">{t('lyrion.mirror')}</span></button>
+    {/snippet}
+  </PageBar>
 
   {#if loading && !albums.length}
     <p class="dim">{t('app.loading')}</p>
@@ -253,30 +259,6 @@
 {/if}
 
 <style>
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 14px;
-  }
-
-  .tools select {
-    width: auto;
-    max-width: 200px;
-  }
-
-  .grow {
-    flex: 1;
-  }
-
-  .chipbtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .chipbtn.on,
   .abtns .on {
     border-color: var(--accent);
     color: var(--accent);

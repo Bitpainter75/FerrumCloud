@@ -7,6 +7,7 @@
   // lalbum=<Album> und artist=<Interpret> zeigt die Bibliothek eines Lyrion-Servers;
   // tab=conversions die Umwandlungen; action=tags|convert mit area, dir und wahlweise file öffnet
   // den Tag-Editor bzw. Umwandeln (Einstieg aus dem Kontextmenü der Ablage).
+  import SortMenu from '../SortMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import { onMount, onDestroy, untrack } from 'svelte'
@@ -446,6 +447,13 @@
     onsearch()
   }))
 
+  // Sortierung der Alben: gleiches Feld kehrt die Richtung um.
+  function pickAlbumSort(id) {
+    if (sort === id) order = order === 'desc' ? 'asc' : 'desc'
+    else sort = id
+    loadAlbums()
+  }
+
   function onsearch() {
     clearTimeout(timer)
     timer = setTimeout(() => (tab === 'tracks' ? loadTracks() : loadAlbums()), 250)
@@ -494,12 +502,7 @@
     <PageBar icon={tab === 'tracks' ? 'music' : 'disc'} title={t('music.cat.' + tab)}>
       {#snippet tools()}
         {#if tab === 'albums'}
-          <select bind:value={sort} onchange={loadAlbums} aria-label={t('music.sort')}>
-            {#each ['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'] as s (s)}<option value={s}>{t('music.sort.' + s)}</option>{/each}
-          </select>
-          <button title={t('music.order')} aria-label={t('music.order')} onclick={() => ((order = order === 'desc' ? 'asc' : 'desc'), loadAlbums())}>
-            <Icon name={order === 'desc' ? 'chevron-down' : 'chevron-up'} size={18} />
-          </button>
+          <SortMenu fields={['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'].map((id) => ({ id, label: t('music.sort.' + id) }))} key={sort} desc={order === 'desc'} onpick={pickAlbumSort} />
         {/if}
       {/snippet}
     </PageBar>

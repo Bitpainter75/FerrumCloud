@@ -2,6 +2,7 @@
   // Bibliothek "Bücher": alle E-Books, die das Konto lesen darf, mit Cover, Titel, Autor, Serie
   // und eigenem Fortschritt. Die Bücher bleiben gewöhnliche Dateien in ihren Ordnern; hier ist nur
   // eine Sicht darauf. Oben eine Reihe "Weiterlesen", links Filter nach Stand, Autor und Serie.
+  import SortMenu from '../SortMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import { onMount } from 'svelte'
@@ -145,12 +146,7 @@
   {#if rootsSet}
     <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))}>
       {#snippet tools()}
-        <select bind:value={sort} onchange={load} aria-label={t('books.sort')}>
-          <option value="title">{t('books.sort.title')}</option>
-          <option value="author">{t('books.sort.author')}</option>
-          <option value="added">{t('books.sort.added')}</option>
-          <option value="read">{t('books.sort.read')}</option>
-        </select>
+        <SortMenu fields={['title', 'author', 'added', 'read'].map((id) => ({ id, label: t('books.sort.' + id) }))} key={sort} onpick={(id) => ((sort = id), load())} />
       {/snippet}
     </PageBar>
   {/if}

@@ -360,3 +360,30 @@ body.fnx-offline [data-write] {
     --bottom-nav: calc(60px + env(safe-area-inset-bottom));
   }
 }
+
+/* Auslöser der Menüs in den Werkzeugleisten (Sortieren, Filter, Ansicht): gleich in allen
+   Bereichen. Die Beschriftung entfällt auf schmalen Fenstern. */
+.tool-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tool-trigger:hover {
+  background: var(--surface-2);
+}
+
+.tool-trigger.on {
+  color: var(--accent);
+}
+
+@media (max-width: 1100px) {
+  .tool-trigger .lbl {
+    display: none;
+  }
+}

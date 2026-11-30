@@ -237,6 +237,7 @@ export default {
   'files.newNoteName': 'Notiz.md',
   'files.searchHint': 'Überall suchen',
   'search.in': "In {area} suchen",
+  'filter.title': "Filter",
   'search.everywhere': "Überall suchen",
   'gsearch.title': "Suche nach „{q}“",
   'gsearch.none': "Nichts gefunden.",

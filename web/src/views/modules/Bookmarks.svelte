@@ -3,6 +3,7 @@
   // Leiste (Alle, Ohne Ordner, Ordnerbaum, Schlagworte), oben "Neu" und die Suche, in der Mitte
   // die Liste oder Kacheln. Die Adresse hält den Ordner fest (/m/bookmarks/folder/<id>);
   // /m/bookmarks/new nimmt Geteiltes vom Handy und vom Bookmarklet an.
+  import SortMenu from '../SortMenu.svelte'
   import { useSectionSearch, focusSearch } from '../../lib/searchstore.svelte.js'
   import { onMount, untrack } from 'svelte'
   import { offline, isMarked as offlineMarked, mark as offlineMark, unmark as offlineUnmark } from '../../lib/offlinestore.svelte.js'
@@ -563,14 +564,7 @@
     else if (e.key === 'Enter' && selectedItems.length === 1) openUrl(selectedItems[0])
   }
 
-  let sortItems = $derived(
-    sortFields.map((f) => ({
-      icon: sort === f ? (order === 'desc' ? 'chevron-down' : 'chevron-right') : 'sort',
-      label: t('bookmarks.sortBy.' + f),
-      active: sort === f,
-      action: () => setSort(f),
-    })),
-  )
+  let sortFieldItems = $derived(sortFields.map((f) => ({ id: f, label: t('bookmarks.sortBy.' + f) })))
 
   let toolItems = $derived([
     { icon: 'upload', label: t('bookmarks.import'), action: () => (dialog = { kind: 'import' }) },
@@ -645,9 +639,7 @@
         <button title={t('bookmarks.view')} onclick={() => setView(view === 'grid' ? 'list' : 'grid')}>
           <Icon name={view === 'grid' ? 'list' : 'grid'} size={18} /><span class="lbl">{t('bookmarks.view')}</span>
         </button>
-        <Menu items={sortItems} align="right" label={t('bookmarks.sort')}>
-          {#snippet trigger()}<span class="seg-btn"><Icon name="sort" size={18} /><span class="lbl">{t('bookmarks.sort')}</span></span>{/snippet}
-        </Menu>
+        <SortMenu fields={sortFieldItems} key={sort} desc={order === 'desc'} onpick={setSort} />
         <Menu items={toolItems} align="right" label={t('bookmarks.tools')}>
           {#snippet trigger()}<span class="seg-btn" title={t('bookmarks.tools')}><Icon name="settings" size={18} /></span>{/snippet}
         </Menu>

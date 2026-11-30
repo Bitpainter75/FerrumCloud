@@ -3,6 +3,7 @@
   // oben "Neu" und die Suche, in der Mitte Ordner als Kacheln und Dateien als Karten mit
   // Vorschau (oder als Liste), rechts auf Wunsch die Details. Die Adresse
   // /m/files/<Bereich>/<Pfad> bzw. /m/files/kind/<Art> hält den Ort fest.
+  import SortMenu from '../SortMenu.svelte'
   import { instance } from '../../lib/instance.svelte.js'
   import { offline, isMarked, mark, unmark } from '../../lib/offlinestore.svelte.js'
   import { onMount, untrack } from 'svelte'
@@ -1326,14 +1327,8 @@
       : []),
   ])
 
-  let sortItems = $derived([
-    ...['name', 'mtime', 'size'].map((by) => ({
-      icon: sortBy === by ? (sortDesc ? 'chevron-down' : 'chevron-right') : 'sort',
-      label: t('files.sortBy.' + by),
-      active: sortBy === by,
-      action: () => setSort(by),
-    })),
-    { divider: true },
+  let sortFields = $derived(['name', 'mtime', 'size'].map((by) => ({ id: by, label: t('files.sortBy.' + by) })))
+  let sortExtra = $derived([
     ...(inFolder && !hits ? [{ icon: 'folder', label: t('files.viewApplyBelow'), action: viewForSubfolders }] : []),
     { icon: 'refresh', label: t('files.viewReset'), action: viewReset },
   ])
@@ -1472,9 +1467,7 @@
             <Icon name={view === 'grid' ? 'list' : 'grid'} size={18} /><span class="lbl">{t('files.view')}</span>
           </button>
           {#if !loc.kind}
-            <Menu items={sortItems} align="right" label={t('files.sort')}>
-              {#snippet trigger()}<span class="seg-btn"><Icon name="sort" size={18} /><span class="lbl">{t('files.sort')}</span></span>{/snippet}
-            </Menu>
+            <SortMenu fields={sortFields} key={sortBy} desc={sortDesc} onpick={setSort} extra={sortExtra} />
           {/if}
         </div>
         {/if}
@@ -1804,8 +1797,7 @@
     overflow: visible;
   }
 
-  .seg > button,
-  .seg-btn {
+  .seg > button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1824,8 +1816,7 @@
     border-left: 1px solid var(--border);
   }
 
-  .seg > button:hover,
-  .seg-btn:hover {
+  .seg > button:hover {
     background: var(--surface-2);
   }
 

@@ -238,6 +238,7 @@ export default {
   'files.newNoteName': 'Note.md',
   'files.searchHint': 'Search everywhere',
   'search.in': "Search {area}",
+  'filter.title': "Filter",
   'search.everywhere': "Search everywhere",
   'gsearch.title': "Results for “{q}”",
   'gsearch.none': "Nothing found.",
