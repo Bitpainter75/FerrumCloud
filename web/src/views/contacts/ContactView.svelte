@@ -104,9 +104,11 @@
     object-fit: cover;
   }
 
+  /* Mindestens 180 px für den Namen: reicht der Platz neben den Knöpfen nicht, rutschen diese in
+     eine eigene Zeile, statt über einem langen Nachnamen zu liegen. */
   .who {
     display: flex;
-    flex: 1;
+    flex: 1 1 180px;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
@@ -115,6 +117,7 @@
   .who h2 {
     margin: 0;
     font-size: 1.4rem;
+    overflow-wrap: anywhere;
   }
 
   .tools {
