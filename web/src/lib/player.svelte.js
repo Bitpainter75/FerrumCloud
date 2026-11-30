@@ -4,7 +4,9 @@
 // des Benutzers.
 //
 // Lückenlos: zwei Audio-Elemente im Wechsel. Etwa 15 Sekunden vor dem Ende lädt das zweite den
-// nächsten Titel, beim Ende startet es sofort.
+// nächsten Titel, beim Ende startet es sofort. Zum nächsten Titel geht es nur nach einem echten
+// "ended" des laufenden Elements (oder wenn ein Titel sich gar nicht laden lässt); bricht ein Titel
+// mittendrin ab, wird er an derselben Stelle neu geladen (Regeln in lib/playback.js).
 import {
   streamUrl,
   opusSupported,
@@ -22,7 +24,9 @@ import {
   queueItemOf,
   shouldCount,
   setRating,
+  playableOf,
 } from './music.js'
+import { onEndedAction, onErrorAction, retryDelay, RETRY_RESET_SECONDS } from './playback.js'
 import { writeOrQueue } from './offline.js'
 
 const PRELOAD_SECONDS = 15
@@ -88,6 +92,7 @@ export function setRemoteControl(r) {
 
 // pauseLocal hält die Wiedergabe im Browser an (beim Wechsel auf ein Lyrion-Gerät).
 export function pauseLocal() {
+  cancelRetry()
   if (audios && !audios[0].paused) audios[0].pause()
 }
 
@@ -130,18 +135,18 @@ function ensureAudio() {
     a.addEventListener('play', () => {
       if (a === audios[0]) player.playing = true
     })
+    a.addEventListener('playing', () => {
+      if (a === audios[0]) recovery.played = true
+    })
     a.addEventListener('pause', () => {
       if (a === audios[0] && !a.ended) {
         player.playing = false
         saveSoon(true)
       }
     })
+    // Fehler des vorgeladenen Elements zählen hier nicht; onEnded lädt den Titel dann neu.
     a.addEventListener('error', () => {
-      if (a !== audios[0]) return
-      player.error = 'play_failed'
-      // Fehlende oder kaputte Datei überspringen statt anzuhalten.
-      const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat === 'all' ? 'all' : 'off' })
-      if (n >= 0 && n !== player.index) playIndex(n)
+      if (a === audios[0]) onError(a)
     })
   }
   return audios
@@ -195,8 +200,73 @@ export async function rateTrack(item, change) {
   }
 }
 
+// Wiederherstellen nach Abbrüchen, je Titel (Index): Zahl der Versuche, Stelle des letzten
+// verfrühten Endes, ob der Titel schon gespielt hat.
+let recovery = { index: -1, attempts: 0, lastStop: null, retryAt: 0, played: false }
+let retryTimer = null
+
+function resetRecovery(n) {
+  recovery = { index: n, attempts: 0, lastStop: null, retryAt: 0, played: false }
+}
+
+function cancelRetry() {
+  if (retryTimer) clearTimeout(retryTimer)
+  retryTimer = null
+}
+
+// isLive: der Titel kommt als live umgewandelter Strom ohne Länge (ffmpeg auf dem Server).
+function isLive(item) {
+  return !!item && item.source !== 'lyrion' && playableOf(infoOf(item)) === 'transcode'
+}
+
+// retryAt lädt den laufenden Titel nach kurzer Pause an der Stelle pos neu.
+function retryAt(pos) {
+  cancelRetry()
+  const n = player.index
+  const delay = retryDelay(recovery.attempts)
+  recovery.attempts++
+  recovery.retryAt = pos
+  retryTimer = setTimeout(() => {
+    retryTimer = null
+    if (!remote && player.index === n) playIndex(n, pos, true)
+  }, delay)
+}
+
+function onError(a) {
+  if (!a.getAttribute?.('src') || player.index < 0) return
+  const code = a.error?.code || 0
+  const pos = a.currentTime || player.position || 0
+  const played = recovery.played || (a.currentTime || 0) > 0
+  const action = onErrorAction({ code, played, attempts: recovery.attempts })
+  if (action === 'ignore') return
+  player.error = 'play_failed'
+  if (action === 'retry') return retryAt(pos)
+  if (action === 'skip') {
+    // Datei fehlt oder lässt sich nicht abspielen: weiter zum nächsten Titel.
+    const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat === 'all' ? 'all' : 'off' })
+    if (n >= 0 && n !== player.index) playIndex(n)
+    else haltAt(a, pos)
+    return
+  }
+  haltAt(a, pos)
+}
+
+// haltAt hält an der Stelle an; Abspielen lädt den Titel dort neu (togglePlay sieht den Fehler).
+function haltAt(a, pos) {
+  cancelRetry()
+  a.pause()
+  player.playing = false
+  player.position = pos
+  saveSoon(true)
+}
+
 function onTime(a) {
   if (!audios || a !== audios[0]) return
+  if ((a.currentTime || 0) > 0) recovery.played = true
+  if (recovery.attempts && (a.currentTime || 0) - recovery.retryAt > RETRY_RESET_SECONDS) {
+    recovery.attempts = 0
+    recovery.lastStop = null
+  }
   trackListen(a)
   player.position = a.currentTime || 0
   updatePositionState()
@@ -215,6 +285,21 @@ function onTime(a) {
 
 function onEnded(a) {
   if (!audios || a !== audios[0]) return
+  // Ende vor der Zeit (abgerissener Strom): an der Stelle neu laden statt weiterzuspringen.
+  const item = player.queue[player.index]
+  const pos = a.currentTime || 0
+  const action = onEndedAction({
+    position: pos,
+    elementDuration: a.duration,
+    trackDuration: infoOf(item)?.duration,
+    live: isLive(item),
+    attempts: recovery.attempts,
+    lastStop: recovery.lastStop,
+  })
+  if (action === 'retry') {
+    recovery.lastStop = pos
+    return retryAt(pos)
+  }
   if (player.repeat === 'one') {
     a.currentTime = 0
     startListen(player.queue[player.index])
@@ -234,8 +319,10 @@ function onEnded(a) {
   const pre = audios[1]
   if (n === preloadedIndex && !pre.error && pre.readyState >= 3) {
     clearPendingSeek()
+    cancelRetry()
     audios.reverse()
     player.index = n
+    resetRecovery(n)
     startListen(player.queue[n])
     player.position = 0
     player.duration = audios[0].duration || 0
@@ -245,10 +332,22 @@ function onEnded(a) {
     started.play().catch((err) => {
       if (err?.name !== 'AbortError' && audios[0] === started && player.index === n) playIndex(n)
     })
-    audios[1].removeAttribute('src')
+    unload(audios[1])
     updateMediaSession()
     saveSoon(true)
   } else playIndex(n)
+}
+
+// unload leert ein Element ganz. removeAttribute allein bricht einen laufenden Abruf nicht ab;
+// ein vergessenes Vorladen hielte sonst die Verbindung (und bei Umwandlung einen ffmpeg-Platz).
+function unload(el) {
+  if (!el.getAttribute?.('src') && !el.src) return
+  el.removeAttribute('src')
+  try {
+    el.load()
+  } catch {
+    // ohne load (Tests)
+  }
 }
 
 // pendingSeek: Sprung an eine gemerkte Stelle, sobald die Angaben des Titels geladen sind.
@@ -260,12 +359,15 @@ function clearPendingSeek() {
   pendingSeek = null
 }
 
-// playIndex: Titel n der Warteschlange von vorn (oder ab at) abspielen.
-export function playIndex(n, at = 0) {
+// playIndex: Titel n der Warteschlange von vorn (oder ab at) abspielen. retry: Neuladen nach
+// einem Abbruch, die Zählung der Versuche bleibt.
+export function playIndex(n, at = 0, retry = false) {
   // Wer im Browser abspielt, wählt damit den Browser als Ausgabe.
   if (remote) remote.release()
   const a = ensureAudio()
   if (!a || n < 0 || n >= player.queue.length) return
+  cancelRetry()
+  if (!retry || recovery.index !== n) resetRecovery(n)
   player.index = n
   player.error = ''
   player.position = at
@@ -278,7 +380,7 @@ export function playIndex(n, at = 0) {
   // begann er mittendrin).
   clearPendingSeek()
   a[0].src = streamUrl(t, opusOk)
-  a[1].removeAttribute('src')
+  unload(a[1])
   if (at > 0) {
     const el = a[0]
     const src = el.src
@@ -302,6 +404,13 @@ export function togglePlay() {
   const a = ensureAudio()
   if (!a) return
   if (!player.queue.length) return
+  // Wartet der Player gerade auf ein Neuladen, heißt der Knopf "Pause".
+  if (retryTimer) {
+    cancelRetry()
+    player.playing = false
+    saveSoon(true)
+    return
+  }
   if (!player.started || !a[0].src) {
     playIndex(Math.max(0, player.index), player.position)
     return
@@ -309,7 +418,9 @@ export function togglePlay() {
   // Steht das Element mit einem Fehler oder ohne Daten (etwa eine abgerissene Verbindung), hilft
   // ein bloßes play() nicht: dann an derselben Stelle neu laden.
   if (a[0].paused) {
-    if (a[0].error || a[0].networkState === 3) return playIndex(player.index, a[0].currentTime || 0)
+    if (a[0].error || a[0].networkState === 3) return playIndex(player.index, a[0].currentTime || player.position || 0)
+    // Nach einem Abbruch vor der Zeit steht das Element auf "ended"; play() finge von vorn an.
+    if (a[0].ended && player.position > 0) return playIndex(player.index, player.position)
     a[0].play().catch((err) => {
       if (err?.name !== 'AbortError') playIndex(player.index, a[0].currentTime || 0)
     })
@@ -318,6 +429,7 @@ export function togglePlay() {
 
 export function stop() {
   if (remote) return remote.stop()
+  cancelRetry()
   if (!audios) return
   audios[0].pause()
   audios[0].currentTime = 0
@@ -452,10 +564,11 @@ export function removeAt(i) {
 }
 
 export function clearQueue() {
+  cancelRetry()
   if (audios) {
     audios[0].pause()
-    audios[0].removeAttribute('src')
-    audios[1].removeAttribute('src')
+    unload(audios[0])
+    unload(audios[1])
   }
   player.queue = []
   player.index = -1
