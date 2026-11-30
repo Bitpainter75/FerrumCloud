@@ -7,6 +7,14 @@ import { untrack } from 'svelte'
 
 export const globalSearch = $state({ query: '', seq: 0, section: null })
 
+// Suchwort für den nächsten Bereich, der sich anmeldet ("Alle anzeigen" der Suche in der
+// Übersicht): er übernimmt es und sucht gleich.
+let pending = ''
+
+export function searchInSection(q) {
+  pending = q
+}
+
 // Angemeldete Bereiche als Stapel: der zuletzt angemeldete gilt (Lyrion innerhalb der Musik).
 let sections = []
 
@@ -20,8 +28,11 @@ function topSection() {
 export function useSectionSearch(owner, label, onquery) {
   untrack(() => {
     sections = [...sections.filter((x) => x.owner !== owner), { owner, label, onquery }]
-    globalSearch.query = ''
+    const q = pending
+    pending = ''
+    globalSearch.query = q
     topSection()
+    if (q) setTimeout(() => onquery(q), 0)
   })
   return () =>
     untrack(() => {

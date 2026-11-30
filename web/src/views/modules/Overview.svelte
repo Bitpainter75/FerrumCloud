@@ -4,6 +4,8 @@
   // (users.dashboard); Kacheln für Administratoren und zu fehlenden Modulen fallen weg. Jede
   // Kachel lädt für sich; neu geladen wird beim Zurückkehren auf die Seite und alle 60 Sekunden,
   // solange sie sichtbar ist. Vertrag in docs/uebersicht-api.md.
+  import GlobalSearch from '../overview/GlobalSearch.svelte'
+  import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import '../overview/tile.css'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -30,6 +32,9 @@
   const components = { inbox: InboxTile, mail: MailTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
 
   let modules = $state(null)
+  // Globale Suche: das Suchfeld oben sucht in der Übersicht über alle Bereiche.
+  let gquery = $state('')
+  $effect(() => useSectionSearch('overview', () => t('search.everywhere'), (v) => (gquery = v)))
   let version = $state(0)
   let drawer = $state(false)
   let customizing = $state(false)
@@ -78,6 +83,10 @@
       <button class="customize" onclick={() => (customizing = true)} disabled={!modules}><Icon name="settings" size={18} /><span>{t('overview.customize')}</span></button>
     </span>
   {/snippet}
+
+  {#if gquery.trim().length >= 2}
+    <GlobalSearch query={gquery} {modules} />
+  {/if}
 
   {#if modules === null}
     <p class="dim">{t('app.loading')}</p>
