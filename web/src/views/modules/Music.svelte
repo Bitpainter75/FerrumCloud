@@ -21,6 +21,7 @@
   import ConvertDialog from '../music/ConvertDialog.svelte'
   import ConversionList from '../music/ConversionList.svelte'
   import RootsDialog from '../music/RootsDialog.svelte'
+  import { hasActiveRoots } from '../../lib/libroots.js'
   import LyrionView from '../music/LyrionView.svelte'
   import LyrionServersDialog from '../music/LyrionServersDialog.svelte'
   import { getServers as getLyrionServers } from '../../lib/lyrion.js'
@@ -94,6 +95,8 @@
   let tagDialog = $state(null) // {area, dir, path}
   let convDialog = $state(null) // {area, dir, items}
   let roots = $state(null) // Musikordner des Kontos (null: noch nicht geladen)
+  let assignedRoots = $state([]) // vom Administrator zugewiesene Musikordner
+  let rootsActive = $derived(roots !== null && hasActiveRoots(roots, assignedRoots))
   let rootsDialog = $state(false)
   // Lyrion: eigene Server, offener Server (lyrion=<id>), Album (lalbum) und Interpret (lartist).
   let lyrionServers = $state([])
@@ -234,7 +237,10 @@
     pollMeta()
     loadLists()
     getRoots()
-      .then((r) => (roots = r.roots || []))
+      .then((r) => {
+        assignedRoots = r.assigned || []
+        roots = r.roots || []
+      })
       .catch(() => (roots = []))
     getLyrionServers()
       .then((l) => (lyrionServers = l || []))
@@ -509,7 +515,7 @@
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
   {#if message}<p class="dim">{message}</p>{/if}
-  {#if metaBusy(meta) && roots && roots.some((r) => r.ok)}
+  {#if metaBusy(meta) && rootsActive}
     <div class="metabar card" role="status">
       <div class="metatext">
         <strong>{t('music.meta.reading')}</strong>
@@ -597,7 +603,7 @@
     </section>
   {:else if tab === 'conversions'}
     <ConversionList />
-  {:else if roots && !roots.some((r) => r.ok) && tab !== 'lists'}
+  {:else if roots && !rootsActive && tab !== 'lists'}
     <div class="noroots card">
       <Icon name="folder" size={32} />
       <h2>{t('roots.emptyTitle')}</h2>
@@ -734,7 +740,8 @@
 {#if rootsDialog}
   <RootsDialog
     onclose={() => (rootsDialog = false)}
-    onchange={(r) => {
+    onchange={(r, a) => {
+      assignedRoots = a || []
       roots = r
       artists = []
       if (!album && !list) loadCategory()

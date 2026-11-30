@@ -173,6 +173,11 @@ func (m *Module) ReadableDir(ctx context.Context, u auth.User, areaID int64, dir
 	if err != nil {
 		return "", err
 	}
+	return m.readableDirFor(ctx, v, areaID, dir)
+}
+
+// readableDirFor ist ReadableDir mit schon geladenem Viewer (mehrere Prüfungen je Konto).
+func (m *Module) readableDirFor(ctx context.Context, v *Viewer, areaID int64, dir string) (string, error) {
 	t, err := m.resolve(ctx, v, areaID, dir, Read)
 	if err != nil {
 		return "", err

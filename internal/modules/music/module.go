@@ -31,6 +31,11 @@ type Library interface {
 	OpenMedia(ctx context.Context, u auth.User, areaID int64, p string) (*os.File, os.FileInfo, files.MediaFile, error)
 	OpenMediaSystem(ctx context.Context, areaID int64, p string) (*os.File, os.FileInfo, files.MediaFile, error)
 	ReadableDir(ctx context.Context, u auth.User, areaID int64, dir string) (string, error)
+	// Zentral zugewiesene Musikordner (Verwaltung in der Ablage).
+	AssignedRootViews(ctx context.Context, u auth.User, kind string, hidden []int64) ([]files.AssignedRootView, error)
+	ActiveAssignedRoots(ctx context.Context, u auth.User, kind string, hidden []int64) ([]files.MediaPlace, error)
+	KeepAssignedHidden(ctx context.Context, u auth.User, kind string, hidden []int64) ([]int64, error)
+	AllAssignedRoots(ctx context.Context, kind string) ([]files.MediaPlace, error)
 	DirFiles(ctx context.Context, u auth.User, areaID int64, dir string) ([]files.MediaFile, error)
 	ChildDirs(ctx context.Context, u auth.User, areaID int64, dir string) ([]string, error)
 	ServeThumbAs(w http.ResponseWriter, r *http.Request, u auth.User, areaID int64, p, size string)

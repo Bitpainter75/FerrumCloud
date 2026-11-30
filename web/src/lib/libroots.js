@@ -1,0 +1,58 @@
+// Bibliotheksordner, die Administratoren zentral zuweisen (Musik und Bücher), und ihre Anzeige
+// im Dialog der Konten. Reine Hilfen ohne Oberfläche.
+import { get, post, api } from './api.js'
+
+const base = '/m/files/admin/libroots'
+
+export const libraryKinds = ['music', 'books']
+
+export const listLibRoots = (kind = '') => get(base + (kind ? `?kind=${encodeURIComponent(kind)}` : ''))
+export const createLibRoot = (kind, area, path, targets) => post(base, { kind, area, path: path || '', ...targetBody(targets) })
+export const updateLibRoot = (id, targets) => api('PUT', `${base}/${id}`, targetBody(targets))
+export const deleteLibRoot = (id) => api('DELETE', `${base}/${id}`)
+
+// targetBody baut den Körper für Ziele: alle Konten, Gruppen und Konten ohne doppelte Nummern.
+export function targetBody(t = {}) {
+  const uniq = (l) => [...new Set((l || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))]
+  return { all: !!t.all, groups: uniq(t.groups), users: uniq(t.users) }
+}
+
+// targetsOf liest die Ziele einer Zuweisung aus der Antwort des Servers (für den Dialog).
+export function targetsOf(root) {
+  return {
+    all: !!root?.all,
+    groups: (root?.groups || []).map((g) => g.id),
+    users: (root?.users || []).map((u) => u.id),
+  }
+}
+
+// hasTargets: gilt die Zuweisung für irgendwen?
+export function hasTargets(t) {
+  return !!t && (t.all || (t.groups || []).length > 0 || (t.users || []).length > 0)
+}
+
+// rootState sagt, was die Verwaltung zu einer Zuweisung meldet: 'folder' (Ordner fehlt),
+// 'none' (gilt für niemanden), 'rights' (manchen fehlt das Leserecht), sonst 'ok'.
+export function rootState(root) {
+  if (!root.exists) return 'folder'
+  if (!root.all && !(root.groups || []).length && !(root.users || []).length) return 'none'
+  if ((root.missing || []).length) return 'rights'
+  return 'ok'
+}
+
+// toggleId nimmt eine Nummer in eine Liste auf oder heraus.
+export function toggleId(list, id, on) {
+  const rest = (list || []).filter((x) => x !== id)
+  return on ? [...rest, id] : rest
+}
+
+// hiddenIds: Kennungen der ausgeblendeten Zuweisungen aus der Antwort von GET /roots.
+export function hiddenIds(assigned) {
+  return (assigned || []).filter((a) => a.hidden).map((a) => a.id)
+}
+
+// hasActiveRoots: zählt für das Konto mindestens ein Ordner (eigener oder zugewiesener, nicht
+// ausgeblendeter, lesbarer)?
+export function hasActiveRoots(roots, assigned) {
+  return (roots || []).some((r) => r.ok) || (assigned || []).some((a) => a.ok && !a.hidden)
+}

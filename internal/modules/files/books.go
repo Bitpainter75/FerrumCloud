@@ -95,7 +95,7 @@ func (m *Module) handleBooks(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	roots, err := m.loadBookRoots(r.Context(), v.User)
+	rootsSet, err := m.bookRootsSet(r.Context(), v.User)
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -113,7 +113,7 @@ func (m *Module) handleBooks(w http.ResponseWriter, r *http.Request) {
 		books = []Book{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": books, "authors": authors, "series": series,
-		"rootsSet": len(roots) > 0})
+		"rootsSet": rootsSet})
 }
 
 // libraryKind ist die Art einer Datei in der Bibliothek: die E-Book-Formate und PDF.

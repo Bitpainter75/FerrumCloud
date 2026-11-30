@@ -5,6 +5,7 @@
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import DeleteUserDialog from '../DeleteUserDialog.svelte'
+  import LibraryRootsAdmin from '../LibraryRootsAdmin.svelte'
 
   let { me } = $props()
   let users = $state([])
@@ -217,6 +218,8 @@
     {/each}
   </div>
 </section>
+
+<LibraryRootsAdmin {users} {groups} />
 
 {#if deleting}
   <DeleteUserDialog user={deleting} {busy} onconfirm={confirmDelete} onclose={() => (deleting = null)} />

@@ -44,6 +44,9 @@ type Module struct {
 	pdfToPPM string
 	pdfInfo  string // pdfinfo für Titel und Autor von PDF in der Bibliothek
 
+	// libRootsChanged meldet geänderte Zuweisungen von Bibliotheksordnern (library_roots.go).
+	libRootsChanged func(kind string)
+
 	// Speichern von Textdateien nacheinander: Konfliktprüfung und Schreiben dürfen sich nicht
 	// mit einem zweiten Speichern derselben Datei überholen.
 	textMu sync.Mutex
@@ -328,5 +331,9 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("POST /admin/areas/{id}/rename", m.handleAdminRenameArea)
 	mux.HandleFunc("DELETE /admin/areas/{id}", m.handleAdminDeleteArea)
 	mux.HandleFunc("POST /admin/rescan", m.handleAdminRescan)
+	mux.HandleFunc("GET /admin/libroots", m.handleLibRoots)
+	mux.HandleFunc("POST /admin/libroots", m.handleLibRootCreate)
+	mux.HandleFunc("PUT /admin/libroots/{id}", m.handleLibRootUpdate)
+	mux.HandleFunc("DELETE /admin/libroots/{id}", m.handleLibRootDelete)
 	return mux
 }

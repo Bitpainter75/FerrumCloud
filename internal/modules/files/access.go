@@ -283,6 +283,12 @@ func movePaths(ctx context.Context, tx *sql.Tx, fromArea int64, from string, toA
 		WHERE area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {
 		return err
 	}
+	// Zentral zugewiesene Bibliotheksordner (Musik, Bücher) zeigen auf den neuen Ort. OR IGNORE:
+	// gibt es am Ziel schon eine Zuweisung derselben Art, bleibt die alte stehen (ohne Ordner).
+	if _, err := tx.ExecContext(ctx, `UPDATE OR IGNORE library_roots SET area_id = ?, path = ? || substr(path, length(?) + 1)
+		WHERE area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {
+		return err
+	}
 	// Markierte Wikis bleiben Wikis, auch in einem anderen Bereich.
 	if _, err := tx.ExecContext(ctx, `UPDATE wikis SET area_id = ?, path = ? || substr(path, length(?) + 1)
 		WHERE area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {
@@ -375,6 +381,11 @@ func dropPaths(ctx context.Context, tx *sql.Tx, areaID int64, p string) error {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM wikis WHERE area_id = ? AND "+match, areaID, p, p, p); err != nil {
+		return err
+	}
+	// Zugewiesene Bibliotheksordner auf Gelöschtes enden; ein neuer Ordner gleichen Namens erbt
+	// die Zuweisung nicht (wie Wikis und Eingänge).
+	if _, err := tx.ExecContext(ctx, "DELETE FROM library_roots WHERE area_id = ? AND "+match, areaID, p, p, p); err != nil {
 		return err
 	}
 	// Gemerkte Ansichten unter dem Pfad: ein neuer Ordner gleichen Namens erbt sie nicht.

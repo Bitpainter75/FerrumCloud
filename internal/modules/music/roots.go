@@ -21,6 +21,9 @@ import (
 
 const maxRoots = 50
 
+// maxHiddenRoots: so viele zentral zugewiesene Ordner darf ein Konto ausblenden.
+const maxHiddenRoots = 200
+
 type musicRoot struct {
 	Area int64  `json:"area"`
 	Path string `json:"path"`
@@ -29,33 +32,40 @@ type musicRoot struct {
 type rootList struct {
 	Owner int64       `json:"owner"`
 	Roots []musicRoot `json:"roots"`
+	// Hidden sind die Kennungen zentral zugewiesener Ordner (Ablage, library_roots), die das
+	// Konto für sich ausblendet.
+	Hidden []int64 `json:"hidden,omitempty"`
 }
 
 func rootsKey(uid int64) string { return "music.roots." + strconv.FormatInt(uid, 10) }
 
-// loadRoots liest die gespeicherten Ordner des Kontos (auch nicht mehr lesbare).
-func (m *Module) loadRoots(ctx context.Context, u auth.User) ([]musicRoot, error) {
+// loadRootList liest eigene Ordner und ausgeblendete Zuweisungen des Kontos.
+func (m *Module) loadRootList(ctx context.Context, u auth.User) (rootList, error) {
+	empty := rootList{Roots: []musicRoot{}}
 	var raw string
 	err := m.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", rootsKey(u.ID)).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
-		return []musicRoot{}, nil
+		return empty, nil
 	}
 	if err != nil {
-		return nil, err
+		return empty, err
 	}
 	var l rootList
-	if json.Unmarshal([]byte(raw), &l) != nil || l.Owner != u.CreatedAt.Unix() || l.Roots == nil {
-		return []musicRoot{}, nil
+	if json.Unmarshal([]byte(raw), &l) != nil || l.Owner != u.CreatedAt.Unix() {
+		return empty, nil
 	}
-	return l.Roots, nil
+	if l.Roots == nil {
+		l.Roots = []musicRoot{}
+	}
+	return l, nil
 }
 
-func (m *Module) saveRoots(ctx context.Context, u auth.User, roots []musicRoot) error {
-	if len(roots) == 0 {
+func (m *Module) saveRoots(ctx context.Context, u auth.User, roots []musicRoot, hidden []int64) error {
+	if len(roots) == 0 && len(hidden) == 0 {
 		_, err := m.db.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", rootsKey(u.ID))
 		return err
 	}
-	b, err := json.Marshal(rootList{Owner: u.CreatedAt.Unix(), Roots: roots})
+	b, err := json.Marshal(rootList{Owner: u.CreatedAt.Unix(), Roots: roots, Hidden: hidden})
 	if err != nil {
 		return err
 	}
@@ -68,19 +78,41 @@ func (m *Module) saveRoots(ctx context.Context, u auth.User, roots []musicRoot) 
 	return err
 }
 
-// activeRoots sind die Ordner, die es gibt und die das Konto lesen darf.
+// activeRoots sind die Ordner, die es gibt und die das Konto lesen darf: die eigenen und die
+// zentral zugewiesenen, die es nicht ausgeblendet hat.
 func (m *Module) activeRoots(ctx context.Context, u auth.User) ([]musicRoot, error) {
-	roots, err := m.loadRoots(ctx, u)
+	l, err := m.loadRootList(ctx, u)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]musicRoot, 0, len(roots))
-	for _, r := range roots {
-		if clean, err := m.lib.ReadableDir(ctx, u, r.Area, r.Path); err == nil {
-			out = append(out, musicRoot{Area: r.Area, Path: clean})
+	out := make([]musicRoot, 0, len(l.Roots))
+	seen := map[musicRoot]bool{}
+	add := func(r musicRoot) {
+		if !seen[r] {
+			seen[r] = true
+			out = append(out, r)
 		}
 	}
+	for _, r := range l.Roots {
+		if clean, err := m.lib.ReadableDir(ctx, u, r.Area, r.Path); err == nil {
+			add(musicRoot{Area: r.Area, Path: clean})
+		}
+	}
+	assigned, err := m.lib.ActiveAssignedRoots(ctx, u, files.LibraryMusic, l.Hidden)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range assigned {
+		add(musicRoot{Area: p.AreaID, Path: p.Path})
+	}
 	return out, nil
+}
+
+// LibraryRootsChanged: die Ablage meldet geänderte Zuweisungen von Musikordnern. Die
+// Bibliotheken im Speicher gelten nicht mehr, neue Ordner werden gleich eingelesen.
+func (m *Module) LibraryRootsChanged() {
+	m.dropLibCache()
+	m.kickMetaNow()
 }
 
 // inRoots sagt, ob ein Pfad in einem der Ordner liegt (der Ordner selbst oder darunter).
@@ -155,6 +187,15 @@ func (m *Module) allRoots(ctx context.Context) ([]musicRoot, error) {
 			out = append(out, e.l.Roots...)
 		}
 	}
+	// Zentral zugewiesene Ordner zählen mit (ob ein Konto sie ausblendet, spielt für das
+	// Einlesen keine Rolle).
+	assigned, err := m.lib.AllAssignedRoots(ctx, files.LibraryMusic)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range assigned {
+		out = append(out, musicRoot{Area: p.AreaID, Path: p.Path})
+	}
 	return out, nil
 }
 
@@ -164,34 +205,40 @@ type rootView struct {
 	OK   bool   `json:"ok"` // es gibt den Ordner und das Konto darf ihn lesen
 }
 
-func (m *Module) rootViews(ctx context.Context, u auth.User) ([]rootView, error) {
-	roots, err := m.loadRoots(ctx, u)
+func (m *Module) rootViews(ctx context.Context, u auth.User) ([]rootView, []files.AssignedRootView, error) {
+	l, err := m.loadRootList(ctx, u)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	out := make([]rootView, 0, len(roots))
-	for _, r := range roots {
+	out := make([]rootView, 0, len(l.Roots))
+	for _, r := range l.Roots {
 		_, err := m.lib.ReadableDir(ctx, u, r.Area, r.Path)
 		out = append(out, rootView{Area: r.Area, Path: r.Path, OK: err == nil})
 	}
-	return out, nil
+	assigned, err := m.lib.AssignedRootViews(ctx, u, files.LibraryMusic, l.Hidden)
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, assigned, nil
 }
 
 // handleRootsGet liefert die Musikordner des Kontos.
 func (m *Module) handleRootsGet(w http.ResponseWriter, r *http.Request) {
-	views, err := m.rootViews(r.Context(), userOf(r))
+	views, assigned, err := m.rootViews(r.Context(), userOf(r))
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"roots": views})
+	writeJSON(w, http.StatusOK, map[string]any{"roots": views, "assigned": assigned})
 }
 
 // handleRootsPut ersetzt die Liste. Neue Ordner müssen lesbar sein; schon gespeicherte, die es
-// nicht mehr gibt, dürfen bleiben (sie zählen nur nicht).
+// nicht mehr gibt, dürfen bleiben (sie zählen nur nicht). hidden (Kennungen zugewiesener Ordner)
+// ersetzt die Ausblendungen; fehlt es, bleiben sie.
 func (m *Module) handleRootsPut(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Roots []musicRoot `json:"roots"`
+		Roots  []musicRoot `json:"roots"`
+		Hidden *[]int64    `json:"hidden"`
 	}
 	if err := readJSON(w, r, &req, 64<<10); err != nil {
 		m.fail(w, err)
@@ -203,13 +250,24 @@ func (m *Module) handleRootsPut(w http.ResponseWriter, r *http.Request) {
 	}
 	u := userOf(r)
 	ctx := r.Context()
-	old, err := m.loadRoots(ctx, u)
+	oldList, err := m.loadRootList(ctx, u)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
+	hidden := oldList.Hidden
+	if req.Hidden != nil {
+		if len(*req.Hidden) > maxHiddenRoots {
+			m.fail(w, apiError{http.StatusBadRequest, "too_many_roots"})
+			return
+		}
+		if hidden, err = m.lib.KeepAssignedHidden(ctx, u, files.LibraryMusic, *req.Hidden); err != nil {
+			m.fail(w, err)
+			return
+		}
+	}
 	known := map[musicRoot]bool{}
-	for _, o := range old {
+	for _, o := range oldList.Roots {
 		known[o] = true
 	}
 	seen := map[musicRoot]bool{}
@@ -228,15 +286,15 @@ func (m *Module) handleRootsPut(w http.ResponseWriter, r *http.Request) {
 		seen[rt] = true
 		roots = append(roots, rt)
 	}
-	if err := m.saveRoots(ctx, u, roots); err != nil {
+	if err := m.saveRoots(ctx, u, roots, hidden); err != nil {
 		m.fail(w, err)
 		return
 	}
 	m.dropLibCache()
-	views, err := m.rootViews(ctx, u)
+	views, assigned, err := m.rootViews(ctx, u)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"roots": views})
+	writeJSON(w, http.StatusOK, map[string]any{"roots": views, "assigned": assigned})
 }

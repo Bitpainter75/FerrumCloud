@@ -1298,4 +1298,56 @@ CREATE TABLE music_play_log (
 CREATE INDEX music_play_log_user ON music_play_log(user_id, id);
 CREATE INDEX music_play_log_path ON music_play_log(area_id, path);
 `,
+	// 31: Bibliotheksordner, die Administratoren zentral zuweisen (Musik und Bücher). Ein Eintrag
+	// ist ein Ordner der Ablage für eine Art; er gilt für alle Konten (all_users) und für die in
+	// library_root_targets genannten Konten und Gruppen. Aufgelöst wird bei jeder Abfrage, neue
+	// Mitglieder einer Gruppe bekommen ihn also sofort. Rechte setzt die Zuweisung nie; sie wirkt
+	// nur, wo das Konto den Ordner lesen darf. Bereich, Konto oder Gruppe gelöscht: der Eintrag
+	// bzw. das Ziel fällt weg (Fremdschlüssel); Verschieben zieht mit (movePaths).
+	`
+CREATE TABLE library_roots (
+	id         INTEGER PRIMARY KEY,
+	kind       TEXT    NOT NULL CHECK (kind IN ('music', 'books')),
+	area_id    INTEGER NOT NULL REFERENCES areas(id) ON DELETE CASCADE,
+	path       TEXT    NOT NULL,
+	all_users  INTEGER NOT NULL DEFAULT 0,
+	created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+	created_at INTEGER NOT NULL,
+	UNIQUE (kind, area_id, path)
+);
+CREATE INDEX library_roots_path ON library_roots(area_id, path);
+CREATE TABLE library_root_targets (
+	root_id  INTEGER NOT NULL REFERENCES library_roots(id) ON DELETE CASCADE,
+	user_id  INTEGER REFERENCES users(id) ON DELETE CASCADE,
+	group_id INTEGER REFERENCES groups(id) ON DELETE CASCADE,
+	CHECK ((user_id IS NULL) <> (group_id IS NULL))
+);
+CREATE UNIQUE INDEX library_root_targets_user ON library_root_targets(root_id, user_id) WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX library_root_targets_group ON library_root_targets(root_id, group_id) WHERE group_id IS NOT NULL;
+CREATE INDEX library_root_targets_u ON library_root_targets(user_id);
+CREATE INDEX library_root_targets_g ON library_root_targets(group_id);
+`,
+	// 32: Zugewiesene Bibliotheksordner gelöschter Ordner bleiben am Papierkorbeintrag geparkt
+	// (wie Wikis) und kommen beim Wiederherstellen zurück, möglichst mit alter Nummer (die
+	// Ausblendungen der Konten hängen an ihr). Gelöschte Konten und Gruppen fallen auch hier
+	// über Fremdschlüssel weg.
+	`
+CREATE TABLE trash_library_roots (
+	trash_id   INTEGER NOT NULL REFERENCES trash(id) ON DELETE CASCADE,
+	orig_id    INTEGER NOT NULL,
+	kind       TEXT    NOT NULL,
+	path       TEXT    NOT NULL,
+	all_users  INTEGER NOT NULL DEFAULT 0,
+	created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX trash_library_roots_trash ON trash_library_roots(trash_id);
+CREATE TABLE trash_library_root_targets (
+	trash_id     INTEGER NOT NULL REFERENCES trash(id) ON DELETE CASCADE,
+	orig_root_id INTEGER NOT NULL,
+	user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
+	group_id     INTEGER REFERENCES groups(id) ON DELETE CASCADE
+);
+CREATE INDEX trash_library_root_targets_trash ON trash_library_root_targets(trash_id);
+`,
 }

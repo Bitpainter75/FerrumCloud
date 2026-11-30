@@ -184,6 +184,12 @@ func run() error {
 	musicModule.SetNotifier(notifications)
 	musicModule.SetVersion(version)
 	musicModule.SetMetaKicker(func() { _ = sched.RunNow("music-meta") })
+	// Zentral zugewiesene Musikordner (Verwaltung in der Ablage): Bibliotheken neu aufbauen.
+	filesModule.SetLibraryRootsChanged(func(kind string) {
+		if kind == files.LibraryMusic {
+			musicModule.LibraryRootsChanged()
+		}
+	})
 	for _, j := range musicModule.Jobs() {
 		if err := sched.Add(j); err != nil {
 			return err

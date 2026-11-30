@@ -25,6 +25,9 @@ import (
 
 const maxBookRoots = 50
 
+// maxHiddenRoots: so viele zugewiesene Ordner darf ein Konto ausblenden (wie maxLibraryRoots).
+const maxHiddenRoots = maxLibraryRoots
+
 type bookRoot struct {
 	Area int64  `json:"area"`
 	Path string `json:"path"`
@@ -33,6 +36,8 @@ type bookRoot struct {
 type bookRootList struct {
 	Owner int64      `json:"owner"`
 	Roots []bookRoot `json:"roots"`
+	// Hidden sind die Kennungen zugewiesener Ordner (library_roots), die das Konto ausblendet.
+	Hidden []int64 `json:"hidden,omitempty"`
 }
 
 type bookRootView struct {
@@ -43,28 +48,33 @@ type bookRootView struct {
 
 func bookRootsKey(uid int64) string { return "books.roots." + strconv.FormatInt(uid, 10) }
 
-func (m *Module) loadBookRoots(ctx context.Context, u auth.User) ([]bookRoot, error) {
+// loadBookRootList liest eigene Ordner und ausgeblendete Zuweisungen des Kontos.
+func (m *Module) loadBookRootList(ctx context.Context, u auth.User) (bookRootList, error) {
+	empty := bookRootList{Roots: []bookRoot{}}
 	var raw string
 	err := m.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", bookRootsKey(u.ID)).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
-		return []bookRoot{}, nil
+		return empty, nil
 	}
 	if err != nil {
-		return nil, err
+		return empty, err
 	}
 	var l bookRootList
-	if json.Unmarshal([]byte(raw), &l) != nil || l.Owner != u.CreatedAt.Unix() || l.Roots == nil {
-		return []bookRoot{}, nil
+	if json.Unmarshal([]byte(raw), &l) != nil || l.Owner != u.CreatedAt.Unix() {
+		return empty, nil
 	}
-	return l.Roots, nil
+	if l.Roots == nil {
+		l.Roots = []bookRoot{}
+	}
+	return l, nil
 }
 
-func (m *Module) saveBookRoots(ctx context.Context, u auth.User, roots []bookRoot) error {
-	if len(roots) == 0 {
+func (m *Module) saveBookRoots(ctx context.Context, u auth.User, roots []bookRoot, hidden []int64) error {
+	if len(roots) == 0 && len(hidden) == 0 {
 		_, err := m.db.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", bookRootsKey(u.ID))
 		return err
 	}
-	b, err := json.Marshal(bookRootList{Owner: u.CreatedAt.Unix(), Roots: roots})
+	b, err := json.Marshal(bookRootList{Owner: u.CreatedAt.Unix(), Roots: roots, Hidden: hidden})
 	if err != nil {
 		return err
 	}
@@ -73,32 +83,71 @@ func (m *Module) saveBookRoots(ctx context.Context, u auth.User, roots []bookRoo
 	return err
 }
 
-// activeBookRoots sind die Ordner, die es gibt und die das Konto lesen darf.
+// activeBookRoots sind die Ordner, die es gibt und die das Konto lesen darf: die eigenen und die
+// zugewiesenen, die es nicht ausgeblendet hat.
 func (m *Module) activeBookRoots(ctx context.Context, u auth.User) ([]bookRoot, error) {
-	roots, err := m.loadBookRoots(ctx, u)
+	l, err := m.loadBookRootList(ctx, u)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]bookRoot, 0, len(roots))
-	for _, r := range roots {
-		if clean, err := m.ReadableDir(ctx, u, r.Area, r.Path); err == nil {
-			out = append(out, bookRoot{Area: r.Area, Path: clean})
+	out := make([]bookRoot, 0, len(l.Roots))
+	seen := map[bookRoot]bool{}
+	add := func(r bookRoot) {
+		if !seen[r] {
+			seen[r] = true
+			out = append(out, r)
 		}
+	}
+	for _, r := range l.Roots {
+		if clean, err := m.ReadableDir(ctx, u, r.Area, r.Path); err == nil {
+			add(bookRoot{Area: r.Area, Path: clean})
+		}
+	}
+	assigned, err := m.ActiveAssignedRoots(ctx, u, LibraryBooks, l.Hidden)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range assigned {
+		add(bookRoot{Area: p.AreaID, Path: p.Path})
 	}
 	return out, nil
 }
 
-func (m *Module) bookRootViews(ctx context.Context, u auth.User) ([]bookRootView, error) {
-	roots, err := m.loadBookRoots(ctx, u)
-	if err != nil {
-		return nil, err
+// bookRootsSet sagt, ob das Konto Bücherordner hat: eigene (auch wenn gerade nicht lesbar, wie
+// bisher) oder zugewiesene, die es lesen darf und nicht ausgeblendet hat. Zugewiesene ohne
+// Leserecht zählen nicht; dann zeigt die Seite den Hinweis "Bücherordner wählen" (wie die Musik).
+func (m *Module) bookRootsSet(ctx context.Context, u auth.User) (bool, error) {
+	l, err := m.loadBookRootList(ctx, u)
+	if err != nil || len(l.Roots) > 0 {
+		return len(l.Roots) > 0, err
 	}
-	out := make([]bookRootView, 0, len(roots))
-	for _, r := range roots {
+	views, err := m.AssignedRootViews(ctx, u, LibraryBooks, l.Hidden)
+	if err != nil {
+		return false, err
+	}
+	for _, v := range views {
+		if v.OK && !v.Hidden {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (m *Module) bookRootViews(ctx context.Context, u auth.User) ([]bookRootView, []AssignedRootView, error) {
+	l, err := m.loadBookRootList(ctx, u)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := make([]bookRootView, 0, len(l.Roots))
+	for _, r := range l.Roots {
 		_, err := m.ReadableDir(ctx, u, r.Area, r.Path)
 		out = append(out, bookRootView{Area: r.Area, Path: r.Path, OK: err == nil})
 	}
-	return out, nil
+	assigned, err := m.AssignedRootViews(ctx, u, LibraryBooks, l.Hidden)
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, assigned, nil
 }
 
 func (m *Module) handleBookRootsGet(w http.ResponseWriter, r *http.Request) {
@@ -107,16 +156,17 @@ func (m *Module) handleBookRootsGet(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	views, err := m.bookRootViews(r.Context(), v.User)
+	views, assigned, err := m.bookRootViews(r.Context(), v.User)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"roots": views})
+	writeJSON(w, http.StatusOK, map[string]any{"roots": views, "assigned": assigned})
 }
 
 // handleBookRootsPut ersetzt die Liste. Neue Ordner müssen lesbar sein; schon gespeicherte, die
-// es nicht mehr gibt, dürfen bleiben (sie zählen nur nicht).
+// es nicht mehr gibt, dürfen bleiben (sie zählen nur nicht). hidden (Kennungen zugewiesener
+// Ordner) ersetzt die Ausblendungen; fehlt es, bleiben sie.
 func (m *Module) handleBookRootsPut(w http.ResponseWriter, r *http.Request) {
 	v, err := m.viewer(r)
 	if err != nil {
@@ -124,7 +174,8 @@ func (m *Module) handleBookRootsPut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Roots []bookRoot `json:"roots"`
+		Roots  []bookRoot `json:"roots"`
+		Hidden *[]int64   `json:"hidden"`
 	}
 	if err := readBody(w, r, &req); err != nil {
 		m.fail(w, err)
@@ -135,13 +186,24 @@ func (m *Module) handleBookRootsPut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	old, err := m.loadBookRoots(ctx, v.User)
+	oldList, err := m.loadBookRootList(ctx, v.User)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
+	hidden := oldList.Hidden
+	if req.Hidden != nil {
+		if len(*req.Hidden) > maxHiddenRoots {
+			m.fail(w, apiError{http.StatusBadRequest, "too_many_roots"})
+			return
+		}
+		if hidden, err = m.KeepAssignedHidden(ctx, v.User, LibraryBooks, *req.Hidden); err != nil {
+			m.fail(w, err)
+			return
+		}
+	}
 	known := map[bookRoot]bool{}
-	for _, o := range old {
+	for _, o := range oldList.Roots {
 		known[o] = true
 	}
 	seen := map[bookRoot]bool{}
@@ -160,16 +222,16 @@ func (m *Module) handleBookRootsPut(w http.ResponseWriter, r *http.Request) {
 		seen[rt] = true
 		roots = append(roots, rt)
 	}
-	if err := m.saveBookRoots(ctx, v.User, roots); err != nil {
+	if err := m.saveBookRoots(ctx, v.User, roots, hidden); err != nil {
 		m.fail(w, err)
 		return
 	}
-	views, err := m.bookRootViews(ctx, v.User)
+	views, assigned, err := m.bookRootViews(ctx, v.User)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"roots": views})
+	writeJSON(w, http.StatusOK, map[string]any{"roots": views, "assigned": assigned})
 }
 
 // bookRootsClause grenzt die Abfrage des Index auf die Ordner ein.

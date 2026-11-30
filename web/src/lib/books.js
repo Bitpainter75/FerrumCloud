@@ -24,8 +24,11 @@ export function hasCoverThumb(name) {
 
 // Bücherordner des Kontos (wie die Musikordner).
 export const getBookRoots = () => get(`${base}/roots`)
-export const putBookRoots = (roots) =>
-  api('PUT', `${base}/roots`, { roots: roots.map((r) => ({ area: r.area, path: r.path || '' })) })
+export const putBookRoots = (roots, hidden) =>
+  api('PUT', `${base}/roots`, {
+    roots: roots.map((r) => ({ area: r.area, path: r.path || '' })),
+    ...(hidden ? { hidden } : {}),
+  })
 
 // libraryOfflineItem ist der Eintrag für "Offline verfügbar": PDF als gewöhnliche Datei (ohne
 // Lesestand), E-Books samt Lesestand und Markierungen.

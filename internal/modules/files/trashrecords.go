@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"database/sql"
+	"strings"
 )
 
 // Rechte, Freigabelinks und veröffentlichte Seiten gelöschter Einträge (Migration 17).
@@ -31,6 +32,18 @@ func parkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, p strin
 	// Markierte Wikis darunter (Migration 19).
 	if _, err := tx.ExecContext(ctx, `INSERT INTO trash_wikis(trash_id, path, alias, owner_id, created_at)
 		SELECT ?, path, alias, owner_id, created_at FROM wikis WHERE area_id = ? AND `+pathMatch,
+		trashID, areaID, p, p, p); err != nil {
+		return err
+	}
+	// Zugewiesene Bibliotheksordner darunter samt Zielen (Migration 32).
+	if _, err := tx.ExecContext(ctx, `INSERT INTO trash_library_roots(trash_id, orig_id, kind, path, all_users, created_by, created_at)
+		SELECT ?, id, kind, path, all_users, created_by, created_at FROM library_roots WHERE area_id = ? AND `+pathMatch,
+		trashID, areaID, p, p, p); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO trash_library_root_targets(trash_id, orig_root_id, user_id, group_id)
+		SELECT ?, t.root_id, t.user_id, t.group_id FROM library_root_targets t
+		JOIN library_roots r ON r.id = t.root_id WHERE r.area_id = ? AND `+strings.ReplaceAll(pathMatch, "path", "r.path"),
 		trashID, areaID, p, p, p); err != nil {
 		return err
 	}
@@ -70,6 +83,9 @@ func unparkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, from,
 		areaID, dst, from, trashID); err != nil {
 		return nil, err
 	}
+	if err := unparkLibraryRoots(ctx, tx, trashID, areaID, from, dst); err != nil {
+		return nil, err
+	}
 	// Erst die Adressen merken, die vergeben sind, dann die übrigen Seiten zurückholen. Alle
 	// Zeilen werden gelesen, bevor die nächste Anfrage läuft (nur eine Verbindung).
 	rows, err := tx.QueryContext(ctx, `SELECT t.slug FROM trash_sites t
@@ -103,4 +119,64 @@ func unparkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, from,
 		return nil, err
 	}
 	return skipped, nil
+}
+
+// unparkLibraryRoots holt geparkte Zuweisungen von Bibliotheksordnern zurück: mit alter Nummer,
+// wenn sie frei ist (die Ausblendungen der Konten hängen an ihr), sonst mit neuer. Gibt es am
+// Ziel schon eine Zuweisung derselben Art, bleibt die geparkte weg.
+func unparkLibraryRoots(ctx context.Context, tx *sql.Tx, trashID, areaID int64, from, dst string) error {
+	type parked struct {
+		orig, createdAt int64
+		kind, path      string
+		all             bool
+		createdBy       sql.NullInt64
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT orig_id, kind, path, all_users, created_by, created_at
+		FROM trash_library_roots WHERE trash_id = ?`, trashID)
+	if err != nil {
+		return err
+	}
+	var list []parked
+	for rows.Next() {
+		var p parked
+		if err := rows.Scan(&p.orig, &p.kind, &p.path, &p.all, &p.createdBy, &p.createdAt); err != nil {
+			rows.Close()
+			return err
+		}
+		list = append(list, p)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, p := range list {
+		newPath := dst + p.path[len(from):]
+		var taken int
+		err := tx.QueryRowContext(ctx, "SELECT count(*) FROM library_roots WHERE kind = ? AND area_id = ? AND path = ?",
+			p.kind, areaID, newPath).Scan(&taken)
+		if err != nil {
+			return err
+		}
+		if taken > 0 {
+			continue
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO library_roots(id, kind, area_id, path, all_users, created_by, created_at)
+			VALUES(CASE WHEN EXISTS (SELECT 1 FROM library_roots WHERE id = ?) THEN NULL ELSE ? END, ?, ?, ?, ?, ?, ?)`,
+			p.orig, p.orig, p.kind, areaID, newPath, p.all, p.createdBy, p.createdAt)
+		if err != nil {
+			return err
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO library_root_targets(root_id, user_id, group_id)
+			SELECT ?, user_id, group_id FROM trash_library_root_targets WHERE trash_id = ? AND orig_root_id = ?`,
+			id, trashID, p.orig); err != nil {
+			return err
+		}
+	}
+	return nil
 }

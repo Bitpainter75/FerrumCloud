@@ -1,6 +1,7 @@
 package music
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -132,5 +133,68 @@ func TestRootsLibraryAndPlayback(t *testing.T) {
 	e.json(e.req(e.h, other, "GET", "/roots", nil, nil), &roots)
 	if len(roots.Roots) != 0 {
 		t.Fatalf("inherited roots %+v", roots)
+	}
+}
+
+// TestAssignedRoots: zentral zugewiesene Musikordner (Verwaltung in der Ablage) zählen neben den
+// eigenen, nur mit Leserecht und solange das Konto sie nicht ausblendet.
+func TestAssignedRoots(t *testing.T) {
+	e := newEnv(t)
+	e.useFakeProbe()
+	a := e.ownArea(e.anna)
+	e.upload(e.anna, a, "Musik/Album", "01 eins.mp3", []byte("a1 audio"))
+	e.waitIndexed(e.anna, 1)
+	var list struct {
+		Total int `json:"total"`
+	}
+	e.json(e.req(e.h, e.anna, "GET", "/albums", nil, nil), &list)
+	if list.Total != 0 {
+		t.Fatalf("empty library expected: %+v", list)
+	}
+	res, err := e.m.db.Exec(`INSERT INTO library_roots(kind, area_id, path, all_users, created_at) VALUES('music', ?, 'Musik', 1, 0)`, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := res.LastInsertId()
+	e.m.LibraryRootsChanged()
+	e.json(e.req(e.h, e.anna, "GET", "/albums", nil, nil), &list)
+	if list.Total != 1 {
+		t.Fatalf("assigned not counted: %+v", list)
+	}
+	roots, err := e.m.allRoots(context.Background())
+	if err != nil || len(roots) != 1 || roots[0].Path != "Musik" {
+		t.Fatalf("allRoots: %v %+v", err, roots)
+	}
+	// Ben bekommt die Zuweisung angezeigt, darf aber nicht lesen: zählt nicht.
+	var view struct {
+		Roots    []rootView               `json:"roots"`
+		Assigned []files.AssignedRootView `json:"assigned"`
+	}
+	e.json(e.req(e.h, e.ben, "GET", "/roots", nil, nil), &view)
+	if len(view.Assigned) != 1 || view.Assigned[0].OK || view.Assigned[0].ID != id {
+		t.Fatalf("ben view: %+v", view)
+	}
+	e.json(e.req(e.h, e.ben, "GET", "/albums", nil, nil), &list)
+	if list.Total != 0 {
+		t.Fatalf("ben without right: %+v", list)
+	}
+	// Ausblenden je Konto; eigene Ordner bleiben dabei unberührt.
+	raw, _ := json.Marshal(map[string]any{"roots": []musicRoot{}, "hidden": []int64{id}})
+	if r := e.req(e.h, e.anna, "PUT", "/roots", raw, nil); r.code != 200 {
+		t.Fatalf("hide %d %s", r.code, r.body)
+	}
+	e.json(e.req(e.h, e.anna, "GET", "/albums", nil, nil), &list)
+	if list.Total != 0 {
+		t.Fatalf("hidden still counted: %+v", list)
+	}
+	e.json(e.req(e.h, e.anna, "GET", "/roots", nil, nil), &view)
+	if len(view.Assigned) != 1 || !view.Assigned[0].Hidden || !view.Assigned[0].OK {
+		t.Fatalf("anna view: %+v", view)
+	}
+	// Ein eigener Ordner ändert die Ausblendung nicht (hidden fehlt).
+	e.setRoots(e.anna, a, "Musik")
+	e.json(e.req(e.h, e.anna, "GET", "/roots", nil, nil), &view)
+	if !view.Assigned[0].Hidden || len(view.Roots) != 1 {
+		t.Fatalf("hidden lost: %+v", view)
 	}
 }

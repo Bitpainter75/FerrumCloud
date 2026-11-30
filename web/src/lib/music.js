@@ -643,12 +643,19 @@ export function musicActionLink(action, it) {
 // --- Musikordner je Konto ---
 
 export const getRoots = () => get(`${base}/roots`)
-export const putRoots = (roots) => api('PUT', `${base}/roots`, { roots: roots.map((r) => ({ area: r.area, path: r.path || '' })) })
+// putRoots speichert die eigenen Ordner; hidden (Kennungen zugewiesener Ordner, die das Konto
+// ausblendet) nur, wenn übergeben.
+export const putRoots = (roots, hidden) =>
+  api('PUT', `${base}/roots`, {
+    roots: roots.map((r) => ({ area: r.area, path: r.path || '' })),
+    ...(hidden ? { hidden } : {}),
+  })
 
-// rootLabel zeigt einen Musikordner als "Bereich / Pfad".
+// rootLabel zeigt einen Musikordner als "Bereich / Pfad" (zugewiesene Ordner bringen den Namen des
+// Bereichs selbst mit, falls das Konto ihn nicht sieht).
 export function rootLabel(root, areas = []) {
   const a = areas.find((x) => x.id === root.area)
-  const name = a ? a.name : '#' + root.area
+  const name = a ? a.name : root.areaName || '#' + root.area
   return root.path ? `${name} / ${root.path}` : name
 }
 
