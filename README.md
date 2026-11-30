@@ -12,21 +12,55 @@ FerrumCloud is a sibling of [FerrumPix](https://github.com/Bitpainter75/FerrumPi
 
 **You open it and see your day.** The overview shows what is waiting: letters that arrived in your inbox, a new release of a project you follow, the next appointments and birthdays, whether last night's backup worked. If you like, a clock, the weather, a sticky note and a calculator sit next to it. You choose the tiles and how many columns they get.
 
+<p align="center"><img src="handbook/site/en/images/overview.png" alt="The overview with search, inboxes, appointments, mail and weather" width="900"></p>
+
 **Your files stay files.** Everything lives in ordinary folders on your disk. Everyone has a space of their own, there are shared folders for the household, and folders that already exist on your NAS can simply be added and stay where they are. Upload by dropping things into the window, look at photos, videos, PDF and text right in the browser, share a folder with your partner or send a link to someone without an account, with a password and an expiry date if you want. If you grew up with a two-pane file manager, switch to two panes and copy with F5.
+
+<p align="center"><img src="handbook/site/en/images/files.png" alt="Files with selection and details" width="900"></p>
 
 **Paper gets sorted almost by itself.** Drop a scan into your inbox, or let FerrumCloud pick up mails from a folder in your mailbox and turn them into a PDF that looks like the original. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, the date and where it belongs. You confirm with one click, and the document lands in a folder like `Insurance/2026/Car`. If you later change the sender's name, the files move along.
 
+<p align="center"><img src="handbook/site/en/images/docs-inbox.png" alt="A document in the inbox with suggested sender, tags and storage path" width="900"></p>
+
 **Notes become a wiki, and a wiki becomes a website.** Any folder of Markdown pages can be a wiki with a page tree, a table of contents and editing right in place. Paste a screenshot and it is there. Every saved state is kept. And if you want to show your travel diary or a how-to to others, publish the wiki under an address of your choice, public, with a password or only for people with an account.
+
+<p align="center"><img src="handbook/site/en/images/wiki.png" alt="A wiki with page tree and table of contents" width="900"></p>
 
 **Mail, contacts and calendar, together.** Read and write mail straight from your own mail server, safely and without tracking pixels. Save an attachment into your files with one click, turn a mail into an appointment, answer invitations. Contacts and calendars sync with your phone and Thunderbird, and you can share a family calendar.
 
+<p align="center"><img src="handbook/site/en/images/calendar.png" alt="The calendar week view" width="900"></p>
+
 **Books and music on every device.** Your e-books open in a reader that remembers where you stopped, on every device. Your music folders become an album library with a player that keeps playing while you move around the app, with media keys, playlists, ratings and every common format. A Lyrion Media Server can be connected too.
 
+<p align="center"><img src="handbook/site/en/images/music-album.png" alt="An album in the music library" width="900"></p>
+
 **The little things.** Bookmarks for every browser and your phone, kept in sync. A watch on GitHub projects that fetches new releases into a folder for you, and on web pages that tells you when something changes. Notifications on your phone. Files, wikis and your mail inbox available offline on the train.
+
+<p align="center"><img src="handbook/site/en/images/phone-overview.png" alt="Overview on the phone" width="250">&nbsp;&nbsp;<img src="handbook/site/en/images/phone-files.png" alt="Files on the phone" width="250">&nbsp;&nbsp;<img src="handbook/site/en/images/phone-mail.png" alt="Mail on the phone" width="250"></p>
 
 **Backups you can trust.** Administrators back up the server with Borg, to a Hetzner Storage Box, another SSH server or a local disk. FerrumCloud checks the backups regularly, tries a test restore now and then, and there is a step by step guide to get your data back even if FerrumCloud itself is gone.
 
 It comes in English and German, in five themes with your choice of accent color.
+
+## Manual
+
+A full manual in English and German, with a chapter for every part of FerrumCloud, lives in [`handbook/`](handbook/). After cloning, open `handbook/site/index.html` in your browser.
+
+| | Chapter | What it covers |
+|---|---|---|
+| 1 | Welcome | Installation, first setup, sign-in and the layout of the app |
+| 2 | The overview | Tiles, search, columns and the small helpers |
+| 3 | Files | Areas, folders, two panes, viewer, PDF editor, sharing, versions, trash |
+| 4 | Documents | Inboxes, text recognition, rules, storage paths, mail fetching |
+| 5 | Wiki and publishing | Pages, editing, links, publishing as a website |
+| 6 | Mail | Reading, writing, attachments into files, mail into the inbox, invitations |
+| 7 | Contacts and calendar | Address books, calendars, sharing and syncing with your phone |
+| 8 | Music | Library, player, ratings, playlists, tags, converting, Lyrion |
+| 9 | Books | Library, reader, highlights and reading progress |
+| 10 | Bookmarks and watch | Browser sync, GitHub releases, page changes |
+| 11 | On the go: phone, offline and notifications | Installing on the phone, offline reading, notifications |
+| 12 | Administration | Settings, accounts, areas, library folders, backup, system |
+| 13 | Keyboard shortcuts | The complete list |
 
 ## Getting started
 
