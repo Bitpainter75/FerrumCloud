@@ -7,6 +7,7 @@
   // lalbum=<Album> und artist=<Interpret> zeigt die Bibliothek eines Lyrion-Servers;
   // tab=conversions die Umwandlungen; action=tags|convert mit area, dir und wahlweise file öffnet
   // den Tag-Editor bzw. Umwandeln (Einstieg aus dem Kontextmenü der Ablage).
+  import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import { onMount, onDestroy, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -436,6 +437,15 @@
   }
 
   let timer
+
+  // Das Suchfeld oben sucht in diesem Bereich (lib/searchstore.svelte.js).
+  $effect(() => useSectionSearch('music', () => t('search.in', { area: t('music.title') }), (v) => {
+    q = v
+    // Gesucht wird in Alben oder Titeln; aus anderen Ansichten geht es zu den Alben.
+    if ((tab !== 'albums' && tab !== 'tracks') || album || list) go('/music')
+    onsearch()
+  }))
+
   function onsearch() {
     clearTimeout(timer)
     timer = setTimeout(() => (tab === 'tracks' ? loadTracks() : loadAlbums()), 250)
@@ -481,7 +491,7 @@
     {/if}
   {:else}
   {#if (tab === 'albums' || tab === 'tracks') && !album && !list}
-    <PageBar icon={tab === 'tracks' ? 'music' : 'disc'} title={t('music.cat.' + tab)} bind:search={q} searchPlaceholder={t('music.search')} oninput={onsearch}>
+    <PageBar icon={tab === 'tracks' ? 'music' : 'disc'} title={t('music.cat.' + tab)}>
       {#snippet tools()}
         {#if tab === 'albums'}
           <select bind:value={sort} onchange={loadAlbums} aria-label={t('music.sort')}>

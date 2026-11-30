@@ -3,6 +3,7 @@
   // Tippen, Sortierung, Filter Favoriten und Interpret, Stern je Album (Favorit auf dem Server),
   // Album-Ansicht mit Titeln. Abgespielt wird im Browser über den Player oder, wenn ein Gerät
   // dieses Servers gewählt ist, auf dem Gerät.
+  import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import { untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import CoverArt from './CoverArt.svelte'
@@ -88,6 +89,12 @@
     clearTimeout(timer)
     timer = setTimeout(() => load(), 250)
   }
+
+  // Das Suchfeld oben sucht auf dem Lyrion-Server (geht vor der Suche der Musik).
+  $effect(() => useSectionSearch('lyrion', () => t('search.in', { area: server?.name || 'Lyrion' }), (v) => {
+    q = v
+    onsearch()
+  }))
 
   function go(params) {
     navigate('/music?' + new URLSearchParams({ lyrion: String(server.id), ...params }))
@@ -196,7 +203,6 @@
   </section>
 {:else}
   <div class="tools">
-    <input class="search" type="search" bind:value={q} oninput={onsearch} placeholder={t('lyrion.search')} aria-label={t('lyrion.search')} />
     <select bind:value={sort} onchange={() => load()} aria-label={t('music.sort')}>
       {#each ['added', 'artist', 'album', 'year'] as s (s)}<option value={s}>{t('lyrion.sort.' + s)}</option>{/each}
     </select>
@@ -253,10 +259,6 @@
     align-items: center;
     gap: 6px;
     margin-bottom: 14px;
-  }
-
-  .search {
-    width: min(260px, 60vw);
   }
 
   .tools select {

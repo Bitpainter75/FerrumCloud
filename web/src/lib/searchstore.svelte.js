@@ -1,7 +1,36 @@
-// Gemeinsames Suchfeld ganz oben in der Bereichsleiste (und auf dem Handy in der Kopfleiste).
-// Die Ablage führt die Suche aus: sie beobachtet seq und übernimmt query. Von anderen Seiten aus
-// führt Enter in die Ablage, die dann mit dem Suchwort startet.
-export const globalSearch = $state({ query: '', seq: 0 })
+// Das eine Suchfeld der App, ganz oben in der Bereichsleiste (auf dem Handy in der Schublade).
+// Bereiche mit eigener Liste (Mail, Musik, Bücher, Kontakte, Lesezeichen, Beobachten, Lyrion)
+// melden sich mit useSectionSearch an: dann sucht das Feld dort und die Treffer erscheinen in der
+// Liste des Bereichs. Sonst führt die Ablage die Suche aus: sie beobachtet seq und übernimmt
+// query; von anderen Seiten aus führt Enter in die Ablage.
+import { untrack } from 'svelte'
+
+export const globalSearch = $state({ query: '', seq: 0, section: null })
+
+// Angemeldete Bereiche als Stapel: der zuletzt angemeldete gilt (Lyrion innerhalb der Musik).
+let sections = []
+
+function topSection() {
+  globalSearch.section = sections.length ? sections[sections.length - 1] : null
+}
+
+// useSectionSearch meldet einen Bereich an. label: Platzhalter des Feldes (Funktion, damit die
+// Sprache stimmt), onquery(q): neue Eingabe. Liefert die Abmeldung (für $effect). Beim Wechsel
+// beginnt das Feld leer.
+export function useSectionSearch(owner, label, onquery) {
+  untrack(() => {
+    sections = [...sections.filter((x) => x.owner !== owner), { owner, label, onquery }]
+    globalSearch.query = ''
+    topSection()
+  })
+  return () =>
+    untrack(() => {
+      const top = sections[sections.length - 1]
+      sections = sections.filter((x) => x.owner !== owner)
+      if (top?.owner === owner) globalSearch.query = ''
+      topSection()
+    })
+}
 
 // submitSearch setzt das Suchwort und stößt die Suche an.
 export function submitSearch(q) {

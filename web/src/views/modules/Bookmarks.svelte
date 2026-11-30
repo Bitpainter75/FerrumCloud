@@ -3,6 +3,7 @@
   // Leiste (Alle, Ohne Ordner, Ordnerbaum, Schlagworte), oben "Neu" und die Suche, in der Mitte
   // die Liste oder Kacheln. Die Adresse hält den Ordner fest (/m/bookmarks/folder/<id>);
   // /m/bookmarks/new nimmt Geteiltes vom Handy und vom Bookmarklet an.
+  import { useSectionSearch, focusSearch } from '../../lib/searchstore.svelte.js'
   import { onMount, untrack } from 'svelte'
   import { offline, isMarked as offlineMarked, mark as offlineMark, unmark as offlineUnmark } from '../../lib/offlinestore.svelte.js'
   import { offlineBookmarks } from '../../lib/offline.js'
@@ -79,7 +80,6 @@
   let query = $state('')
   let q = $state('')
   let searchTimer
-  let searchInput = $state()
 
   let dialog = $state(null)
   let ctx = $state(null)
@@ -213,6 +213,13 @@
     const has = activeTags.some((a) => a.toLowerCase() === name.toLowerCase())
     activeTags = has ? activeTags.filter((a) => a.toLowerCase() !== name.toLowerCase()) : [...activeTags, name]
   }
+
+
+  // Das Suchfeld oben sucht in diesem Bereich (lib/searchstore.svelte.js).
+  $effect(() => useSectionSearch('bookmarks', () => t('search.in', { area: t('bookmarks.title') }), (v) => {
+    query = v
+    onSearchInput()
+  }))
 
   function onSearchInput() {
     clearTimeout(searchTimer)
@@ -547,7 +554,7 @@
     if (dialog || ctx || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
     if (e.key === '/') {
       e.preventDefault()
-      searchInput?.focus()
+      focusSearch()
     } else if (e.key === 'Escape') selected = new Set()
     else if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey)) {
       e.preventDefault()
@@ -633,11 +640,6 @@
         {#if q}<span class="dim small">{t('bookmarks.searchFor', { q })}</span>{/if}
         <span class="dim small total">{t('bookmarks.count', { n: total })}</span>
       </div>
-      <label class="search">
-        <Icon name="search" size={18} />
-        <input type="search" placeholder={t('bookmarks.searchHint')} bind:value={query} bind:this={searchInput} oninput={onSearchInput} />
-        <kbd>/</kbd>
-      </label>
       <div class="seg card">
         <button title={t('bookmarks.reload')} onclick={reload}><Icon name="refresh" size={18} /></button>
         <button title={t('bookmarks.view')} onclick={() => setView(view === 'grid' ? 'list' : 'grid')}>
@@ -802,38 +804,6 @@
     background: var(--accent);
     color: var(--accent-text);
     font-weight: 600;
-  }
-
-  .search {
-    display: flex;
-    flex: 0 1 300px;
-    align-items: center;
-    gap: 8px;
-    min-width: 160px;
-    height: 44px;
-    margin: 0;
-    padding: 0 10px 0 14px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text-dim);
-  }
-
-  .search input {
-    margin: 0;
-    border: none;
-    background: none;
-    padding: 0;
-    height: 100%;
-    color: var(--text);
-  }
-
-  kbd {
-    padding: 1px 7px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    font-family: inherit;
-    font-size: 0.8rem;
   }
 
   .trail {
@@ -1226,14 +1196,8 @@
 
   @media (max-width: 900px) {
     .new-desktop,
-    kbd,
     .lbl {
       display: none;
-    }
-
-    .search {
-      flex: 1 1 100%;
-      order: 5;
     }
 
     .bar {

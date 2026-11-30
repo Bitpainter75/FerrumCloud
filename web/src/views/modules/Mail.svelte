@@ -4,6 +4,7 @@
   // gewählte Mail. Die Liste ist in der Breite verstellbar. Auf dem Handy eine Spalte: Liste,
   // nach einem Tipp die Mail mit Weg zurück. Gelesen wird direkt vom IMAP-Server; geschrieben
   // wird im Schreibfenster (mail/Composer.svelte), Mails im Entwürfe-Ordner öffnen sich dort.
+  import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import { onMount, onDestroy, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -504,6 +505,13 @@
   // --- Suche ---
 
   let searchTimer
+
+  // Das Suchfeld oben sucht in diesem Bereich (lib/searchstore.svelte.js).
+  $effect(() => useSectionSearch('mail', () => t('search.in', { area: t('mailclient.title') }), (v) => {
+    search.q = v
+    onsearch()
+  }))
+
   function onsearch() {
     clearTimeout(searchTimer)
     searchTimer = setTimeout(() => {
@@ -791,7 +799,7 @@
       <button class="accent" onclick={() => (showAccounts = true)}><Icon name="plus" size={16} /> {t('mailclient.addAccount')}</button>
     </div>
   {:else}
-    <PageBar icon="mail" title={folderLabel} newLabel={t('mailclient.compose.newShort')} onnew={account ? () => compose('new') : null} bind:search={search.q} searchPlaceholder={t('mailclient.search')} oninput={onsearch}>
+    <PageBar icon="mail" title={folderLabel} newLabel={t('mailclient.compose.newShort')} onnew={account ? () => compose('new') : null}>
       {#snippet info()}{#if total && !searching}<span class="dim small">{total}</span>{/if}{/snippet}
       {#snippet tools()}
         <Menu items={filterItems} align="right" label={t('mailclient.filters')}>

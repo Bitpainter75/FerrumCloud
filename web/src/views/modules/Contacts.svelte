@@ -2,6 +2,7 @@
   // Kontakte: links in der Leiste Adressbücher und Gruppen, in der Mitte die Liste mit Suche und
   // Buchstabenleiste, rechts der gewählte Kontakt (Anzeige oder Bearbeiten). Auf dem Handy eine
   // Spalte: die Liste, nach einem Tipp der Kontakt mit Weg zurück.
+  import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -86,6 +87,13 @@
   })
 
   let timer
+
+  // Das Suchfeld oben sucht in diesem Bereich (lib/searchstore.svelte.js).
+  $effect(() => useSectionSearch('contacts', () => t('search.in', { area: t('contacts.title') }), (v) => {
+    q = v
+    onsearch()
+  }))
+
   function onsearch() {
     clearTimeout(timer)
     timer = setTimeout(load, 250)
@@ -199,7 +207,7 @@
   {#if error}<p class="error">{error}</p>{/if}
   {#if importInfo}<p class="info card">{importInfo} <button class="plain small" onclick={() => (importInfo = '')}>{t('contacts.close')}</button></p>{/if}
 
-  <PageBar icon="contacts" title={t('contacts.title')} newLabel={t('contacts.new')} onnew={canWriteAny ? startNew : null} bind:search={q} searchPlaceholder={t('contacts.search')} oninput={onsearch}>
+  <PageBar icon="contacts" title={t('contacts.title')} newLabel={t('contacts.new')} onnew={canWriteAny ? startNew : null}>
     {#snippet tools()}
       <Menu items={menuItems} align="right" label={t('contacts.more')}>
         {#snippet trigger()}<span class="btn" title={t('contacts.more')}><Icon name="settings" size={18} /></span>{/snippet}

@@ -1,8 +1,9 @@
 <script>
   // Leiste über dem Inhalt einer Seite, gleich aufgebaut wie in der Ablage: "Neu" am Anfang (Knopf
-  // oder Menü), dann eine Karte mit Symbol, Titel und Angaben, die Suche der Seite und rechts die
-  // Werkzeuge. Die Kopfleiste darüber bleibt damit frei (dort erscheint die Auswahlleiste).
-  // Auf dem Handy: "Neu" nur als Symbol, die Suche in einer eigenen Zeile.
+  // oder Menü), dann eine Karte mit Symbol, Titel und Angaben und rechts die Werkzeuge. Gesucht
+  // wird über das eine Suchfeld oben in der Leiste (lib/searchstore.svelte.js). Die Kopfleiste
+  // darüber bleibt damit frei (dort erscheint die Auswahlleiste).
+  // Auf dem Handy: "Neu" nur als Symbol.
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
 
@@ -12,9 +13,6 @@
     newLabel = '',
     onnew = null,
     newItems = null,
-    search = $bindable(undefined),
-    searchPlaceholder = '',
-    oninput = null,
     info = null,
     tools = null,
   } = $props()
@@ -35,12 +33,6 @@
     <strong>{title}</strong>
     {@render info?.()}
   </div>
-  {#if search !== undefined}
-    <label class="pb-search">
-      <Icon name="search" size={18} />
-      <input type="search" placeholder={searchPlaceholder} aria-label={searchPlaceholder} bind:value={search} {oninput} />
-    </label>
-  {/if}
   {#if tools}
     <div class="pb-tools card">{@render tools()}</div>
   {/if}
@@ -91,32 +83,6 @@
     color: var(--text-dim);
   }
 
-  .pb-search {
-    display: flex;
-    flex: 0 1 300px;
-    align-items: center;
-    gap: 8px;
-    min-width: 160px;
-    height: 44px;
-    margin: 0;
-    padding: 0 10px 0 14px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text-dim);
-  }
-
-  .pb-search input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--text);
-  }
-
   .pb-tools {
     display: flex;
     align-items: center;
@@ -157,11 +123,6 @@
 
     .new-btn .lbl {
       display: none;
-    }
-
-    .pb-search {
-      flex: 1 1 100%;
-      order: 5;
     }
 
     .pb-tools {

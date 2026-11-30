@@ -237,6 +237,7 @@ export default {
   'files.newNote': 'New Markdown file',
   'files.newNoteName': 'Note.md',
   'files.searchHint': 'Search everywhere',
+  'search.in': "Search {area}",
   'files.refresh': 'Refresh',
   'files.details': 'Details',
   'files.detailsHint': 'Select a file or folder to see its details.',

@@ -2,6 +2,7 @@
   // Bibliothek "Bücher": alle E-Books, die das Konto lesen darf, mit Cover, Titel, Autor, Serie
   // und eigenem Fortschritt. Die Bücher bleiben gewöhnliche Dateien in ihren Ordnern; hier ist nur
   // eine Sicht darauf. Oben eine Reihe "Weiterlesen", links Filter nach Stand, Autor und Serie.
+  import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -66,6 +67,13 @@
   onMount(load)
 
   let timer
+
+  // Das Suchfeld oben sucht in diesem Bereich (lib/searchstore.svelte.js).
+  $effect(() => useSectionSearch('books', () => t('search.in', { area: t('books.title') }), (v) => {
+    q = v
+    onsearch()
+  }))
+
   function onsearch() {
     clearTimeout(timer)
     timer = setTimeout(load, 250)
@@ -135,7 +143,7 @@
 
 
   {#if rootsSet}
-    <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))} bind:search={q} searchPlaceholder={t('books.searchLibrary')} oninput={onsearch}>
+    <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))}>
       {#snippet tools()}
         <select bind:value={sort} onchange={load} aria-label={t('books.sort')}>
           <option value="title">{t('books.sort.title')}</option>

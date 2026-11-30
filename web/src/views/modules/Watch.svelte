@@ -4,6 +4,7 @@
   // Leiste mit den Filtern, in der Mitte die Liste, rechts das Detail der gewählten Beobachtung
   // (auf dem Handy als eigene Ansicht). Die Adresse hält die gewählte fest (/m/watch/<id>), so
   // führen auch Links aus Hinweisen direkt hin.
+  import { useSectionSearch, focusSearch } from '../../lib/searchstore.svelte.js'
   import { onMount, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -47,7 +48,11 @@
   let checking = $state(new Set())
   // Zählt hoch, wenn das Detail seinen Verlauf neu laden soll (nach einer Prüfung).
   let version = $state(0)
-  let searchInput = $state()
+
+  // Das Suchfeld oben sucht in diesem Bereich (lib/searchstore.svelte.js).
+  $effect(() => useSectionSearch('watch', () => t('search.in', { area: t('watch.title') }), (v) => {
+    query = v
+  }))
 
   let loc = $derived(parseWatchRest(rest))
   let lang = $derived(currentLanguage())
@@ -189,7 +194,7 @@
     if (dialog || ctx || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
     if (e.key === '/') {
       e.preventDefault()
-      searchInput?.focus()
+      focusSearch()
     } else if (e.key === 'Escape' && selected) closeDetail()
   }
 
@@ -228,11 +233,6 @@
           <span class="dim small total">{t('watch.count', { n: shown.length })}</span>
           <button class="plain" title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
         </div>
-        <label class="search">
-          <Icon name="search" size={18} />
-          <input type="search" placeholder={t('watch.searchHint')} bind:value={query} bind:this={searchInput} />
-          <kbd>/</kbd>
-        </label>
       </div>
 
       {#if error}
@@ -418,23 +418,6 @@
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--text-dim);
-  }
-
-  .search input {
-    margin: 0;
-    border: none;
-    background: none;
-    padding: 0;
-    height: 100%;
-    color: var(--text);
-  }
-
-  kbd {
-    padding: 1px 7px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    font-family: inherit;
-    font-size: 0.8rem;
   }
 
   .layout {
@@ -629,8 +612,7 @@
   }
 
   @media (max-width: 900px) {
-    .new-desktop,
-    kbd {
+    .new-desktop {
       display: none;
     }
 

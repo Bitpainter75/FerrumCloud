@@ -1,7 +1,8 @@
 <script>
-  // Suchfeld über alles, ganz oben in der Bereichsleiste (auf dem Handy oben in der Schublade
-  // hinter dem Menü). In der Ablage sucht es beim Tippen; auf anderen Seiten führt Enter mit dem
-  // Suchwort in die Ablage. onsubmit: nach Enter (die Schublade schließt sich dann).
+  // Das eine Suchfeld, ganz oben in der Bereichsleiste (auf dem Handy oben in der Schublade hinter
+  // dem Menü). In einem Bereich mit eigener Liste sucht es dort (useSectionSearch), in der Ablage
+  // beim Tippen über alles; auf anderen Seiten führt Enter mit dem Suchwort in die Ablage.
+  // onsubmit: nach Enter (die Schublade schließt sich dann).
   import Icon from './Icon.svelte'
   import { t } from '../lib/i18n.js'
   import { navigate, route } from '../lib/router.svelte.js'
@@ -11,12 +12,22 @@
 
   let onFiles = $derived(route.current.view === 'home' || (route.current.view === 'module' && route.current.id === 'files'))
 
+  let section = $derived(globalSearch.section)
+  let placeholder = $derived(section ? section.label() : t('files.searchHint'))
+
   function oninput() {
-    if (onFiles) submitSearch(globalSearch.query)
+    if (section) section.onquery(globalSearch.query)
+    else if (onFiles) submitSearch(globalSearch.query)
   }
 
   function onkeydown(e) {
-    if (e.key === 'Enter' && !onFiles && globalSearch.query.trim()) {
+    if (e.key === 'Enter' && section) {
+      onsubmit?.()
+    } else if (e.key === 'Escape' && section && globalSearch.query) {
+      e.preventDefault()
+      globalSearch.query = ''
+      section.onquery('')
+    } else if (e.key === 'Enter' && !onFiles && globalSearch.query.trim()) {
       e.preventDefault()
       navigate('/')
       submitSearch(globalSearch.query)
@@ -33,7 +44,7 @@
 
 <label class="gsearch">
   <Icon name="search" size={16} />
-  <input type="search" data-global-search placeholder={t('files.searchHint')} aria-label={t('files.searchHint')} bind:value={globalSearch.query} {oninput} {onkeydown} />
+  <input type="search" data-global-search {placeholder} aria-label={placeholder} bind:value={globalSearch.query} {oninput} {onkeydown} />
   <kbd>/</kbd>
 </label>
 
