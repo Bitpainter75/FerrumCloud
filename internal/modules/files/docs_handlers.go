@@ -739,7 +739,8 @@ type docFileReq struct {
 	// StoragePathID: fehlt die Angabe, gilt der Speicherpfad des Dokuments, sonst der aus dem
 	// Vorschlag, sonst die Vorgabe an Korrespondent oder Schlagwort. Abgelegt wird nur noch über
 	// einen Speicherpfad (Patrick, 2026-11-30): seine Vorlage bestimmt Ordner und Dateiname; ohne
-	// einen (auch 0) gibt es 400 storage_path_required. TargetAreaID und TargetPath zählen nicht
+	// einen (auch 0) gibt es 400 storage_path_required. Fehlt die Angabe und ergibt die Folge
+	// keinen, gilt der einzige Speicherpfad des Kontos, wenn es genau einen gibt. TargetAreaID und TargetPath zählen nicht
 	// mehr.
 	StoragePathID *int64 `json:"storagePathId"`
 }
@@ -800,7 +801,12 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 		}
 	}
 	if spID == 0 && !m.inheritsStoragePath(ctx, req.CorrespondentID, req.TagIDs) {
-		return Area{}, "", errStoragePathRequired
+		// Letzte Stufe: gibt es für das Konto genau einen Speicherpfad, gilt er (Patrick,
+		// 2026-11-30). Er wird am Dokument hinterlegt wie ein gewählter.
+		spID = m.soleStoragePath(ctx, v.User.ID)
+		if spID == 0 {
+			return Area{}, "", errStoragePathRequired
+		}
 	}
 
 	visible, err := m.visibleTagSet(ctx, v.User.ID)

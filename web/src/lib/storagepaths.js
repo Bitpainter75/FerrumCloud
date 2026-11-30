@@ -61,7 +61,8 @@ export function storagePathName(list, id) {
 
 // autoStoragePath: welcher Speicherpfad beim Ablegen ohne ausdrückliche Wahl gilt, in der
 // Reihenfolge des Servers: am Dokument, aus dem Vorschlag einer Regel, am Korrespondenten, am
-// ersten Schlagwort (nach Namen) mit Speicherpfad. 0 heißt: keiner, dann wird nicht abgelegt.
+// ersten Schlagwort (nach Namen) mit Speicherpfad, zuletzt der einzige Speicherpfad des Kontos,
+// wenn es genau einen gibt. 0 heißt: keiner, dann wird nicht abgelegt.
 export function autoStoragePath(doc, correspondentId, tagIds, data) {
   if (doc?.storagePathId) return doc.storagePathId
   if (doc?.suggestion?.storagePathId) return doc.suggestion.storagePathId
@@ -69,5 +70,10 @@ export function autoStoragePath(doc, correspondentId, tagIds, data) {
   if (corr?.storagePathId) return corr.storagePathId
   const tags = (data?.tags || []).filter((x) => (tagIds || []).includes(x.id) && x.storagePathId)
   tags.sort((a, b) => a.name.localeCompare(b.name))
-  return tags[0]?.storagePathId || 0
+  return tags[0]?.storagePathId || soleStoragePath(data?.storagePaths)
+}
+
+// soleStoragePath: Nummer des Speicherpfads, wenn die Liste genau einen enthält, sonst 0.
+export function soleStoragePath(list) {
+  return list?.length === 1 ? list[0].id : 0
 }

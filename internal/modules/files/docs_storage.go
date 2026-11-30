@@ -247,6 +247,17 @@ func (m *Module) visibleStoragePaths(ctx context.Context, userID int64) ([]Stora
 	return out, rows.Err()
 }
 
+// soleStoragePath gibt den Speicherpfad zurück, wenn das Konto genau einen verwenden darf
+// (gemeinsame und eigene private zusammen), sonst 0.
+func (m *Module) soleStoragePath(ctx context.Context, userID int64) int64 {
+	var n, id int64
+	if err := m.db.QueryRowContext(ctx, `SELECT count(*), ifnull(max(id), 0) FROM storage_paths
+		WHERE owner_id IS NULL OR owner_id = ?`, userID).Scan(&n, &id); err != nil || n != 1 {
+		return 0
+	}
+	return id
+}
+
 // storagePathVisible prüft, dass ein Konto einen Speicherpfad verwenden darf (0 ist "keiner").
 func (m *Module) storagePathVisible(ctx context.Context, userID, id int64) bool {
 	if id == 0 {

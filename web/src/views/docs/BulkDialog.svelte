@@ -8,6 +8,7 @@
   import { t } from '../../lib/i18n.js'
   import { validDate } from '../../lib/docsearch.js'
   import { docData } from '../../lib/docstore.svelte.js'
+  import { soleStoragePath, storagePathName } from '../../lib/storagepaths.js'
 
   // mode: addTags, removeTags, setCorrespondent, setDate, setStoragePath, file
   let { mode, count, areas, onapply, onclose } = $props()
@@ -17,6 +18,8 @@
   let date = $state('')
   let storagePathId = $state(0)
   let useSuggestion = $state(true)
+  // Genau ein Speicherpfad: er gilt beim Ablegen ohne Wahl (wie auf dem Server).
+  let sole = $derived(soleStoragePath(docData.storagePaths))
 
   let title = $derived(t('docbulk.title.' + mode, { n: count }))
   let ready = $derived(
@@ -52,7 +55,7 @@
       <p class="dim">{t('docbulk.fileHint')}</p>
       <label>{t('storage.title')}
         <select bind:value={storagePathId}>
-          <option value={0}>{t('docbulk.fileOwnStorage')}</option>
+          <option value={0}>{sole ? t('storage.autoNamed', { name: storagePathName(docData.storagePaths, sole) }) : t('docbulk.fileOwnStorage')}</option>
           {#each docData.storagePaths as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
         </select>
       </label>

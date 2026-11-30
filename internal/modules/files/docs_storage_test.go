@@ -350,3 +350,56 @@ func TestTitleRenamesFile(t *testing.T) {
 		t.Fatalf("managed rename: %+v", d)
 	}
 }
+
+// TestSoleStoragePathIsDefault: gibt es für das Konto genau einen Speicherpfad, gilt er beim
+// Ablegen ohne Angabe; private anderer Konten zählen nicht mit, bei zweien bleibt die Wahl Pflicht.
+func TestSoleStoragePathIsDefault(t *testing.T) {
+	e, _ := docsEnv(t)
+	a := e.personal(e.anna)
+	e.inboxes(e.anna)
+	file := func(name string) resp {
+		t.Helper()
+		e.upload(e.anna, a.ID, personalInboxName, name, "%PDF-1.4 "+name)
+		e.intake()
+		return e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/" + name, Title: baseTitle(name)})
+	}
+	// Ohne Speicherpfad: Pflicht wie bisher.
+	if r := file("null.pdf"); r.code != 400 || !strings.Contains(string(r.body), "storage_path_required") {
+		t.Fatalf("no storage path: %d %s", r.code, r.body)
+	}
+	// Privater Speicherpfad von ben zählt für anna nicht.
+	e.storagePath(e.ben, "Bens", "Ben/{{ title }}")
+	if r := file("fremd.pdf"); r.code != 400 || !strings.Contains(string(r.body), "storage_path_required") {
+		t.Fatalf("foreign storage path counted: %d %s", r.code, r.body)
+	}
+	// Genau einer: er gilt und wird am Dokument hinterlegt.
+	sp := e.storagePath(e.anna, "Alles", "Archiv/{{ title }}")
+	r := file("eins.pdf")
+	if r.code != 200 {
+		t.Fatalf("sole storage path: %d %s", r.code, r.body)
+	}
+	var d Document
+	r.json(t, &d)
+	if d.Path != "Archiv/eins.pdf" || d.StoragePathID != sp || d.Status != "filed" {
+		t.Fatalf("filed: %+v", d)
+	}
+	// Ausdrücklich 0 bleibt "keiner".
+	zero := int64(0)
+	e.upload(e.anna, a.ID, personalInboxName, "zero.pdf", "%PDF-1.4 zero")
+	e.intake()
+	if r := e.do(e.anna, "POST", "/docs/file", docFileReq{Area: a.ID, Path: personalInboxName + "/zero.pdf", Title: "zero", StoragePathID: &zero}); r.code != 400 {
+		t.Fatalf("explicit zero: %d %s", r.code, r.body)
+	}
+	// Massenbearbeitung nutzt ihn ebenso.
+	var zid int64
+	e.db.QueryRow("SELECT id FROM documents WHERE path = ?", personalInboxName+"/zero.pdf").Scan(&zid)
+	br := e.do(e.anna, "POST", "/docs/bulk", docBulkReq{IDs: []int64{zid}, Action: "file"})
+	if br.code != 200 || !strings.Contains(string(br.body), `"done":1`) {
+		t.Fatalf("bulk with sole storage path: %d %s", br.code, br.body)
+	}
+	// Zwei: wieder Pflicht.
+	e.storagePath(e.anna, "Zweiter", "Zwei/{{ title }}")
+	if r := file("zwei.pdf"); r.code != 400 || !strings.Contains(string(r.body), "storage_path_required") {
+		t.Fatalf("two storage paths: %d %s", r.code, r.body)
+	}
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { insertAt, placeholderToken, layoutOf, docsPrefKey, tileWidth, storagePathName, placeholders } from './storagepaths.js'
+import { insertAt, placeholderToken, layoutOf, docsPrefKey, tileWidth, storagePathName, placeholders, autoStoragePath, soleStoragePath } from './storagepaths.js'
 
 describe('storage paths', () => {
   it('inserts a placeholder at the selection', () => {
@@ -32,5 +32,40 @@ describe('docsPrefKey', () => {
   it('trennt Eingänge von Alle Dokumente', () => {
     expect(docsPrefKey(null)).toBe('docs')
     expect(docsPrefKey(3)).toBe('docs:inbox')
+  })
+})
+
+describe('autoStoragePath', () => {
+  const data = {
+    correspondents: [{ id: 1, storagePathId: 0 }, { id: 2, storagePathId: 12 }],
+    tags: [{ id: 5, name: 'B', storagePathId: 15 }, { id: 6, name: 'A', storagePathId: 16 }, { id: 7, name: 'C' }],
+    storagePaths: [{ id: 11, name: 'Eins' }, { id: 12, name: 'Zwei' }],
+  }
+
+  it('follows the order of the server', () => {
+    expect(autoStoragePath({ storagePathId: 9, suggestion: { storagePathId: 8 } }, 2, [5], data)).toBe(9)
+    expect(autoStoragePath({ suggestion: { storagePathId: 8 } }, 2, [5], data)).toBe(8)
+    expect(autoStoragePath({}, 2, [5], data)).toBe(12)
+    expect(autoStoragePath({}, 1, [5, 6, 7], data)).toBe(16)
+  })
+
+  it('is none with several storage paths and nothing else', () => {
+    expect(autoStoragePath({}, 1, [7], data)).toBe(0)
+    expect(autoStoragePath({}, 0, [], { ...data, storagePaths: [] })).toBe(0)
+  })
+
+  it('falls back to the only storage path', () => {
+    const one = { ...data, storagePaths: [{ id: 11, name: 'Eins' }] }
+    expect(autoStoragePath({}, 1, [7], one)).toBe(11)
+    expect(autoStoragePath(null, 0, null, one)).toBe(11)
+    // Vorher greifende Stufen gehen weiter vor.
+    expect(autoStoragePath({}, 2, [], one)).toBe(12)
+  })
+
+  it('knows a sole storage path only for exactly one', () => {
+    expect(soleStoragePath(undefined)).toBe(0)
+    expect(soleStoragePath([])).toBe(0)
+    expect(soleStoragePath([{ id: 3 }])).toBe(3)
+    expect(soleStoragePath([{ id: 3 }, { id: 4 }])).toBe(0)
   })
 })
