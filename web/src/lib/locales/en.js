@@ -2041,6 +2041,8 @@ export default {
   'mailclient.newSubfolder': "New subfolder",
   'mailclient.renameFolder': "Rename folder",
   'mailclient.emptyFolder': "Empty folder",
+  'mailclient.emptyTrash': "Empty trash",
+  'mailclient.emptyJunk': "Empty spam",
   'mailclient.emptyFolderConfirm': "Permanently delete all mails in \"{name}\" at the mail provider? This cannot be undone.",
   'error.folder_not_emptiable': "Only the spam and trash folders can be emptied.",
   'mailclient.deleteFolder': "Delete folder",

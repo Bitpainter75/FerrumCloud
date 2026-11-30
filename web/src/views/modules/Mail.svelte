@@ -803,6 +803,12 @@
     <PageBar icon="mail" title={folderLabel} newLabel={t('mailclient.compose.newShort')} onnew={account ? () => compose('new') : null}>
       {#snippet info()}{#if total && !searching}<span class="dim small">{total}</span>{/if}{/snippet}
       {#snippet tools()}
+        <!-- Im Papierkorb und im Spam-Ordner gleich sichtbar: leeren (mit Rückfrage). -->
+        {#if current && (current.special === 'trash' || current.special === 'junk') && total > 0 && !searching}
+          <button class="empty-btn" data-write onclick={() => doEmptyFolder(account, current)} title={t('mailclient.emptyFolder')}>
+            <Icon name="broom" size={18} /><span>{current.special === 'trash' ? t('mailclient.emptyTrash') : t('mailclient.emptyJunk')}</span>
+          </button>
+        {/if}
         <ToolMenu icon="filter" label={t('filter.title')} items={filterItems} highlight={search.unseen || search.flagged || search.all} />
         <button onclick={() => { loadFolders(account); loadList() }} title={t('mailclient.refresh')} aria-label={t('mailclient.refresh')}><Icon name="refresh" size={18} /></button>
         {#if account}<button data-write onclick={() => newFolder('')} title={t('mailclient.newFolder')} aria-label={t('mailclient.newFolder')}><Icon name="folder-plus" size={18} /></button>{/if}
@@ -1228,5 +1234,11 @@
       display: none;
     }
 
+  }
+
+  /* Spezifischer als die Knopfregel der Leiste (PageBar), damit die Warnfarbe gilt. */
+  :global(.pb-tools) button.empty-btn.empty-btn {
+    color: var(--danger);
+    font-weight: 600;
   }
 </style>

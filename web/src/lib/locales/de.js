@@ -2040,6 +2040,8 @@ export default {
   'mailclient.newSubfolder': "Unterordner anlegen",
   'mailclient.renameFolder': "Ordner umbenennen",
   'mailclient.emptyFolder': "Ordner leeren",
+  'mailclient.emptyTrash': "Papierkorb leeren",
+  'mailclient.emptyJunk': "Spam leeren",
   'mailclient.emptyFolderConfirm': "Alle Mails in \"{name}\" beim Mailanbieter endgültig löschen? Das lässt sich nicht rückgängig machen.",
   'error.folder_not_emptiable': "Nur der Spam- und der Papierkorb-Ordner lassen sich leeren.",
   'mailclient.deleteFolder': "Ordner löschen",
