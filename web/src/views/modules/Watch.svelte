@@ -319,6 +319,12 @@
 {/if}
 
 <style>
+  /* Hülle des Knopfs "Neu" als Flex-Element: als Inline-Element brachte sie eine Textzeile mit
+     Unterlänge mit, der Knopf saß dann versetzt und war nicht so hoch wie die Leiste. */
+  .new-desktop {
+    display: flex;
+  }
+
   .side {
     display: flex;
     flex-direction: column;
@@ -385,7 +391,8 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 44px;
+    height: var(--bar-h, 44px);
+    box-sizing: border-box;
     padding: 0 20px 0 16px;
     border: none;
     border-radius: var(--radius);
