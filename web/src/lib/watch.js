@@ -196,9 +196,31 @@ export function emptyWatch(kind = 'release', interval = defaultInterval) {
     name: '',
     enabled: true,
     intervalMinutes: interval,
-    release: { repo: '', prerelease: false, assetPatterns: [], download: false, area: 0, path: '', subfolderPerVersion: true },
+    release: { repo: '', prerelease: false, assetPatterns: [], download: false, area: 0, path: '', subfolderPerVersion: false },
     page: { url: '', selector: '', keyword: '', keywordMode: 'any' },
     fetchLatest: false,
+  }
+}
+
+// Zuletzt gewählter Zielordner für Downloads, je Browser gemerkt: eine neue Beobachtung beginnt
+// dort. Fehlt der Speicher (privates Fenster), gibt es einfach keine Vorgabe.
+const TARGET_KEY = 'fnx-watch-target'
+
+export function lastTarget(areas = []) {
+  try {
+    const v = JSON.parse(localStorage.getItem(TARGET_KEY) || 'null')
+    if (v && Number(v.area) > 0 && areas.some((a) => a.id === Number(v.area))) return { area: Number(v.area), path: String(v.path || '') }
+  } catch {
+    // kein Speicher oder unlesbar
+  }
+  return null
+}
+
+export function rememberTarget(area, path) {
+  try {
+    if (Number(area) > 0) localStorage.setItem(TARGET_KEY, JSON.stringify({ area: Number(area), path: path || '' }))
+  } catch {
+    // nicht gemerkt
   }
 }
 

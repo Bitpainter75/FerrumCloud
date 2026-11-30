@@ -151,7 +151,7 @@ describe('form', () => {
     const b = watchBody(f)
     expect(b.name).toBe('tool')
     expect(b.page).toBeNull()
-    expect(b.release).toEqual({ repo: 'owner/tool', prerelease: false, assetPatterns: ['*linux*'], download: true, area: 3, path: 'Programme', subfolderPerVersion: true })
+    expect(b.release).toEqual({ repo: 'owner/tool', prerelease: false, assetPatterns: ['*linux*'], download: true, area: 3, path: 'Programme', subfolderPerVersion: false })
     expect(b.fetchLatest).toBe(true)
   })
 
@@ -181,5 +181,19 @@ describe('form', () => {
     expect(f.enabled).toBe(false)
     expect(f.page.keywordMode).toBe('appears')
     expect(f.release.repo).toBe('')
+  })
+})
+
+describe('lastTarget', () => {
+  it('remembers the last download folder if the area still exists', async () => {
+    const { lastTarget, rememberTarget, emptyWatch } = await import('./watch.js')
+    const store = {}
+    globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = String(v)) }
+    expect(lastTarget([{ id: 3 }])).toBe(null)
+    rememberTarget(3, 'Programme')
+    expect(lastTarget([{ id: 3 }])).toEqual({ area: 3, path: 'Programme' })
+    expect(lastTarget([{ id: 4 }])).toBe(null)
+    expect(emptyWatch().release.subfolderPerVersion).toBe(false)
+    delete globalThis.localStorage
   })
 })

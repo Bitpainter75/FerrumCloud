@@ -26,13 +26,24 @@
     intervalText,
     keywordModes,
     maxPatterns,
+    lastTarget,
+    rememberTarget,
   } from '../../lib/watch.js'
 
   // watch: null für neu. areas: Bereiche der Ablage für die Zielwahl. interval: Vorgabe.
   let { watch = null, areas = [], interval = 60, onclose, onsaved } = $props()
 
   const editing = untrack(() => !!watch)
-  let f = $state(untrack(() => watchForm(watch, interval)))
+  let f = $state(untrack(() => {
+    const form = watchForm(watch, interval)
+    // Neue Beobachtung: Zielordner wie beim letzten Mal.
+    const last = watch ? null : lastTarget(areas)
+    if (last) {
+      form.release.area = last.area
+      form.release.path = last.path
+    }
+    return form
+  }))
   let patternText = $state(untrack(() => f.release.assetPatterns.join('\n')))
   let invalid = $state([])
   let error = $state('')
@@ -124,6 +135,7 @@
     try {
       const body = watchBody(f)
       const saved = editing ? await updateWatch(watch.id, body) : await createWatch(body)
+      if (f.kind === 'release' && f.release.download) rememberTarget(f.release.area, f.release.path)
       onsaved?.(saved)
     } catch (err) {
       error = errorText(err)
