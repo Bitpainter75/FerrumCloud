@@ -5,7 +5,8 @@
   import Icon from '../Icon.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { listInboxes, listDocs, docTitle, formatDocDate } from '../../lib/docs.js'
+  import { listInboxes, listDocs, listTags, listCorrespondents, listStoragePaths, docTitle, formatDocDate } from '../../lib/docs.js'
+  import { autoStoragePath, storagePathName } from '../../lib/storagepaths.js'
   import { docsRoute } from '../../lib/files.js'
 
   let { version = 0 } = $props()
@@ -17,11 +18,30 @@
   let lang = $derived(currentLanguage())
   let total = $derived(inboxes.reduce((n, i) => n + (i.count || 0), 0))
 
+  let docData = $state({ tags: [], correspondents: [], storagePaths: [] })
+
+  // suggestedPath: Name des Speicherpfads, mit dem das Dokument abgelegt würde (wie "Automatisch"
+  // in der Eingangskarte); leer, wenn sich keiner ergibt.
+  function suggestedPath(d) {
+    const corr = d.correspondentId || d.suggestion?.correspondentId || 0
+    const tagIds = d.tagIds?.length ? d.tagIds : d.suggestion?.tagIds || []
+    const id = autoStoragePath(d, corr, tagIds, docData)
+    return id ? storagePathName(docData.storagePaths, id) : ''
+  }
+
   async function load() {
     try {
-      const [ib, ds] = await Promise.all([listInboxes(), listDocs({ status: 'inbox', sort: 'added', limit: 5 })])
+      const [ib, ds, tags, corrs, sps] = await Promise.all([
+        listInboxes(),
+        listDocs({ status: 'inbox', sort: 'added', limit: 5 }),
+        // Für den Vorschlag über Speicherpfade (wie in der Eingangskarte); Fehler hier sind nicht schlimm.
+        listTags().catch(() => []),
+        listCorrespondents().catch(() => []),
+        listStoragePaths().catch(() => []),
+      ])
       inboxes = ib || []
       docs = ds?.items || []
+      docData = { tags: tags || [], correspondents: corrs || [], storagePaths: sps || [] }
       error = ''
     } catch (err) {
       error = errorText(err)
@@ -55,12 +75,15 @@
       <h3 class="sub">{t('overview.inbox.latest')}</h3>
       <ul class="ov-list">
         {#each docs as d (d.areaId + ':' + d.path)}
+          {@const sp = suggestedPath(d)}
           <li>
             <button class="ov-row" onclick={() => navigate(docsRoute(d.inboxId || null))}>
               <Icon name="file-text" size={18} />
               <span class="ov-main">
                 <span class="ov-name">{docTitle(d)}</span>
-                {#if d.suggestion?.targetPath}
+                {#if sp}
+                  <span class="ov-sub">{t('overview.inbox.suggested', { path: sp })}</span>
+                {:else if d.suggestion?.targetPath}
                   <span class="ov-sub">{t('overview.inbox.suggested', { path: d.suggestion.targetPath })}</span>
                 {:else}
                   <span class="ov-sub">{t('overview.inbox.noSuggestion')}</span>
