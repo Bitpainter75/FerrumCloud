@@ -200,8 +200,10 @@
         <label>{t('mail.smtpUsername')}<input bind:value={f.smtpUsername} autocomplete="off" placeholder={f.username} /></label>
         <label>{t('mail.smtpPassword')}<input type="password" bind:value={f.smtpPassword} autocomplete="new-password" placeholder={t('mail.smtpPasswordKeep')} /></label>
         {#if editing.id}
-          <button type="button" onclick={smtpTest} disabled={busy}><Icon name="refresh" size={16} /> {t('mail.smtpTest')}</button>
-          <p class="dim small">{t('mail.smtpTestHint')}</p>
+          <div class="testrow">
+            <button type="button" onclick={smtpTest} disabled={busy}><Icon name="refresh" size={16} /> {t('mail.smtpTest')}</button>
+            <span class="dim small">{t('mail.smtpTestHint')}</span>
+          </div>
         {/if}
       </details>
       <details class="smtp" open={!!(f.signatureText || f.signatureHtml)}>
@@ -310,6 +312,20 @@
   }
 
   .text .small {
+    margin: 0;
+  }
+
+  /* Knopf und Hinweis nebeneinander, bei schmalem Dialog untereinander; ohne den negativen
+     Abstand der Hinweise unter Feldern, sonst rutscht der Text in den Knopf. */
+  .testrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 4px 0 10px;
+  }
+
+  .testrow .small {
     margin: 0;
   }
 
