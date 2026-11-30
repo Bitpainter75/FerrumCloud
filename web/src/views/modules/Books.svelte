@@ -218,6 +218,8 @@
 
 {#if rootsDialog}
   <RootsDialog
+    kind="books"
+    isAdmin={!!me?.isAdmin}
     load={getBookRoots}
     store={putBookRoots}
     title={t('books.roots.title')}

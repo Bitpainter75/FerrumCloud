@@ -1,5 +1,5 @@
 // Bibliotheksordner, die Administratoren zentral zuweisen (Musik und Bücher), und ihre Anzeige
-// im Dialog der Konten. Reine Hilfen ohne Oberfläche.
+// in der Kontenverwaltung und im Dialog der Musik- bzw. Bücherordner. Reine Hilfen ohne Oberfläche.
 import { get, post, api } from './api.js'
 
 const base = '/m/files/admin/libroots'
@@ -32,10 +32,12 @@ export function hasTargets(t) {
 }
 
 // rootState sagt, was die Verwaltung zu einer Zuweisung meldet: 'folder' (Ordner fehlt),
-// 'none' (gilt für niemanden), 'rights' (manchen fehlt das Leserecht), sonst 'ok'.
+// 'none' (gilt für niemanden, auch bei einer leeren Gruppe), 'rights' (manchen fehlt das Leserecht), sonst 'ok'.
 export function rootState(root) {
   if (!root.exists) return 'folder'
   if (!root.all && !(root.groups || []).length && !(root.users || []).length) return 'none'
+  // Ziele gesetzt, aber niemand darunter (etwa eine leere Gruppe).
+  if (root.accounts === 0) return 'none'
   if ((root.missing || []).length) return 'rights'
   return 'ok'
 }
@@ -55,4 +57,11 @@ export function hiddenIds(assigned) {
 // ausgeblendeter, lesbarer)?
 export function hasActiveRoots(roots, assigned) {
   return (roots || []).some((r) => r.ok) || (assigned || []).some((a) => a.ok && !a.hidden)
+}
+
+// assignmentAt sucht die Zuweisung für genau diesen Ort (Bereich und Pfad) in der Liste der
+// Verwaltung; ohne Treffer null.
+export function assignmentAt(list, area, path) {
+  const p = path || ''
+  return (list || []).find((r) => Number(r.area) === Number(area) && (r.path || '') === p) || null
 }

@@ -739,6 +739,8 @@
 
 {#if rootsDialog}
   <RootsDialog
+    kind="music"
+    isAdmin={!!me?.isAdmin}
     onclose={() => (rootsDialog = false)}
     onchange={(r, a) => {
       assignedRoots = a || []

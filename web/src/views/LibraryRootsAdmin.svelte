@@ -3,7 +3,7 @@
   // Konten, Gruppen oder einzelne Konten. Rechte setzt die Zuweisung nicht; je Eintrag steht,
   // welchen Konten das Leserecht auf den Ordner fehlt (für sie zählt er nicht).
   import { onMount } from 'svelte'
-  import Dialog from './files/Dialog.svelte'
+  import LibraryTargetsDialog from './music/LibraryTargetsDialog.svelte'
   import MoveDialog from './files/MoveDialog.svelte'
   import Icon from './Icon.svelte'
   import { t, errorText } from '../lib/i18n.js'
@@ -17,9 +17,7 @@
     updateLibRoot,
     deleteLibRoot,
     targetsOf,
-    hasTargets,
     rootState,
-    toggleId,
   } from '../lib/libroots.js'
 
   // users und groups kommen von der Kontenverwaltung; ändern sie sich (etwa Mitglieder einer
@@ -29,7 +27,6 @@
   let roots = $state([])
   let areas = $state([])
   let error = $state('')
-  let busy = $state(false)
   // Ordnerwahl für eine Art, danach der Dialog der Ziele.
   let picking = $state('')
   // editing: {id?, kind, area, path, label, targets}
@@ -68,19 +65,12 @@
     editing = { id: r.id, kind: r.kind, area: r.area, path: r.path, label: rootLabel(r, areas), targets: targetsOf(r) }
   }
 
-  async function saveTargets() {
-    error = ''
-    busy = true
-    try {
-      if (editing.id) await updateLibRoot(editing.id, editing.targets)
-      else await createLibRoot(editing.kind, editing.area, editing.path, editing.targets)
-      editing = null
-      await load()
-    } catch (err) {
-      error = errorText(err)
-    } finally {
-      busy = false
-    }
+  // saveTargets kommt vom Ziel-Dialog; einen Fehler zeigt der Dialog selbst.
+  async function saveTargets(targets) {
+    if (editing.id) await updateLibRoot(editing.id, targets)
+    else await createLibRoot(editing.kind, editing.area, editing.path, targets)
+    editing = null
+    await load()
   }
 
   async function remove(r) {
@@ -136,6 +126,8 @@
             <div class="dim small">{targetText(r) || t('libroots.nobody')}</div>
             {#if st === 'folder'}
               <div class="small warn">{t('libroots.folderMissing')}</div>
+            {:else if st === 'none' && targetText(r)}
+              <div class="small warn">{t('libroots.nobody')}</div>
             {:else if st === 'rights'}
               <div class="small warn">
                 {t('libroots.missingRights', { n: r.missing.length, total: r.accounts })}: {names(r.missing)}
@@ -163,46 +155,7 @@
 {/if}
 
 {#if editing}
-  <Dialog title={t('libroots.targetsTitle', { name: editing.label })} wide onclose={() => (editing = null)}>
-    <p class="dim small">{t('libroots.targetsHint')}</p>
-    <label class="check strong">
-      <input type="checkbox" bind:checked={editing.targets.all} />
-      {t('libroots.allUsers')}
-    </label>
-    {#if groups.length}
-      <div class="dim small">{t('accounts.groups')}</div>
-      <div class="members">
-        {#each groups as g (g.id)}
-          <label class="check">
-            <input
-              type="checkbox"
-              checked={editing.targets.groups.includes(g.id)}
-              onchange={(e) => (editing.targets.groups = toggleId(editing.targets.groups, g.id, e.currentTarget.checked))}
-            />{g.name}
-          </label>
-        {/each}
-      </div>
-    {/if}
-    <div class="dim small">{t('accounts.users')}</div>
-    <div class="members">
-      {#each users as u (u.id)}
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={editing.targets.users.includes(u.id)}
-            onchange={(e) => (editing.targets.users = toggleId(editing.targets.users, u.id, e.currentTarget.checked))}
-          />{u.username}
-        </label>
-      {/each}
-    </div>
-    {#if !hasTargets(editing.targets)}<p class="small warn">{t('libroots.nobody')}</p>{/if}
-    {#if error}<p class="error">{error}</p>{/if}
-    <div class="btns">
-      <span class="grow"></span>
-      <button onclick={() => (editing = null)}>{t('libroots.cancel')}</button>
-      <button class="primary" disabled={busy} onclick={saveTargets}>{t('libroots.save')}</button>
-    </div>
-  </Dialog>
+  <LibraryTargetsDialog label={editing.label} initial={editing.targets} {users} {groups} onsave={saveTargets} onclose={() => (editing = null)} />
 {/if}
 
 <style>
@@ -273,41 +226,5 @@
   .danger:hover:not(:disabled) {
     border-color: var(--danger);
     color: var(--danger);
-  }
-
-  label.check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text);
-    margin: 0;
-  }
-
-  label.check input {
-    width: auto;
-    margin: 0;
-  }
-
-  label.strong {
-    margin: 10px 0;
-    font-weight: 600;
-  }
-
-  .members {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-    margin: 6px 0 12px;
-  }
-
-  .btns {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 12px;
-  }
-
-  .grow {
-    flex: 1;
   }
 </style>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { targetBody, targetsOf, hasTargets, rootState, toggleId, hiddenIds, hasActiveRoots } from './libroots.js'
+import { targetBody, targetsOf, hasTargets, rootState, toggleId, hiddenIds, hasActiveRoots, assignmentAt } from './libroots.js'
 
 describe('libroots', () => {
   it('targetBody removes duplicates and invalid ids', () => {
@@ -23,6 +23,7 @@ describe('libroots', () => {
     expect(rootState({ exists: true, all: false, groups: [], users: [] })).toBe('none')
     expect(rootState({ exists: true, all: true, missing: [{ id: 1 }] })).toBe('rights')
     expect(rootState({ exists: true, all: false, groups: [{ id: 1 }], missing: [] })).toBe('ok')
+    expect(rootState({ exists: true, all: false, groups: [{ id: 1 }], accounts: 0, missing: [] })).toBe('none')
   })
 
   it('toggleId', () => {
@@ -41,5 +42,13 @@ describe('libroots', () => {
     expect(hasActiveRoots([{ ok: true }], assigned)).toBe(true)
     expect(hasActiveRoots([], [{ id: 3, ok: true, hidden: false }])).toBe(true)
     expect(hasActiveRoots(null, null)).toBe(false)
+  })
+
+  it('assignmentAt finds the assignment of a place', () => {
+    const list = [{ id: 1, area: 2, path: 'Musik' }, { id: 3, area: 4, path: '' }]
+    expect(assignmentAt(list, 2, 'Musik')?.id).toBe(1)
+    expect(assignmentAt(list, '4', undefined)?.id).toBe(3)
+    expect(assignmentAt(list, 2, 'Andere')).toBe(null)
+    expect(assignmentAt(null, 2, 'Musik')).toBe(null)
   })
 })
