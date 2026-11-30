@@ -1,3 +1,4 @@
+import { swipeVelocity } from './swipe.js' // FerrumCloud
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 const debounce = (f, wait, immediate) => {
@@ -826,6 +827,8 @@ export class Paginator extends HTMLElement {
             x: touch?.screenX, y: touch?.screenY,
             t: e.timeStamp,
             vx: 0, xy: 0,
+            // FerrumCloud: Anfang der Geste, damit beim Loslassen der Gesamtweg zählt
+            sx: touch?.screenX, sy: touch?.screenY,
         }
     }
     #onTouchMove(e) {
@@ -858,8 +861,10 @@ export class Paginator extends HTMLElement {
         // at this point I'm basically throwing `requestAnimationFrame` at
         // anything that doesn't work
         requestAnimationFrame(() => {
-            if (globalThis.visualViewport.scale === 1)
-                this.snap(this.#touchState.vx, this.#touchState.vy)
+            if (globalThis.visualViewport.scale === 1) {
+                const { vx, vy } = swipeVelocity(this.#touchState, this.#vertical, this.size)
+                this.snap(vx, vy)
+            }
         })
     }
     // allows one to process rects as if they were LTR and horizontal
