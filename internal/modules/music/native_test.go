@@ -1,6 +1,7 @@
 package music
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -190,6 +191,20 @@ func TestWarmCovers(t *testing.T) {
 	r := e.req(e.h, e.anna, "GET", "/cover?area="+fmt.Sprint(a)+"&dir=Album&size=256", nil, nil)
 	if r.code != 200 || calls.Load() != 1 {
 		t.Fatalf("cover %d, reads %d", r.code, calls.Load())
+	}
+	// 1024 legt der Job nicht vorab an: erst die Anfrage liest das Bild, danach der Zwischenspeicher.
+	for i := 0; i < 2; i++ {
+		r = e.req(e.h, e.anna, "GET", "/cover?area="+fmt.Sprint(a)+"&dir=Album&size=1024", nil, nil)
+		if r.code != 200 || !bytes.HasPrefix(r.body, []byte{0xFF, 0xD8}) || calls.Load() != 2 {
+			t.Fatalf("cover 1024 #%d: %d, reads %d", i, r.code, calls.Load())
+		}
+	}
+	if entries, _ := os.ReadDir(filepath.Join(e.m.cacheDir, "covers")); len(entries) != len(warmSizes)+1 {
+		t.Fatalf("cache files after 1024: %d", len(entries))
+	}
+	// Bild im Ordner: über die Vorschaubilder der Ablage, auch in 1024.
+	if r := e.req(e.h, e.anna, "GET", "/cover?area="+fmt.Sprint(a)+"&dir=Bild&size=1024", nil, nil); r.code != 200 {
+		t.Fatalf("folder cover 1024: %d", r.code)
 	}
 }
 

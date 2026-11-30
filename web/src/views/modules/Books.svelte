@@ -3,6 +3,7 @@
   // und eigenem Fortschritt. Die Bücher bleiben gewöhnliche Dateien in ihren Ordnern; hier ist nur
   // eine Sicht darauf. Oben eine Reihe "Weiterlesen", links Filter nach Stand, Autor und Serie.
   import SortMenu from '../SortMenu.svelte'
+  import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import { onMount } from 'svelte'
@@ -11,9 +12,10 @@
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { modulePath } from '../../lib/routes.js'
-  import { thumbUrl } from '../../lib/files.js'
+  import { thumbUrl, thumbSrcset } from '../../lib/files.js'
+  import { sizesOf, edgeMax } from '../../lib/srcset.js'
   import { relativeTime } from '../../lib/backup.js'
-  import { getLibrary, percent, hasCoverThumb, libraryOfflineItem, getBookRoots, putBookRoots } from '../../lib/books.js'
+  import { getLibrary, percent, hasCoverThumb, bookTileSizes, bookTileWidth, libraryOfflineItem, getBookRoots, putBookRoots } from '../../lib/books.js'
   import RootsDialog from '../music/RootsDialog.svelte'
   import Viewer from '../files/Viewer.svelte'
   import { offlineSupported } from '../../lib/offline.js'
@@ -41,6 +43,30 @@
   let rootsDialog = $state(false)
   // PDF öffnen im Betrachter der Ablage (der E-Book-Leser kann kein PDF).
   let pdf = $state(null)
+  // Größe der Cover im Raster, je Browser gemerkt.
+  let tileSize = $state(readTileSize())
+  let tileW = $derived(bookTileWidth(tileSize))
+  // Breite für sizes: das Raster dehnt die Kacheln bis knapp zur doppelten Mindestbreite.
+  let gridSizes = $derived(sizesOf(`(max-width: 600px) ${Math.round(tileW * 0.78 * 1.4)}px, ${Math.round(tileW * 1.3)}px`))
+  let coverMax = $derived(edgeMax(offline.active))
+
+  function readTileSize() {
+    try {
+      const v = localStorage.getItem('fnx-book-tiles')
+      return v in bookTileSizes ? v : 'medium'
+    } catch {
+      return 'medium'
+    }
+  }
+
+  function setTileSize(v) {
+    tileSize = v
+    try {
+      localStorage.setItem('fnx-book-tiles', v)
+    } catch {
+      // ohne Speicher gilt die Wahl nur bis zum Neuladen
+    }
+  }
 
   let run = 0
   async function load() {
@@ -147,6 +173,7 @@
     <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))}>
       {#snippet tools()}
         <SortMenu fields={['title', 'author', 'added', 'read'].map((id) => ({ id, label: t('books.sort.' + id) }))} key={sort} onpick={(id) => ((sort = id), load())} />
+        <ToolMenu icon="grid" label={t('docs.tileSize')} items={Object.keys(bookTileSizes).map((k) => ({ label: t('docs.tileSize.' + k), active: tileSize === k, action: () => setTileSize(k) }))} />
       {/snippet}
     </PageBar>
   {/if}
@@ -160,7 +187,7 @@
         {#each reading as b (b.areaId + ':' + b.path)}
           <button class="cont card" onclick={() => openBook(b)}>
             <span class="cover small">
-              {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} alt="" loading="lazy" />{:else}<span class="ph">{b.title.slice(0, 1)}</span>{/if}
+              {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { min: 128, max: Math.min(512, coverMax), aspect: 0.67 })} sizes={sizesOf('64px')} alt="" loading="lazy" />{:else}<span class="ph">{b.title.slice(0, 1)}</span>{/if}
             </span>
             <span class="meta">
               <strong>{b.title}</strong>
@@ -189,11 +216,11 @@
       <p>{q || author || serie || status ? t('books.noneFiltered') : t('books.none')}</p>
     </div>
   {:else}
-    <div class="grid">
+    <div class="grid" style="--tile: {tileW}px">
       {#each items as b (b.areaId + ':' + b.path)}
         <button class="book" onclick={() => openBook(b)} title={b.path}>
           <span class="cover">
-            {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} alt="" loading="lazy" />{:else}<span class="ph">{b.title}</span>{/if}
+            {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { max: coverMax, aspect: 0.67 })} sizes={gridSizes} alt="" loading="lazy" />{:else}<span class="ph">{b.title}</span>{/if}
             {#if b.finished}<span class="badge done"><Icon name="check" size={14} /></span>{:else if b.fraction > 0}<span class="bar on-cover"><span style:width={percent(b.fraction) + '%'}></span></span>{/if}
           </span>
           {#if canOffline}
@@ -343,7 +370,7 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--tile, 140px), 100%), 1fr));
     gap: 18px var(--gap-edge, 14px);
   }
 
@@ -495,7 +522,7 @@
 
   @media (max-width: 600px) {
     .grid {
-      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--tile, 140px) * 0.78), 100%), 1fr));
     }
 
   }

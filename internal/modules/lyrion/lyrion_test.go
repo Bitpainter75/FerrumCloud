@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"strconv"
 	"strings"
 	"sync"
@@ -98,6 +99,12 @@ func (f *fakeLyrion) serve(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/abc123/") {
 			w.Header().Set("Content-Type", "image/jpeg")
 			w.Write([]byte("JPEGDATA"))
+			return
+		}
+		if strings.Contains(r.URL.Path, "/size77/") {
+			// Gibt den angefragten Dateinamen zurück, damit der Test die Größe sieht.
+			w.Header().Set("Content-Type", "image/jpeg")
+			w.Write([]byte(path.Base(r.URL.Path)))
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
@@ -610,6 +617,12 @@ func TestCoverAndStreamProxy(t *testing.T) {
 	r := e.do(e.anna, "GET", "/servers/1/cover/abc123?size=512", nil)
 	if r.code != 200 || string(r.body) != "JPEGDATA" || r.hdr.Get("Content-Type") != "image/jpeg" || r.hdr.Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatalf("cover %d %q %v", r.code, r.body, r.hdr)
+	}
+	// Größen: 128 bis 1024 werden weitergegeben, Unbekanntes wird 256.
+	for size, want := range map[string]string{"128": "cover_128x128_o.jpg", "1024": "cover_1024x1024_o.jpg", "2048": "cover_256x256_o.jpg", "": "cover_256x256_o.jpg"} {
+		if r := e.do(e.anna, "GET", "/servers/1/cover/size77?size="+size, nil); r.code != 200 || string(r.body) != want {
+			t.Fatalf("cover size %q: %d %q", size, r.code, r.body)
+		}
 	}
 	// Kein Bild: kein Durchreichen.
 	if r := e.do(e.anna, "GET", "/servers/1/cover/def456", nil); r.code != 404 {

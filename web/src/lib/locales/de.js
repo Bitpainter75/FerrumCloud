@@ -2532,6 +2532,7 @@ export default {
   "docs.tileSize.small": "Klein",
   "docs.tileSize.medium": "Mittel",
   "docs.tileSize.large": "Groß",
+  "docs.tileSize.xlarge": "Sehr groß",
   "docbulk.storagePath": "Speicherpfad",
   "docbulk.storagePathHint": "Abgelegte Dokumente ziehen sofort an den Ort aus dem Speicherpfad; Dokumente im Eingang erst beim Ablegen.",
   "docbulk.title.setStoragePath": "Speicherpfad setzen ({n} Dokumente)",

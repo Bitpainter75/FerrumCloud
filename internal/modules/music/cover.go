@@ -23,7 +23,9 @@ import (
 // maxCoverBytes begrenzt ein eingebettetes Bild.
 const maxCoverBytes = 10 << 20
 
-var coverSizes = map[string]int{"128": 128, "256": 256, "512": 512}
+// coverSizes sind die Kanten für /cover. Vorab legt der Job nur warmSizes an (covercache.go);
+// 512 und 1024 (große Cover auf Bildschirmen mit hoher Pixeldichte) entstehen auf Anfrage.
+var coverSizes = map[string]int{"128": 128, "256": 256, "512": 512, "1024": 1024}
 
 // handleCover liefert das Cover eines Albums: ein Bild im Ordner über die Vorschaubilder der
 // Ablage, sonst das eingebettete Bild eines Titels (selbst oder mit ffmpeg herausgezogen,

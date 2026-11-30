@@ -19,7 +19,7 @@ In your book folders, EPUB, MOBI, AZW3, FB2, CBZ and also PDF count as books. Fe
 
 At the top is the **Continue reading** row with the books you've started. Below come all books with cover, title, author and progress. FerrumCloud reads the title, author and series from the details inside the files; for PDF the cover is the first page.
 
-In the side bar you filter by state (**All books**, **Started**, **Unread**, **Finished**), by **Authors** and by **Series**. The search field at the top finds titles, authors and series. Under **Sort** choose **Title**, **Author and series**, **Recently added** or **Recently read**.
+In the side bar you filter by state (**All books**, **Started**, **Unread**, **Finished**), by **Authors** and by **Series**. The search field at the top finds titles, authors and series. Under **Sort** choose **Title**, **Author and series**, **Recently added** or **Recently read**. Under **Tile size** you make the covers **Small**, **Medium**, **Large** or **Extra large**; this browser remembers your choice.
 
 The book you're reading right now is also on the overview in the **Continue reading** tile.
 

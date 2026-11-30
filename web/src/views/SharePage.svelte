@@ -156,7 +156,7 @@
         {#if items.length === 0}
           <p class="dim centered">{t('files.empty')}</p>
         {:else}
-          <ItemGrid {items} {selected} onclick={click} ondblclick={open} oncontext={(e) => e.preventDefault()} onlongpress={open} thumbFor={(it) => urls.thumb(it.path)} />
+          <ItemGrid {items} {selected} onclick={click} ondblclick={open} oncontext={(e) => e.preventDefault()} onlongpress={open} thumbFor={(it, size) => urls.thumb(it.path, size)} />
         {/if}
       </div>
       {#if info.expiresAt}<p class="dim small">{t('share.until', { date: when(info.expiresAt) })}</p>{/if}

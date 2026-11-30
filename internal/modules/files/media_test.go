@@ -142,6 +142,21 @@ func TestThumbnailPNG(t *testing.T) {
 	if rec := e.thumb(e.anna, a.ID, "breit.png", "", nil); rec.Header().Get("ETag") != etag {
 		t.Fatal("default size is not 256")
 	}
+	// 1024 für große Kacheln: eigener Eintrag im Zwischenspeicher, nur auf Anfrage erzeugt.
+	e.upload(e.anna, a.ID, "", "gross.png", string(pngBytes(t, 2000, 1000)))
+	big := e.thumb(e.anna, a.ID, "gross.png", "1024", nil)
+	if big.Code != 200 {
+		t.Fatalf("thumb 1024: %d %s", big.Code, big.Body.String())
+	}
+	if w, h := decodeSize(t, big.Body.Bytes()); w != 1024 || h != 512 {
+		t.Fatalf("thumb 1024 size %dx%d", w, h)
+	}
+	if entries, _ := os.ReadDir(e.m.cacheDir); len(entries) != 3 {
+		t.Fatalf("%d files in cache after 1024", len(entries))
+	}
+	if rec := e.thumb(e.anna, a.ID, "gross.png", "2048", nil); rec.Code != http.StatusBadRequest {
+		t.Fatalf("thumb 2048: %d", rec.Code)
+	}
 	// Kleine Bilder werden nicht vergrößert.
 	e.upload(e.anna, a.ID, "", "klein.png", string(pngBytes(t, 40, 30)))
 	if w, h := decodeSize(t, e.thumb(e.anna, a.ID, "klein.png", "512", nil).Body.Bytes()); w != 40 || h != 30 {

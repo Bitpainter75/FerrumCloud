@@ -34,7 +34,7 @@ export function insertAt(text, start, end, token) {
 }
 
 // Kachelgrößen der Sicht Dokumente: Breite einer Kachel in Pixeln.
-export const tileSizes = { small: 170, medium: 220, large: 270 }
+export const tileSizes = { small: 170, medium: 220, large: 270, xlarge: 380 }
 
 export function tileWidth(size) {
   return tileSizes[size] || tileSizes.medium

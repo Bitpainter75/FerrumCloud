@@ -2533,6 +2533,7 @@ export default {
   "docs.tileSize.small": "Small",
   "docs.tileSize.medium": "Medium",
   "docs.tileSize.large": "Large",
+  "docs.tileSize.xlarge": "Extra large",
   "docbulk.storagePath": "Storage path",
   "docbulk.storagePathHint": "Filed documents move to the location from the storage path right away; documents in an inbox when they are filed.",
   "docbulk.title.setStoragePath": "Set storage path ({n} documents)",

@@ -23,6 +23,8 @@ describe('storage paths', () => {
   it('has tile sizes and names', () => {
     expect(tileWidth('large')).toBeGreaterThan(tileWidth('small'))
     expect(tileWidth('quatsch')).toBe(tileWidth('medium'))
+    expect(tileWidth('xlarge')).toBe(380)
+    expect(tileWidth('xlarge')).toBeGreaterThan(tileWidth('large'))
     expect(storagePathName([{ id: 2, name: 'Rechnungen' }], 2)).toBe('Rechnungen')
     expect(storagePathName([], 2)).toBe('')
   })

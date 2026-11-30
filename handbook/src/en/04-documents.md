@@ -114,7 +114,7 @@ Anyone can create new tags and correspondents. Only administrators may rename or
 
 **All documents** lists every document you can read, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists. **Clear filters** resets everything.
 
-Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium** or **Large**. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them.
+Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium**, **Large** or **Extra large**. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them.
 
 As in your files, a click selects and a double-click or **Open** opens the document.
 

@@ -7,6 +7,14 @@ const base = '/m/files/books'
 
 export const booksPath = '/books'
 
+// Kachelgrößen der Bibliothek: Mindestbreite eines Covers in Pixeln (je Browser gemerkt unter
+// fnx-book-tiles). Mittel entspricht der früheren festen Breite.
+export const bookTileSizes = { small: 110, medium: 140, large: 190, xlarge: 260 }
+
+export function bookTileWidth(size) {
+  return bookTileSizes[size] || bookTileSizes.medium
+}
+
 // Endungen, die der Leser öffnet.
 export const bookExtensions = ['epub', 'mobi', 'azw3', 'azw', 'cbz', 'fb2']
 

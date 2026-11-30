@@ -19,7 +19,7 @@ In deinen Bücherordnern zählen EPUB, MOBI, AZW3, FB2, CBZ und auch PDF als Buc
 
 Oben steht die Reihe **Weiterlesen** mit den Büchern, die du angefangen hast. Darunter folgen alle Bücher mit Cover, Titel, Autor und Fortschritt. Titel, Autor und Serie liest FerrumCloud aus den Angaben in den Dateien; bei PDF ist das Cover die erste Seite.
 
-In der linken Leiste filterst du nach Stand (**Alle Bücher**, **Angefangen**, **Ungelesen**, **Gelesen**), nach **Autoren** und nach **Serien**. Das Suchfeld oben findet Titel, Autoren und Serien. Unter **Sortierung** wählst du **Titel**, **Autor und Serie**, **Neu hinzugekommen** oder **Zuletzt gelesen**.
+In der linken Leiste filterst du nach Stand (**Alle Bücher**, **Angefangen**, **Ungelesen**, **Gelesen**), nach **Autoren** und nach **Serien**. Das Suchfeld oben findet Titel, Autoren und Serien. Unter **Sortierung** wählst du **Titel**, **Autor und Serie**, **Neu hinzugekommen** oder **Zuletzt gelesen**. Unter **Kachelgröße** machst du die Cover **Klein**, **Mittel**, **Groß** oder **Sehr groß**; dieser Browser merkt sich die Wahl.
 
 Das Buch, in dem du gerade liest, steht auch auf der Übersicht in der Kachel **Weiterlesen**.
 

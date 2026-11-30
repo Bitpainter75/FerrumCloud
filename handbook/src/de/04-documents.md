@@ -114,7 +114,7 @@ Neue Schlagworte und Korrespondenten darf jeder anlegen. Gemeinsame umbenennen o
 
 Unter **Alle Dokumente** stehen alle Dokumente, die du lesen darfst, gleich in welchem Ordner. Oben filterst du nach **Status** (**Im Eingang** oder **Abgelegt**), Korrespondent, Schlagworten und **Zeitraum** (**Dieses Jahr**, **Letztes Jahr**, **Letzte 30 Tage** oder **Eigener Zeitraum**). **Nur Dubletten** zeigt Dokumente, deren Inhalt es schon gibt. **Filter zurücksetzen** räumt alles wieder ab.
 
-Unter **Darstellung** wechselst du zwischen **Tabelle** und **Kacheln** mit großem Vorschaubild; die **Kachelgröße** ist **Klein**, **Mittel** oder **Groß**. Ein Klick auf einen Spaltenkopf sortiert. Die Detailleiste rechts zeigt alle Angaben des gewählten Dokuments und lässt dich sie ändern.
+Unter **Darstellung** wechselst du zwischen **Tabelle** und **Kacheln** mit großem Vorschaubild; die **Kachelgröße** ist **Klein**, **Mittel**, **Groß** oder **Sehr groß**. Die Vorschaubilder laden in der Schärfe, die zur Kachel und zum Bildschirm passt, auf dem Handy und auf hochauflösenden Bildschirmen also schärfer. Ein Klick auf einen Spaltenkopf sortiert. Die Detailleiste rechts zeigt alle Angaben des gewählten Dokuments und lässt dich sie ändern.
 
 Wie in der Ablage wählt ein Klick aus, ein Doppelklick oder **Öffnen** öffnet das Dokument.
 

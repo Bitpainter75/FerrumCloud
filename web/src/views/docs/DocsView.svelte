@@ -26,7 +26,8 @@
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { listDocs, docTitle, formatDocDate, bulkDocs } from '../../lib/docs.js'
   import { docData, ensureDocData, reloadInboxes, reloadViews, reloadFacets } from '../../lib/docstore.svelte.js'
-  import { parentPath, thumbUrl, hasThumb } from '../../lib/files.js'
+  import { parentPath, thumbUrl, thumbSrcset, hasThumb } from '../../lib/files.js'
+  import { sizesOf, edgeMax } from '../../lib/srcset.js'
   import { iconFor } from '../files/icons.js'
   import { t, errorText } from '../../lib/i18n.js'
   import SelectionBar from '../SelectionBar.svelte'
@@ -54,6 +55,8 @@
   let layout = $state('table')
   let tileSize = $state(readTileSize())
   let failedThumbs = $state(new Set())
+  // Breite der Kacheln für sizes: das Raster dehnt sie bis knapp zur doppelten Mindestbreite.
+  let tileSizesAttr = $derived(sizesOf(`min(100vw, ${Math.round(tileWidth(tileSize) * 1.3)}px)`))
   // Massenbearbeitung: ausgewählte Dokumentnummern und der offene Dialog (Art der Aktion).
   let selected = $state(new Set())
   let bulkMode = $state(null)
@@ -600,7 +603,7 @@
       <div class="tile card" class:picked={selected.has(d.id)}>
         <button class="thumb" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)} title={docTitle(d)}>
           {#if hasThumb(d.path) && !failedThumbs.has(d.areaId + ':' + d.path)}
-            <img src={thumbUrl(d.areaId, d.path, 512)} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
+            <img src={thumbUrl(d.areaId, d.path, 512)} srcset={thumbSrcset(d.areaId, d.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
           {:else}
             <Icon name={iconFor(d.path.split('/').pop())} size={48} />
           {/if}

@@ -5,10 +5,11 @@
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
   import { hasThumb, thumbUrl } from '../../lib/files.js'
+  import { srcsetOf, sizesOf } from '../../lib/srcset.js'
   import { iconFor } from './icons.js'
   import { longpress } from './press.js'
 
-  // thumbFor: Adresse des Vorschaubilds, für Freigaben anders als in der Ablage.
+  // thumbFor(eintrag, kante): Adresse des Vorschaubilds, für Freigaben anders als in der Ablage.
   // ontoggle: Kästchen geklickt (ohne Kästchen, wenn nicht gesetzt).
   // dnd: { draggable, start(e, it), accepts(e, it), drop(e, it), end() } oder null.
   // onaux: Mittelklick auf einen Ordner (Reiter der Werkbank), sonst null.
@@ -23,7 +24,7 @@
     dnd = null,
     showPlace = false,
     onaux = null,
-    thumbFor = (it) => thumbUrl(it.area, it.path, 256, it.mtime),
+    thumbFor = (it, size = 256) => thumbUrl(it.area, it.path, size, it.mtime),
   } = $props()
 
   let folders = $derived(items.filter((i) => i.isDir))
@@ -50,11 +51,18 @@
   }
 
   // Adresse mit Zähler: ein neuer Versuch braucht eine neue Adresse, sonst lädt das Bild nicht neu.
-  function srcFor(it) {
+  function urlFor(it, size) {
     const n = retry.get(thumbKey(it)) || 0
-    const url = thumbFor(it)
+    const url = thumbFor(it, size)
     return n ? url + (url.includes('?') ? '&' : '?') + 'r=' + n : url
   }
+
+  const srcFor = (it) => urlFor(it, 256)
+  // Höchstens 512: die Karten sind Vorschauen (bis etwa 400 Punkte breit), das Bild selbst öffnet
+  // der Betrachter. 1024 je Foto würde bei großen Ordnern viel Rechenzeit und Zwischenspeicher
+  // kosten; auf dem Handy (zwei Spalten mit dreifacher Dichte) reicht 512 für ein scharfes Bild.
+  const srcsetFor = (it) => srcsetOf((e) => urlFor(it, e), { max: 512 })
+  const cardSizes = sizesOf('(max-width: 720px) 50vw, 260px')
 
   function onkey(e, it) {
     if (e.key === 'Enter') ondblclick(it)
@@ -156,7 +164,7 @@
         </span>
         <span class="preview">
           {#if hasThumb(it.name) && !failed.has(thumbKey(it))}
-            <img src={srcFor(it)} alt="" loading="lazy" draggable="false" onerror={() => fail(it)} />
+            <img src={srcFor(it)} srcset={srcsetFor(it)} sizes={cardSizes} alt="" loading="lazy" draggable="false" onerror={() => fail(it)} />
           {:else}
             <span class="big"><Icon name={iconFor(it.name)} size={48} /></span>
           {/if}

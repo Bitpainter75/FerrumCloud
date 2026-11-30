@@ -531,7 +531,7 @@
     <section class="albumview">
       <button class="plain back" onclick={() => history.back()}><Icon name="chevron-left" size={16} /> {t('music.back')}</button>
       <div class="ahead">
-        <span class="acover"><CoverArt area={a.area} dir={a.dir} size={512} /></span>
+        <span class="acover"><CoverArt area={a.area} dir={a.dir} size={512} sizes="(max-width: 700px) 160px, 220px" /></span>
         <div class="ainfo">
           <h2>{a.title}</h2>
           <button class="link artist" onclick={() => setQuery({ artist: a.artist })}>{a.artist}</button>

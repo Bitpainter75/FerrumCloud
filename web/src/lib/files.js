@@ -1,4 +1,5 @@
 // Hilfen für die Ablage, ohne Svelte und ohne Netz, damit sie für sich testbar sind.
+import { srcsetOf } from './srcset.js'
 
 const kinds = {
   image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg'],
@@ -211,6 +212,11 @@ export function thumbUrl(area, path, size = 256, v = 0) {
   const q = new URLSearchParams({ area: String(area), path, size: String(size) })
   if (v) q.set('v', String(v))
   return `/api/m/files/thumb?${q}`
+}
+
+// thumbSrcset: alle Kanten eines Vorschaubilds für srcset (lib/srcset.js).
+export function thumbSrcset(area, path, v = 0, opts = {}) {
+  return srcsetOf((e) => thumbUrl(area, path, e, v), opts)
 }
 
 // sortEntries sortiert eine Ordnerliste: Ordner immer zuerst, dann nach Name, Datum oder

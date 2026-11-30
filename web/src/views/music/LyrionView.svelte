@@ -183,7 +183,7 @@
   <section class="albumview">
     <button class="plain back" onclick={() => history.back()}><Icon name="chevron-left" size={16} /> {t('music.back')}</button>
     <div class="ahead">
-      <span class="acover"><CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={512} /></span>
+      <span class="acover"><CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={512} sizes="min(240px, 60vw)" /></span>
       <div class="ainfo">
         <h2>{a.title}</h2>
         {#if a.artistId}<button class="link artist" onclick={() => go({ artist: a.artistId })}>{a.artist}</button>{:else}<p class="artist">{a.artist}</p>{/if}

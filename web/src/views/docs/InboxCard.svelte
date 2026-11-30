@@ -12,7 +12,9 @@
   import { fileDoc, reprocessDoc, docTitle, formatDocDate, bulkDocs } from '../../lib/docs.js'
   import { docData } from '../../lib/docstore.svelte.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
-  import { thumbUrl, hasThumb } from '../../lib/files.js'
+  import { thumbUrl, thumbSrcset, hasThumb } from '../../lib/files.js'
+  import { sizesOf, edgeMax } from '../../lib/srcset.js'
+  import { offline } from '../../lib/offlinestore.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { iconFor } from '../files/icons.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -114,7 +116,7 @@
 <article class="card inbox-card">
   <button class="preview" onclick={() => onopen?.(doc)} title={t('files.open')}>
     {#if hasThumb(doc.name) && !thumbFailed}
-      <img src={thumbUrl(doc.areaId, doc.path, 256)} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
+      <img src={thumbUrl(doc.areaId, doc.path, 256)} srcset={thumbSrcset(doc.areaId, doc.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
     {:else}
       <Icon name={iconFor(doc.name)} size={44} />
     {/if}

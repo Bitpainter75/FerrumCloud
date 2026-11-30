@@ -1,6 +1,7 @@
 // Musik: Aufrufe des Moduls music (docs/musik-api.md) und reine Hilfen für den Player.
 // Abgespielt wird immer im Browser; der Server liefert nur Dateien bzw. wandelt sie um.
 import { get, api } from './api.js'
+import { srcsetOf } from './srcset.js'
 import { baseName, parentPath } from './files.js'
 import { lyrionStreamUrl, lyrionCoverUrl } from './lyrion.js'
 
@@ -62,6 +63,11 @@ export const playlistExportUrl = (id) => `/api${base}/playlists/${id}/export`
 
 export function coverUrl(area, dir, size = 256) {
   return `/api${base}/cover?${new URLSearchParams({ area: String(area), dir: dir || '', size: String(size) })}`
+}
+
+// coverSrcset: alle Kanten eines Albumcovers für srcset (lib/srcset.js).
+export function coverSrcset(area, dir, opts = {}) {
+  return srcsetOf((e) => coverUrl(area, dir, e), opts)
 }
 
 // --- Formate ---
