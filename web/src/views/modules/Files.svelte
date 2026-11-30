@@ -1339,7 +1339,7 @@
 <input type="file" multiple hidden bind:this={fileInput} onchange={pick} />
 <input type="file" webkitdirectory hidden bind:this={folderInput} onchange={pick} />
 
-<AppFrame {me} {onLogout} bind:drawer>
+<AppFrame {me} {onLogout} bind:drawer fitDesk={dualShown}>
   {#snippet sidebar()}
     <FileSidebar
       {areas}
@@ -1359,7 +1359,7 @@
   {/snippet}
 
 
-  <div class="layout" role="region" ondragover={dragover} ondragleave={() => (dragging = false)} ondrop={drop}>
+  <div class="layout" class:dual-on={dualShown} role="region" ondragover={dragover} ondragleave={() => (dragging = false)} ondrop={drop}>
     <div class="main-col">
       {#if dualShown}
         <div class="bar dual-bar">
@@ -2055,6 +2055,29 @@
     gap: 10px;
   }
 
+  /* Am Rechner füllt die Zwei-Fenster-Ansicht genau die verfügbare Höhe (AppFrame fitDesk):
+     Brotkrumen-Leiste und Tastenleiste behalten ihre Höhe, die Hälften nehmen den Rest und rollen
+     in sich, die Seite selbst rollt nicht. Vorher wuchs die Seite mit der längsten Liste, und die
+     Tastenleiste lag erst nach dem Scrollen im Bild. */
+  @media (min-width: 901px) {
+    .dual-on .main-col,
+    .dual-on .dual {
+      min-height: 0;
+    }
+
+    .dual-on .dual-bar,
+    .dual-on .fkeys {
+      flex: none;
+    }
+
+    /* Detailleiste so hoch wie die Hälften statt eigener Höhe ab der Kopfleiste. */
+    .dual-on :global(.details) {
+      position: static;
+      align-self: stretch;
+      height: auto;
+    }
+  }
+
   .dual-title {
     display: inline-flex;
     align-items: center;
@@ -2112,10 +2135,18 @@
       flex-wrap: wrap;
     }
 
-    /* So hoch wie die Werkzeugkarten daneben (--bar-h, wie der Knopf "Neu" der übrigen Seiten). */
+    /* Genau so hoch wie die Werkzeugkarten (--bar-h, wie der Knopf "Neu" der übrigen Seiten),
+       als feste Höhe: mit größerer Schrift des Systems wuchs die Karte sonst auf 56 bis 96 px.
+       Lange Pfade rollen seitlich wie am Rechner. */
     .crumbs {
       flex-basis: 100%;
-      min-height: var(--bar-h, 44px);
+      height: var(--bar-h, 44px);
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      white-space: nowrap;
     }
 
     .pane {

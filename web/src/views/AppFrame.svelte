@@ -30,7 +30,10 @@
   import { docData } from '../lib/docstore.svelte.js'
 
   // navPanel: Name der Leistenbreite (panels.svelte.js); die Wiki-Ansicht hat eine eigene.
-  let { me, onLogout, sidebar, toolbar, children, drawer = $bindable(false), navPanel = 'nav' } = $props()
+  // fitDesk: am Rechner füllt die Seite genau die Höhe des Fensters und rollt nur innen (Zwei-Fenster-
+  // Ansicht der Ablage). fitPhone: auf dem Handy reicht die Seite ohne Rand bis zur unteren Leiste
+  // bzw. zum Player (Listen mit eigenem Rollbereich wie Mail, Kontakte, Kalender).
+  let { me, onLogout, sidebar, toolbar, children, drawer = $bindable(false), navPanel = 'nav', fitDesk = false, fitPhone = false } = $props()
 
   // Bei jedem Wechsel der Route schließt die Schublade auf dem Handy, auch wenn die Navigation
   // aus dem gemeinsamen Block (AppNav) kam, der von der Schublade nichts weiß.
@@ -95,7 +98,7 @@
   ])
 </script>
 
-<div class="frame" style="--nav-width: {panelWidth(navPanel)}px">
+<div class="frame" class:fit-desk={fitDesk} class:fit-phone={fitPhone} style="--nav-width: {panelWidth(navPanel)}px">
   <aside class="rail-col"><WorkbenchRail /></aside>
   <aside class="side" class:open={drawer} class:empty={!sidebar}>
     <Resizer name={navPanel} side="left" label={t('panel.resize')} />
@@ -292,6 +295,21 @@
 
   .scrim {
     display: none;
+  }
+
+  /* Seite füllt genau die Höhe (fitDesk): der Rahmen ist so hoch wie das Fenster (Player und
+     Statusleiste stecken in seinem unteren Innenabstand), Kopfleiste und Hinweise nehmen ihren
+     Platz, der Inhalt den Rest; min-height 0 erlaubt das Schrumpfen, gerollt wird innen. */
+  @media (min-width: 901px) {
+    .frame.fit-desk {
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .fit-desk .main,
+    .fit-desk .content {
+      min-height: 0;
+    }
   }
 
   /* Gestaltung "Werkbank": Symbolleiste links, Bereichsleiste mit Kopf, Statusleiste unten. */
@@ -512,6 +530,13 @@
 
     .content {
       padding: 0 10px calc(16px + env(safe-area-inset-bottom));
+    }
+
+    /* Listen mit eigenem Rollbereich enden genau an der Oberkante von Player bzw. unterer Leiste.
+       Der Rand oben (16 px und der sichere Bereich, den --bottom-nav schon enthält) ließ dort
+       einen leeren Streifen, auf dem iPhone rund 50 px. */
+    .fit-phone .content {
+      padding-bottom: 0;
     }
   }
 </style>

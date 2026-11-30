@@ -295,7 +295,7 @@
   ])
 </script>
 
-<AppFrame {me} {onLogout} bind:drawer>
+<AppFrame {me} {onLogout} bind:drawer fitPhone>
   {#snippet sidebar()}
     <nav class="side">
       <div class="section">{t('calendar.calendars')}</div>

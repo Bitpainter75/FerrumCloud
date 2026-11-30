@@ -792,7 +792,7 @@
 
 <svelte:window onkeydown={onkey} />
 
-<AppFrame {me} {onLogout} bind:drawer>
+<AppFrame {me} {onLogout} bind:drawer fitPhone>
   {#snippet sidebar()}
     <nav class="side">
       {#each accounts as a (a.id)}

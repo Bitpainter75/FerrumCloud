@@ -1203,10 +1203,18 @@
       flex-wrap: wrap;
     }
 
-    /* So hoch wie die Werkzeugkarten daneben (--bar-h, wie der Knopf "Neu" der übrigen Seiten). */
+    /* Genau so hoch wie die Werkzeugkarten (--bar-h, wie der Knopf "Neu" der übrigen Seiten),
+       als feste Höhe: mit größerer Schrift des Systems wuchs die Karte sonst auf 56 bis 96 px.
+       Lange Pfade rollen seitlich wie am Rechner. */
     .crumbs {
       flex-basis: 100%;
-      min-height: var(--bar-h, 44px);
+      height: var(--bar-h, 44px);
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      white-space: nowrap;
     }
 
     .pane {
@@ -1229,7 +1237,8 @@
       display: block;
       position: fixed;
       right: 18px;
-      bottom: calc(18px + env(safe-area-inset-bottom));
+      /* Über der unteren Leiste und dem Player; --bottom-nav enthält schon den sicheren Rand. */
+      bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px) + 16px);
       z-index: 30;
     }
 

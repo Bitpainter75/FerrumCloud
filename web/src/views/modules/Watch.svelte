@@ -631,6 +631,18 @@
       flex: 1 1 100%;
     }
 
+    /* Leiste genau --bar-h hoch, auch mit größerer Schrift des Systems; lange Pfade rollen. */
+    .topbar .bar {
+      flex-basis: 100%;
+      height: var(--bar-h, 44px);
+      min-height: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      white-space: nowrap;
+    }
+
     .pane {
       padding: 4px 8px 90px;
     }
@@ -647,7 +659,8 @@
       display: block;
       position: fixed;
       right: 18px;
-      bottom: calc(18px + env(safe-area-inset-bottom));
+      /* Über der unteren Leiste und dem Player; --bottom-nav enthält schon den sicheren Rand. */
+      bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px) + 16px);
       z-index: 30;
     }
 

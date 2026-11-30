@@ -132,17 +132,31 @@
       display: none;
     }
 
-    /* Nicht rollbar machen: ein Rand mit overflow schneidet die aufklappenden Menüs ab. */
+    /* Auf dem Handy genau so hoch wie der Knopf "Neu" (--bar-h), als feste Höhe statt
+       Mindesthöhe: mit größerer Schrift des Systems (Textskalierung) wuchsen Titel und Werkzeuge
+       sonst auf 52 bis 64 px, der Knopf blieb bei 44. Was nicht passt, rollt seitlich; die Menüs
+       hängen am Ende der Seite (Menu.svelte), ein Rand mit overflow schneidet sie nicht ab. */
+    .pb-title,
     .pb-tools {
-      flex-wrap: wrap;
+      height: var(--bar-h, 44px);
+      min-height: 0;
     }
 
-    /* Auf dem Handy so hoch wie der Knopf "Neu" (--bar-h). Die Leiste hat dort keine feste Höhe,
-       also bestimmt der höchste Inhalt die Reihe: der Knopf eines Menüs (Menu.svelte, .trigger)
-       bekam über die Regel für Werkzeugknöpfe oben zusätzlich 6px 8px Innenabstand um den schon
-       gepolsterten Auslöser und machte die Karte 52 bis 56 px hoch. */
     .pb-tools {
-      min-height: var(--bar-h, 44px);
+      flex-wrap: nowrap;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+    }
+
+    .pb-tools > :global(*) {
+      flex-shrink: 0;
+      max-height: 100%;
+    }
+
+    .pb-title {
+      white-space: nowrap;
     }
 
     .pb-tools :global(.menu-root > button.trigger) {
