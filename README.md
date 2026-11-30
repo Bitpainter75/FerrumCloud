@@ -46,22 +46,6 @@ It comes in English and German, in five themes with your choice of accent color.
 
 A full manual in English and German, with a chapter for every part of FerrumCloud, is online at **[ferrumpix.app/cloud](https://ferrumpix.app/cloud/en/)** ([Deutsch](https://ferrumpix.app/cloud/de/)). Its sources live in [`handbook/`](handbook/).
 
-| | Chapter | What it covers |
-|---|---|---|
-| 1 | Welcome | Installation, first setup, sign-in and the layout of the app |
-| 2 | The overview | Tiles, search, columns and the small helpers |
-| 3 | Files | Areas, folders, two panes, viewer, PDF editor, sharing, versions, trash |
-| 4 | Documents | Inboxes, text recognition, rules, storage paths, mail fetching |
-| 5 | Wiki and publishing | Pages, editing, links, publishing as a website |
-| 6 | Mail | Reading, writing, attachments into files, mail into the inbox, invitations |
-| 7 | Contacts and calendar | Address books, calendars, sharing and syncing with your phone |
-| 8 | Music | Library, player, ratings, playlists, tags, converting, Lyrion |
-| 9 | Books | Library, reader, highlights and reading progress |
-| 10 | Bookmarks and watch | Browser sync, GitHub releases, page changes |
-| 11 | On the go: phone, offline and notifications | Installing on the phone, offline reading, notifications |
-| 12 | Administration | Settings, accounts, areas, library folders, backup, system |
-| 13 | Keyboard shortcuts | The complete list |
-
 ## Getting started
 
 FerrumCloud runs as a single container. With Docker Compose:
