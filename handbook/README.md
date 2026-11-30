@@ -1,6 +1,7 @@
 # Handbuch
 
-Das Benutzerhandbuch von FerrumCloud in Deutsch und Englisch.
+Das Benutzerhandbuch von FerrumCloud in Deutsch und Englisch. Veröffentlicht unter
+https://ferrumpix.app/cloud/ (Inhalt von `site/`).
 
 ## Aufbau
 
