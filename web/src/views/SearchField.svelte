@@ -1,11 +1,13 @@
 <script>
-  // Suchfeld über alles, ganz oben in der Bereichsleiste (auf dem Handy in der Kopfleiste).
-  // In der Ablage sucht es beim Tippen; auf anderen Seiten führt Enter mit dem Suchwort in die
-  // Ablage.
+  // Suchfeld über alles, ganz oben in der Bereichsleiste (auf dem Handy oben in der Schublade
+  // hinter dem Menü). In der Ablage sucht es beim Tippen; auf anderen Seiten führt Enter mit dem
+  // Suchwort in die Ablage. onsubmit: nach Enter (die Schublade schließt sich dann).
   import Icon from './Icon.svelte'
   import { t } from '../lib/i18n.js'
   import { navigate, route } from '../lib/router.svelte.js'
   import { globalSearch, submitSearch } from '../lib/searchstore.svelte.js'
+
+  let { onsubmit = null } = $props()
 
   let onFiles = $derived(route.current.view === 'home' || (route.current.view === 'module' && route.current.id === 'files'))
 
@@ -18,6 +20,9 @@
       e.preventDefault()
       navigate('/')
       submitSearch(globalSearch.query)
+      onsubmit?.()
+    } else if (e.key === 'Enter' && onFiles) {
+      onsubmit?.()
     } else if (e.key === 'Escape' && globalSearch.query) {
       e.preventDefault()
       globalSearch.query = ''

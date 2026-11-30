@@ -99,7 +99,7 @@
   <aside class="rail-col"><WorkbenchRail /></aside>
   <aside class="side" class:open={drawer} class:empty={!sidebar}>
     <Resizer name={navPanel} side="left" label={t('panel.resize')} />
-    <div class="side-head"><SearchField /></div>
+    <div class="side-head"><SearchField onsubmit={() => (drawer = false)} /></div>
     <div class="drawer-grid"><WorkbenchRail grid onpick={() => (drawer = false)} /></div>
     {#if sectionLabel}<div class="section-label">{t(sectionLabel)}</div>{/if}
     <div class="side-body">{@render sidebar?.()}</div>
@@ -112,7 +112,7 @@
   <div class="main">
     <header class="top">
       <button class="icon-btn burger" onclick={() => (drawer = !drawer)} aria-label="menu"><Icon name="menu" /></button>
-      <div class="msearch"><SearchField /></div>
+      {#if sectionLabel}<span class="mtitle">{t(sectionLabel)}</span>{/if}
       <div class="tools">{@render toolbar?.()}{#if headerbar.snippet}{@render headerbar.snippet()}{/if}</div>
       <div class="right">
         {#if offline.active}
@@ -124,7 +124,7 @@
           </button>
         {/if}
         <NotificationBell />
-        <button class="icon-btn" title={t('appearance.title')} aria-label={t('appearance.title')} onclick={() => (dialog = 'appearance')}>
+        <button class="icon-btn desk" title={t('appearance.title')} aria-label={t('appearance.title')} onclick={() => (dialog = 'appearance')}>
           <Icon name="palette" />
         </button>
         <Menu items={userItems} align="right" header={me.username}>
@@ -338,7 +338,7 @@
     display: none;
   }
 
-  .msearch {
+  .mtitle {
     display: none;
   }
 
@@ -368,26 +368,20 @@
   @media (max-width: 900px) {
     .rail-col,
     .wb-status,
-    .side-head,
     .section-label {
       display: none;
+    }
+
+    /* Die Suche über alles steht auf dem Handy oben in der Schublade hinter dem Menü. */
+    .side-head {
+      height: auto;
+      padding: calc(env(safe-area-inset-top) + 10px) 12px 8px;
     }
 
     .side.empty {
       display: flex;
     }
 
-    /* Das Suchfeld nimmt den freien Platz; der Werkzeugteil nur, was sein Inhalt braucht (oft
-       nichts), und gibt bei Platzmangel nach (die Aktionsleiste rollt dann). */
-    .msearch {
-      display: block;
-      flex: 1 1 auto;
-      min-width: 140px;
-    }
-
-    .tools {
-      flex: 0 1 auto;
-    }
 
     .frame {
       padding-bottom: calc(var(--player-space, 0px) + var(--bottom-nav, 0px));
@@ -395,7 +389,6 @@
 
     .drawer-grid {
       display: block;
-      padding-top: env(safe-area-inset-top);
       border-bottom: 1px solid var(--border);
       margin-bottom: 8px;
     }
@@ -465,10 +458,62 @@
       display: inline-flex;
     }
 
+    /* Kopfleiste auf dem Handy entlastet: oben Menü, Suche und die wichtigsten Symbole; der
+       Werkzeugteil der Seite (Filter, Sortierung, Aktionsleisten) bekommt eine eigene Reihe
+       darunter, seitlich rollbar. Seitentitel entfallen (der Abschnitt steht in der unteren
+       Leiste). Ohne sichtbaren Werkzeugteil keine zweite Reihe. */
     .top {
-      padding: 0 8px;
-      padding-top: env(safe-area-inset-top);
-      height: calc(var(--topbar) + env(safe-area-inset-top));
+      flex-wrap: wrap;
+      row-gap: 0;
+      height: auto;
+      padding: env(safe-area-inset-top) 8px 0;
+    }
+
+    .burger,
+    .right {
+      min-height: var(--topbar);
+      align-items: center;
+    }
+
+    .right {
+      margin-left: auto;
+    }
+
+    /* Oben: Menü, Name des Abschnitts, rechts Glocke und Konto. */
+    .mtitle {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .tools {
+      order: 10;
+      flex: 1 0 100%;
+      display: none;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding: 0 0 8px;
+    }
+
+    .tools:has(> :not(.title):not(.desk-only)) {
+      display: flex;
+    }
+
+    .tools > :global(.title) {
+      display: none;
+    }
+
+    /* Inhalt der Werkzeugreihe nicht umbrechen, sondern rollen. */
+    .tools > :global(*) {
+      flex-shrink: 0;
+    }
+
+    .desk {
+      display: none;
     }
 
     .content {
