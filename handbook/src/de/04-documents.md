@@ -58,7 +58,7 @@ Prüfe die Angaben, korrigiere, was nicht stimmt, und klicke auf **Ablegen**. Er
 Abgelegt wird immer über einen Speicherpfad. Er legt den ganzen Ablageort fest, samt Dateiname, zum Beispiel:
 
 ```
-Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}
+Anna/{{ correspondent }}/{{ created_year }}/{{ title }}
 ```
 
 Schrägstriche trennen Ordner, das letzte Glied ist der Dateiname, die Endung der Datei bleibt. Leere Angaben werden zu `none`. Ist ein Name im Ziel schon vergeben, bekommt das neue Dokument "(2)" angehängt; überschrieben wird nie etwas.

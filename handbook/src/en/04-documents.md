@@ -58,7 +58,7 @@ Check the details, correct whatever is wrong, and click **File**. Only then is t
 Filing always goes through a storage path. It defines the whole location, including the file name, for example:
 
 ```
-Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}
+Anna/{{ correspondent }}/{{ created_year }}/{{ title }}
 ```
 
 Slashes separate folders, the last part is the file name, and the file keeps its extension. Empty values become `none`. If a name is already taken, the new document gets "(2)" added; nothing is ever overwritten.
