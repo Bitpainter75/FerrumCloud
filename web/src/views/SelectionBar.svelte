@@ -60,15 +60,18 @@
     min-width: 0;
     max-width: 100%;
     overflow-x: auto;
-    padding: 4px 6px 4px 12px;
-    border: 1px solid var(--accent);
+    padding: 3px 4px 3px 12px;
+    border: 1px solid var(--border);
     border-radius: var(--radius-lg, 12px);
-    background: var(--accent-soft);
+    background: var(--surface);
     scrollbar-width: thin;
   }
 
+  /* Die Anzahl in Akzentfarbe zeigt, dass eine Auswahl läuft; die Knöpfe ohne eigene Fläche wie
+     in einer Werkzeugleiste, hinterlegt erst beim Darüberfahren. */
   .count {
     margin-right: 6px;
+    color: var(--accent);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -79,7 +82,15 @@
     align-items: center;
     gap: 6px;
     padding: 5px 9px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
     white-space: nowrap;
+  }
+
+  .selbar :global(button:hover) {
+    background: var(--surface-2);
   }
 
   .selbar :global(.nolbl .lbl) {
