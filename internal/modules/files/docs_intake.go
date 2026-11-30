@@ -311,16 +311,19 @@ func checkPDF(root *os.Root, p string) error {
 	return nil
 }
 
-// execOCR ruft ocrmypdf auf: Eingabe als Dateideskriptor 3, Ausgabe auf stdout. --skip-text
-// lässt Seiten mit Textebene unangetastet; --output-type pdf erspart Ghostscript für PDF/A.
+// execOCR ruft ocrmypdf auf: Eingabe auf stdin (die schon geöffnete Datei, nie ein Pfad),
+// Ausgabe auf stdout. Nicht als Dateideskriptor 3: ocrmypdf legt für die Eingabe nur einen
+// Symlink auf /proc/self/fd/3 an, und Ghostscript als eigener Prozess findet ihn dann nicht
+// (Fehler /undefinedfilename bei Seiten ohne Text). --skip-text lässt Seiten mit Textebene
+// unangetastet; --output-type pdf erspart Ghostscript für PDF/A.
 func (m *Module) execOCR(ctx context.Context, in, out *os.File, image bool) error {
 	args := []string{"--skip-text", "-l", m.ocrLanguages(ctx), "--output-type", "pdf", "--quiet"}
 	if image {
 		args = append(args, "--image-dpi", "300")
 	}
-	args = append(args, toolInputPath, "-")
+	args = append(args, "-", "-")
 	cmd := exec.CommandContext(ctx, m.ocrPath, args...)
-	cmd.ExtraFiles = []*os.File{in}
+	cmd.Stdin = in
 	cmd.Stdout = out
 	var stderr limitedBuffer
 	stderr.max = 4096
