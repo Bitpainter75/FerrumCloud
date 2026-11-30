@@ -74,7 +74,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    min-height: var(--bar-h, 44px);
     padding: 4px 12px;
     overflow: hidden;
   }
@@ -135,6 +135,18 @@
     /* Nicht rollbar machen: ein Rand mit overflow schneidet die aufklappenden Menüs ab. */
     .pb-tools {
       flex-wrap: wrap;
+    }
+
+    /* Auf dem Handy so hoch wie der Knopf "Neu" (--bar-h). Die Leiste hat dort keine feste Höhe,
+       also bestimmt der höchste Inhalt die Reihe: der Knopf eines Menüs (Menu.svelte, .trigger)
+       bekam über die Regel für Werkzeugknöpfe oben zusätzlich 6px 8px Innenabstand um den schon
+       gepolsterten Auslöser und machte die Karte 52 bis 56 px hoch. */
+    .pb-tools {
+      min-height: var(--bar-h, 44px);
+    }
+
+    .pb-tools :global(.menu-root > button.trigger) {
+      padding: 0;
     }
   }
 

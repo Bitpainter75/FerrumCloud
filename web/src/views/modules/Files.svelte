@@ -2112,8 +2112,10 @@
       flex-wrap: wrap;
     }
 
+    /* So hoch wie die Werkzeugkarten daneben (--bar-h, wie der Knopf "Neu" der übrigen Seiten). */
     .crumbs {
       flex-basis: 100%;
+      min-height: var(--bar-h, 44px);
     }
 
     .pane {

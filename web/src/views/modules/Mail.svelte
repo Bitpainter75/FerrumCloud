@@ -32,6 +32,7 @@
   import { formatDateTime } from '../../lib/format.js'
   import { panelStyle } from '../../lib/panels.svelte.js'
   import { finePointer } from '../files/dnd.js'
+  import { createBackLayer, narrowScreen } from '../../lib/backlayer.js'
   import {
     listAccounts,
     listFolders,
@@ -317,11 +318,34 @@
     setTimeout(() => (info = ''), 5000)
   }
 
+  // Handy: die offene Mail ist eine Ebene im Verlauf (lib/backlayer.js). Zurück schließt sie und
+  // zeigt die Liste desselben Ordners; die nächste Mail (j/k, nach dem Löschen) bleibt im selben
+  // Eintrag. Auf dem Rechner wird nichts in den Verlauf gelegt.
+  let lastOpened = null
+  const msgLayer = createBackLayer(() => (message = null))
+  $effect(() => {
+    const showing = !!message
+    const busy = msgLoading
+    untrack(() => {
+      if (showing) {
+        if (narrowScreen()) msgLayer.open()
+      } else if (!busy) {
+        // Geschlossen über die Seite (eigener Zurück-Knopf, Löschen, Ordnerwechsel): den eigenen
+        // Eintrag zurücknehmen. Nach der Zurück-Taste ist die Ebene schon zu.
+        msgLayer.close()
+        // Die Liste war ausgeblendet: die zuletzt offene Zeile wieder in Sicht bringen.
+        const it = lastOpened
+        if (it && narrowScreen()) requestAnimationFrame(() => scrollToRow(it))
+      }
+    })
+  })
+
   async function open(it) {
     if (isDraftFolder(folderOf(it))) {
       compose('draft', it)
       return
     }
+    lastOpened = it
     selected = new Set([it.uid])
     anchor = it.uid
     cursor = it.uid
@@ -736,6 +760,7 @@
   })
 
   onDestroy(() => {
+    msgLayer.dispose()
     clearInterval(timer)
     clearTimeout(searchTimer)
   })
@@ -1215,15 +1240,21 @@
 
   @media (max-width: 900px) {
     /* Schreiben als runder Knopf unten rechts, über der unteren Leiste und dem Player. */
+    /* Volle Höhe bis zur unteren Leiste und zum Player: der Inhalt der Seite (AppFrame .content)
+       ist eine Flex-Spalte bis dorthin, die Liste nimmt den Rest unter Leiste und Hinweisen. Vorher
+       eine feste Rechnung mit 100dvh und geschätzten 120 px, die je nach Kopfleiste und Hinweis
+       zu kurz oder zu lang war. */
     .layout {
+      flex: 1 1 0;
       grid-template-columns: 1fr;
+      grid-template-rows: minmax(0, 1fr);
       height: auto;
+      min-height: 240px;
     }
 
-    /* Volle Höhe bis zur unteren Leiste und zum Player, sonst wird unten abgeschnitten. */
     .list,
     .reader {
-      height: calc(100dvh - var(--topbar, 56px) - env(safe-area-inset-top) - var(--bottom-nav, 0px) - var(--player-space, 0px) - 120px);
+      height: auto;
     }
 
     .layout.reading .list {

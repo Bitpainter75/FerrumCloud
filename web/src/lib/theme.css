@@ -5,7 +5,8 @@
    surface-3 = Bg.Active, input = Bg.Input, border = Border.Normal, text = Text.Primary,
    text-dim = Text.Muted (beim dunklen Thema etwas heller, damit Nebentexte lesbar bleiben). */
 :root {
-  /* Höhe der Leisten über dem Inhalt (Ablage, Lesezeichen, Beobachten, PageBar): überall gleich. */
+  /* Höhe der Leisten über dem Inhalt (Ablage, Lesezeichen, Beobachten, PageBar): überall gleich,
+     auf dem Rechner fest, auf dem Handy als Mindesthöhe (so hoch wie der Knopf "Neu"). */
   --bar-h: 44px;
   --bg: #0b0e11;
   --surface: #141a20;

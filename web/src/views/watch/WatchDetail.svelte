@@ -584,6 +584,11 @@
       z-index: 35;
       width: auto;
       height: auto;
+      /* Ohne das gilt align-self: flex-start von oben auch für das fest positionierte Detail:
+         der Browser dehnt es dann nicht zwischen top und bottom, sondern macht es so hoch wie
+         seinen Inhalt. Langer Verlauf oder Unterschied ragte über den Bildschirm hinaus (oben
+         abgeschnitten), der Rollbereich darin hatte nichts zu rollen. */
+      align-self: stretch;
       border-radius: 0;
       border-width: 1px 0 0;
       padding-bottom: calc(16px + env(safe-area-inset-bottom));

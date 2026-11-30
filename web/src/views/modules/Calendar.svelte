@@ -455,4 +455,14 @@
 
   @media (max-width: 720px) {
   }
+
+  /* Handy: bis zur unteren Leiste und zum Player (AppFrame .content ist eine Flex-Spalte bis
+     dorthin); die feste Rechnung oben kennt beide nicht und ragte darunter. */
+  @media (max-width: 900px) {
+    .board {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 320px;
+    }
+  }
 </style>

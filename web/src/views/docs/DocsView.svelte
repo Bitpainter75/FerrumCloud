@@ -835,6 +835,28 @@
       flex: 1 1 140px;
     }
 
+    /* Felder und Knöpfe der Leiste auf dem Handy einheitlich so hoch wie die übrigen Leisten
+       (--bar-h); vorher 36 bis 42 px je nach Element. */
+    .filters select,
+    .q,
+    .tilesize {
+      height: var(--bar-h, 44px);
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    .tagfilter :global(.field) {
+      min-height: var(--bar-h, 44px);
+    }
+
+    .layout .plain,
+    .gear {
+      height: var(--bar-h, 44px);
+      min-width: var(--bar-h, 44px);
+      align-items: center;
+      justify-content: center;
+    }
+
     thead,
     td.correspondent,
     td.date,

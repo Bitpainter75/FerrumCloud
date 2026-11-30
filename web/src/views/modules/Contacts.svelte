@@ -517,6 +517,19 @@
       display: none;
     }
 
+    /* Die Liste reicht bis zur unteren Leiste und zum Player (AppFrame .content ist eine
+       Flex-Spalte bis dorthin) und rollt in sich, wie in Mail. Die offene Karte eines Kontakts
+       rollt weiter mit der Seite. */
+    .layout:not(.detail-open) {
+      flex: 1 1 0;
+      grid-template-rows: minmax(0, 1fr);
+      min-height: 240px;
+    }
+
+    .layout:not(.detail-open) .list {
+      align-self: stretch;
+    }
+
     .mobile-only {
       display: inline-flex;
     }
