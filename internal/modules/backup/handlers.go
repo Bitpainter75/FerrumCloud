@@ -285,6 +285,10 @@ func (m *Module) handleRepoCreate(w http.ResponseWriter, r *http.Request) {
 		if !in.Init && res.hasMsgID("Repository.DoesNotExist") {
 			code = "repository_missing"
 		}
+		// "Neu anlegen" auf ein vorhandenes Repository: dann ist "Vorhandenes einbinden" gemeint.
+		if in.Init && res.hasMsgID("Repository.AlreadyExists") {
+			code = "repository_exists"
+		}
 		m.fail(w, apiError{status: 400, code: code, message: res.message()})
 		return
 	}

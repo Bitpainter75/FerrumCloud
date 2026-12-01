@@ -494,3 +494,11 @@ export function applyRepoDefaults(f, repo) {
   f.excludes = (d.excludes || []).join('\n')
   if (d.compression) f.compression = d.compression
 }
+
+// backupError: übersetzte Meldung samt der kurzen Meldung von Borg, die der Server mitschickt
+// (etwa "A repository already exists at ..."), damit man sieht, woran es lag.
+export function backupError(err, errorText) {
+  const text = errorText(err)
+  const detail = err?.data?.message
+  return detail && !text.includes(detail) ? `${text} (${detail})` : text
+}

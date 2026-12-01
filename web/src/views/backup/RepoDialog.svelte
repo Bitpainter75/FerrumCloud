@@ -4,7 +4,7 @@
   import { onMount, untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
-  import { listKeys, createRepository, updateRepository, testRepository, repoErrors, encryptions, backupPath, compressions, repoDefaultsForm, repoDefaultsBody, mergeExcludes } from '../../lib/backup.js'
+  import { listKeys, createRepository, updateRepository, testRepository, repoErrors, encryptions, backupPath, compressions, repoDefaultsForm, repoDefaultsBody, mergeExcludes, backupError } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
@@ -61,7 +61,7 @@
       const b = body()
       test = await testRepository({ kind: b.kind, url: b.url, sshKeyId: b.sshKeyId, passphrase: b.passphrase, id: repo?.id })
     } catch (err) {
-      error = errorText(err)
+      error = backupError(err, errorText)
     } finally {
       busy = false
     }
@@ -81,7 +81,7 @@
       else await createRepository(body())
       onsaved?.()
     } catch (err) {
-      error = errorText(err)
+      error = backupError(err, errorText)
     } finally {
       busy = false
     }

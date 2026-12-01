@@ -1751,6 +1751,9 @@ export default {
   'offline.failed': "Saving for offline use did not work.",
   'offline.logoutPending': "{n} changes (such as reading positions) have not reached the server yet and are lost when you sign out. Sign out anyway?",
   'error.offline_unavailable': "Not available without a connection: this isn't stored offline on this device. It works again once the connection to the server is back.",
+  'error.borg_failed': "Borg reported an error.",
+  'error.repository_missing': "There is no repository. To create one, choose \"Create new\".",
+  'error.repository_exists': "A repository already exists there. To keep using it, choose \"Attach existing\" instead of \"Create new\".",
   'error.server_unreachable': "The server can't be reached right now. Is FerrumCloud running? It works again as soon as the server answers.",
   'error.offline_readonly': "Nothing can be changed while offline. It works again once the connection to the server is back.",
 

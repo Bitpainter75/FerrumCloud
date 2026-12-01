@@ -359,3 +359,13 @@ describe('plan switches', () => {
     expect(planErrors(f, true)).toContain('prune.daily')
   })
 })
+
+import { backupError } from './backup.js'
+
+describe('backupError', () => {
+  it('adds the message from borg', () => {
+    const tr = (e) => (e.code === 'borg_failed' ? 'Borg meldet einen Fehler.' : 'x')
+    expect(backupError({ code: 'borg_failed', data: { message: 'A repository already exists at ssh://h/./r.' } }, tr)).toBe('Borg meldet einen Fehler. (A repository already exists at ssh://h/./r.)')
+    expect(backupError({ code: 'borg_failed' }, tr)).toBe('Borg meldet einen Fehler.')
+  })
+})

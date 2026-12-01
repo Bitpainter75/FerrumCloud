@@ -6,7 +6,7 @@
   import Icon from '../Icon.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import { get } from '../../lib/api.js'
-  import { listKeys, createPlan, updatePlan, previewPlan, emptyPlan, planForm, planBody, planErrors, sourcePath, addSourcePath, applyRepoDefaults, mergeExcludes, weekdayName, compressions, checkIntervals, backupPath } from '../../lib/backup.js'
+  import { listKeys, createPlan, updatePlan, previewPlan, emptyPlan, planForm, planBody, planErrors, sourcePath, addSourcePath, applyRepoDefaults, mergeExcludes, weekdayName, compressions, checkIntervals, backupPath, backupError } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
 
@@ -45,7 +45,7 @@
       f.base.passphrase = ''
       return saved
     } catch (err) {
-      error = errorText(err)
+      error = backupError(err, errorText)
       return null
     } finally {
       busy = false
@@ -69,7 +69,7 @@
     try {
       preview = await previewPlan(planBody(f))
     } catch (err) {
-      error = errorText(err)
+      error = backupError(err, errorText)
     } finally {
       busy = false
     }
@@ -85,7 +85,7 @@
       if (!areas.length) areas = (await get('/m/files/areas')) || []
       picking = kind
     } catch (err) {
-      error = errorText(err)
+      error = backupError(err, errorText)
     }
   }
 
@@ -97,7 +97,7 @@
       if (kind === 'root') f.selection.root = abs
       else f.selection.paths = addSourcePath(f.selection.paths, abs)
     } catch (err) {
-      error = errorText(err)
+      error = backupError(err, errorText)
     }
   }
 
