@@ -258,7 +258,9 @@
     if (href) window.open(href, '_blank', 'noopener,noreferrer')
   }
 
-  // Maus: ein Klick wählt (STRG schaltet um, Umschalt wählt einen Bereich), Doppelklick öffnet.
+  // Maus: ein Klick wählt (STRG schaltet um, Umschalt wählt einen Bereich), auch auf dem Titel;
+  // Doppelklick, Enter oder "Öffnen" in der Auswahlleiste öffnen, Mittelklick auf den Titel öffnet
+  // in einem neuen Tab.
   // Finger: Tipp öffnet, außer während einer Auswahl.
   function clickItem(e, b) {
     if (coarsePointer()) {
@@ -690,6 +692,7 @@
     {#if selected.size > 0}
       <div class="selbar card">
         <span class="count">{t('bookmarks.selected', { n: selected.size })}</span>
+        {#if selectedItems.length === 1 && linkHref(selectedItems[0].url)}<button title={t('bookmarks.open')} onclick={() => openUrl(selectedItems[0])}><Icon name="globe" size={16} /><span class="lbl">{t('bookmarks.open')}</span></button>{/if}
         <button title={t('bookmarks.move')} onclick={() => (dialog = { kind: 'move', ids: [...selected] })}><Icon name="move" size={16} /><span class="lbl">{t('bookmarks.move')}</span></button>
         <button title={t('bookmarks.addTags')} onclick={() => batchTags('addTags')}><Icon name="tag" size={16} /><span class="lbl">{t('bookmarks.addTags')}</span></button>
         <button title={t('bookmarks.removeTags')} onclick={() => batchTags('removeTags')}><Icon name="close" size={16} /><span class="lbl">{t('bookmarks.removeTags')}</span></button>
@@ -747,7 +750,7 @@
               <input class="check" type="checkbox" checked={selected.has(b.id)} aria-label={t('bookmarks.select')} onclick={(e) => { e.stopPropagation(); toggle(b) }} />
               <button class="more" aria-label={t('bookmarks.more')} onclick={(e) => { e.stopPropagation(); bookmarkMenu(e, b) }}><Icon name="more" size={16} /></button>
               <div class="tile-ico"><BookmarkIcon bookmark={b} size={40} /></div>
-              <a class="title" href={linkHref(b.url)} target="_blank" rel="noopener noreferrer" onclick={(e) => e.stopPropagation()} draggable="false">{b.title || hostOf(b.url)}</a>
+              <a class="title" href={linkHref(b.url)} target="_blank" rel="noopener noreferrer" onclick={(e) => e.preventDefault()} draggable="false">{b.title || hostOf(b.url)}</a>
               <span class="host dim">{hostOf(b.url)}</span>
               {#if b.description}<p class="desc dim">{b.description}</p>{/if}
               {#if b.tags?.length}
@@ -777,7 +780,7 @@
               <input class="check" type="checkbox" checked={selected.has(b.id)} aria-label={t('bookmarks.select')} onclick={(e) => { e.stopPropagation(); toggle(b) }} />
               <BookmarkIcon bookmark={b} size={22} />
               <span class="main">
-                <a class="title" href={linkHref(b.url)} target="_blank" rel="noopener noreferrer" onclick={(e) => e.stopPropagation()} draggable="false">{b.title || hostOf(b.url)}</a>
+                <a class="title" href={linkHref(b.url)} target="_blank" rel="noopener noreferrer" onclick={(e) => e.preventDefault()} draggable="false">{b.title || hostOf(b.url)}</a>
                 <span class="sub">
                   <span class="host dim">{hostOf(b.url)}</span>
                   {#each b.tags || [] as tag (tag)}<span class="tag">{tag}</span>{/each}

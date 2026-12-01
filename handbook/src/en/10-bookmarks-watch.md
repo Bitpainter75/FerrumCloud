@@ -20,7 +20,7 @@ The side bar shows **All bookmarks**, **No folder**, your **Folders** as a tree 
 
 If you've saved the address before, FerrumCloud asks: **Discard the new one, open the existing** or **Keep both**. **Reload** in the context menu fetches title, description and icon fresh later on; anything you changed yourself stays as it is.
 
-Select several bookmarks the same way as files to move them together, tag them or delete them. Right-click folders to rename, nest or delete them.
+A click selects a bookmark, also on its title. Open it with a double click, <kbd>Enter</kbd> or **Open** in the bar at the top; a middle click opens it in a new tab right away. Select several bookmarks the same way as files to move them together, tag them or delete them. Right-click folders to rename, nest or delete them.
 
 ### Import and export
 

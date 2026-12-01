@@ -20,7 +20,7 @@ In der linken Leiste stehen **Alle Lesezeichen**, **Ohne Ordner**, deine **Ordne
 
 Hast du die Adresse schon einmal gespeichert, fragt FerrumCloud nach: **Neues verwerfen, vorhandenes öffnen** oder **Beide behalten**. **Neu laden** im Kontextmenü holt Titel, Beschreibung und Symbol später frisch; was du selbst geändert hast, bleibt dabei stehen.
 
-Mehrere Lesezeichen wählst du wie Dateien aus und kannst sie dann gemeinsam verschieben, mit Schlagworten versehen oder löschen. Ordner lassen sich per Rechtsklick umbenennen, verschachteln und löschen.
+Ein Klick wählt ein Lesezeichen aus, auch auf seinen Titel. Geöffnet wird es mit einem Doppelklick, mit <kbd>Enter</kbd> oder mit **Öffnen** in der Leiste oben; ein Klick mit der mittleren Maustaste öffnet es gleich in einem neuen Tab. Mehrere Lesezeichen wählst du wie Dateien aus und kannst sie dann gemeinsam verschieben, mit Schlagworten versehen oder löschen. Ordner lassen sich per Rechtsklick umbenennen, verschachteln und löschen.
 
 ### Importieren und Exportieren
 
