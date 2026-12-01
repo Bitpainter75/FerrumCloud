@@ -293,18 +293,21 @@
     loading = true
     error = ''
     try {
+      // Ein Eingang zeigt immer alles, was darin liegt: die Filter der Tabelle (die dort nicht
+      // angezeigt werden) gelten nicht, auch wenn vorher etwa ein Schlagwort gewählt war.
+      const f = inbox ? {} : { tag: tagFilter, correspondent, type: docType, q: query.trim(), range, from, to, duplicates, ocrFailed }
       const res = await listDocs({
         status: inbox ? 'inbox' : status,
         inbox: inbox || undefined,
-        tag: tagFilter,
-        correspondent: correspondent || undefined,
-        type: docType || undefined,
-        q: query.trim(),
-        range: range && range !== 'custom' ? range : undefined,
-        from: range === 'custom' && from ? from : undefined,
-        to: range === 'custom' && to ? to : undefined,
-        duplicates: duplicates && !inbox ? 1 : undefined,
-        ocr: ocrFailed && !inbox ? 'failed' : undefined,
+        tag: f.tag || [],
+        correspondent: f.correspondent || undefined,
+        type: f.type || undefined,
+        q: f.q || '',
+        range: f.range && f.range !== 'custom' ? f.range : undefined,
+        from: f.range === 'custom' && f.from ? f.from : undefined,
+        to: f.range === 'custom' && f.to ? f.to : undefined,
+        duplicates: f.duplicates ? 1 : undefined,
+        ocr: f.ocrFailed ? 'failed' : undefined,
         sort,
         desc,
         limit: pageSize,
