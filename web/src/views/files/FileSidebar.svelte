@@ -12,7 +12,7 @@
   import { baseName, manageKinds } from '../../lib/files.js'
   import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { getOverview, worstState, dotClass, backupPath } from '../../lib/backup.js'
+  import { getOverview, backupPath } from '../../lib/backup.js'
 
   // dropTarget: Ablageziel für gezogene Einträge, an jeden Knoten des Ordnerbaums weitergereicht.
   let { areas, current, kind, version, onnavigate, ontrash, onareas, onshares, sharesActive = false, trashActive = false, areasActive = false, isAdmin, dropTarget = null,
@@ -67,16 +67,17 @@
 
   onMount(ensureDocData)
 
-  // Zustand der Sicherungen für den Punkt am Eintrag "Backup", nur für Administratoren. Fehlt das
-  // Modul (404), bleibt der Eintrag weg.
+  // Eintrag "Backup" nur für Administratoren und nur, wenn es das Modul gibt (404: weg). Ohne
+  // Punkt für den Zustand (Patrick, 2026-12-01: in der Ablage war dessen Bedeutung unklar; der
+  // Zustand steht auf der Backup-Seite und in der Kachel der Übersicht).
   let backup = $state(null)
   onMount(async () => {
     if (!isAdmin) return
     try {
       const o = await getOverview()
-      backup = { state: worstState(o.plans, o.recentRuns) }
+      backup = o ? {} : null
     } catch (err) {
-      backup = err?.status === 404 ? null : { state: '' }
+      backup = err?.status === 404 ? null : {}
     }
   })
 
@@ -111,7 +112,6 @@
   {#if isAdmin && backup}
     <button class="item" onclick={() => navigate(backupPath(''))}>
       <Icon name="backup" size={18} /><span class="grow">{t('module.backup')}</span>
-      <span class="dot {dotClass(backup.state)}" title={t('backup.state.' + (backup.state || 'none'))}></span>
     </button>
   {/if}
 
@@ -214,30 +214,10 @@
     text-align: center;
   }
 
-  .dot {
-    flex: none;
-    width: 9px;
-    height: 9px;
-    margin-right: 4px;
-    border-radius: 50%;
-    background: var(--text-dim);
-  }
 
-  .dot.ok {
-    background: var(--ok);
-  }
 
-  .dot.warning {
-    background: var(--warn, #d29922);
-  }
 
-  .dot.error {
-    background: var(--danger);
-  }
 
-  .dot.running {
-    background: var(--accent);
-  }
 
   .sidebar {
     display: flex;
