@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+- Keyboard: the arrow keys move through every list and tile grid (files, documents, contacts, bookmarks, watch, music, books, Lyrion, backup, trash, shares, calendar agenda and tasks); Shift with arrows selects a range where several entries can be selected, Enter opens. In the two-pane view Shift with arrows, Page Up, Page Down, Home and End marks a range.
+- Two-pane view: the right pane can show a folder on an SFTP server (connections under Settings), copy and move between your files and the server.
+- Backup: hourly schedules (every 1 to 12 hours) with an optional time window and keep-hourly pruning; folders on the server can be picked in a dialog.
+- Settings: areas are managed under Settings; the files sidebar no longer has entries for areas and backup.
+- Page headings and back buttons sit in the page bar.
+- Main actions such as save, apply and start are shown in the accent colour; album header buttons wrap to a new row instead of breaking their labels; selected file tiles keep their accent border.
+- Phone: the notification list stays inside the screen, the selection bar is shorter.
+- Overview: the recently changed tile no longer shows storage lines; the calculator has a plain placeholder.
+- Fixed: leaving a settings page could break the app; the first row in the two-pane lists was cut off.
+
 ## 0.4.0
 
 - Music: tag editor, converter, tag settings and the album and track menus now work exactly as in FerrumKix (fields, wording, renaming, clearing other tags, merge modes, no trash copies).
