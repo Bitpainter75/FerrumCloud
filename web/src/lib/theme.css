@@ -432,7 +432,101 @@ body.fnx-offline [data-write] {
 }
 
 @media (max-width: 1100px) {
-  .tool-trigger .lbl {
+  .tool-trigger .lbl,
+  .tool-group > button .lbl {
     display: none;
   }
 }
+
+/* Werkzeuggruppe: eine Karte (zusammen mit .card) mit Knöpfen, Menüs (Menu.svelte, Auslöser
+   .tool-trigger) und Auswahlfeldern, je durch eine senkrechte Linie getrennt. Ein Stil für alle
+   Leisten: Ablage (auch zwei Fenster), Sicht Dokumente, PageBar (Mail, Kontakte, Kalender,
+   Bücher, Musik, Lyrion, Verwalten), Lesezeichen, Beobachten, Übersicht und Wiki. Die Karte ist
+   so hoch wie ihre Leiste (--bar-h bzw. die Kopfleiste), jede Zelle füllt die Höhe. */
+.tool-group {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  height: var(--bar-h, 44px);
+  box-sizing: border-box;
+  padding: 0;
+  overflow: visible;
+}
+
+.tool-group > .menu-root {
+  display: flex;
+}
+
+.tool-group > button,
+.tool-group > .menu-root > button.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  margin: 0;
+  padding: 0 12px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Menüs: der Knopf hat keinen Innenabstand, die Zelle ist der Auslöser selbst. */
+.tool-group > .menu-root > button.trigger {
+  align-items: stretch;
+  padding: 0;
+}
+
+.tool-group .tool-trigger {
+  padding: 0 12px;
+  border-radius: 0;
+}
+
+/* Trennlinie vor jeder Zelle außer der ersten. :not() hebt die Regel über "border: none" der
+   Knöpfe darüber; sonst fehlten die Linien zwischen zwei Knöpfen. */
+.tool-group > :not(:first-child) {
+  border-left: 1px solid var(--border);
+}
+
+.tool-group > button:hover,
+.tool-group > .menu-root > button.trigger:hover .tool-trigger {
+  background: var(--surface-2);
+}
+
+.tool-group > button.on {
+  color: var(--accent);
+}
+
+.tool-group > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tool-group > button:disabled:hover {
+  background: none;
+}
+
+/* Ecken der ersten und letzten Zelle folgen der Karte, damit die Fläche beim Überfahren nicht
+   über den Rand ragt. */
+.tool-group > :first-child,
+.tool-group > :first-child .tool-trigger {
+  border-top-left-radius: calc(var(--radius) - 1px);
+  border-bottom-left-radius: calc(var(--radius) - 1px);
+}
+
+.tool-group > :last-child,
+.tool-group > :last-child .tool-trigger {
+  border-top-right-radius: calc(var(--radius) - 1px);
+  border-bottom-right-radius: calc(var(--radius) - 1px);
+}
+
+.tool-group > select {
+  align-self: center;
+  height: 34px;
+  margin: 0 8px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+

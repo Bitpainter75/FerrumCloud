@@ -624,15 +624,20 @@
         <Icon name="search" size={16} /><span>{t('wiki.goto')}</span><kbd>Ctrl Alt P</kbd>
       </button>
       <span class="grow"></span>
-      {#if current && !editing}
-        <WidthMenu />
-        {#if canWrite}<button class="tbtn" data-write onclick={() => (editing = true)} title={t('editor.edit') + ' (E)'}><Icon name="pen" size={18} /></button>{/if}
-        <button class="tbtn" onclick={copyLink} title={t('wiki.copyLink')}><Icon name="link" size={18} /></button>
-      {/if}
-      {#if wiki}
-        <Menu items={moreItems} align="right" label={t('wiki.more')}>
-          {#snippet trigger()}<span class="tbtn" title={t('wiki.more')}><Icon name="more" size={18} /></span>{/snippet}
-        </Menu>
+      {#if wiki || (current && !editing)}
+        <!-- Werkzeuggruppe wie in den übrigen Leisten (.tool-group in lib/theme.css). -->
+        <div class="tool-group card">
+          {#if current && !editing}
+            <WidthMenu />
+            {#if canWrite}<button data-write onclick={() => (editing = true)} title={t('editor.edit') + ' (E)'}><Icon name="pen" size={18} /></button>{/if}
+            <button onclick={copyLink} title={t('wiki.copyLink')}><Icon name="link" size={18} /></button>
+          {/if}
+          {#if wiki}
+            <Menu items={moreItems} align="right" label={t('wiki.more')}>
+              {#snippet trigger()}<span class="tool-trigger" title={t('wiki.more')}><Icon name="more" size={18} /></span>{/snippet}
+            </Menu>
+          {/if}
+        </div>
       {/if}
     {/snippet}
 
@@ -939,6 +944,7 @@
     color: var(--text-dim);
     font-size: 0.9rem;
     text-align: left;
+    white-space: nowrap;
   }
 
   .goto span {
@@ -950,20 +956,6 @@
     border: 1px solid var(--border);
     border-radius: 4px;
     font-size: 0.72rem;
-  }
-
-  .tbtn {
-    display: inline-flex;
-    padding: 8px;
-    border: none;
-    border-radius: 8px;
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .tbtn:hover {
-    background: var(--surface-2);
   }
 
   /* Inhalt: Lesespalte in der Mitte, Inhaltsverzeichnis am rechten Rand. */

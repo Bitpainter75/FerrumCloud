@@ -112,6 +112,19 @@
   let docSheet = $state(sheetAtStart)
   let showDocDetails = $state(loadPref('docDetails', !sheetAtStart))
   let docSel = $state(null)
+  // Werkzeuge der Sicht Dokumente in der Leiste (am Rechner ab 1100 px, DocsView ontools). Der
+  // Besitzer steht außerhalb von $state (sonst ein Proxy, der Vergleich schlüge fehl).
+  let docsTools = $state(null)
+  let docsToolsOwner = null
+  function setDocsTools(owner, snippet) {
+    if (snippet) {
+      docsToolsOwner = owner
+      docsTools = snippet
+    } else if (docsToolsOwner === owner) {
+      docsToolsOwner = null
+      docsTools = null
+    }
+  }
   // Als Blatt erscheint die Leiste nur mit Auswahl, sonst verdeckte sie die Liste ohne Inhalt.
   let docDetailsShown = $derived(!!loc.docs && !hits && !!docSel?.enabled && showDocDetails && (!docSheet || docSel.docs.length > 0))
 
@@ -1451,7 +1464,7 @@
         {/if}
           <span class="dual-title"><Icon name="columns" size={18} />{t('files.dual.title')}</span>
           <span class="grow"></span>
-          <div class="seg card">
+          <div class="tool-group card">
             <button title={t('files.refresh')} onclick={refreshPanes}><Icon name="refresh" size={18} /></button>
             <button title={t('files.details')} class:on={dual.details} onclick={() => setDual({ details: !dual.details })}><Icon name="info" size={18} /></button>
             <button title={t('files.dual.off')} class="on" onclick={toggleDual}><Icon name="columns" size={18} /><span class="lbl">{t('files.dual.off')}</span></button>
@@ -1540,14 +1553,16 @@
             {/each}
           {/if}
         </div>
-        {#if !loc.docs || hits}
-        <div class="seg card">
+        {#if loc.docs && !hits}
+          {@render docsTools?.()}
+        {:else}
+        <div class="tool-group card">
           <button title={t('files.refresh')} onclick={refresh}><Icon name="refresh" size={18} /></button>
           {#if canManage}<button title={t('files.rights')} onclick={() => (dialog = { kind: 'acl', path: dir })}><Icon name="lock" size={18} /></button>{/if}
           <button title={t('files.details')} class:on={showDetails} onclick={toggleDetails}><Icon name="info" size={18} /></button>
           {#if inFolder && !hits && !narrow}<button class="dual-toggle" title={t('files.dual.on')} onclick={toggleDual}><Icon name="columns" size={18} /></button>{/if}
         </div>
-        <div class="seg card">
+        <div class="tool-group card">
           <button title={t('files.view')} onclick={() => setView(view === 'grid' ? 'list' : 'grid')}>
             <Icon name={view === 'grid' ? 'list' : 'grid'} size={18} /><span class="lbl">{t('files.view')}</span>
           </button>
@@ -1570,7 +1585,7 @@
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="pane card" class:loading role="presentation" onclick={backgroundClick}>
         {#if loc.docs && !hits}
-          <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} presetType={loc.type ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} onselection={(s) => (docSel = s)} detailsOn={showDocDetails} ontoggledetails={toggleDocDetails} />
+          <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} presetType={loc.type ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} onselection={(s) => (docSel = s)} detailsOn={showDocDetails} ontoggledetails={toggleDocDetails} ontools={setDocsTools} />
         {:else if loc.shares && !hits}
           <SharesList onopen={go} onopendoc={openDocById} />
         {:else if hits}
@@ -1822,8 +1837,6 @@
     cursor: pointer;
   }
 
-
-
   kbd {
     padding: 1px 7px;
     border: 1px solid var(--border);
@@ -1891,40 +1904,6 @@
 
   .crumb:disabled {
     opacity: 1;
-  }
-
-  .seg {
-    display: flex;
-    align-items: stretch;
-    padding: 0;
-    overflow: visible;
-  }
-
-  .seg > button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 100%;
-    min-height: 42px;
-    padding: 0 12px;
-    border: none;
-    border-radius: 0;
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .seg > button + button,
-  .seg > :global(.menu-root) {
-    border-left: 1px solid var(--border);
-  }
-
-  .seg > button:hover {
-    background: var(--surface-2);
-  }
-
-  .seg > button.on {
-    color: var(--accent);
   }
 
   .crumb.drop {

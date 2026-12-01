@@ -4,7 +4,8 @@
   // wird über das eine Suchfeld oben in der Leiste (lib/searchstore.svelte.js). Unter 1100 px
   // bleibt die Kopfleiste darüber damit frei (dort erscheint die Auswahlleiste).
   // Auf dem Handy: "Neu" nur als Symbol. Am Rechner ab 1100 px steht die Leiste in der Kopfleiste
-  // (HeaderSlot), dort ersetzt eine Auswahl sie ganz.
+  // (HeaderSlot), dort ersetzt eine Auswahl sie ganz. tools: Knöpfe, Menüs und Auswahlfelder als
+  // direkte Kinder, die Werkzeuggruppe trennt sie mit Linien.
   import Icon from './Icon.svelte'
   import HeaderSlot from './HeaderSlot.svelte'
   import Menu from './Menu.svelte'
@@ -37,7 +38,7 @@
     {@render info?.()}
   </div>
   {#if tools}
-    <div class="pb-tools card">{@render tools()}</div>
+    <div class="pb-tools tool-group card">{@render tools()}</div>
   {/if}
 </div>
 </HeaderSlot>
@@ -94,34 +95,8 @@
     color: var(--text-dim);
   }
 
-  .pb-tools {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 6px;
-  }
-
-  /* Werkzeuge einheitlich: Knöpfe ohne eigene Fläche, Auswahlfelder schlank. */
-  .pb-tools :global(button:not(.accent)) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 8px;
-    border: none;
-    border-radius: 8px;
-    background: none;
-    color: var(--text);
-  }
-
-  .pb-tools :global(button:not(.accent):hover) {
-    background: var(--surface-2);
-  }
-
-  .pb-tools :global(select) {
-    height: 34px;
-    padding-top: 4px;
-    padding-bottom: 4px;
-  }
+  /* Werkzeuge: eine Werkzeuggruppe (.tool-group in lib/theme.css) wie in der Ablage, mit Linien
+     zwischen Knöpfen und Menüs. */
 
   @media (max-width: 900px) {
     .pagebar {

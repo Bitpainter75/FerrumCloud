@@ -265,8 +265,10 @@
           <span class="crumb-ico"><Icon name={filterIcons[filter]} size={18} /></span>
           <strong>{t('watch.filter.' + filter)}</strong>
           <span class="dim small total">{t('watch.count', { n: shown.length })}</span>
+        </div>
+        <div class="tool-group card">
           <SortMenu fields={sortFieldItems} key={sortKey} desc={sortDesc} onpick={setSort} />
-          <button class="plain" title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
+          <button title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
         </div>
       </div>
       </HeaderSlot>
@@ -670,7 +672,7 @@
 
     /* Leiste genau --bar-h hoch, auch mit größerer Schrift des Systems; lange Pfade rollen. */
     .topbar .bar {
-      flex-basis: 100%;
+      flex: 1 1 0;
       height: var(--bar-h, 44px);
       min-height: 0;
       flex-wrap: nowrap;

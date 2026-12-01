@@ -16,19 +16,6 @@
 </script>
 
 <Menu {items} align="right" header={t('reading.title')} label={t('reading.title')}>
-  {#snippet trigger()}<span class="btn" title={t('reading.title')}><Icon name={'width-' + reading.width} /></span>{/snippet}
+  {#snippet trigger()}<span class="tool-trigger" title={t('reading.title')}><Icon name={'width-' + reading.width} /></span>{/snippet}
 </Menu>
 
-<style>
-  .btn {
-    display: inline-flex;
-    padding: 8px;
-    border-radius: 8px;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .btn:hover {
-    background: var(--surface-2);
-  }
-</style>

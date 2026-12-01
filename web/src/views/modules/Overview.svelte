@@ -7,7 +7,6 @@
   import GlobalSearch from '../overview/GlobalSearch.svelte'
   import { useSectionSearch, globalSearch, focusSearch } from '../../lib/searchstore.svelte.js'
   import SearchField from '../SearchField.svelte'
-  import SearchTile from '../overview/SearchTile.svelte'
   import '../overview/tile.css'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -20,7 +19,7 @@
   import CustomizeDialog from '../overview/CustomizeDialog.svelte'
   import { get } from '../../lib/api.js'
   import { t } from '../../lib/i18n.js'
-  import { availableTiles, visibleTiles, splitWide } from '../../lib/overview.js'
+  import { availableTiles, visibleTiles, arrangeColumns } from '../../lib/overview.js'
   import BooksTile from '../overview/BooksTile.svelte'
   import CalendarTile from '../overview/CalendarTile.svelte'
   import MailTile from '../overview/MailTile.svelte'
@@ -31,12 +30,12 @@
 
   let { me, onLogout } = $props()
 
-  const components = { search: SearchTile, inbox: InboxTile, mail: MailTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
+  const components = { inbox: InboxTile, mail: MailTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
 
   let modules = $state(null)
-  // Globale Suche: in der Übersicht sucht das Suchfeld der App über alle Bereiche. Das Suchwort
-  // steht in globalSearch.query und gilt für das Feld der App (Schublade, Kopfleiste) wie für die
-  // Suchkachel; ist die Kachel an, erscheinen die Treffer nur dort, sonst über den Kacheln.
+  // Globale Suche: in der Übersicht sucht das Suchfeld über alle Bereiche. Es steht in der
+  // Kopfleiste (auf dem Handy in der Reihe darunter); das Suchwort in globalSearch.query teilt es
+  // mit dem Feld der Schublade. Die Treffer erscheinen über den Kacheln.
   let gquery = $derived(globalSearch.query)
   $effect(() => useSectionSearch('overview', () => t('search.everywhere'), () => {}))
   let version = $state(0)
@@ -51,11 +50,9 @@
   // starres Raster machte jede Reihe so hoch wie ihre höchste Kachel.
   let gridWidth = $state(0)
   // Mit fester Spaltenzahl (dashboardColumns) bestimmt das Konto die Spalte jeder Kachel.
-  // Steht die Suchkachel oben links, geht sie über die ganze Breite (splitWide).
-  let layout = $derived(splitWide(shown, me?.dashboardColumns || 0, gridWidth))
-  let searchTile = $derived(shown.some((tl) => tl.id === 'search'))
+  let columns = $derived(arrangeColumns(shown, me?.dashboardColumns || 0, gridWidth))
 
-  // Taste "/" setzt den Fokus in die Suche (Kachel vor dem Feld der App).
+  // Taste "/" setzt den Fokus in das Suchfeld der Kopfleiste (data-search-primary).
   function onkey(e) {
     const tag = e.target?.tagName
     if (customizing || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return
@@ -96,18 +93,16 @@
 <AppFrame {me} {onLogout} bind:drawer>
   {#snippet toolbar()}
     <h1 class="title">{t('overview.title')}</h1>
-    {#if !searchTile}
-      <!-- Ohne Suchkachel: am Rechner hat die Übersicht keine Leiste, also das Suchfeld hier
-           (auf dem Handy steht es in der Schublade). -->
-      <div class="topsearch"><SearchField /></div>
-    {/if}
-    <span class="tools">
-      <button class="plain" onclick={() => version++} title={t('overview.reload')} aria-label={t('overview.reload')}><Icon name="refresh" size={18} /></button>
-      <button class="customize" onclick={() => (customizing = true)} disabled={!modules}><Icon name="settings" size={18} /><span>{t('overview.customize')}</span></button>
-    </span>
+    <!-- Die Suche über alles: am Rechner füllt sie den freien Platz der Kopfleiste, auf dem
+         Handy steht sie in der Werkzeugreihe unter der Kopfleiste. -->
+    <div class="topsearch"><SearchField primary /></div>
+    <div class="tool-group card">
+      <button onclick={() => version++} title={t('overview.reload')} aria-label={t('overview.reload')}><Icon name="refresh" size={18} /></button>
+      <button onclick={() => (customizing = true)} disabled={!modules} title={t('overview.customize')}><Icon name="settings" size={18} /><span class="lbl">{t('overview.customize')}</span></button>
+    </div>
   {/snippet}
 
-  {#if !searchTile && gquery.trim().length >= 2}
+  {#if gquery.trim().length >= 2}
     <GlobalSearch query={gquery} {modules} />
   {/if}
 
@@ -120,12 +115,8 @@
       <button class="accent" onclick={() => (customizing = true)}>{t('overview.customize')}</button>
     </div>
   {:else}
-    {#if layout.wide}
-      {@const Wide = components[layout.wide.id]}
-      <div class="wide"><Wide {version} {modules} /></div>
-    {/if}
     <div class="grid" bind:clientWidth={gridWidth}>
-      {#each layout.columns as col, ci (ci)}
+      {#each columns as col, ci (ci)}
         <div class="col">
           {#each col as tl (tl.id)}
             {@const Tile = components[tl.id]}
@@ -148,41 +139,15 @@
     font-size: 1.2rem;
   }
 
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-  }
-
-  .plain {
-    display: inline-flex;
-    padding: 8px;
-    border: none;
-    border-radius: 8px;
-    background: none;
-    color: var(--text-dim);
-  }
-
-  .plain:hover {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-
-  .customize {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
   .topsearch {
-    flex: 0 1 420px;
+    flex: 1 1 auto;
     min-width: 160px;
     margin-left: 12px;
   }
 
-  .wide {
-    margin-bottom: var(--gap-edge, 14px);
+  /* So hoch wie die Werkzeuggruppe daneben. */
+  .topsearch :global(.gsearch) {
+    height: var(--bar-h, 44px);
   }
 
   .grid {
@@ -214,17 +179,12 @@
     margin: 0;
   }
 
-  /* Auf dem Handy nur das Symbol, damit Titel und Knöpfe in eine Zeile passen. */
-  @media (max-width: 600px) {
-    .customize span {
-      display: none;
-    }
-  }
-
-  /* Auf dem Handy steht das Suchfeld der App in der Schublade. */
+  /* Auf dem Handy ist die Werkzeugreihe seitlich rollbar und ihre Kinder schrumpfen nicht: das
+     Feld bekommt eine feste Grundbreite und wächst in den Rest der Reihe. */
   @media (max-width: 900px) {
     .topsearch {
-      display: none;
+      flex: 1 0 190px;
+      margin-left: 0;
     }
   }
 </style>

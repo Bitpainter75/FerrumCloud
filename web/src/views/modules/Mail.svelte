@@ -1298,8 +1298,8 @@
 
   }
 
-  /* Spezifischer als die Knopfregel der Leiste (PageBar), damit die Warnfarbe gilt. */
-  :global(.pb-tools) button.empty-btn.empty-btn {
+  /* Spezifischer als die Knopfregel der Werkzeuggruppe (.tool-group), damit die Warnfarbe gilt. */
+  :global(.tool-group) button.empty-btn.empty-btn {
     color: var(--danger);
     font-weight: 600;
   }

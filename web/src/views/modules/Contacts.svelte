@@ -210,7 +210,7 @@
   <PageBar icon="contacts" title={t('contacts.title')} newLabel={t('contacts.new')} onnew={canWriteAny ? startNew : null}>
     {#snippet tools()}
       <Menu items={menuItems} align="right" label={t('contacts.more')}>
-        {#snippet trigger()}<span class="btn" title={t('contacts.more')}><Icon name="settings" size={18} /></span>{/snippet}
+        {#snippet trigger()}<span class="tool-trigger" title={t('contacts.more')}><Icon name="settings" size={18} /></span>{/snippet}
       </Menu>
     {/snippet}
   </PageBar>
@@ -343,18 +343,6 @@
     flex: none;
     margin: 0 4px;
     border-radius: 50%;
-  }
-
-  .btn {
-    display: inline-flex;
-    padding: 8px;
-    border-radius: 8px;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .btn:hover {
-    background: var(--surface-2);
   }
 
   .info {

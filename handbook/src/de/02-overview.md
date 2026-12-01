@@ -8,7 +8,7 @@ description: Kacheln mit allem, was auf dich wartet, die Suche über alles, Anpa
 
 Die Übersicht ist der Ort, an dem du siehst, was heute los ist: Briefe, die in deinem Eingang angekommen sind, die neuesten Mails, die nächsten Termine und Geburtstage, eine neue Version eines Projekts, das du beobachtest, und ob die Sicherung heute Nacht geklappt hat. Du erreichst sie über das erste Symbol der Symbolleiste.
 
-![Die Übersicht mit Suche, Eingängen, Mails, Terminen und Backup](images/overview.png)
+![Die Übersicht mit dem Suchfeld oben, Eingängen, Mails, Terminen und Backup](images/overview.png)
 
 ## Die Kacheln
 
@@ -16,7 +16,6 @@ Jede Kachel fasst einen Bereich zusammen. Ein Klick auf einen Eintrag öffnet ih
 
 | Kachel | Was sie zeigt |
 |---|---|
-| **Suche** | Ein großes Suchfeld über alle Bereiche, siehe [Überall suchen](#überall-suchen) |
 | **Eingänge** | Je Eingang die Zahl neuer Dokumente, darunter die zuletzt eingegangenen mit ihrem Vorschlag |
 | **Neueste Mails** | Die acht neuesten Mails aus den Posteingängen aller deiner Postfächer; ungelesene sind fett |
 | **Termine** | Die Termine der nächsten zwei Wochen und Geburtstage aus deinen Kontakten |
@@ -26,13 +25,13 @@ Jede Kachel fasst einen Bereich zusammen. Ein Klick auf einen Eintrag öffnet ih
 | **Weiterlesen** | Das Buch, in dem du gerade liest, mit Fortschritt |
 | **System** | Nur für Administratoren: freier Platz, Jobs mit Fehlern, Version |
 
-Kacheln für Bereiche, die deine Installation nicht anbietet, erscheinen gar nicht erst. Ganz oben rechts lädt **Neu laden** alle Kacheln frisch.
+Kacheln für Bereiche, die deine Installation nicht anbietet, erscheinen gar nicht erst. Oben rechts neben dem Suchfeld lädt **Neu laden** alle Kacheln frisch.
 
 > **Tipp:** Die Kachel **Backup** warnt deutlich, solange kein Plan FerrumCloud selbst sichert. Wie du das änderst, steht unter [Backup](12-administration.html#backup).
 
 ## Überall suchen
 
-Die Kachel **Suche** steht oben über die ganze Breite. Ab zwei Zeichen erscheint darunter je Bereich eine Gruppe mit den ersten fünf Treffern: **Dateien und Dokumente**, **Mail** (alle Ordner aller Postfächer), **Musik**, **Bücher**, **Kontakte**, **Lesezeichen** und **Beobachten**. Jede Gruppe erscheint, sobald ihr Bereich geantwortet hat; Bereiche ohne Treffer bleiben weg.
+Das Suchfeld **Überall suchen** steht oben in der Kopfleiste der Übersicht, auf dem Handy in der Reihe direkt darunter. Ab zwei Zeichen erscheint über den Kacheln je Bereich eine Gruppe mit den ersten fünf Treffern: **Dateien und Dokumente**, **Mail** (alle Ordner aller Postfächer), **Musik**, **Bücher**, **Kontakte**, **Lesezeichen** und **Beobachten**. Jede Gruppe erscheint, sobald ihr Bereich geantwortet hat; Bereiche ohne Treffer bleiben weg.
 
 ![Die Suche über alles mit Treffern aus mehreren Bereichen](images/overview-search.png)
 

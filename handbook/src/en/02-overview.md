@@ -8,7 +8,7 @@ description: Tiles with everything that is waiting for you, search across everyt
 
 The overview is where you see what's going on today: letters that arrived in your inbox, your latest mail, the next appointments and birthdays, a new release of a project you follow, and whether last night's backup worked. It's the first icon on the rail.
 
-![The overview with search, inboxes, mail, events and backup](images/overview.png)
+![The overview with the search field at the top, inboxes, mail, events and backup](images/overview.png)
 
 ## The tiles
 
@@ -16,7 +16,6 @@ Each tile sums up one section. Click an entry to open it right where it lives; t
 
 | Tile | What it shows |
 |---|---|
-| **Search** | A large search field across all sections, see [Search everywhere](#search-everywhere) |
 | **Inboxes** | New documents per inbox, and the most recent ones with their suggestion |
 | **Latest mail** | The eight newest messages from the inboxes of all your mailboxes; unread ones in bold |
 | **Events** | Events in the next two weeks and birthdays from your contacts |
@@ -26,13 +25,13 @@ Each tile sums up one section. Click an entry to open it right where it lives; t
 | **Continue reading** | The book you are reading right now, with your progress |
 | **System** | Administrators only: free space, jobs with errors, version |
 
-Tiles for sections your installation doesn't offer don't appear at all. **Reload** at the top right refreshes every tile.
+Tiles for sections your installation doesn't offer don't appear at all. **Reload** at the top right, next to the search field, refreshes every tile.
 
 > **Tip:** The **Backup** tile shows a clear warning as long as no plan backs up FerrumCloud itself. How to fix that is explained under [Backup](12-administration.html#backup).
 
 ## Search everywhere
 
-The **Search** tile spans the full width at the top. From two characters on, a group with the first five results appears below it for each section: **Files and documents**, **Mail** (all folders of all mailboxes), **Music**, **Books**, **Contacts**, **Bookmarks** and **Watch**. Each group shows up as soon as its section answers; sections without results stay hidden.
+The **Search everywhere** field sits in the top bar of the overview, on a phone in the row right below it. From two characters on, a group with the first five results appears above the tiles for each section: **Files and documents**, **Mail** (all folders of all mailboxes), **Music**, **Books**, **Contacts**, **Bookmarks** and **Watch**. Each group shows up as soon as its section answers; sections without results stay hidden.
 
 ![Search across everything with results from several sections](images/overview-search.png)
 

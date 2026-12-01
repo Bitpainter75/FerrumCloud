@@ -3,7 +3,6 @@
   // (Dateien und Dokumente, Mails, Musik, Bücher, Kontakte, Lesezeichen, Beobachtungen). Jeder
   // Bereich fragt für sich und erscheint, sobald er antwortet; fehlt ein Modul oder scheitert die
   // Abfrage, bleibt die Gruppe weg. "Alle anzeigen" öffnet den Bereich mit demselben Suchwort.
-  // bare: ohne eigene Karte und Kopf, für die Suchkachel (SearchTile), die beides selbst hat.
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
   import { get } from '../../lib/api.js'
@@ -17,7 +16,7 @@
   import { listBookmarks, linkHref, bookmarksPath } from '../../lib/bookmarks.js'
   import { listWatches, watchPath } from '../../lib/watch.js'
 
-  let { query = '', modules = null, bare = false } = $props()
+  let { query = '', modules = null } = $props()
 
   const PER = 5
   let groups = $state({})
@@ -115,16 +114,12 @@
   let shown = $derived(order.filter((g) => groups[g.key]))
 </script>
 
-<section class="gsearch" class:card={!bare} class:bare>
-  {#if !bare}
-    <div class="head">
-      <Icon name="search" size={18} />
-      <strong>{t('gsearch.title', { q: query.trim() })}</strong>
-      {#if busy > 0}<span class="dim small">{t('app.loading')}</span>{/if}
-    </div>
-  {:else if busy > 0}
-    <p class="dim small pad">{t('app.loading')}</p>
-  {/if}
+<section class="gsearch card">
+  <div class="head">
+    <Icon name="search" size={18} />
+    <strong>{t('gsearch.title', { q: query.trim() })}</strong>
+    {#if busy > 0}<span class="dim small">{t('app.loading')}</span>{/if}
+  </div>
   {#if !shown.length && busy === 0}
     <p class="dim pad">{t('gsearch.none')}</p>
   {/if}
@@ -178,11 +173,6 @@
   .gsearch {
     margin-bottom: var(--gap-edge, 16px);
     padding: 12px 14px;
-  }
-
-  .bare {
-    margin: 0;
-    padding: 6px 0 0;
   }
 
   .head {

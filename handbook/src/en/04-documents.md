@@ -159,7 +159,7 @@ This way you can give the group "Family" access to the document type **Invoice**
 
 **All documents** lists every document you have access to through its categories, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, document type, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists, **Text recognition failed** documents without recognized text. **Clear filters** resets everything.
 
-Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium**, **Large** or **Extra large**. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them (see below).
+The tools sit on the right of the bar, in the top bar on a computer with a wide window, otherwise above the table: **Refresh**, **Details**, **Views**, **View** and **Sort**. Under **View** you switch between **Table** and **Tiles** with a large preview; with tiles you also choose the **Tile size** there: **Small**, **Medium**, **Large** or **Extra large**. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. **Sort** orders by title, correspondent or date, and so does a click on a column header. The details panel on the right shows all details of the selected document and lets you change them (see below).
 
 As in your files, a click selects and a double-click or **Open** opens the document.
 

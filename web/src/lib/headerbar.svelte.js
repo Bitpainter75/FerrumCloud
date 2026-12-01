@@ -7,15 +7,22 @@
 // Kopfleiste statt der Auswahl wieder die Leiste, damit die Brotkrumen als Ablageziel dienen.
 import { untrack } from 'svelte'
 
-export const headerbar = $state({ owner: null, snippet: null, barOwner: null, bar: null, dragging: false })
+export const headerbar = $state({ snippet: null, bar: null, dragging: false })
+
+// Die Besitzer stehen bewusst außerhalb des Zustands: $state macht aus einem gewöhnlichen Objekt
+// (HeaderSlot nimmt {} als Besitzer) einen Proxy, und der Vergleich mit dem ursprünglichen Objekt
+// schlug dann immer fehl. Die Leiste wurde so nie geleert und blieb nach dem Wechsel etwa von der
+// Ablage zur Übersicht in deren Kopfleiste stehen.
+let actionsOwner = null
+let barOwner = null
 
 export function setHeaderActions(owner, snippet) {
   untrack(() => {
     if (snippet) {
-      headerbar.owner = owner
+      actionsOwner = owner
       headerbar.snippet = snippet
-    } else if (headerbar.owner === owner) {
-      headerbar.owner = null
+    } else if (actionsOwner === owner) {
+      actionsOwner = null
       headerbar.snippet = null
     }
   })
@@ -24,10 +31,10 @@ export function setHeaderActions(owner, snippet) {
 export function setHeaderBar(owner, snippet) {
   untrack(() => {
     if (snippet) {
-      headerbar.barOwner = owner
+      barOwner = owner
       headerbar.bar = snippet
-    } else if (headerbar.barOwner === owner) {
-      headerbar.barOwner = null
+    } else if (barOwner === owner) {
+      barOwner = null
       headerbar.bar = null
     }
   })

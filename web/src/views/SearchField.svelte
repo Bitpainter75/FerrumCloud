@@ -2,13 +2,14 @@
   // Das eine Suchfeld, ganz oben in der Bereichsleiste (auf dem Handy oben in der Schublade hinter
   // dem Menü). In einem Bereich mit eigener Liste sucht es dort (useSectionSearch), in der Ablage
   // beim Tippen über alles; auf anderen Seiten führt Enter mit dem Suchwort in die Ablage.
-  // onsubmit: nach Enter (die Schublade schließt sich dann).
+  // onsubmit: nach Enter (die Schublade schließt sich dann). primary: dieses Feld bekommt bei "/"
+  // den Fokus vor dem Feld der Schublade (Suchfeld in der Kopfleiste der Übersicht).
   import Icon from './Icon.svelte'
   import { t } from '../lib/i18n.js'
   import { navigate, route } from '../lib/router.svelte.js'
   import { globalSearch, submitSearch } from '../lib/searchstore.svelte.js'
 
-  let { onsubmit = null } = $props()
+  let { onsubmit = null, primary = false } = $props()
 
   let onFiles = $derived(route.current.view === 'home' || (route.current.view === 'module' && route.current.id === 'files'))
 
@@ -44,7 +45,7 @@
 
 <label class="gsearch">
   <Icon name="search" size={16} />
-  <input type="search" data-global-search {placeholder} aria-label={placeholder} bind:value={globalSearch.query} {oninput} {onkeydown} />
+  <input type="search" data-global-search data-search-primary={primary || undefined} {placeholder} aria-label={placeholder} bind:value={globalSearch.query} {oninput} {onkeydown} />
   <kbd>/</kbd>
 </label>
 

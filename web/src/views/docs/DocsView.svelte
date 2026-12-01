@@ -8,6 +8,9 @@
   import { offlineView } from '../../lib/offline.js'
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
+  import SortMenu from '../SortMenu.svelte'
+  import ToolMenu from '../ToolMenu.svelte'
+  import { viewport } from '../../lib/viewport.svelte.js'
   import TagChips from './TagChips.svelte'
   import TagPicker from './TagPicker.svelte'
   import InboxCard from './InboxCard.svelte'
@@ -36,7 +39,16 @@
   // onselection({docs, list, enabled}) meldet die Auswahl für die Detailleiste (Files.svelte);
   // enabled ist falsch, wo nichts auswählbar ist (Eingang als Karten). detailsOn und
   // ontoggledetails steuern den Knopf der Detailleiste.
-  let { me, areas, inbox = null, view = null, presetTag = null, presetCorrespondent = null, presetType = null, onopen, ongoto, onview, onselection, detailsOn = false, ontoggledetails } = $props()
+  // ontools(besitzer, snippet): am Rechner ab 1100 px stehen die Werkzeuge (Aktualisieren,
+  // Details, Ansichten, Darstellung, Sortieren) in der Leiste der Ablage und damit in der
+  // Kopfleiste (Files.svelte zeigt das Snippet); darunter stehen sie hier über der Tabelle.
+    let { me, areas, inbox = null, view = null, presetTag = null, presetCorrespondent = null, presetType = null, onopen, ongoto, onview, onselection, detailsOn = false, ontoggledetails, ontools = null } = $props()
+
+  const toolsOwner = {}
+  $effect(() => {
+    ontools?.(toolsOwner, viewport.wide ? docTools : null)
+    return () => ontools?.(toolsOwner, null)
+  })
 
   const pageSize = 50
 
@@ -474,7 +486,37 @@
   }
 
   const sortKeys = ['title', 'correspondent', 'date']
+  let sortFields = $derived(sortKeys.map((id) => ({ id, label: t('docs.col.' + id) })))
+
+  // Menü Ansicht: Tabelle (im Eingang Karten) oder Kacheln, bei Kacheln dazu die Größe.
+  let layoutItems = $derived([
+    { icon: 'list', label: inbox ? t('docs.layoutCards') : t('docs.layoutTable'), active: layout === 'table', action: () => setLayout('table') },
+    { icon: 'grid', label: t('docs.layoutTiles'), active: layout === 'tiles', action: () => setLayout('tiles') },
+    ...(layout === 'tiles'
+      ? [{ section: t('docs.tileSize') }, ...Object.keys(tileSizes).map((k) => ({ label: t('docs.tileSize.' + k), active: tileSize === k, action: () => setTileSize(k) }))]
+      : []),
+  ])
 </script>
+
+<!-- Werkzeuge in derselben Gestalt wie in der Ablage: [Aktualisieren | Details] und
+     [Ansichten | Ansicht | Sortieren] als Werkzeuggruppen (.tool-group in lib/theme.css). -->
+{#snippet docTools()}
+  <div class="tool-group card">
+    <button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={() => load(true)}><Icon name="refresh" size={18} /></button>
+    {#if !inbox || layout === 'tiles'}
+      <button class="details-btn" class:on={detailsOn} aria-pressed={detailsOn} title={t('files.details')} onclick={() => ontoggledetails?.()}><Icon name="info" size={18} /></button>
+    {/if}
+  </div>
+  <div class="tool-group card">
+    {#if !inbox}
+      <Menu items={viewItems} align="right" label={t('docviews.title')}>
+        {#snippet trigger()}<span class="tool-trigger views-btn" class:on={!!currentView} title={dirty ? t('docviews.changed') : t('docviews.title')}><Icon name="filter" size={18} /><span class="lbl">{t('docviews.title')}</span>{#if dirty}<span class="dot"></span>{/if}</span>{/snippet}
+      </Menu>
+    {/if}
+    <ToolMenu icon={layout === 'tiles' ? 'grid' : 'list'} label={t('files.view')} items={layoutItems} />
+    {#if !inbox}<SortMenu fields={sortFields} key={sort} {desc} onpick={setSort} />{/if}
+  </div>
+{/snippet}
 
 <div class="docs">
   <div class="top">
@@ -517,23 +559,7 @@
         <p class="dim intro">{t('docs.inboxIntro')}</p>
       {/if}
     </div>
-    <div class="layout" role="group" aria-label={t('docs.layout')}>
-      <button class="plain" class:on={layout === 'table'} aria-pressed={layout === 'table'} title={inbox ? t('docs.layoutCards') : t('docs.layoutTable')} onclick={() => setLayout('table')}><Icon name="list" size={18} /></button>
-      <button class="plain" class:on={layout === 'tiles'} aria-pressed={layout === 'tiles'} title={t('docs.layoutTiles')} onclick={() => setLayout('tiles')}><Icon name="grid" size={18} /></button>
-      {#if layout === 'tiles'}
-        <select class="tilesize" value={tileSize} onchange={(e) => setTileSize(e.currentTarget.value)} aria-label={t('docs.tileSize')}>
-          {#each Object.keys(tileSizes) as k (k)}<option value={k}>{t('docs.tileSize.' + k)}</option>{/each}
-        </select>
-      {/if}
-    </div>
-    {#if !inbox || layout === 'tiles'}
-      <button class="plain details-btn" class:on={detailsOn} aria-pressed={detailsOn} title={t('files.details')} onclick={() => ontoggledetails?.()}><Icon name="info" size={18} /></button>
-    {/if}
-    {#if !inbox}
-      <Menu items={viewItems} align="right" label={t('docviews.title')}>
-        {#snippet trigger()}<span class="gear views-btn" class:dirty title={dirty ? t('docviews.changed') : t('docviews.title')}><Icon name="filter" size={18} />{#if dirty}<span class="dot"></span>{/if}</span>{/snippet}
-      </Menu>
-    {/if}
+    {#if !viewport.wide}{@render docTools()}{/if}
   </div>
 
   {#if error}<p class="error">{error}</p>{/if}
@@ -753,16 +779,6 @@
     margin: 4px 0;
   }
 
-  .gear {
-    display: inline-flex;
-    padding: 9px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface-2);
-    color: var(--text);
-    cursor: pointer;
-  }
-
   .empty {
     display: flex;
     flex-direction: column;
@@ -895,6 +911,16 @@
   }
 
   @media (max-width: 900px) {
+    /* Werkzeuge in eigener Reihe über den Filtern, sonst drückten sie das erste Feld zusammen. */
+    .top {
+      flex-wrap: wrap;
+    }
+
+    .filters {
+      order: 2;
+      flex-basis: 100%;
+    }
+
     .filters select,
     .q,
     .tagfilter {
@@ -905,8 +931,7 @@
     /* Felder und Knöpfe der Leiste auf dem Handy einheitlich so hoch wie die übrigen Leisten
        (--bar-h); vorher 36 bis 42 px je nach Element. */
     .filters select,
-    .q,
-    .tilesize {
+    .q {
       height: var(--bar-h, 44px);
       padding-top: 0;
       padding-bottom: 0;
@@ -914,15 +939,6 @@
 
     .tagfilter :global(.field) {
       min-height: var(--bar-h, 44px);
-    }
-
-    .layout .plain,
-    .details-btn,
-    .gear {
-      height: var(--bar-h, 44px);
-      min-width: var(--bar-h, 44px);
-      align-items: center;
-      justify-content: center;
     }
 
     thead,
@@ -1033,44 +1049,6 @@
     margin: 0;
     color: var(--text);
     white-space: nowrap;
-  }
-
-  .layout {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .layout .plain {
-    display: inline-flex;
-    padding: 8px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: none;
-    color: var(--text-dim);
-  }
-
-  .layout .plain.on {
-    border-color: var(--border);
-    background: var(--surface-2);
-    color: var(--accent);
-  }
-
-  .details-btn {
-    padding: 8px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-  }
-
-  .details-btn.on {
-    border-color: var(--border);
-    background: var(--surface-2);
-    color: var(--accent);
-  }
-
-  .tilesize {
-    width: auto;
-    margin-left: 4px;
   }
 
   .tiles {

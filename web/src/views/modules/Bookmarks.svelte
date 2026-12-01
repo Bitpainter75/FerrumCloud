@@ -636,14 +636,14 @@
         {#if q}<span class="dim small">{t('bookmarks.searchFor', { q })}</span>{/if}
         <span class="dim small total">{t('bookmarks.count', { n: total })}</span>
       </div>
-      <div class="seg card">
+      <div class="tool-group card">
         <button title={t('bookmarks.reload')} onclick={reload}><Icon name="refresh" size={18} /></button>
         <button title={t('bookmarks.view')} onclick={() => setView(view === 'grid' ? 'list' : 'grid')}>
           <Icon name={view === 'grid' ? 'list' : 'grid'} size={18} /><span class="lbl">{t('bookmarks.view')}</span>
         </button>
         <SortMenu fields={sortFieldItems} key={sort} desc={order === 'desc'} onpick={setSort} />
         <Menu items={toolItems} align="right" label={t('bookmarks.tools')}>
-          {#snippet trigger()}<span class="seg-btn" title={t('bookmarks.tools')}><Icon name="settings" size={18} /></span>{/snippet}
+          {#snippet trigger()}<span class="tool-trigger" title={t('bookmarks.tools')}><Icon name="settings" size={18} /></span>{/snippet}
         </Menu>
       </div>
     </div>
@@ -915,38 +915,6 @@
     border: none;
     background: none;
     color: inherit;
-  }
-
-  .seg {
-    display: flex;
-    align-items: stretch;
-    padding: 0;
-    overflow: visible;
-  }
-
-  .seg > button,
-  .seg-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 100%;
-    min-height: 42px;
-    padding: 0 12px;
-    border: none;
-    border-radius: 0;
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .seg > button + button,
-  .seg > :global(.menu-root) {
-    border-left: 1px solid var(--border);
-  }
-
-  .seg > button:hover,
-  .seg-btn:hover {
-    background: var(--surface-2);
   }
 
   .selbar {

@@ -16,7 +16,6 @@ import {
   fileRoute,
   newestArchiveOf,
   sortWatchesForTile,
-  splitWide,
 } from './overview.js'
 import { parseRest } from './files.js'
 
@@ -25,20 +24,20 @@ const all = mods('files', 'watch', 'backup', 'system', 'bookmarks')
 
 describe('availableTiles', () => {
   it('keeps the default order and shows admin tiles only to admins', () => {
-    expect(tiles.map((t) => t.id)).toEqual(['search', 'inbox', 'mail', 'calendar', 'watch', 'backup', 'recent', 'books', 'system', 'clock', 'weather', 'note', 'calc'])
-    expect(availableTiles(false, mods('files', 'calendar')).map((t) => t.id)).toEqual(['search', 'inbox', 'calendar', 'recent', 'books', 'calc'])
-    expect(availableTiles(false, mods('files', 'mail')).map((t) => t.id)).toEqual(['search', 'inbox', 'mail', 'recent', 'books', 'calc'])
-    expect(availableTiles(true, all).map((t) => t.id)).toEqual(['search', 'inbox', 'watch', 'backup', 'recent', 'books', 'system', 'calc'])
-    expect(availableTiles(false, all).map((t) => t.id)).toEqual(['search', 'inbox', 'watch', 'recent', 'books', 'calc'])
-    expect(availableTiles(false, mods('files', 'widgets')).map((t) => t.id)).toEqual(['search', 'inbox', 'recent', 'books', 'clock', 'weather', 'note', 'calc'])
+    expect(tiles.map((t) => t.id)).toEqual(['inbox', 'mail', 'calendar', 'watch', 'backup', 'recent', 'books', 'system', 'clock', 'weather', 'note', 'calc'])
+    expect(availableTiles(false, mods('files', 'calendar')).map((t) => t.id)).toEqual(['inbox', 'calendar', 'recent', 'books', 'calc'])
+    expect(availableTiles(false, mods('files', 'mail')).map((t) => t.id)).toEqual(['inbox', 'mail', 'recent', 'books', 'calc'])
+    expect(availableTiles(true, all).map((t) => t.id)).toEqual(['inbox', 'watch', 'backup', 'recent', 'books', 'system', 'calc'])
+    expect(availableTiles(false, all).map((t) => t.id)).toEqual(['inbox', 'watch', 'recent', 'books', 'calc'])
+    expect(availableTiles(false, mods('files', 'widgets')).map((t) => t.id)).toEqual(['inbox', 'recent', 'books', 'clock', 'weather', 'note', 'calc'])
   })
 
   it('drops tiles of missing modules', () => {
-    expect(availableTiles(true, mods('files', 'system')).map((t) => t.id)).toEqual(['search', 'inbox', 'recent', 'books', 'system', 'calc'])
+    expect(availableTiles(true, mods('files', 'system')).map((t) => t.id)).toEqual(['inbox', 'recent', 'books', 'system', 'calc'])
   })
 
   it('shows only the core tiles while the module list is not loaded', () => {
-    expect(availableTiles(true, null).map((t) => t.id)).toEqual(['search', 'inbox', 'recent', 'books', 'calc'])
+    expect(availableTiles(true, null).map((t) => t.id)).toEqual(['inbox', 'recent', 'books', 'calc'])
   })
 })
 
@@ -53,7 +52,6 @@ describe('layoutOf and visibleTiles', () => {
   it('follows the saved order, drops unknown and doubled entries and appends missing ones', () => {
     const saved = [{ id: 'system', on: true }, { id: 'nope', on: true }, { id: 'inbox', on: false }, { id: 'system', on: false }]
     expect(layoutOf(saved, avail)).toEqual([
-      { id: 'search', on: true },
       { id: 'system', on: true },
       { id: 'inbox', on: false },
       { id: 'watch', on: true },
@@ -66,12 +64,12 @@ describe('layoutOf and visibleTiles', () => {
 
   it('drops admin tiles from a saved layout for non admins', () => {
     const saved = [{ id: 'backup', on: true }, { id: 'recent', on: true }]
-    expect(layoutOf(saved, availableTiles(false, all)).map((e) => e.id)).toEqual(['search', 'recent', 'inbox', 'watch', 'books', 'calc'])
+    expect(layoutOf(saved, availableTiles(false, all)).map((e) => e.id)).toEqual(['recent', 'inbox', 'watch', 'books', 'calc'])
   })
 
   it('shows only switched on tiles in order', () => {
     const saved = [{ id: 'recent', on: true }, { id: 'inbox', on: false }]
-    expect(visibleTiles(saved, avail).map((t) => t.id)).toEqual(['search', 'recent', 'watch', 'backup', 'books', 'system'])
+    expect(visibleTiles(saved, avail).map((t) => t.id)).toEqual(['recent', 'watch', 'backup', 'books', 'system'])
   })
 })
 
@@ -79,10 +77,10 @@ describe('helper tiles', () => {
   const avail = availableTiles(false, mods('files', 'calendar', 'widgets'))
 
   it('stay off for accounts with the default or an older saved layout', () => {
-    expect(visibleTiles(null, avail).map((t) => t.id)).toEqual(['search', 'inbox', 'calendar', 'recent', 'books'])
+    expect(visibleTiles(null, avail).map((t) => t.id)).toEqual(['inbox', 'calendar', 'recent', 'books'])
     const older = [{ id: 'recent', on: true }, { id: 'inbox', on: true }, { id: 'calendar', on: false }, { id: 'books', on: true }]
-    expect(visibleTiles(older, avail).map((t) => t.id)).toEqual(['search', 'recent', 'inbox', 'books'])
-    expect(layoutOf(older, avail).slice(5)).toEqual([
+    expect(visibleTiles(older, avail).map((t) => t.id)).toEqual(['recent', 'inbox', 'books'])
+    expect(layoutOf(older, avail).slice(4)).toEqual([
       { id: 'clock', on: false },
       { id: 'weather', on: false },
       { id: 'note', on: false },
@@ -101,40 +99,15 @@ describe('helper tiles', () => {
   })
 })
 
-describe('search tile', () => {
+describe('former search tile', () => {
   const avail = availableTiles(false, all)
 
-  it('is on and first by default and in older saved layouts', () => {
-    expect(layoutOf(null, avail)[0]).toEqual({ id: 'search', on: true })
-    expect(layoutOf([{ id: 'recent', on: true }], avail).map((e) => e.id).slice(0, 2)).toEqual(['search', 'recent'])
-    // Mit gespeicherten Spalten kommt sie in Spalte 1.
-    expect(layoutOf([{ id: 'recent', on: true, col: 2 }], avail)[0]).toEqual({ id: 'search', on: true, col: 1 })
-  })
-
-  it('stays where the account put it, also switched off', () => {
-    const saved = [{ id: 'inbox', on: true }, { id: 'search', on: false }]
-    expect(layoutOf(saved, avail).slice(0, 2)).toEqual(saved)
+  it('is gone and a stored entry is ignored', () => {
+    expect(tiles.some((t) => t.id === 'search')).toBe(false)
+    const saved = [{ id: 'search', on: true }, { id: 'recent', on: true }]
+    expect(layoutOf(saved, avail).map((e) => e.id)).toEqual(['recent', 'inbox', 'watch', 'books', 'calc'])
     expect(visibleTiles(saved, avail).map((t) => t.id)).not.toContain('search')
-  })
-
-  it('spans the full width only when it is top left', () => {
-    const shown = visibleTiles(null, avail)
-    let r = splitWide(shown, 0, 1400)
-    expect(r.wide.id).toBe('search')
-    expect(r.columns.flat().map((t) => t.id)).not.toContain('search')
-    expect(r.columns[0][0].id).toBe('inbox')
-    r = splitWide(visibleTiles([{ id: 'inbox', on: true }], avail).slice(1), 0, 1400)
-    expect(r.wide).toBe(null)
-    r = splitWide(visibleTiles([{ id: 'inbox', on: true }, { id: 'search', on: true }], avail), 0, 1400)
-    expect(r.wide).toBe(null)
-    expect(r.columns.flat().map((t) => t.id)).toContain('search')
-    // Feste Spalten: nur als erste Kachel der ersten Spalte.
-    const fixed = visibleTiles([{ id: 'search', on: true, col: 1 }, { id: 'inbox', on: true, col: 2 }], avail)
-    r = splitWide(fixed, 2, 1400)
-    expect(r.wide.id).toBe('search')
-    expect(r.columns.length).toBe(2)
-    r = splitWide(visibleTiles([{ id: 'inbox', on: true, col: 1 }, { id: 'search', on: true, col: 2 }], avail), 2, 1400)
-    expect(r.wide).toBe(null)
+    expect(dashboardBody(layoutOf(saved, avail), avail).map((e) => e.id)).not.toContain('search')
   })
 })
 
@@ -159,15 +132,14 @@ describe('dashboardBody', () => {
   it('saves the full list otherwise', () => {
     const layout = moveItem(layoutOf(null, avail), 3, 0)
     expect(dashboardBody(layout, avail)).toEqual([
-      { id: 'recent', on: true },
-      { id: 'search', on: true },
+      { id: 'books', on: true },
       { id: 'inbox', on: true },
       { id: 'watch', on: true },
-      { id: 'books', on: true },
+      { id: 'recent', on: true },
       { id: 'calc', on: false },
     ])
     const off = layoutOf([{ id: 'inbox', on: false }], avail)
-    expect(dashboardBody(off, avail).slice(0, 2)).toEqual([{ id: 'search', on: true }, { id: 'inbox', on: false }])
+    expect(dashboardBody(off, avail).slice(0, 2)).toEqual([{ id: 'inbox', on: false }, { id: 'watch', on: true }])
   })
 })
 

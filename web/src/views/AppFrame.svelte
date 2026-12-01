@@ -604,6 +604,12 @@
       display: flex;
     }
 
+    /* Ebenso Werkzeuggruppen (.tool-group) und das Suchfeld der Übersicht aus den Seiten. */
+    .tools:has(> :global(.tool-group)),
+    .tools:has(> :global(.topsearch)) {
+      display: flex;
+    }
+
     .tools > :global(.title) {
       display: none;
     }

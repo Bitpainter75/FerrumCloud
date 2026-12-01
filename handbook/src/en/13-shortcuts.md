@@ -23,7 +23,7 @@ Here are all of FerrumCloud's keyboard shortcuts to look up. On a Mac, use the C
 |---|---|---|
 | <kbd>/</kbd> | Jump to the search field | Overview, files, bookmarks, watch |
 | <kbd>Enter</kbd> | Search; outside your files it opens the search in your files | Search field |
-| <kbd>Esc</kbd> | Clear the search | Search field, search tile |
+| <kbd>Esc</kbd> | Clear the search | Search field |
 
 ## Files
 

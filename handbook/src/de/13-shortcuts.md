@@ -23,7 +23,7 @@ Hier stehen alle Tastenkürzel von FerrumCloud zum Nachschlagen. Auf einem Mac n
 |---|---|---|
 | <kbd>/</kbd> | In das Suchfeld springen | Übersicht, Ablage, Lesezeichen, Beobachten |
 | <kbd>Enter</kbd> | Suche ausführen; außerhalb der Ablage öffnet es die Suche in der Ablage | Suchfeld |
-| <kbd>Esc</kbd> | Suche leeren | Suchfeld, Kachel Suche |
+| <kbd>Esc</kbd> | Suche leeren | Suchfeld |
 
 ## Ablage
 

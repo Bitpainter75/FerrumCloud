@@ -54,7 +54,8 @@ export async function defineMain(env) {
   // ------------------------------------------------------------------ Übersicht
   scene('overview', '/overview')
   scene('overview-search', '/overview', async (page) => {
-    const input = page.locator(`main input[placeholder="${T('search.everywhere')}"]:visible`).first()
+    // Das Suchfeld steht in der Kopfleiste der Übersicht (data-search-primary).
+    const input = page.locator('header input[data-search-primary]:visible').first()
     await input.click()
     await input.pressSequentially(D.docs.searchWord, { delay: 40 })
     await sleep(1500)
@@ -106,9 +107,11 @@ export async function defineMain(env) {
   // ------------------------------------------------------------------ Dokumente
   // Ein Dokument ausgewählt: rechts die Detailleiste mit Vorschau und Angaben.
   scene('docs', '/m/files/docs', async (page) => {
-    await page.locator('table.table tbody tr').first().click()
+    // Erst die Detailleiste einschalten: mit Auswahl ersetzt die Aktionsleiste die Werkzeuge
+    // (am Rechner stehen sie in der Kopfleiste).
     const info = page.locator('button.details-btn').first()
     if ((await info.getAttribute('aria-pressed')) !== 'true') await info.click()
+    await page.locator('table.table tbody tr').first().click()
     await page.locator('aside.details img').first().waitFor({ timeout: 5000 }).catch(() => {})
     await sleep(800)
   })
