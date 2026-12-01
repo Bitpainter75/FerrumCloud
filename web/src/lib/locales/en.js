@@ -2790,7 +2790,7 @@ export default {
   'nav.wikis': 'Wikis',
   'status.online': 'Connected',
   'status.offline': 'Offline, read only',
-  'status.newDocs': 'Inbox: {n} new',
+  'status.newDocs': 'Inbox: {n} waiting',
   'status.unseenMail': 'Mail: {n} unread',
   'about.purpose.plex': 'Typeface of the workbench layout',
   'music.meta.reading': "Reading your music",

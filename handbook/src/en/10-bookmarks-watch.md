@@ -66,7 +66,7 @@ Watch takes the tedious checking off your hands. There are two kinds:
 - **GitHub release**: reports new versions of a project and, if you like, loads matching files straight into your files.
 - **Page**: compares a web page or a part of it and reports changes.
 
-New releases and changes appear in the bell, as a notification on your phone, as a number on the rail and in the **Watch** tile of the overview. Unseen ones are at the top of the list and highlighted.
+New releases and changes appear in the bell, as a notification on your phone, as a number on the rail (until you open **Watch**) and in the **Watch** tile of the overview. Unseen ones are at the top of the list and highlighted.
 
 ### GitHub releases
 

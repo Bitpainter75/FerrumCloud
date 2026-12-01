@@ -433,6 +433,25 @@ func (m *Module) handleSummary(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	out := map[string]any{"unseen": unseen, "errors": errs}
+	// since (Unix-Sekunden, letzter Besuch des Abschnitts): fresh zählt die ungesehenen
+	// Beobachtungen, deren Neuigkeit (Release oder Änderung) danach kam; für die Zahl am Symbol
+	// der Navigation.
+	if q := r.URL.Query().Get("since"); q != "" {
+		since, err := strconv.ParseInt(q, 10, 64)
+		if err != nil || since < 0 {
+			m.fail(w, badRequest("invalid_since"))
+			return
+		}
+		var fresh int
+		if err := m.db.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM watches w WHERE w.user_id = ? AND w.unseen != 0
+			AND EXISTS (SELECT 1 FROM watch_events e WHERE e.watch_id = w.id AND e.kind IN (?, ?) AND e.at > ?)`,
+			uid, eventRelease, eventChange, since).Scan(&fresh); err != nil {
+			m.fail(w, err)
+			return
+		}
+		out["fresh"] = fresh
+	}
 	rows, err := m.db.QueryContext(r.Context(), `SELECT e.id, e.watch_id, e.at, e.kind, e.summary, e.data, w.name
 		FROM watch_events e JOIN watches w ON w.id = e.watch_id WHERE w.user_id = ? ORDER BY e.id DESC LIMIT 10`, uid)
 	if err != nil {
@@ -453,5 +472,6 @@ func (m *Module) handleSummary(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"unseen": unseen, "errors": errs, "recent": recent})
+	out["recent"] = recent
+	writeJSON(w, http.StatusOK, out)
 }

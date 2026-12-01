@@ -2,6 +2,7 @@
 // Vertrag in docs/beobachten-api.md. Alles ist privat: jedes Konto sieht nur seine eigenen
 // Beobachtungen.
 import { api, get } from './api.js'
+import { sinceQuery } from './navseen.js'
 
 const base = '/m/watch'
 
@@ -17,7 +18,8 @@ export const listSnapshots = (id) => get(`${base}/watches/${id}/snapshots`)
 export const getSnapshot = (id, sid) => get(`${base}/watches/${id}/snapshots/${sid}`)
 export const previewPage = (page) => api('POST', `${base}/preview`, { page })
 export const previewRelease = (repo, prerelease) => api('POST', `${base}/releases/preview`, { repo, prerelease: !!prerelease })
-export const getSummary = () => get(`${base}/summary`)
+// since (Unix-Sekunden): zusätzlich fresh, die danach neu gewordenen (lib/navseen.js).
+export const getSummary = (since) => get(sinceQuery(`${base}/summary`, since))
 
 // --- Adressen in der App ---
 

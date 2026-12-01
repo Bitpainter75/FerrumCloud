@@ -2789,7 +2789,7 @@ export default {
   'nav.wikis': 'Wikis',
   'status.online': 'Verbunden',
   'status.offline': 'Offline, nur lesen',
-  'status.newDocs': 'Eingang: {n} neu',
+  'status.newDocs': 'Eingang: {n} offen',
   'status.unseenMail': 'Mail: {n} ungelesen',
   'about.purpose.plex': 'Schrift der Gestaltung Werkbank',
   'music.meta.reading': "Musik wird eingelesen",

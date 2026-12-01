@@ -1,30 +1,76 @@
 // Gemeinsamer Zustand der Navigation: Module des Servers, ungelesene Mails, ungesehene
 // Beobachtungen. Einmal geladen und höchstens jede Minute aufgefrischt, egal wie viele Leisten
 // ihn anzeigen. Fehlt ein Modul (404), bleibt sein Wert null und der Eintrag weg.
-import { get } from './api.js'
+// mail.unseen und watch.unseen sind das Offene (Statusleiste); fresh je Abschnitt ist, was seit
+// dem letzten Besuch neu ist (Zahlen an den Symbolen, lib/navseen.js), seen der letzte Besuch
+// je Abschnitt laut Server.
+import { get, post } from './api.js'
 import { unreadCounts } from './mailclient.js'
 import { getSummary } from './watch.js'
+import { sectionVisits, sinceQuery } from './navseen.js'
 import { refreshWikis, wikiData } from './wikistore.svelte.js'
 
-export const nav = $state({ modules: null, mail: null, watch: null })
+export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0 } })
 
 const REFRESH_MS = 60_000
 let loadedAt = 0
 let pending = null
+// Zählt Besuche; ein Laden, das vor einem Besuch begann, überschreibt dessen Zahl nicht.
+let visitGen = 0
 
 async function loadCounts() {
-  const [mail, watch] = await Promise.all([
-    unreadCounts().then(
-      (u) => ({ unseen: u?.total || 0, accounts: u?.accounts?.length || 0 }),
-      (err) => (err?.status === 404 ? null : { unseen: 0, accounts: 0 }),
+  // Den letzten Besuch jedes Mal frisch: ein anderes Gerät kann ihn inzwischen gesetzt haben.
+  const seen = await get('/me/nav-seen').catch(() => null)
+  if (seen) nav.seen = seen
+  const since = nav.seen || {}
+  const gen = visitGen
+  const [mail, watch, docs] = await Promise.all([
+    unreadCounts(since.mail).then(
+      (u) => ({ unseen: u?.total || 0, accounts: u?.accounts?.length || 0, fresh: u?.fresh || 0 }),
+      (err) => (err?.status === 404 ? null : { unseen: 0, accounts: 0, fresh: 0 }),
     ),
-    getSummary().then(
-      (s) => ({ unseen: s?.unseen || 0, errors: s?.errors || 0 }),
-      (err) => (err?.status === 404 ? null : { unseen: 0, errors: 0 }),
+    getSummary(since.watch).then(
+      (s) => ({ unseen: s?.unseen || 0, errors: s?.errors || 0, fresh: s?.fresh || 0 }),
+      (err) => (err?.status === 404 ? null : { unseen: 0, errors: 0, fresh: 0 }),
     ),
+    since.docs
+      ? get(sinceQuery('/m/files/docs/fresh', since.docs)).then(
+          (r) => r?.count || 0,
+          () => 0,
+        )
+      : 0,
   ])
   nav.mail = mail
   nav.watch = watch
+  if (gen === visitGen) nav.fresh = { docs, mail: mail?.fresh || 0, watch: watch?.fresh || 0 }
+}
+
+// Abschnitt der Navigation, der gerade offen ist (railActive). Liegt im Modul, nicht in einer
+// Komponente, damit ein neu aufgebauter Rahmen keinen Besuch doppelt meldet.
+let currentSection = null
+
+// enterSection meldet den offenen Abschnitt: der verlassene und der geöffnete Abschnitt mit Zahl
+// gelten als besucht, ihre Zahl verschwindet sofort, der Server merkt sich den Besuch.
+export function enterSection(railId) {
+  const prev = currentSection
+  currentSection = railId
+  if (prev === null) {
+    // Erster Aufruf nach dem Laden der Seite: nur der geöffnete Abschnitt zählt als Besuch.
+    for (const s of sectionVisits('', railId)) markVisited(s)
+    return
+  }
+  for (const s of sectionVisits(prev, railId)) markVisited(s)
+}
+
+async function markVisited(section) {
+  visitGen++
+  nav.fresh = { ...nav.fresh, [section]: 0 }
+  try {
+    nav.seen = await post('/me/nav-seen', { section })
+  } catch {
+    // Offline oder Fehler: die Zahl bleibt bis zum nächsten Auffrischen weg, der Server kennt
+    // den Besuch dann nicht.
+  }
 }
 
 // ensureNav lädt beim ersten Aufruf alles; danach nur, wenn der letzte Stand älter als eine

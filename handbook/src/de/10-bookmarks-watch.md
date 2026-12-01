@@ -66,7 +66,7 @@ Beobachten nimmt dir das lästige Nachsehen ab. Es gibt zwei Arten:
 - **GitHub-Release**: meldet neue Versionen eines Projekts und lädt passende Dateien auf Wunsch gleich in deine Ablage.
 - **Seite**: vergleicht eine Webseite oder einen Teil davon und meldet Änderungen.
 
-Neue Releases und Änderungen erscheinen in der Glocke, als Benachrichtigung auf dem Handy, als Zahl in der Symbolleiste und in der Kachel **Beobachten** der Übersicht. Ungesehene stehen in der Liste oben und sind hervorgehoben.
+Neue Releases und Änderungen erscheinen in der Glocke, als Benachrichtigung auf dem Handy, als Zahl in der Symbolleiste (bis du **Beobachten** öffnest) und in der Kachel **Beobachten** der Übersicht. Ungesehene stehen in der Liste oben und sind hervorgehoben.
 
 ### GitHub-Releases
 

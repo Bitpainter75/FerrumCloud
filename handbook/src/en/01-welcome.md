@@ -105,7 +105,7 @@ Every page in FerrumCloud is built the same way. Once you know your way around o
 
 ### The rail
 
-On the far left is a narrow rail with one icon per section: **Overview**, **My files**, **Documents**, **Mail**, **Calendar**, **Contacts**, **Wikis**, **Books**, **Music**, **Bookmarks** and **Watch**. The active section is highlighted. Small numbers show new documents in your inboxes, unread mail and unseen watch events. **Wikis** opens a list of every wiki you can read.
+On the far left is a narrow rail with one icon per section: **Overview**, **My files**, **Documents**, **Mail**, **Calendar**, **Contacts**, **Wikis**, **Books**, **Music**, **Bookmarks** and **Watch**. The active section is highlighted. Small numbers on **Documents**, **Mail** and **Watch** show what is new there since your last visit: documents that arrived in your inboxes, new unread mail in the inbox and new releases or changes. Opening the section clears the number. What is still open is shown in the section itself: the inboxes with their count, unread mail in bold, unseen watches highlighted. FerrumCloud remembers your last visit per account, so it applies on every device. **Wikis** opens a list of every wiki you can read.
 
 Administrators have **Settings** as the last entry. Behind it are the settings of the installation, accounts, areas, the system and the backup.
 
@@ -145,11 +145,11 @@ When you select items, such as files or documents, an action bar appears at the 
 
 ### The status bar
 
-A slim status bar along the bottom shows on the left what the current page reports, such as the number of items or of selected entries. On the right are the connection to the server, new documents, unread mail, the name of the installation and the version.
+A slim status bar along the bottom shows on the left what the current page reports, such as the number of items or of selected entries. On the right are the connection to the server, the documents waiting in your inboxes, all unread mail in the inbox, the name of the installation and the version. Unlike the numbers on the icons, the status bar shows everything that is still open.
 
 ### On the phone
 
-On the phone, a bottom bar replaces the rail and the status bar. It offers **Overview**, **My files**, **Documents**, **Mail** and **More**. **More** opens a drawer with all sections as a grid, the search above them and the side bar of the current page below.
+On the phone, a bottom bar replaces the rail and the status bar. It offers **Overview**, **My files**, **Documents**, **Mail** and **More**. **More** opens a drawer with all sections as a grid, the search above them and the side bar of the current page below. The numbers for what is new since your last visit sit on the icons of the bottom bar and the drawer; the number on **More** adds up the sections that are only in the drawer, such as **Watch**.
 
 The header on the phone is kept tidy: menu, section name, bell and account. Filters, sorting and actions sit in a row of their own below it that you can swipe sideways. There's more in the chapter [On the go](11-mobile.html).
 

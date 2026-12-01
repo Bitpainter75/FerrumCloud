@@ -47,21 +47,15 @@ export function activeNav(route) {
 export { overviewPath }
 
 // railEntries liefert die Einträge der Symbolleiste ganz links (Gestaltung "Werkbank"): je
-// Abschnitt ein Symbol. Wikis sind ein Eintrag mit Liste (menu), Dokumente tragen die Zahl
-// neuer Dokumente aller Eingänge. admin: Backup nur für Administratoren (der Server meldet das
-// Modul ohnehin nur ihnen).
-export function railEntries(mods, wikis = [], { docs = null } = {}) {
+// Abschnitt ein Symbol. Wikis sind ein Eintrag mit Liste (menu). badge nennt den Abschnitt, dessen
+// Zahl (neu seit dem letzten Besuch, lib/navseen.js) am Symbol steht. admin: Backup nur für
+// Administratoren (der Server meldet das Modul ohnehin nur ihnen).
+export function railEntries(mods, wikis = []) {
   const has = (id) => !!mods && mods.includes(id)
   const out = [
     { id: 'overview', icon: 'dashboard', label: 'overview.title', path: overviewPath },
     { id: 'files', icon: 'folder', label: 'files.myFiles', path: '/' },
-    {
-      id: 'docs',
-      icon: 'file-text',
-      label: 'docs.section',
-      path: docsRoute(),
-      count: (docs?.inboxes || []).reduce((n, i) => n + (i.count || 0), 0),
-    },
+    { id: 'docs', icon: 'file-text', label: 'docs.section', path: docsRoute(), badge: 'docs' },
   ]
   if (has('mail')) out.push({ id: 'mail', icon: 'mail', label: 'mailclient.title', path: mailPath, badge: 'mail' })
   if (has('calendar')) out.push({ id: 'calendar', icon: 'calendar', label: 'calendar.title', path: calendarPath })

@@ -149,7 +149,7 @@ func (m *Module) handleInboxes(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	counts, err := m.inboxCounts(r.Context(), v)
+	counts, err := m.inboxCounts(r.Context(), v, 0)
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -171,11 +171,49 @@ func (m *Module) handleInboxes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// handleDocsFresh zählt für die Zahl am Symbol der Navigation die wartenden Dokumente, die nach
+// since (Unix-Sekunden, letzter Besuch der Sicht Dokumente) in einen Eingang kamen. Es zählen
+// dieselben Eingänge und Dokumente wie in GET /docs/inboxes, nur jünger.
+func (m *Module) handleDocsFresh(w http.ResponseWriter, r *http.Request) {
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	since, err := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
+	if err != nil || since < 0 {
+		m.fail(w, errBadRequest)
+		return
+	}
+	inboxes, err := m.allInboxes(r.Context())
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	counts, err := m.inboxCounts(r.Context(), v, since)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	n := 0
+	for _, in := range inboxes {
+		if counts[in.ID] == 0 {
+			continue
+		}
+		a, err := m.areas.Get(r.Context(), in.AreaID)
+		if err != nil || v.Level(a, in.Path) < Read {
+			continue
+		}
+		n += counts[in.ID]
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"count": n})
+}
+
 // inboxCounts zählt je Eingang die wartenden Dokumente, die das Konto sehen darf (Zugriffsregel
-// der Sicht Dokumente).
-func (m *Module) inboxCounts(ctx context.Context, v *Viewer) (map[int64]int, error) {
+// der Sicht Dokumente); since > 0 nur die, die danach hereinkamen.
+func (m *Module) inboxCounts(ctx context.Context, v *Viewer, since int64) (map[int64]int, error) {
 	rows, err := m.db.QueryContext(ctx, "SELECT "+docColumns+` FROM documents d
-		WHERE d.trash_id IS NULL AND d.status = 'inbox' AND d.inbox_id IS NOT NULL`)
+		WHERE d.trash_id IS NULL AND d.status = 'inbox' AND d.inbox_id IS NOT NULL AND d.added_at > ?`, since)
 	if err != nil {
 		return nil, err
 	}

@@ -81,8 +81,9 @@ type Module struct {
 }
 
 type unreadEntry struct {
-	at   time.Time
-	data unreadResult
+	at    time.Time
+	since int64
+	data  unreadResult
 }
 
 // New baut das Modul. SetAccounts muss vor der ersten Anfrage gerufen werden.

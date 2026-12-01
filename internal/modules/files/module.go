@@ -281,6 +281,7 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("PUT /sites/{id}", m.handleSiteUpdate)
 	mux.HandleFunc("DELETE /sites/{id}", m.handleSiteDelete)
 	mux.HandleFunc("GET /docs/inboxes", m.handleInboxes)
+	mux.HandleFunc("GET /docs/fresh", m.handleDocsFresh)
 	mux.HandleFunc("POST /docs/inboxes", m.handleInboxCreate)
 	mux.HandleFunc("DELETE /docs/inboxes/{id}", m.handleInboxDelete)
 	mux.HandleFunc("GET /docs", m.handleDocs)

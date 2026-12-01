@@ -1,8 +1,9 @@
 <script>
   // Symbolleiste ganz links der Gestaltung "Werkbank": je Abschnitt ein Symbol, der aktive mit
-  // Akzentfläche, Zahlen als kleines Abzeichen. grid: dieselben Einträge als Raster mit Text
-  // (Schublade auf dem Handy, "Mehr"); helpHref hängt dort zusätzlich die Hilfe an, account den
-  // Bereich Konto (dessen Seiten am Rechner im Kontomenü oben rechts stehen).
+  // Akzentfläche, Zahlen (neu seit dem letzten Besuch) als kleines Abzeichen. grid: dieselben
+  // Einträge als Raster mit Text (Schublade auf dem Handy, "Mehr"); helpHref hängt dort
+  // zusätzlich die Hilfe an, account den Bereich Konto (dessen Seiten am Rechner im Kontomenü
+  // oben rechts stehen). Die Eingänge lädt sie jede Minute für die Statusleiste nach.
   import { onMount, onDestroy } from 'svelte'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
@@ -10,8 +11,9 @@
   import { navigate, route } from '../lib/router.svelte.js'
   import { activeNav, railActive, railEntries } from '../lib/appnav.js'
   import { nav, ensureNav, startNavRefresh } from '../lib/navstate.svelte.js'
+  import { badgeCount, badgeText } from '../lib/navseen.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
-  import { docData, ensureDocData, reloadInboxes } from '../lib/docstore.svelte.js'
+  import { ensureDocData, reloadInboxes } from '../lib/docstore.svelte.js'
   import { logoUrl } from '../lib/instance.svelte.js'
 
   let { grid = false, onpick = null, helpHref = '', account = false } = $props()
@@ -27,14 +29,14 @@
   })
   onDestroy(() => clearInterval(timer))
 
-  let entries = $derived(railEntries(nav.modules, wikiData.list, { docs: docData }))
+  let entries = $derived(railEntries(nav.modules, wikiData.list))
   let active = $derived(railActive(activeNav(route.current)))
   let currentWiki = $derived(activeNav(route.current))
 
+  // Zahl am Symbol: nur was seit dem letzten Besuch des Abschnitts neu ist (lib/navseen.js); im
+  // offenen Abschnitt keine.
   function countOf(e) {
-    if (e.badge === 'mail') return nav.mail?.unseen || 0
-    if (e.badge === 'watch') return nav.watch?.unseen || 0
-    return e.count || 0
+    return badgeCount(e.badge, nav.fresh, active)
   }
 
   function go(path) {
@@ -52,7 +54,7 @@
     {#each entries as e (e.id)}
       {@const n = countOf(e)}
       <button class="cell" class:here={active === e.id} onclick={() => go(e.path)}>
-        <span class="ico"><Icon name={e.icon} size={22} />{#if n > 0}<span class="badge">{n > 99 ? '99+' : n}</span>{/if}</span>
+        <span class="ico"><Icon name={e.icon} size={22} />{#if n > 0}<span class="badge">{badgeText(n)}</span>{/if}</span>
         <span class="lbl">{t(e.label)}</span>
       </button>
     {/each}
@@ -86,7 +88,7 @@
         <div class="slot" class:here={active === e.id}>
           <button class="btn" title={t(e.label)} aria-label={t(e.label)} onclick={() => go(e.path)}>
             <Icon name={e.icon} size={20} />
-            {#if n > 0}<span class="badge">{n > 99 ? '99+' : n}</span>{/if}
+            {#if n > 0}<span class="badge">{badgeText(n)}</span>{/if}
             {#if e.badge === 'watch' && nav.watch?.errors > 0}<span class="dot"></span>{/if}
           </button>
         </div>

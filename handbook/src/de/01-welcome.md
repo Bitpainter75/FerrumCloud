@@ -105,7 +105,7 @@ FerrumCloud ist auf jeder Seite gleich aufgebaut. Wenn du dich einmal zurechtgef
 
 ### Die Symbolleiste
 
-Ganz links steht eine schmale Leiste mit einem Symbol je Abschnitt: **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail**, **Kalender**, **Kontakte**, **Wikis**, **Bücher**, **Musik**, **Lesezeichen** und **Beobachten**. Der aktive Abschnitt ist farbig hinterlegt. Kleine Zahlen zeigen dir neue Dokumente in deinen Eingängen, ungelesene Mails und ungesehene Beobachtungen. Hinter **Wikis** steckt eine Liste aller Wikis, die du lesen darfst.
+Ganz links steht eine schmale Leiste mit einem Symbol je Abschnitt: **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail**, **Kalender**, **Kontakte**, **Wikis**, **Bücher**, **Musik**, **Lesezeichen** und **Beobachten**. Der aktive Abschnitt ist farbig hinterlegt. Kleine Zahlen an **Dokumente**, **Mail** und **Beobachten** zeigen dir, was seit deinem letzten Besuch dort neu ist: Dokumente, die in deinen Eingängen angekommen sind, neue ungelesene Mails im Posteingang und neue Releases oder Änderungen. Öffnest du den Abschnitt, verschwindet die Zahl. Was noch offen ist, siehst du im Abschnitt selbst: die Eingänge mit ihrer Zahl, ungelesene Mails fett, ungesehene Beobachtungen hervorgehoben. FerrumCloud merkt sich den letzten Besuch je Konto, er gilt also auf jedem Gerät. Hinter **Wikis** steckt eine Liste aller Wikis, die du lesen darfst.
 
 Administratoren finden als letzten Eintrag **Einstellungen**. Dahinter liegen die Einstellungen der Installation, die Konten, die Bereiche, das System und das Backup.
 
@@ -145,11 +145,11 @@ Wählst du Einträge aus, etwa Dateien oder Dokumente, erscheint oben eine Aktio
 
 ### Die Statusleiste
 
-Am unteren Rand zeigt eine schmale Statusleiste links, was die aktuelle Seite meldet, etwa die Zahl der Elemente oder der ausgewählten Einträge. Rechts stehen die Verbindung zum Server, neue Dokumente, ungelesene Mails, der Name der Installation und die Version.
+Am unteren Rand zeigt eine schmale Statusleiste links, was die aktuelle Seite meldet, etwa die Zahl der Elemente oder der ausgewählten Einträge. Rechts stehen die Verbindung zum Server, die Dokumente, die in deinen Eingängen warten, alle ungelesenen Mails im Posteingang, der Name der Installation und die Version. Anders als die Zahlen an den Symbolen zeigt die Statusleiste also alles, was offen ist.
 
 ### Auf dem Handy
 
-Auf dem Handy ersetzt eine untere Leiste Symbolleiste und Statusleiste. Sie bietet **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail** und **Mehr**. **Mehr** öffnet eine Schublade mit allen Abschnitten als Raster, darüber die Suche und darunter die Leiste der aktuellen Seite.
+Auf dem Handy ersetzt eine untere Leiste Symbolleiste und Statusleiste. Sie bietet **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail** und **Mehr**. **Mehr** öffnet eine Schublade mit allen Abschnitten als Raster, darüber die Suche und darunter die Leiste der aktuellen Seite. Die Zahlen für Neues seit dem letzten Besuch stehen an den Symbolen der unteren Leiste und der Schublade; die Zahl an **Mehr** fasst die Abschnitte zusammen, die nur in der Schublade stehen, etwa **Beobachten**.
 
 Die Kopfleiste ist auf dem Handy aufgeräumt: Menü, Name des Abschnitts, Glocke und Konto. Filter, Sortierung und Aktionen stehen in einer eigenen Reihe darunter, die du seitlich wischen kannst. Mehr dazu im Kapitel [Unterwegs](11-mobile.html).
 

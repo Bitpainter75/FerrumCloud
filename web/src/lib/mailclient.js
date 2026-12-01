@@ -1,12 +1,14 @@
 // Mail-Client: Aufrufe des Moduls mail (Lesen und Schreiben) und kleine Hilfen ohne Oberfläche.
 import { api, get, ApiError } from './api.js'
+import { sinceQuery } from './navseen.js'
 
 const base = '/m/mail'
 
 export const mailPath = '/mail'
 
 export const listAccounts = () => get(`${base}/accounts`)
-export const unreadCounts = () => get(`${base}/unread`)
+// since (Unix-Sekunden): zusätzlich fresh, die danach angekommenen (lib/navseen.js).
+export const unreadCounts = (since) => get(sinceQuery(`${base}/unread`, since))
 export const listFolders = (id) => get(`${base}/accounts/${id}/folders`)
 export const createFolder = (id, parent, name) => api('POST', `${base}/accounts/${id}/folders`, { parent, name })
 export const renameFolder = (id, path, name) => api('PUT', `${base}/accounts/${id}/folders`, { path, name })

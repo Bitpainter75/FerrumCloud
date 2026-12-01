@@ -19,9 +19,9 @@
   import WorkbenchRail from './WorkbenchRail.svelte'
   import WorkbenchStatus from './WorkbenchStatus.svelte'
   import { activeNav, railActive, railEntries } from '../lib/appnav.js'
-  import { nav } from '../lib/navstate.svelte.js'
+  import { nav, enterSection } from '../lib/navstate.svelte.js'
+  import { badgeCount, badgeText, moreCount } from '../lib/navseen.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
-  import { docData } from '../lib/docstore.svelte.js'
   import { helpUrlForRoute, isHelpKey } from '../lib/help.js'
   import { accountPath } from '../lib/account.js'
 
@@ -95,12 +95,20 @@
     }
   }
 
-  let rail = $derived(railEntries(nav.modules, wikiData.list, { docs: docData }))
+  let rail = $derived(railEntries(nav.modules, wikiData.list))
   let railHere = $derived(railActive(activeNav(route.current)))
   // Das Konto hat keinen Eintrag in der Symbolleiste, aber einen Namen über seiner Leiste.
   let sectionLabel = $derived(rail.find((e) => e.id === railHere)?.label || (railHere === 'account' ? 'account.title' : ''))
   // Untere Leiste auf dem Handy: die ersten Abschnitte, dazu "Mehr" (Schublade mit allen).
-  let tabs = $derived(rail.filter((e) => ['overview', 'files', 'docs', 'mail'].includes(e.id)))
+  const tabIds = ['overview', 'files', 'docs', 'mail']
+  let tabs = $derived(rail.filter((e) => tabIds.includes(e.id)))
+  // Zahl an "Mehr": was in Abschnitten neu ist, die nicht in der unteren Leiste stehen.
+  let moreN = $derived(moreCount(rail, tabIds, nav.fresh, railHere))
+
+  // Öffnen und Verlassen eines Abschnitts mit Zahl gilt als Besuch (lib/navseen.js).
+  $effect(() => {
+    enterSection(railHere)
+  })
 
   // Hilfe: das eingebaute Handbuch in der Sprache der Oberfläche, beim Kapitel der offenen Seite,
   // in einem neuen Tab. F1 öffnet es von überall (die Zwei-Fenster-Ansicht belegt F1 nicht).
@@ -184,12 +192,13 @@
 <div class="wb-status"><WorkbenchStatus /></div>
   <nav class="tabbar" aria-label={t('nav.all')}>
     {#each tabs as e (e.id)}
+      {@const n = badgeCount(e.badge, nav.fresh, railHere)}
       <button class:here={railHere === e.id} onclick={() => go(e.path)}>
-        <Icon name={e.icon} size={22} /><span>{t(e.label)}</span>
+        <span class="tab-ico"><Icon name={e.icon} size={22} />{#if n > 0}<span class="tab-badge">{badgeText(n)}</span>{/if}</span><span>{t(e.label)}</span>
       </button>
     {/each}
     <button class:here={drawer} onclick={() => (drawer = !drawer)}>
-      <Icon name="more" size={22} /><span>{t('nav.more')}</span>
+      <span class="tab-ico"><Icon name="more" size={22} />{#if moreN > 0}<span class="tab-badge">{badgeText(moreN)}</span>{/if}</span><span>{t('nav.more')}</span>
     </button>
   </nav>
 
@@ -504,6 +513,29 @@
 
     .tabbar button.here {
       color: var(--accent);
+    }
+
+    .tab-ico {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .tab-badge {
+      position: absolute;
+      top: -5px;
+      left: 14px;
+      min-width: 16px;
+      padding: 0 4px;
+      box-sizing: border-box;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 16px;
+      text-align: center;
+      box-shadow: 0 0 0 2px var(--bg);
     }
 
     .side {

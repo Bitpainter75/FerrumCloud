@@ -25,10 +25,10 @@ describe('activeNav', () => {
 })
 
 describe('railEntries', () => {
-  it('lists the sections with module checks and counts', () => {
-    const r = railEntries(['mail', 'music', 'backup'], [{ id: 3, alias: 'Doku', site: null }], { docs: { inboxes: [{ count: 2 }, { count: 1 }] } })
+  it('lists the sections with module checks and badges', () => {
+    const r = railEntries(['mail', 'music', 'backup'], [{ id: 3, alias: 'Doku', site: null }])
     expect(r.map((e) => e.id)).toEqual(['overview', 'files', 'docs', 'mail', 'wiki', 'books', 'music', 'admin'])
-    expect(r.find((e) => e.id === 'docs').count).toBe(3)
+    expect(r.filter((e) => e.badge).map((e) => e.badge)).toEqual(['docs', 'mail'])
     expect(r.find((e) => e.id === 'wiki').menu).toHaveLength(1)
   })
 

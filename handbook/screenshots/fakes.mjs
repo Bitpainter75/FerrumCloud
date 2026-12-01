@@ -146,7 +146,7 @@ export async function installFakes(ctx, { lang }) {
     const p = url.pathname.replace('/api/m/mail', '')
     if (req.method() !== 'GET') return json(route, { ok: true })
     if (p === '/accounts') return json(route, [mail.account])
-    if (p === '/unread') return json(route, { total: 3, accounts: [{ id: 1, unseen: 3 }] })
+    if (p === '/unread') return json(route, { total: 3, fresh: 2, accounts: [{ id: 1, unseen: 3, fresh: 2 }] })
     if (p === '/latest') return json(route, { items: mail.items.slice(0, Number(url.searchParams.get('limit') || 8)).map((m) => ({ ...m, account: 1, accountName: mail.account.name })), failed: [] })
     if (p === '/accounts/1/folders') return json(route, mail.folders)
     if (p === '/accounts/1/messages') {
@@ -167,6 +167,9 @@ export async function installFakes(ctx, { lang }) {
     if (p === '/contact') return json(route, { found: true, contact: { id: 1, addressBookId: 1, name: mail.from.neighbor[0] } })
     return json(route, {})
   })
+  // Zahl am Symbol Dokumente (neu seit dem letzten Besuch): der Server setzt den Besuch beim
+  // ersten Aufruf nach dem Seed auf jetzt, die Demo zeigt trotzdem eine Zahl.
+  await ctx.route(/\/api\/m\/files\/docs\/fresh/, (route) => json(route, { count: 2 }))
   // Postfächer (Seite Postfächer verwalten): dasselbe vorgetäuschte Postfach wie im Mail-Client,
   // nur die Liste; alles andere geht an den Server.
   await ctx.route(/\/api\/m\/files\/mail$/, (route) => {
@@ -228,7 +231,7 @@ export async function installFakes(ctx, { lang }) {
       const list = watchCache || (await (await route.fetch({ url: url.origin + '/api/m/watch/watches' })).json())
       const ev = watchEvents(lang, list)
       const recent = list.flatMap((w) => (ev[w.id] || []).slice(0, 1).map((e) => ({ ...e, watchName: w.name }))).sort((a, b) => b.at - a.at)
-      return json(route, { unseen: 2, errors: 0, recent })
+      return json(route, { unseen: 2, errors: 0, fresh: 1, recent })
     }
     if (/^\/watches\/\d+$/.test(p)) {
       const list = watchCache || []

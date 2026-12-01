@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"mime"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -54,22 +55,42 @@ func (m *Module) handleAccounts(w http.ResponseWriter, r *http.Request) {
 type unreadAccount struct {
 	ID     int64 `json:"id"`
 	Unseen int   `json:"unseen"`
-	Failed bool  `json:"failed,omitempty"`
+	// Fresh: davon nach since angekommen (nur mit since).
+	Fresh  int  `json:"fresh,omitempty"`
+	Failed bool `json:"failed,omitempty"`
 }
 
 type unreadResult struct {
-	Total    int             `json:"total"`
+	Total int `json:"total"`
+	// Fresh: ungelesene im Posteingang, die nach since ankamen, über alle Postfächer (nur mit
+	// since; für die Zahl am Symbol der Navigation).
+	Fresh    int             `json:"fresh,omitempty"`
 	Accounts []unreadAccount `json:"accounts"`
 }
 
+// maxFreshScan begrenzt, wie viele ungelesene Mails seit dem Tag des letzten Besuchs auf ihre
+// Ankunftszeit geprüft werden (die neuesten zuerst).
+const maxFreshScan = 500
+
 // handleUnread zählt die ungelesenen Mails im Posteingang je Postfach (für die Leiste). Das
 // Ergebnis bleibt eine Minute je Konto stehen, damit die Leiste den Server nicht ständig fragt.
+// since (Unix-Sekunden, letzter Besuch des Mail-Clients) zählt zusätzlich, wie viele davon
+// danach ankamen (freshUnseen); ein anderes since als im Zwischenspeicher fragt neu.
 func (m *Module) handleUnread(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
+	var since int64
+	if q := r.URL.Query().Get("since"); q != "" {
+		v, err := strconv.ParseInt(q, 10, 64)
+		if err != nil || v < 0 {
+			m.fail(w, r, badRequest("invalid_since"))
+			return
+		}
+		since = v
+	}
 	m.unreadMu.Lock()
 	e, ok := m.unread[u.ID]
 	m.unreadMu.Unlock()
-	if ok && m.now().Sub(e.at) < unreadCacheFor {
+	if ok && e.since == since && m.now().Sub(e.at) < unreadCacheFor {
 		writeJSON(w, http.StatusOK, e.data)
 		return
 	}
@@ -91,19 +112,67 @@ func (m *Module) handleUnread(w http.ResponseWriter, r *http.Request) {
 				if st.NumUnseen != nil {
 					ua.Unseen = int(*st.NumUnseen)
 				}
+				if since > 0 && ua.Unseen > 0 {
+					n, err := freshUnseen(pc, since)
+					if err != nil {
+						return err
+					}
+					ua.Fresh = n
+				}
 				return nil
 			})
 			if err != nil {
 				ua.Failed = true
 			}
 			res.Total += ua.Unseen
+			res.Fresh += ua.Fresh
 			res.Accounts = append(res.Accounts, ua)
 		}
 	}
 	m.unreadMu.Lock()
-	m.unread[u.ID] = unreadEntry{at: m.now(), data: res}
+	m.unread[u.ID] = unreadEntry{at: m.now(), since: since, data: res}
 	m.unreadMu.Unlock()
 	writeJSON(w, http.StatusOK, res)
+}
+
+// freshUnseen zählt die ungelesenen Mails im Posteingang, die nach since auf dem Server
+// ankamen (INTERNALDATE). SEARCH SINCE kennt nur Tage (in der Zeitzone des Servers), deshalb
+// grenzt die Suche ab dem Vortag grob ein, und die genaue Prüfung macht die Ankunftszeit.
+// Geprüft werden höchstens die neuesten maxFreshScan.
+func freshUnseen(pc *pconn, since int64) (int, error) {
+	if _, err := selectFolder(pc, "INBOX", false); err != nil {
+		return 0, err
+	}
+	day := time.Unix(since, 0).UTC().AddDate(0, 0, -1)
+	crit := &imap.SearchCriteria{NotFlag: []imap.Flag{imap.FlagSeen},
+		Since: time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)}
+	data, err := pc.client.UIDSearch(crit, nil).Wait()
+	if err != nil {
+		return 0, err
+	}
+	uids := data.AllUIDs()
+	if len(uids) == 0 {
+		return 0, nil
+	}
+	slices.Sort(uids)
+	if len(uids) > maxFreshScan {
+		uids = uids[len(uids)-maxFreshScan:]
+	}
+	n := 0
+	for start := 0; start < len(uids); start += 200 {
+		end := min(start+200, len(uids))
+		msgs, err := pc.client.Fetch(imap.UIDSetNum(uids[start:end]...),
+			&imap.FetchOptions{UID: true, InternalDate: true}).Collect()
+		if err != nil {
+			return 0, err
+		}
+		for _, msg := range msgs {
+			if msg.InternalDate.Unix() > since {
+				n++
+			}
+		}
+	}
+	return n, nil
 }
 
 func (m *Module) forgetUnread(userID int64) {
