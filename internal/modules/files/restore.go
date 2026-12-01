@@ -87,3 +87,32 @@ func ErrorStatus(err error) (status int, code string, ok bool) {
 	}
 	return http.StatusInternalServerError, "internal", false
 }
+
+// AbsDirFor liefert den Pfad eines Ordners der Ablage auf dem Server, so wie Borg ihn sieht
+// (etwa /nas/Fotos/2024). Für Quellen eines Backup-Plans: Leserecht des Kontos, der Ordner muss
+// es geben, kein Teil darf ein Symlink sein.
+func (m *Module) AbsDirFor(ctx context.Context, u auth.User, areaID int64, path string) (string, error) {
+	v, err := m.access.ViewerFor(ctx, u)
+	if err != nil {
+		return "", err
+	}
+	t, err := m.resolve(ctx, v, areaID, path, Read)
+	if err != nil {
+		return "", err
+	}
+	if t.path != "" {
+		root, err := m.areas.Open(t.area)
+		if err != nil {
+			return "", err
+		}
+		defer root.Close()
+		st, err := root.Lstat(t.path)
+		if err != nil {
+			return "", err
+		}
+		if !st.IsDir() {
+			return "", errNotFound
+		}
+	}
+	return filepath.Join(m.areas.AbsRoot(t.area), filepath.FromSlash(t.path)), nil
+}

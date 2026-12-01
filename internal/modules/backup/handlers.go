@@ -37,6 +37,7 @@ func (m *Module) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /plans", m.handlePlans)
 	mux.HandleFunc("POST /plans", m.handlePlanCreate)
 	mux.HandleFunc("POST /plans/preview", m.handlePlanPreviewBody)
+	mux.HandleFunc("GET /source-path", m.handleSourcePath)
 	mux.HandleFunc("PUT /plans/{id}", m.handlePlanUpdate)
 	mux.HandleFunc("DELETE /plans/{id}", m.handlePlanDelete)
 	mux.HandleFunc("POST /plans/{id}/preview", m.handlePlanPreview)
@@ -955,4 +956,25 @@ func (m *Module) handleRunCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// handleSourcePath übersetzt einen Ordner der Ablage (area, path) in den Pfad auf dem Server,
+// damit ein Plan ihn als Quelle nehmen kann, ohne dass man den Pfad kennen muss.
+func (m *Module) handleSourcePath(w http.ResponseWriter, r *http.Request) {
+	u, ok := auth.UserFrom(r.Context())
+	if !ok {
+		m.fail(w, errForbidden)
+		return
+	}
+	area, err := strconv.ParseInt(r.URL.Query().Get("area"), 10, 64)
+	if err != nil || area <= 0 {
+		m.fail(w, badRequest("bad_request"))
+		return
+	}
+	abs, err := m.restorer.AbsDirFor(r.Context(), u, area, r.URL.Query().Get("path"))
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"path": abs})
 }

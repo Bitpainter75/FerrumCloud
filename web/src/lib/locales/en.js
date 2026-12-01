@@ -917,6 +917,7 @@ export default {
   'backup.sel.blacklist': "All except certain folders (deny list)",
   'backup.plan.paths': "Folders (one per line)",
   'backup.plan.pathsHint': "Absolute paths inside the container, as the folders are mounted into FerrumCloud.",
+  'backup.plan.fromFiles': "Choose from files",
   'backup.plan.root': "Root folder",
   'backup.plan.depth': "Depth",
   'backup.plan.depth1': "1: direct subfolders",

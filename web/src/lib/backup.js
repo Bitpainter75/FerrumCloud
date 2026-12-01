@@ -13,6 +13,7 @@ export const getOverview = () => api('GET', `${base}/overview`)
 // SSH-Schlüssel
 export const listKeys = () => api('GET', `${base}/keys`)
 export const createKey = (name) => api('POST', `${base}/keys`, { name })
+export const sourcePath = (area, path) => api('GET', `${base}/source-path?${new URLSearchParams({ area: String(area), path })}`)
 export const importKey = (name, privateKey) => api('POST', `${base}/keys/import`, { name, privateKey })
 export const deleteKey = (id) => api('DELETE', `${base}/keys/${id}`)
 
@@ -413,4 +414,11 @@ export function guideCommands(repo, dataDir = '/data') {
       'docker compose up -d',
     ].join('\n'),
   }
+}
+
+// addSourcePath fügt einen Pfad als eigene Zeile an die Liste der Quellen an (ohne Dublette).
+export function addSourcePath(text, path) {
+  const lines = (text || '').split('\n').map((l) => l.trim()).filter(Boolean)
+  if (!lines.includes(path)) lines.push(path)
+  return lines.join('\n')
 }

@@ -303,3 +303,13 @@ describe('backup safety helpers', () => {
     expect(latestRun(1, runs, 'check').status).toBe('failed')
   })
 })
+
+import { addSourcePath } from './backup.js'
+
+describe('addSourcePath', () => {
+  it('appends a path as its own line without duplicates', () => {
+    expect(addSourcePath('', '/nas/Fotos')).toBe('/nas/Fotos')
+    expect(addSourcePath('/nas/A\n\n', '/nas/B')).toBe('/nas/A\n/nas/B')
+    expect(addSourcePath('/nas/A\n/nas/B', '/nas/A')).toBe('/nas/A\n/nas/B')
+  })
+})

@@ -102,7 +102,7 @@ FerrumCloud sichert den Server selbst, mit BorgBackup: auf eine Hetzner Storage 
 Ein Plan hat mehrere Teile:
 
 - **Ziel**: **Ein Repository für alles**, oder **Je Ordner ein Repository** unter einer **Basisadresse**. Bei der zweiten Art legt FerrumCloud mit **Fehlende Repositorys anlegen** auf Wunsch neue an.
-- **Quellen**: eine **Feste Liste von Ordnern**, oder alle Ordner unterhalb eines **Wurzelordners**, wahlweise nur bestimmte (**Weißliste**) oder alle außer bestimmten (**Schwarzliste**). Die **Vorschau** zeigt, welche Ordner gerade gefunden werden.
+- **Quellen**: eine **Feste Liste von Ordnern**, oder alle Ordner unterhalb eines **Wurzelordners**, wahlweise nur bestimmte (**Weißliste**) oder alle außer bestimmten (**Schwarzliste**). Die **Vorschau** zeigt, welche Ordner gerade gefunden werden. Den Pfad musst du nicht kennen: **Aus der Ablage wählen** öffnet die Ordnerwahl der Ablage und setzt den Pfad ein, unter dem der Ordner auf dem Server liegt (etwa `/nas/Fotos`).
 - **FerrumCloud selbst sichern**: nimmt das Datenverzeichnis von FerrumCloud mit, samt `secret.key` und einem frischen Schnappschuss der Datenbank, der unmittelbar vor jeder Sicherung entsteht.
 - **Ausschlüsse und Kompression**, dazu der **Name der Archive**.
 - **Zeitplan**: **Täglich** oder **Wöchentlich** zu einer Uhrzeit, oder **Nur von Hand**.

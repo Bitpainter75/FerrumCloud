@@ -12,7 +12,7 @@
   // eines Zielordners für ein Dokument. Mit pick (Prüfung je Dateiname) wählt der Dialog eine
   // Datei statt eines Ordners: passende Dateien erscheinen unter den Ordnern, ein Klick ruft
   // onpick(bereich, pfad, name, eintrag) auf.
-  let { areas, startArea, startPath, copy, count, onclose, onconfirm, title = '', confirmLabel = '', pick = null, onpick } = $props()
+  let { areas, startArea, startPath, copy, count, onclose, onconfirm, title = '', confirmLabel = '', pick = null, onpick, minLevel = Level.write } = $props()
 
   // Startwerte bewusst nur einmal übernehmen: danach wandert der Dialog selbst.
   let areaId = $state(untrack(() => startArea))
@@ -83,7 +83,7 @@
   {#snippet actions()}
     <button onclick={onclose}>{t('files.cancel')}</button>
     {#if !pick}
-      <button class="accent" disabled={level < Level.write} onclick={() => onconfirm(areaId, path)}>
+      <button class="accent" disabled={level < minLevel} onclick={() => onconfirm(areaId, path)}>
         {confirmLabel || (copy ? t('files.copyHere') : t('files.moveHere'))}
       </button>
     {/if}

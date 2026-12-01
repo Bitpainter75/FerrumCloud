@@ -102,7 +102,7 @@ FerrumCloud backs up the server itself, with BorgBackup: to a Hetzner Storage Bo
 A plan has several parts:
 
 - **Target**: **One repository for everything**, or **One repository per folder** below a **Base address**. With the second kind, **Create missing repositories** lets FerrumCloud create new ones as needed.
-- **Sources**: a **Fixed list of folders**, or all folders below a **Root folder**, either only certain ones (**allow list**) or all except certain ones (**deny list**). The **Preview** shows which folders are found right now.
+- **Sources**: a **Fixed list of folders**, or all folders below a **Root folder**, either only certain ones (**allow list**) or all except certain ones (**deny list**). The **Preview** shows which folders are found right now. You don't need to know the path: **Choose from files** opens the folder picker of the files and fills in the path where the folder lives on the server (such as `/nas/Photos`).
 - **Back up FerrumCloud itself**: includes FerrumCloud's data directory, with `secret.key` and a fresh snapshot of the database taken right before every backup.
 - **Excludes and compression**, plus the **Archive name**.
 - **Schedule**: **Daily** or **Weekly** at a set time, or **Manual only**.

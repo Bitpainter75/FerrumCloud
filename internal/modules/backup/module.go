@@ -35,6 +35,8 @@ type Notifier interface {
 type Restorer interface {
 	PrepareRestoreTarget(ctx context.Context, u auth.User, areaID int64, parent, name string) (abs, rel string, err error)
 	Reindex(ctx context.Context, areaID int64, rel string)
+	// AbsDirFor: Pfad eines Ordners der Ablage auf dem Server (Quellen eines Plans).
+	AbsDirFor(ctx context.Context, u auth.User, areaID int64, path string) (string, error)
 }
 
 // Grenzen für Läufe.

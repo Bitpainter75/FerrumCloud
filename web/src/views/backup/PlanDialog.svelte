@@ -4,7 +4,9 @@
   import { onMount, untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
-  import { listKeys, createPlan, updatePlan, previewPlan, emptyPlan, planForm, planBody, planErrors, weekdayName, compressions, checkIntervals, backupPath } from '../../lib/backup.js'
+  import MoveDialog from '../files/MoveDialog.svelte'
+  import { get } from '../../lib/api.js'
+  import { listKeys, createPlan, updatePlan, previewPlan, emptyPlan, planForm, planBody, planErrors, sourcePath, addSourcePath, weekdayName, compressions, checkIntervals, backupPath } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
 
@@ -70,6 +72,32 @@
       error = errorText(err)
     } finally {
       busy = false
+    }
+  }
+
+  // Ordner aus der Ablage: der Server kennt den Pfad dahinter (etwa /nas/Fotos).
+  let picking = $state('')
+  let areas = $state([])
+
+  async function startPick(kind) {
+    error = ''
+    try {
+      if (!areas.length) areas = (await get('/m/files/areas')) || []
+      picking = kind
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function picked(area, path) {
+    const kind = picking
+    picking = ''
+    try {
+      const { path: abs } = await sourcePath(area, path)
+      if (kind === 'root') f.selection.root = abs
+      else f.selection.paths = addSourcePath(f.selection.paths, abs)
+    } catch (err) {
+      error = errorText(err)
     }
   }
 
@@ -167,7 +195,10 @@
         <label class:bad={bad('paths')}>{t('backup.plan.paths')}
           <textarea bind:value={f.selection.paths} rows="4" placeholder={'/volume1/docker\n/volume1/homes'}></textarea>
         </label>
-        <p class="hint">{t('backup.plan.pathsHint')}</p>
+        <div class="pick-row">
+          <p class="hint">{t('backup.plan.pathsHint')}</p>
+          <button type="button" onclick={() => startPick('paths')}><Icon name="folder" size={16} /> {t('backup.plan.fromFiles')}</button>
+        </div>
       {:else}
         <div class="bk-cols">
           <label class:bad={bad('root')}>{t('backup.plan.root')}<input bind:value={f.selection.root} class="bk-mono" placeholder="/volume1" /></label>
@@ -183,7 +214,10 @@
             <textarea bind:value={f.selection.names} rows="3" placeholder={'docker\nhomes'}></textarea>
           </label>
         {/if}
-        <p class="hint">{t('backup.plan.rootHint')}</p>
+        <div class="pick-row">
+          <p class="hint">{t('backup.plan.rootHint')}</p>
+          <button type="button" onclick={() => startPick('root')}><Icon name="folder" size={16} /> {t('backup.plan.fromFiles')}</button>
+        </div>
       {/if}
       <div class="bk-actions" style="justify-content: flex-start; margin-bottom: 10px">
         <button type="button" onclick={showPreview} disabled={busy}><Icon name="search" size={16} /> {t('backup.plan.preview')}</button>
@@ -268,7 +302,31 @@
   {/snippet}
 </Dialog>
 
+{#if picking}
+  <MoveDialog
+    {areas}
+    startArea={areas.find((a) => a.kind === 'mount')?.id || areas.find((a) => a.kind !== 'personal')?.id || areas[0]?.id}
+    startPath=""
+    title={t('backup.plan.fromFiles')}
+    confirmLabel={t('roots.choose')}
+    minLevel={1}
+    onconfirm={picked}
+    onclose={() => (picking = '')}
+  />
+{/if}
+
 <style>
+  .pick-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pick-row button {
+    flex: none;
+  }
+
   .preview .warn {
     color: var(--warning, #d97706);
   }

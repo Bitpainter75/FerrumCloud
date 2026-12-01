@@ -56,6 +56,10 @@ func (f *fakeRestorer) PrepareRestoreTarget(_ context.Context, _ auth.User, area
 	return abs, strings.TrimPrefix(parent+"/"+name, "/"), nil
 }
 
+func (f *fakeRestorer) AbsDirFor(_ context.Context, _ auth.User, areaID int64, path string) (string, error) {
+	return filepath.Join(f.dir, path), nil
+}
+
 func (f *fakeRestorer) Reindex(_ context.Context, _ int64, rel string) {
 	f.mu.Lock()
 	f.reindexed = append(f.reindexed, rel)

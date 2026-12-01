@@ -916,6 +916,7 @@ export default {
   'backup.sel.blacklist': "Alle außer bestimmten Ordnern (Schwarzliste)",
   'backup.plan.paths': "Ordner (einer je Zeile)",
   'backup.plan.pathsHint': "Absolute Pfade im Container, also so, wie die Ordner in FerrumCloud eingehängt sind.",
+  'backup.plan.fromFiles': "Aus der Ablage wählen",
   'backup.plan.root': "Wurzelordner",
   'backup.plan.depth': "Tiefe",
   'backup.plan.depth1': "1: direkte Unterordner",

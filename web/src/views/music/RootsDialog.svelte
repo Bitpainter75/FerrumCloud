@@ -271,6 +271,7 @@
     startPath=""
     title={picking === 'assign' ? t('libroots.add') : t('roots.add')}
     confirmLabel={t('roots.choose')}
+    minLevel={1}
     onconfirm={chosen}
     onclose={() => (picking = '')}
   />
