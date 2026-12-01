@@ -1,7 +1,7 @@
 <script>
   // Linke Leiste der Ablage. Gruppe Ablage: eigene Dateien als Baum, gemeinsame Bereiche und
-  // Serverordner, was andere mit mir teilen, dann Meine Freigaben, Papierkorb und für
-  // Administratoren Bereiche und Backup (mit Punkt für den Zustand der Sicherungen). Darunter
+  // Serverordner, was andere mit mir teilen, dann Meine Freigaben, Papierkorb (Bereiche und Backup
+  // stehen unter Einstellungen). Darunter
   // Dokumente mit ihren Eingängen und unten der belegte Speicher.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
@@ -11,11 +11,9 @@
   import { formatBytes } from '../../lib/format.js'
   import { baseName, manageKinds } from '../../lib/files.js'
   import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
-  import { navigate } from '../../lib/router.svelte.js'
-  import { getOverview, backupPath } from '../../lib/backup.js'
 
   // dropTarget: Ablageziel für gezogene Einträge, an jeden Knoten des Ordnerbaums weitergereicht.
-  let { areas, current, kind, version, onnavigate, ontrash, onareas, onshares, sharesActive = false, trashActive = false, areasActive = false, isAdmin, dropTarget = null,
+  let { areas, current, kind, version, onnavigate, ontrash, onshares, sharesActive = false, trashActive = false, isAdmin, dropTarget = null,
     docs = null, ondocs, onmanage } = $props()
   // docs: { inbox, view, tag, correspondent, type, manage } wenn die Ansicht Dokumente offen ist,
   // sonst null; ondocs(inbox, view, filter) öffnet sie, mit view eine gespeicherte Ansicht, mit
@@ -67,25 +65,11 @@
 
   onMount(ensureDocData)
 
-  // Eintrag "Backup" nur für Administratoren und nur, wenn es das Modul gibt (404: weg). Ohne
-  // Punkt für den Zustand (Patrick, 2026-12-01: in der Ablage war dessen Bedeutung unklar; der
-  // Zustand steht auf der Backup-Seite und in der Kachel der Übersicht).
-  let backup = $state(null)
-  onMount(async () => {
-    if (!isAdmin) return
-    try {
-      const o = await getOverview()
-      backup = o ? {} : null
-    } catch (err) {
-      backup = err?.status === 404 ? null : {}
-    }
-  })
-
   let own = $derived(areas.find((a) => a.own))
   let common = $derived(areas.filter((a) => a.kind !== 'personal'))
   let sharedWithMe = $derived(areas.filter((a) => a.kind === 'personal' && !a.own))
 
-  const tree = $derived(kind || sharesActive || trashActive || areasActive || docs ? null : current)
+  const tree = $derived(kind || sharesActive || trashActive || docs ? null : current)
 </script>
 
 <nav class="sidebar">
@@ -106,14 +90,6 @@
   {/each}
   <button class="item" class:here={sharesActive} onclick={onshares}><Icon name="share" size={18} /><span>{t('share.mine')}</span></button>
   <button class="item" class:here={trashActive} onclick={ontrash}><Icon name="trash" size={18} /><span>{t('files.trash')}</span></button>
-  {#if isAdmin}
-    <button class="item" class:here={areasActive} onclick={onareas}><Icon name="layers" size={18} /><span>{t('files.areas')}</span></button>
-  {/if}
-  {#if isAdmin && backup}
-    <button class="item" onclick={() => navigate(backupPath(''))}>
-      <Icon name="backup" size={18} /><span class="grow">{t('module.backup')}</span>
-    </button>
-  {/if}
 
   <div class="section">{t('docs.section')}</div>
   <button class="item" class:here={docs && !docs.inbox && !docs.view && !docs.tag && !docs.correspondent && !docs.type && !docs.manage} onclick={() => ondocs?.(null)}>

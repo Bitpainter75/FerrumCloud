@@ -79,12 +79,12 @@ describe('sub pages instead of dialogs', () => {
 })
 
 describe('legacy addresses', () => {
-  it('maps the old areas page to the files page', () => {
-    expect(parseRoute('/m/areas')).toEqual({ view: 'module', id: 'files', rest: 'areas' })
-    expect(parseRoute('/m/files/areas')).toEqual({ view: 'module', id: 'files', rest: 'areas' })
-    expect(legacyPath('/m/areas')).toBe('/m/files/areas')
-    expect(legacyPath('/m/areas/')).toBe('/m/files/areas')
-    expect(legacyPath('/m/files/areas')).toBe('')
+  it('maps the areas page of the files view to the settings page', () => {
+    expect(parseRoute('/m/areas')).toEqual({ view: 'module', id: 'areas', rest: '' })
+    expect(parseRoute('/m/files/areas')).toEqual({ view: 'module', id: 'areas', rest: '' })
+    expect(legacyPath('/m/files/areas')).toBe('/m/areas')
+    expect(legacyPath('/m/files/areas/')).toBe('/m/areas')
+    expect(legacyPath('/m/areas')).toBe('')
     expect(legacyPath('/m/settings')).toBe('')
   })
 })

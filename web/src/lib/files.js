@@ -159,7 +159,6 @@ export function parseRest(rest) {
   const parts = pathPart.split('/').filter(Boolean)
   if (parts.length === 0) return { area: null, path: '' }
   if (parts[0] === 'shares') return { area: null, path: '', shares: true }
-  if (parts[0] === 'areas') return { area: null, path: '', areas: true }
   if (parts[0] === 'trash') {
     const a = Number(new URLSearchParams(query || '').get('area'))
     return { area: null, path: '', trash: true, trashArea: Number.isInteger(a) && a > 0 ? a : null }

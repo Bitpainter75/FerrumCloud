@@ -261,7 +261,7 @@ export async function defineMain(env) {
   // ------------------------------------------------------------------ Verwaltung
   scene('settings', '/m/settings')
   scene('accounts', '/m/accounts')
-  scene('areas', '/m/files/areas')
+  scene('areas', '/m/areas')
   // Backup: der Plan ist gewählt, die Detailleiste zeigt ihn mit dem Verlauf, die Sicherung
   // darin ist aufgeklappt (Protokoll).
   const backupPlan = async (page) => {

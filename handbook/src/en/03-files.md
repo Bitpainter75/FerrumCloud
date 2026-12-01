@@ -19,7 +19,7 @@ Your files are organized in areas, which you see in the side bar:
 - **Server folders** are existing folders on the server, such as shares of your NAS, that an administrator has added. The files stay where they are.
 - Folders that someone else has shared with you show up in the side bar as well.
 
-Below the folders come **My shares** and the **Trash**. Administrators also see **Areas** there (see [Administration](12-administration.html#areas-and-access)) and **Backup** with a coloured dot for the state of the backups. Then come **Documents** with inboxes, tags and correspondents and, at the very bottom, **Storage**: how much space is used and how much of it your own files take up.
+Below the folders come **My shares** and the **Trash**. Administrators manage areas and backups under **Settings** (see [Administration](12-administration.html#areas-and-access)). Then come **Documents** with inboxes, tags and correspondents and, at the very bottom, **Storage**: how much space is used and how much of it your own files take up.
 
 ## Folders and files
 

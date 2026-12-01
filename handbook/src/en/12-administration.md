@@ -5,7 +5,7 @@ description: For administrators: settings, accounts and groups, areas and access
 
 # Administration
 
-This chapter is for administrators, the people who set up and look after FerrumCloud. You reach everything here through the last entry on the rail, **Settings**. Its side bar lists **Settings**, **Accounts**, **Transfer to server** and **System**, with the pages of the **Backup** below. The **Areas** page is in the side bar of your files.
+This chapter is for administrators, the people who set up and look after FerrumCloud. You reach everything here through the last entry on the rail, **Settings**. Its side bar lists **Settings**, **Accounts**, **Areas**, **Transfer to server** and **System**, with the pages of the **Backup** below.
 
 Administrators always need a second factor. And even as an administrator you don't see other people's personal areas, mail, bookmarks or calendars unless they share them with you.
 
@@ -51,7 +51,7 @@ Under **Groups** you bundle accounts, such as "Family". You can then give permis
 
 ![The areas page](images/areas.png)
 
-You open the **Areas** page in your files with the **Areas** entry in the side bar, below the trash. It shows every shared area and server folder. Personal areas are managed by their owners. **Refresh** and **Rescan all** are at the top of the bar.
+You open the **Areas** page under **Settings** with the **Areas** entry in the side bar, below **Accounts**. It shows every shared area and server folder. Personal areas are managed by their owners. **Refresh** and **Rescan all** are at the top of the bar.
 
 **New area** creates:
 

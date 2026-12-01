@@ -72,10 +72,10 @@ export function helpUrl(lang, page = '') {
 }
 
 // helpUrlForRoute: die Hilfe zur gerade offenen Seite (Route aus parseRoute).
-// Die Seite Bereiche liegt in der Ablage, beschrieben ist sie bei der Verwaltung.
+// Die Seite Bereiche (unter Einstellungen) ist bei der Verwaltung beschrieben.
 export function helpUrlForRoute(lang, route) {
   if (route?.view === 'account') return helpUrl(lang, accountChapters[route.page] || accountChapters.appearance)
-  if (route?.view === 'module' && route.id === 'files' && (route.rest || '').split('?')[0] === 'areas') return helpUrl(lang, chapters.admin)
+  if (route?.view === 'module' && route.id === 'areas') return helpUrl(lang, chapters.admin)
   const page = helpChapter(railActive(activeNav(route)))
   const anchor = helpSection(lang, route)
   return helpUrl(lang, page + (anchor ? '#' + anchor : ''))

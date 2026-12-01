@@ -3,7 +3,7 @@
   // des Servers einbinden, umbenennen, entfernen, neu einlesen, Zugriff auf die Wurzel eines
   // Bereichs vergeben. Dazu verwaiste Ordner: persönliche Ordner früher gelöschter Konten, die
   // als gemeinsamer Bereich übernommen oder gelöscht werden. Inhalt der Seite "Bereiche" der
-  // Ablage (/m/files/areas); Hinweis und Werkzeuge stehen dort in der Leiste. Mit page zeigt der
+  // Einstellungen (/m/areas, AreasPage.svelte); Hinweis und Werkzeuge stehen dort in der Leiste. Mit page zeigt der
   // Baustein Hinweis und "Alles neu einlesen" selbst.
   import { onMount } from 'svelte'
   import AclDialog from './AclDialog.svelte'

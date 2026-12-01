@@ -20,7 +20,6 @@
   import AclDialog from '../files/AclDialog.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import TrashPage from '../files/TrashPage.svelte'
-  import AreaAdminPanel from '../files/AreaAdminPanel.svelte'
   import ToolMenu from '../ToolMenu.svelte'
   import FileSidebar from '../files/FileSidebar.svelte'
   import ItemGrid from '../files/ItemGrid.svelte'
@@ -177,15 +176,14 @@
   let area = $derived(areas.find((a) => a.id === loc.area))
   let dir = $derived(loc.path)
   let entry = $derived(entryPointFor(area, dir))
-  let inFolder = $derived(!loc.kind && !loc.shares && !loc.docs && !loc.trash && !loc.areas)
+  let inFolder = $derived(!loc.kind && !loc.shares && !loc.docs && !loc.trash)
   // Seiten der Ablage ohne Ordner: Papierkorb (eines Bereichs, ohne Angabe der eigene) und
   // Bereiche (nur Administratoren). Ihre Werkzeuge stehen in der Leiste, der Inhalt in
   // TrashPage bzw. AreaAdminPanel.
-  let pageOnly = $derived(!!(loc.shares || loc.trash || loc.areas))
+  let pageOnly = $derived(!!(loc.shares || loc.trash))
   let trashArea = $derived(loc.trash ? (areas.find((a) => a.id === loc.trashArea) ?? areas.find((a) => a.own) ?? null) : null)
   let trashPage = $state()
   let trashCount = $state(0)
-  let areaPanel = $state()
   let canWrite = $derived(inFolder && level >= Level.write)
   let canManage = $derived(inFolder && level >= Level.manage)
 
@@ -730,7 +728,7 @@
   $effect(() => {
     const l = loc
     if (areas.length === 0) return
-    if (l.shares || l.docs || l.trash || l.areas) {
+    if (l.shares || l.docs || l.trash) {
       loading = false
       return
     }
@@ -1646,7 +1644,6 @@
       version={treeVersion}
       isAdmin={me.isAdmin}
       trashActive={!!loc.trash}
-      areasActive={!!loc.areas}
       onnavigate={(a, p) => (dualShown ? locatePane(dual.active, a, p) : go(a, p))}
       sharesActive={!!loc.shares}
       docs={loc.docs ? { inbox: loc.inbox, view: loc.view, tag: loc.tag ?? null, correspondent: loc.correspondent ?? null, type: loc.type ?? null, manage: loc.manage ?? null } : null}
@@ -1654,7 +1651,6 @@
       onmanage={(k) => { viewer = null; hits = null; drawer = false; selected = new Set(); navigate(manageRoute(k)) }}
       onshares={() => { viewer = null; hits = null; drawer = false; navigate('/m/files/shares') }}
       ontrash={() => openTrash()}
-      onareas={() => { viewer = null; hits = null; drawer = false; selected = new Set(); navigate('/m/files/areas') }}
       dropTarget={treeDrop}
     />
   {/snippet}
@@ -1754,9 +1750,6 @@
           {:else if loc.trash && !hits}
             <span class="crumb-ico"><Icon name="trash" size={18} /></span>
             <strong>{t('files.trash')}</strong>
-          {:else if loc.areas && !hits}
-            <span class="crumb-ico"><Icon name="layers" size={18} /></span>
-            <strong>{t('files.areas')}</strong>
           {:else if loc.kind}
             <span class="crumb-ico"><Icon name="search" size={18} /></span>
             <strong>{t('files.kind.filter.' + loc.kind)}</strong>
@@ -1798,11 +1791,6 @@
           <button title={t('files.refresh')} onclick={() => trashPage?.load()}><Icon name="refresh" size={18} /></button>
           <button class="danger-text" title={t('files.trashEmptyAll')} disabled={!trashCount} data-write onclick={() => trashPage?.emptyAll()}><Icon name="trash" size={18} /><span class="lbl">{t('files.trashEmptyAll')}</span></button>
         </div>
-        {:else if loc.areas && !hits}
-        <div class="tool-group card">
-          <button title={t('files.refresh')} onclick={() => areaPanel?.load()}><Icon name="refresh" size={18} /></button>
-          {#if me.isAdmin}<button title={t('files.rescan')} data-write onclick={() => areaPanel?.rescan()}><Icon name="search" size={18} /><span class="lbl">{t('files.rescan')}</span></button>{/if}
-        </div>
         {:else}
         <div class="tool-group card">
           <button title={t('files.refresh')} onclick={refresh}><Icon name="refresh" size={18} /></button>
@@ -1839,13 +1827,6 @@
         {:else if loc.trash && !hits}
           {#if trashArea}
             <TrashPage bind:this={trashPage} bind:count={trashCount} area={trashArea} {areaLabel} onchange={() => treeVersion++} ongo={go} />
-          {/if}
-        {:else if loc.areas && !hits}
-          {#if me.isAdmin}
-            <p class="dim">{t('files.areasHint')}</p>
-            <AreaAdminPanel bind:this={areaPanel} onchange={loadAreas} />
-          {:else}
-            <p class="dim">{t('notfound')}</p>
           {/if}
         {:else if hits}
           <div class="search-chips">

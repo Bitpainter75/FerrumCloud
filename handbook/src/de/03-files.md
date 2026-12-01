@@ -19,7 +19,7 @@ Die Ablage ist in Bereiche gegliedert. Du siehst sie in der linken Leiste:
 - **Serverordner** sind vorhandene Ordner des Servers, etwa Freigaben des NAS, die ein Administrator eingebunden hat. Die Dateien bleiben dort, wo sie sind.
 - Ordner, die dir jemand anderes freigegeben hat, erscheinen ebenfalls in der Leiste.
 
-Unter den Ordnern folgen **Meine Freigaben** und der **Papierkorb**. Administratoren sehen dort zusätzlich **Bereiche** (siehe [Verwaltung](12-administration.html#bereiche-und-zugriff)) und **Backup** mit einem farbigen Punkt für den Zustand der Sicherungen. Danach kommen **Dokumente** mit Eingängen, Schlagworten und Korrespondenten und ganz unten der **Speicher**: wie viel Platz belegt ist und wie viel davon deine eigenen Dateien brauchen.
+Unter den Ordnern folgen **Meine Freigaben** und der **Papierkorb**. Die Verwaltung der Bereiche und das Backup finden Administratoren unter **Einstellungen** (siehe [Verwaltung](12-administration.html#bereiche-und-zugriff)). Danach kommen **Dokumente** mit Eingängen, Schlagworten und Korrespondenten und ganz unten der **Speicher**: wie viel Platz belegt ist und wie viel davon deine eigenen Dateien brauchen.
 
 ## Ordner und Dateien
 

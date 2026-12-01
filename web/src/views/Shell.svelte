@@ -17,6 +17,7 @@
   import Backup from './modules/Backup.svelte'
   import Deploy from './modules/Deploy.svelte'
   import ConnectionsPage from './deploy/ConnectionsPage.svelte'
+  import AreasPage from './AreasPage.svelte'
   import { connectionsPath } from '../lib/remote.js'
   import Bookmarks from './modules/Bookmarks.svelte'
   import Watch from './modules/Watch.svelte'
@@ -48,8 +49,10 @@
   let isBookmarks = $derived(current.view === 'module' && current.id === 'bookmarks')
   let isWatch = $derived(current.view === 'module' && current.id === 'watch')
   let active = $derived(current.view === 'module' ? modules.find((m) => m.id === current.id) : null)
-  // "Bereiche" ist seit 2026-12-01 eine Seite der Ablage (/m/files/areas); die alte Adresse aus
-  // den Einstellungen zeigt sie ebenfalls (parseRoute) und wird in der Adresszeile ersetzt.
+  // "Bereiche" (/m/areas) ist eine Seite unter Einstellungen ohne eigenes Modul, nur für
+  // Administratoren; die frühere Adresse in der Ablage (/m/files/areas) zeigt sie ebenfalls
+  // (parseRoute) und wird in der Adresszeile ersetzt.
+  let isAreas = $derived(current.view === 'module' && current.id === 'areas')
   $effect(() => {
     current
     const next = legacyPath(location.pathname)
@@ -106,6 +109,11 @@
           <a href={modulePath(m.id)} class:active={active?.id === m.id && !(m.id === 'deploy' && connectionsPage)} onclick={(e) => go(e, modulePath(m.id))}>
             <Icon name={m.icon} />{label(m)}
           </a>
+          {#if m.id === 'accounts' && me.isAdmin}
+            <a href="/m/areas" class:active={isAreas} onclick={(e) => go(e, '/m/areas')}>
+              <Icon name="layers" />{t('files.areas')}
+            </a>
+          {/if}
           {#if m.id === 'deploy'}
             <a href={connectionsPath} class:active={connectionsPage} onclick={(e) => go(e, connectionsPath)}>
               <Icon name="cloud" />{t('connections.title')}
@@ -128,7 +136,9 @@
       <PageBar icon={active?.icon} title={active ? label(active) : ""} />
     {/if}
     <div class="page" class:wide={backupPage !== null}>
-      {#if current.view === 'module' && active}
+      {#if isAreas}
+        <AreasPage {me} />
+      {:else if current.view === 'module' && active}
         {@const Page = connectionsPage ? ConnectionsPage : pages[active.id]}
         {#if Page}<Page {me} rest={current.rest} icon={active?.icon} title={active ? label(active) : ""} />{:else}<p class="dim">{t('module.missing')}</p>{/if}
       {:else if modules.length === 0}
