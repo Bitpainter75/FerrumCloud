@@ -41,6 +41,7 @@ type borgResult struct {
 	stdout    []byte
 	msgids    []string
 	lastError string
+	sshError  string // letzte Zeile ohne JSON auf stderr (meist von ssh)
 }
 
 func (r borgResult) hasMsgID(id string) bool {
@@ -54,6 +55,15 @@ func (r borgResult) hasMsgID(id string) bool {
 
 // message ist die beste kurze Meldung zu einem fehlgeschlagenen Aufruf.
 func (r borgResult) message() string {
+	// Borg meldet jeden Fehler von ssh nur als "Connection closed by remote host"; die
+	// eigentliche Ursache (Name nicht auflösbar, Port gesperrt, Schlüssel abgelehnt) steht in
+	// der Zeile von ssh.
+	if r.sshError != "" && (r.lastError == "" || strings.Contains(r.lastError, "Connection closed by remote host")) {
+		if r.lastError == "" {
+			return r.sshError
+		}
+		return r.lastError + " (ssh: " + r.sshError + ")"
+	}
 	if r.lastError != "" {
 		return r.lastError
 	}
@@ -140,6 +150,9 @@ func (m *Module) handleStderr(line []byte, res *borgResult, opt borgOpts) {
 		Status           string `json:"status"`
 	}
 	if line[0] != '{' || json.Unmarshal(line, &msg) != nil || msg.Type == "" {
+		if t := string(line); !strings.HasPrefix(t, "Warning: Permanently added") {
+			res.sshError = firstLine(t)
+		}
 		if opt.onLog != nil {
 			opt.onLog("info", string(line))
 		}
