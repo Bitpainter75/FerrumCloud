@@ -54,7 +54,7 @@ Mit **Für die weiteren Konflikte genauso** gilt deine Wahl für alle folgenden.
 
 ### Auswählen, Kontextmenü und Ziehen
 
-Ein Klick wählt eine Datei aus, ein Doppelklick öffnet sie. <kbd>Strg</kbd> ergänzt die Auswahl, <kbd>Umschalt</kbd> wählt bis hierher, <kbd>Strg</kbd>+<kbd>A</kbd> wählt alles. Fährst du mit der Maus über einen Eintrag, erscheint ein Kästchen, mit dem du ebenfalls auswählst; auf dem Handy sind die Kästchen immer da.
+Ein Klick wählt eine Datei aus, ein Doppelklick öffnet sie. <kbd>Strg</kbd> ergänzt die Auswahl, <kbd>Umschalt</kbd> wählt bis hierher, <kbd>Strg</kbd>+<kbd>A</kbd> wählt alles. Mit den Pfeiltasten gehst du von Eintrag zu Eintrag (im Raster auch zur Kachel darüber und darunter), mit <kbd>Umschalt</kbd> und Pfeil erweiterst du die Auswahl, <kbd>Enter</kbd> öffnet. Fährst du mit der Maus über einen Eintrag, erscheint ein Kästchen, mit dem du ebenfalls auswählst; auf dem Handy sind die Kästchen immer da.
 
 Sobald etwas ausgewählt ist, steht oben die Aktionsleiste: **Herunterladen** (eine Datei direkt, mehrere als ZIP), **Kopieren**, **Verschieben**, **Löschen**, **Link teilen** (bei genau einem Eintrag), **Alle auswählen** und **Auswahl umkehren**.
 
@@ -82,7 +82,7 @@ Wer gern mit zwei Ordnern nebeneinander arbeitet, schaltet mit **Zwei Fenster** 
 
 ![Zwei Fenster mit der Tastenleiste am unteren Rand](images/files-dual.png)
 
-Ein Klick setzt den Zeiger auf einen Eintrag. Mit <kbd>Strg</kbd> markierst du einzelne Einträge, mit <kbd>Umschalt</kbd> einen Bereich, mit <kbd>Einfg</kbd> markierst du und gehst eine Zeile weiter. Alle Aktionen wirken auf die Markierten, sonst auf den Eintrag unter dem Zeiger.
+Ein Klick setzt den Zeiger auf einen Eintrag. Mit <kbd>Strg</kbd> markierst du einzelne Einträge, mit <kbd>Umschalt</kbd> einen Bereich (auch mit <kbd>Umschalt</kbd> und den Pfeiltasten, <kbd>Bild auf</kbd>, <kbd>Bild ab</kbd>, <kbd>Pos1</kbd>, <kbd>Ende</kbd>), mit <kbd>Einfg</kbd> markierst du und gehst eine Zeile weiter. Alle Aktionen wirken auf die Markierten, sonst auf den Eintrag unter dem Zeiger.
 
 | Taste | Wirkung |
 |---|---|

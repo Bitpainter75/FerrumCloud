@@ -180,6 +180,7 @@
       marks = new Set()
     }
     cursor = it.key
+    if (!e.shiftKey) selAnchor = null
   }
 
   function contextRow(e, it) {
@@ -305,12 +306,19 @@
     if (area) load(area, path)
   }
 
-  export function move(delta) {
-    cursor = moveCursor(
-      items.map((i) => i.key),
-      cursor,
-      delta,
-    )
+  // Umschalt mit Pfeilen, Bild auf/ab, Pos1, Ende: markiert den Bereich vom Ausgangspunkt bis zum
+  // Zeiger (wie Umschalt+Klick). Ohne Umschalt endet der Bereich, die Markierungen bleiben.
+  let selAnchor = null
+  export function move(delta, extend = false) {
+    const keys = items.map((i) => i.key)
+    const from = cursor
+    cursor = moveCursor(keys, cursor, delta)
+    if (extend) {
+      if (selAnchor === null || !keys.includes(selAnchor)) selAnchor = from ?? cursor
+      const a = keys.indexOf(selAnchor)
+      const b = keys.indexOf(cursor)
+      if (a >= 0 && b >= 0) marks = new Set(keys.slice(Math.min(a, b), Math.max(a, b) + 1))
+    } else selAnchor = null
     scrollToCursor()
   }
 

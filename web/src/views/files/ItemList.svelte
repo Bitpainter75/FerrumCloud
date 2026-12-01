@@ -82,6 +82,7 @@
       class:drop={dropKey === it.key}
       role="button"
       tabindex="0"
+      data-nav-key={it.key}
       draggable={dnd?.draggable ?? false}
       onclick={(e) => onclick(e, it)}
       ondblclick={() => ondblclick(it)}

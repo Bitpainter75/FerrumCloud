@@ -54,7 +54,7 @@ If the destination already has a file with the same name, FerrumCloud asks, whet
 
 ### Selecting, context menu and dragging
 
-A click selects a file, a double-click opens it. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects up to here, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything. When you hover over an item a checkbox appears that also selects it; on the phone the checkboxes are always there.
+A click selects a file, a double-click opens it. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects up to here, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything. The arrow keys move from item to item (in the grid also to the tile above and below), <kbd>Shift</kbd> with an arrow extends the selection, <kbd>Enter</kbd> opens. When you hover over an item a checkbox appears that also selects it; on the phone the checkboxes are always there.
 
 As soon as something is selected, the action bar appears at the top: **Download** (a single file directly, several as a ZIP), **Copy**, **Move**, **Delete**, **Share link** (for exactly one item), **Select all** and **Invert selection**.
 
@@ -82,7 +82,7 @@ If you like working with two folders side by side, **Two panes** in the bar at t
 
 ![Two panes with the key bar at the bottom](images/files-dual.png)
 
-A click puts the cursor on an item. <kbd>Ctrl</kbd> marks single items, <kbd>Shift</kbd> marks a range, <kbd>Insert</kbd> marks and moves on one row. Every action works on the marked items, otherwise on the item under the cursor.
+A click puts the cursor on an item. <kbd>Ctrl</kbd> marks single items, <kbd>Shift</kbd> marks a range (also <kbd>Shift</kbd> with the arrow keys, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd>, <kbd>End</kbd>), <kbd>Insert</kbd> marks and moves on one row. Every action works on the marked items, otherwise on the item under the cursor.
 
 | Key | Action |
 |---|---|

@@ -636,29 +636,29 @@
     })
   }
 
-  function runDual(action) {
+  function runDual(action, shift = false) {
     const pane = activePane()
     switch (action) {
       case 'switch':
         setDual({ active: 1 - dual.active })
         break
       case 'down':
-        pane?.move(1)
+        pane?.move(1, shift)
         break
       case 'up':
-        pane?.move(-1)
+        pane?.move(-1, shift)
         break
       case 'pagedown':
-        pane?.move(15)
+        pane?.move(15, shift)
         break
       case 'pageup':
-        pane?.move(-15)
+        pane?.move(-15, shift)
         break
       case 'first':
-        pane?.move(-Infinity)
+        pane?.move(-Infinity, shift)
         break
       case 'last':
-        pane?.move(Infinity)
+        pane?.move(Infinity, shift)
         break
       case 'open':
         pane?.openCursor()
@@ -715,7 +715,7 @@
     // Tab wechselt die Hälfte nur aus einer Hälfte heraus; auf Knöpfen gilt Tab wie üblich.
     if (action === 'switch' && !tabSwitches(document.activeElement)) return
     e.preventDefault()
-    runDual(action)
+    runDual(action, e.shiftKey)
   }
 
   // Nach Bearbeiten, Teilen oder Zusammenführen: Liste neu laden und die erste neue Datei wählen.
@@ -953,6 +953,7 @@
   })
 
   function clickItem(e, it) {
+    navKey = it.key
     // Werkbank: Strg+Klick auf einen Ordner öffnet ihn in einem neuen Reiter.
     if (tabsShown && it.isDir && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
       openInTab(it, false)
@@ -1524,6 +1525,68 @@
 
   // Tastatur: Entf löscht, Eingabe öffnet, STRG+A wählt alles, ESC hebt die Auswahl auf,
   // "/" springt in die Suche. Nicht, wenn gerade ein Feld oder Dialog den Fokus hat.
+  // Pfeiltasten in Liste und Raster: der Zeiger (zuletzt gewählter Eintrag) wandert, der Eintrag
+  // wird gewählt und bekommt den Fokus. Im Raster gehen Hoch und Runter zur Kachel darüber bzw.
+  // darunter (nach Lage auf dem Bildschirm), Links und Rechts zur vorigen bzw. nächsten. Umschalt
+  // wählt den Bereich vom Ausgangspunkt bis hier, Strg bewegt nur den Fokus. Pos1 und Ende nur,
+  // wenn schon etwas gewählt ist (sonst rollen sie die Seite wie gewohnt).
+  let navKey = null
+  function arrowNav(e) {
+    const keyNames = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End']
+    if (!keyNames.includes(e.key) || e.altKey) return false
+    if (loc.docs || pageOnly || typeof document === 'undefined') return false
+    const els = [...document.querySelectorAll('[data-nav-key]')]
+    if (!els.length) return false
+    const keys = els.map((el) => el.dataset.navKey)
+    const curKey = keys.includes(document.activeElement?.dataset?.navKey) ? document.activeElement.dataset.navKey : keys.includes(navKey) ? navKey : keys.includes(anchor) && selected.has(anchor) ? anchor : null
+    if ((e.key === 'Home' || e.key === 'End') && curKey === null) return false
+    const i = keys.indexOf(curKey)
+    let j
+    if (i < 0) j = e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'End' ? els.length - 1 : 0
+    else if (e.key === 'Home') j = 0
+    else if (e.key === 'End') j = els.length - 1
+    else if (e.key === 'ArrowLeft') j = Math.max(0, i - 1)
+    else if (e.key === 'ArrowRight') j = Math.min(els.length - 1, i + 1)
+    else j = verticalNeighbour(els, i, e.key === 'ArrowDown' ? 1 : -1)
+    const key = keys[j]
+    navKey = key
+    if (e.shiftKey) {
+      const from = keys.includes(anchor) ? anchor : curKey ?? key
+      if (!keys.includes(anchor)) anchor = from
+      const a = keys.indexOf(from)
+      selected = new Set(keys.slice(Math.min(a, j), Math.max(a, j) + 1))
+    } else if (!(e.ctrlKey || e.metaKey)) {
+      selected = new Set([key])
+      anchor = key
+    }
+    els[j].focus({ preventScroll: true })
+    els[j].scrollIntoView({ block: 'nearest' })
+    return true
+  }
+
+  // Nächster Eintrag in der Zeile darüber (dir -1) bzw. darunter (dir 1), am nächsten zur Mitte.
+  function verticalNeighbour(els, i, dir) {
+    const r = els[i].getBoundingClientRect()
+    const cx = r.left + r.width / 2
+    let best = i
+    let bestRow = Infinity
+    let bestDx = Infinity
+    els.forEach((el, k) => {
+      if (k === i) return
+      const o = el.getBoundingClientRect()
+      const dy = dir > 0 ? o.top - (r.bottom - 2) : r.top + 2 - o.bottom
+      if (dy < 0) return
+      const row = Math.round(dir > 0 ? o.top : -o.bottom)
+      const dx = Math.abs(o.left + o.width / 2 - cx)
+      if (row < bestRow - 2 || (Math.abs(row - bestRow) <= 2 && dx < bestDx)) {
+        if (row < bestRow - 2) bestRow = row
+        best = k
+        bestDx = dx
+      }
+    })
+    return best
+  }
+
   function onkey(e) {
     if (dualShown) {
       dualKey(e)
@@ -1538,7 +1601,8 @@
     else if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey) && !hits && !pageOnly && !loc.docs) {
       e.preventDefault()
       selectAll()
-    } else if (e.key === 'Delete' && canWrite && selectedItems.length) remove(selectedItems)
+    } else if (arrowNav(e)) e.preventDefault()
+    else if (e.key === 'Delete' && canWrite && selectedItems.length) remove(selectedItems)
     else if (e.key === 'Enter' && selectedItems.length === 1) open(selectedItems[0])
   }
 
