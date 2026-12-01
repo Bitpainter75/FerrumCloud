@@ -24,6 +24,12 @@ import (
 // Freigabelinks: ein zufälliger Schlüssel im Link öffnet eine Datei oder einen Ordner für Leute
 // ohne Konto. Wahlweise mit Ablaufdatum, Kennwort und ohne Download. Anlegen darf nur, wer auf
 // dem Ort Rechte vergeben darf: öffentlich teilen ist mehr als schreiben.
+//
+// Freigaben aus der Sicht Dokumente (doc_id, Migration 39) gelten immer einer einzelnen Datei.
+// Anlegen darf sie zusätzlich, wer das Dokument nach der Zugriffsregel der Sicht Dokumente
+// bearbeiten darf (Stufe Bearbeiten): die Rechte an Kategorien sagen schon, wer diese Dokumente
+// verwaltet. Der öffentliche Weg prüft dann, ob der Besitzer das Dokument noch lesen darf
+// (Zugriffsregel oder Ordnerrecht).
 
 // shareUnlockTTL ist, wie lange ein mit Kennwort freigeschalteter Link im Browser offen bleibt.
 const shareUnlockTTL = 12 * time.Hour
@@ -63,6 +69,8 @@ type share struct {
 	Views         int64  `json:"views"`
 	LastViewedAt  int64  `json:"lastViewedAt"`
 	Expired       bool   `json:"expired"`
+	DocID         int64  `json:"docId,omitempty"`
+	DocTitle      string `json:"docTitle,omitempty"`
 
 	ownerID      int64
 	ownerName    string
@@ -70,13 +78,16 @@ type share struct {
 }
 
 const shareSelect = `SELECT s.id, s.token, s.area_id, a.name, s.path, s.is_dir, s.owner_id, ifnull(u.username, ''),
-		s.password_hash, s.allow_download, s.expires_at, s.created_at, s.views, s.last_viewed_at
-	FROM shares s JOIN areas a ON a.id = s.area_id LEFT JOIN users u ON u.id = s.owner_id`
+		s.password_hash, s.allow_download, s.expires_at, s.created_at, s.views, s.last_viewed_at,
+		ifnull(s.doc_id, 0), ifnull(d.title, '')
+	FROM shares s JOIN areas a ON a.id = s.area_id LEFT JOIN users u ON u.id = s.owner_id
+	LEFT JOIN documents d ON d.id = s.doc_id`
 
 func (m *Module) scanShare(row interface{ Scan(...any) error }) (share, error) {
 	var s share
 	err := row.Scan(&s.ID, &s.Token, &s.AreaID, &s.AreaName, &s.Path, &s.IsDir, &s.ownerID, &s.ownerName,
-		&s.passwordHash, &s.AllowDownload, &s.ExpiresAt, &s.CreatedAt, &s.Views, &s.LastViewedAt)
+		&s.passwordHash, &s.AllowDownload, &s.ExpiresAt, &s.CreatedAt, &s.Views, &s.LastViewedAt,
+		&s.DocID, &s.DocTitle)
 	if errors.Is(err, sql.ErrNoRows) {
 		return share{}, errNotFound
 	}
@@ -114,6 +125,38 @@ type shareCreateReq struct {
 	ExpiresAt     int64  `json:"expiresAt"`
 	Password      string `json:"password"`
 	AllowDownload bool   `json:"allowDownload"`
+	// DocID teilt ein Dokument der Sicht Dokumente; Area und Path entfallen dann.
+	DocID int64 `json:"docId"`
+}
+
+// docShareTarget prüft, ob v ein Dokument teilen darf: Stufe Bearbeiten nach der Zugriffsregel
+// der Sicht Dokumente oder das Ordnerrecht "Rechte vergeben". Ohne jedes Recht not_found, mit zu
+// wenig Recht forbidden.
+func (m *Module) docShareTarget(ctx context.Context, v *Viewer, id int64) (target, error) {
+	if id <= 0 {
+		return target{}, errNotFound
+	}
+	d, err := m.docByID(ctx, id)
+	if err != nil {
+		return target{}, errNotFound
+	}
+	a, err := m.areas.Get(ctx, d.AreaID)
+	if err != nil {
+		return target{}, errNotFound
+	}
+	lvl := m.docAccess(ctx, v, d)
+	folder := v.Level(a, d.Path)
+	if lvl < Write && folder < Manage {
+		if lvl == None && folder == None {
+			return target{}, errNotFound
+		}
+		return target{}, errForbidden
+	}
+	t := target{area: a, path: d.Path, level: max(lvl, folder)}
+	if err := m.docFile(t); err != nil {
+		return target{}, err
+	}
+	return t, nil
 }
 
 func (m *Module) handleShareCreate(w http.ResponseWriter, r *http.Request) {
@@ -127,7 +170,14 @@ func (m *Module) handleShareCreate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Manage)
+	var t target
+	var docID any
+	if req.DocID != 0 {
+		t, err = m.docShareTarget(r.Context(), v, req.DocID)
+		docID = req.DocID
+	} else {
+		t, err = m.resolve(r.Context(), v, req.Area, req.Path, Manage)
+	}
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -166,8 +216,8 @@ func (m *Module) handleShareCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	res, err := m.db.ExecContext(r.Context(), `INSERT INTO shares(token, area_id, path, is_dir, owner_id, password_hash, allow_download, expires_at, created_at)
-		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`, newShareToken(), t.area.ID, t.path, st.IsDir(), v.User.ID, hash, req.AllowDownload, req.ExpiresAt, m.now().Unix())
+	res, err := m.db.ExecContext(r.Context(), `INSERT INTO shares(token, area_id, path, is_dir, owner_id, password_hash, allow_download, expires_at, created_at, doc_id)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, newShareToken(), t.area.ID, t.path, st.IsDir(), v.User.ID, hash, req.AllowDownload, req.ExpiresAt, m.now().Unix(), docID)
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -190,7 +240,11 @@ func (m *Module) handleShareList(w http.ResponseWriter, r *http.Request) {
 	}
 	q := shareSelect + " WHERE s.owner_id = ?"
 	args := []any{u.ID}
-	if r.URL.Query().Has("area") {
+	if r.URL.Query().Has("doc") {
+		id, _ := strconv.ParseInt(r.URL.Query().Get("doc"), 10, 64)
+		q += " AND s.doc_id = ?"
+		args = append(args, id)
+	} else if r.URL.Query().Has("area") {
 		p, err := cleanRel(r.URL.Query().Get("path"))
 		if err != nil {
 			m.fail(w, err)
@@ -467,13 +521,34 @@ func (m *Module) openShare(r *http.Request) (share, Area, error) {
 	if err != nil {
 		return share{}, Area{}, err
 	}
-	if v.Level(a, s.Path) < Read {
+	if s.DocID != 0 {
+		if !m.docShareReadable(r.Context(), v, s, a) {
+			return share{}, Area{}, errNotFound
+		}
+	} else if v.Level(a, s.Path) < Read {
 		return share{}, Area{}, errNotFound
 	}
 	if m.noSymlink(a, s.Path) != nil {
 		return share{}, Area{}, errNotFound
 	}
 	return s, a, nil
+}
+
+// docShareReadable prüft eine Freigabe eines Dokuments: das Dokument liegt noch genau dort (nicht
+// im Papierkorb), ist eine gewöhnliche Datei, und der Besitzer der Freigabe darf es nach der
+// Zugriffsregel der Sicht Dokumente oder über das Ordnerrecht noch lesen.
+func (m *Module) docShareReadable(ctx context.Context, v *Viewer, s share, a Area) bool {
+	if s.IsDir {
+		return false
+	}
+	d, err := m.docByID(ctx, s.DocID)
+	if err != nil || d.AreaID != s.AreaID || d.Path != s.Path {
+		return false
+	}
+	if m.docAccess(ctx, v, d) < Read && v.Level(a, s.Path) < Read {
+		return false
+	}
+	return m.docFile(target{area: a, path: s.Path, level: Read}) == nil
 }
 
 // shareTarget öffnet einen Link samt Kennwortprüfung und löst sub (relativ zum geteilten

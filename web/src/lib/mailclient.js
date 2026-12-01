@@ -206,6 +206,8 @@ export const saveDraft = (id, body) => api('POST', `${base}/accounts/${id}/draft
 export const discardDraft = (id, folder, uid) => api('DELETE', `${base}/accounts/${id}/drafts?${new URLSearchParams({ folder, uid: String(uid) })}`)
 export const suggestRecipients = (q) => get(`${base}/recipients?${new URLSearchParams({ q })}`)
 export const attachFromFiles = (area, path) => api('POST', `${base}/uploads/files`, { area, path })
+// attachFromDoc hängt die Datei eines Dokuments der Sicht Dokumente an (Recht Lesen am Dokument).
+export const attachFromDoc = (id) => api('POST', `${base}/uploads/docs`, { id })
 export const deleteUpload = (id) => api('DELETE', `${base}/uploads/${id}`)
 
 // uploadAttachment lädt einen Anhang mit Fortschritt hoch (XMLHttpRequest, wie in der Ablage).

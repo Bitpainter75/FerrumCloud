@@ -167,7 +167,7 @@ Wie in der Ablage wählt ein Klick aus, ein Doppelklick oder **Öffnen** öffnet
 
 Wählst du genau ein Dokument aus, zeigt die Detailleiste rechts sein Vorschaubild und seine Angaben: Status, Größe, wann es eingegangen und abgelegt wurde, und wo es liegt. Ist es eine Dublette, steht das dabei, mit **Vorhandenes öffnen**. Darunter änderst du Titel, Korrespondent, Dokumententyp, Datum, Schlagworte und Speicherpfad direkt; jede Änderung wird sofort gespeichert und erscheint gleich in der Tabelle. Ohne das Recht Bearbeiten sind die Felder nur zu lesen. Ist die Texterkennung fehlgeschlagen, steht hier der Grund, mit **Erneut versuchen**.
 
-Die Knöpfe **Öffnen**, **Herunterladen**, **Im Ordner zeigen**, **Termin zu diesem Dokument anlegen** und **Offline verfügbar** wirken auf dieses Dokument. Administratoren sehen unter **Zugriff** die Kategorien, über die sie es freigeben können.
+Die Knöpfe **Öffnen**, **Herunterladen**, **Im Ordner zeigen**, **Termin zu diesem Dokument anlegen**, **Offline verfügbar**, **Link teilen** und **Per Mail senden** wirken auf dieses Dokument. Administratoren sehen unter **Zugriff** die Kategorien, über die sie es freigeben können.
 
 Die Leiste gibt es unter **Alle Dokumente**, in gespeicherten Ansichten, in gefilterten Listen aus der linken Leiste und in Eingängen in der Darstellung **Kacheln**. Der Knopf **Details** oben blendet sie ein und aus, FerrumCloud merkt sich die Wahl. Die Breite ziehst du am linken Rand der Leiste. Bei mehreren ausgewählten Dokumenten nennt sie nur deren Zahl; geändert wird dann über die Aktionsleiste. Auf dem Handy erscheint die Leiste als Blatt von unten, sobald du ein Dokument auswählst und **Details** eingeschaltet ist.
 
@@ -185,7 +185,15 @@ Hast du mehrere Dokumente ausgewählt, bietet die Aktionsleiste:
 | **Speicherpfad** | Speicherpfad setzen; abgelegte Dokumente ziehen sofort um |
 | **Ablegen** | Dokumente aus dem Eingang ablegen, mit ihrem Speicherpfad; der Dialog zeigt am ersten Dokument, wohin es geht |
 | **Texterkennung erneut** | Erkennung und Vorschlag noch einmal laufen lassen; bei abgelegten Dokumenten ohne Text nur die Erkennung |
+| **Link teilen** | Nur bei genau einem Dokument: einen Freigabelink anlegen (siehe unten) |
+| **Per Mail senden** | Ein neues Schreiben im Mail-Client mit den Dokumenten als Anhang |
 | **Löschen** | In den Papierkorb |
+
+### Teilen und per Mail senden
+
+Ein Dokument teilst du direkt aus der Sicht Dokumente mit Leuten ohne Konto: **Link teilen** in der Detailleiste, in der Aktionsleiste (bei genau einem Dokument) oder in der Kopfleiste des Betrachters öffnet denselben Dialog wie in der Ablage, mit Gültigkeit, Kennwort und **Herunterladen erlauben**. Dafür genügt das Recht **Bearbeiten** am Dokument, ein Recht am Ordner brauchst du nicht. Der Link gilt, solange du das Dokument noch lesen darfst; verlierst du das Recht an seiner Kategorie oder wird das Dokument gelöscht, endet er. Verschiebt oder benennt jemand das Dokument um, zieht der Link mit. Alle Links stehen unter **Meine Freigaben**.
+
+**Per Mail senden** (Detailleiste, Aktionsleiste, Betrachter) öffnet ein neues Schreiben im Mail-Client mit den gewählten Dokumenten als Anhang. Den Knopf gibt es, sobald eines deiner Postfächer Mails senden kann. Hier genügt das Recht **Lesen**.
 
 ### Gespeicherte Ansichten
 

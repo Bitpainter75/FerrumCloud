@@ -1467,4 +1467,13 @@ CREATE TABLE deploy_runs (
 );
 CREATE INDEX deploy_runs_target ON deploy_runs(target_id, started_at);
 `,
+	// 39: Freigabelinks für Dokumente aus der Sicht Dokumente. doc_id nennt das Dokument; dann
+	// prüft der öffentliche Weg die Zugriffsregel der Sicht Dokumente für den Besitzer statt nur
+	// das Ordnerrecht. Wird das Dokument entfernt, endet die Freigabe. Auch am geparkten Eintrag
+	// im Papierkorb (ohne Fremdschlüssel, geprüft beim Wiederherstellen).
+	`
+ALTER TABLE shares ADD COLUMN doc_id INTEGER REFERENCES documents(id) ON DELETE CASCADE;
+CREATE INDEX shares_doc ON shares(doc_id) WHERE doc_id IS NOT NULL;
+ALTER TABLE trash_shares ADD COLUMN doc_id INTEGER;
+`,
 }

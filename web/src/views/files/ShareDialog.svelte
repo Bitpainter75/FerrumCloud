@@ -1,6 +1,7 @@
 <script>
   // Teilen eines Eintrags per Link für Leute ohne Konto: Gültigkeit, Kennwort, Herunterladen
-  // erlaubt oder nicht. Darunter die schon bestehenden Links für denselben Eintrag.
+  // erlaubt oder nicht. Darunter die schon bestehenden Links für denselben Eintrag. Mit docId
+  // teilt der Dialog ein Dokument der Sicht Dokumente (Recht Bearbeiten am Dokument genügt).
   import { instance } from '../../lib/instance.svelte.js'
   import { onMount } from 'svelte'
   import Dialog from './Dialog.svelte'
@@ -10,7 +11,7 @@
   import { formatDateTime } from '../../lib/format.js'
   import { listShares, createShare, deleteShare, shareLink, copyText, allowedExpiry, expiresAtFor, isExpired } from '../../lib/shares.js'
 
-  let { area, path, name, onclose } = $props()
+  let { area = 0, path = '', docId = 0, name, onclose } = $props()
 
   let shares = $state([])
   // Vorgabe sieben Tage, sofern die höchste Gültigkeit das zulässt.
@@ -23,7 +24,7 @@
 
   async function load() {
     try {
-      shares = await listShares({ area, path })
+      shares = await listShares(docId ? { doc: docId } : { area, path })
     } catch (err) {
       error = errorText(err)
     }
@@ -35,7 +36,8 @@
     busy = true
     error = ''
     try {
-      const s = await createShare({ area, path, expiresAt: expiresAtFor(Number(days)), password, allowDownload })
+      const target = docId ? { docId } : { area, path }
+      const s = await createShare({ ...target, expiresAt: expiresAtFor(Number(days)), password, allowDownload })
       password = ''
       await load()
       await copy(s)

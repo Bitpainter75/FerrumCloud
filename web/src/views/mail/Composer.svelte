@@ -14,6 +14,7 @@
   import { onMount, onDestroy, untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
+  import DocPickerDialog from './DocPickerDialog.svelte'
   import Icon from '../Icon.svelte'
   import AddressInput from './AddressInput.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
@@ -28,12 +29,14 @@
     discardDraft,
     uploadAttachment,
     attachFromFiles,
+    attachFromDoc,
     deleteUpload,
     signatureFor,
     textToHtml,
   } from '../../lib/mailclient.js'
 
-  // start: { mode: 'new'|'reply'|'replyAll'|'forward'|'forwardAttachment'|'draft', folder, uid, to }
+  // start: { mode: 'new'|'reply'|'replyAll'|'forward'|'forwardAttachment'|'draft', folder, uid, to, docs }
+  // docs: Nummern von Dokumenten, die gleich angehängt werden (Per Mail senden aus der Sicht Dokumente).
   let { accounts, accountId, start, areas = [], onclose, onsent } = $props()
 
   const sendable = untrack(() => accounts.filter((a) => a.canSend || a.id === accountId))
@@ -60,6 +63,7 @@
   let dirty = $state(false)
   let ready = false
   let picking = $state(false)
+  let pickingDocs = $state(false)
   let dragOver = $state(false)
   let editor = $state()
   let toInput = $state()
@@ -107,6 +111,7 @@
     try {
       if (start.mode === 'new') {
         withSignature('', '')
+        if (start.docs?.length) addDocs(start.docs)
       } else {
         const d = await composeFrom(acc, start.mode, start.folder, start.uid, currentLanguage())
         to = d.to || []
@@ -270,6 +275,22 @@
     }
   }
 
+  // addDocs hängt Dokumente der Sicht Dokumente an, je eins nacheinander mit Platzhalter.
+  async function addDocs(ids) {
+    pickingDocs = false
+    for (const id of ids) {
+      const key = 'd' + ++uploadSeq
+      attachments = [...attachments, { key, name: t('mailclient.compose.docLoading'), size: 0, progress: 0 }]
+      try {
+        const info = await attachFromDoc(id)
+        attachments = attachments.map((a) => (a.key === key ? info : a))
+      } catch (err) {
+        attachments = attachments.filter((a) => a.key !== key)
+        error = t('mailclient.compose.docFailed', { error: errorText(err) })
+      }
+    }
+  }
+
   function ondrop(e) {
     if (!e.dataTransfer?.files?.length) return
     e.preventDefault()
@@ -411,6 +432,7 @@
     <input type="file" multiple hidden bind:this={fileInput} onchange={(e) => { addFiles([...e.currentTarget.files]); e.currentTarget.value = '' }} />
     <button type="button" class="foot-btn" onclick={() => fileInput?.click()} disabled={loading} title={t('mailclient.compose.attach')}><Icon name="paperclip" size={16} /> <span class="lbltext">{t('mailclient.compose.attach')}</span></button>
     <button type="button" class="foot-btn" onclick={() => (picking = true)} disabled={loading} title={t('mailclient.compose.fromFiles')}><Icon name="folder" size={16} /> <span class="lbltext">{t('mailclient.compose.fromFiles')}</span></button>
+    <button type="button" class="foot-btn" onclick={() => (pickingDocs = true)} disabled={loading} title={t('mailclient.compose.fromDocs')}><Icon name="file-text" size={16} /> <span class="lbltext">{t('mailclient.compose.fromDocs')}</span></button>
     <span class="grow dim small">{savedText}</span>
     <button type="button" class="danger-text foot-btn" onclick={discard} disabled={busy}>{t('mailclient.compose.discard')}</button>
     <button type="button" class="foot-btn" onclick={() => save()} disabled={busy || loading}>{t('mailclient.compose.saveDraft')}</button>
@@ -419,6 +441,10 @@
     </button>
   {/snippet}
 </Dialog>
+
+{#if pickingDocs}
+  <DocPickerDialog onpick={addDocs} onclose={() => (pickingDocs = false)} />
+{/if}
 
 {#if picking}
   <MoveDialog {areas} startArea={areas.find((a) => a.own)?.id || areas[0]?.id} startPath="" title={t('mailclient.compose.fromFiles')} pick={() => true} onpick={picked} onclose={() => (picking = false)} />

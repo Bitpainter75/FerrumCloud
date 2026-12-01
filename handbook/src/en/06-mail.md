@@ -69,7 +69,7 @@ When you're in Mail, the search field at the top searches your mail. **Filters**
 
 - **To** takes addresses as chips, and after a click on **Cc, Bcc** so do the fields for copies; separate addresses with a comma, a semicolon or <kbd>Enter</kbd>. As you type, FerrumCloud suggests addresses from your contacts and from people you wrote to recently. Pick a group of your contacts and all its members go in.
 - Format the text with the small toolbar: **Bold**, **Italic**, **List**, **Link**, **Quote** and **Remove formatting**.
-- **Attach** adds files from your device, **From your files** adds files from FerrumCloud. You can also drop or paste files into the window.
+- **Attach** adds files from your device, **From your files** adds files from FerrumCloud, **From documents** adds documents from Documents (search by title, several at once; being allowed to read the document is enough). From Documents, **Send by mail** opens a new message with the documents already attached. You can also drop or paste files into the window.
 - Your signature is added below the message automatically.
 
 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sends, <kbd>Ctrl</kbd>+<kbd>S</kbd> saves a draft. After sending, a copy goes to the **Sent** folder.

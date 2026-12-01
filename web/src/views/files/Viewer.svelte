@@ -13,6 +13,9 @@
   import { headingId } from '../../lib/sites.js'
   import { createScrollSpy } from '../../lib/scrollspy.js'
   import PdfPages from './PdfPages.svelte'
+  import ShareDialog from './ShareDialog.svelte'
+  import { canSendMail, mailDocsPath } from '../../lib/docmail.js'
+  import { navigate } from '../../lib/router.svelte.js'
   import { t } from '../../lib/i18n.js'
   import { fileKind, fileUrl, joinPath, parentPath } from '../../lib/files.js'
   import { renderMarkdown, isRelativeUrl, enhanceMarkdown } from '../../lib/markdown.js'
@@ -32,6 +35,16 @@
   let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, onextracted = null, ondelete = null } = $props()
 
   let file = $derived(items[index])
+  // Dokumente der Sicht Dokumente: Link teilen (canShare, Recht Bearbeiten) und Per Mail senden
+  // (nur mit einem Postfach mit SMTP; gefragt erst, wenn ein Dokument angezeigt wird).
+  let sharing = $state(null)
+  let canMail = $state(false)
+  let mailAsked = false
+  $effect(() => {
+    if (!file?.docId || mailAsked) return
+    mailAsked = true
+    canSendMail().then((ok) => (canMail = ok))
+  })
   let fileUrls = $derived(file?.urls || urls)
   let kind = $derived(file ? fileKind(file.name) : 'other')
   // Archive, die der Server lesen kann, zeigt der Betrachter als Inhaltsverzeichnis (nur in der
@@ -144,6 +157,8 @@
   function onkey(e) {
     // Im Buch blättern die Pfeiltasten Seiten; das regelt der Leser selbst.
     if (isBook) return
+    // Offener Dialog (Link teilen): Tasten gehören ihm.
+    if (sharing) return
     if (e.key === 'Escape') onclose()
     else if (e.key === 'ArrowLeft') step(-1)
     else if (e.key === 'ArrowRight') step(1)
@@ -183,6 +198,8 @@
       {#if kind === 'markdown' || kind === 'text'}<WidthMenu />{/if}
       {#if kind === 'pdf' && canPdf && onpdfedit}<button class="btn" onclick={() => onpdfedit(file)} title={t('pdf.edit')}><Icon name="pages" /></button>{/if}
       {#if downloadHref}<a class="btn" href={downloadHref} title={t('files.download')}><Icon name="download" /></a>{/if}
+      {#if file.docId && file.canShare}<button class="btn" data-write onclick={() => (sharing = file)} title={t('share.action')} aria-label={t('share.action')}><Icon name="share" /></button>{/if}
+      {#if file.docId && canMail}<button class="btn" data-write onclick={() => navigate(mailDocsPath([file.docId]))} title={t('docmail.send')} aria-label={t('docmail.send')}><Icon name="mail" /></button>{/if}
       {#if ondelete && file.canDelete !== false && (file.docId || canEdit)}<button class="btn danger" data-write onclick={() => ondelete(file)} title={t('files.delete')} aria-label={t('files.delete')}><Icon name="trash" /></button>{/if}
       <button class="btn" onclick={onclose} title={t('files.close')}><Icon name="close" /></button>
     </header>
@@ -241,6 +258,10 @@
       <button class="nav next" onclick={() => step(1)} aria-label="next"><Icon name="chevron-right" size={28} /></button>
     {/if}
   </div>
+{/if}
+
+{#if sharing}
+  <ShareDialog docId={sharing.docId} name={sharing.name} onclose={() => (sharing = null)} />
 {/if}
 
 <style>

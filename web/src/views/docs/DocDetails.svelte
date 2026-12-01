@@ -2,7 +2,7 @@
   // Detailleiste der Sicht Dokumente: bei genau einem ausgewählten Dokument Vorschau, Angaben
   // (Größe, Eingang, Ort, Dublette) und die änderbaren Angaben aus DocMeta (mit Recht
   // Bearbeiten, sonst nur lesend), dazu Öffnen, Herunterladen, Im Ordner zeigen, Termin und
-  // Offline. Alles über die Nummer des Dokuments (/docs/{id}/...), weil ein Recht nur an einer
+  // Offline, Link teilen (Recht Bearbeiten) und Per Mail senden (Postfach mit SMTP). Alles über die Nummer des Dokuments (/docs/{id}/...), weil ein Recht nur an einer
   // Kategorie kein Ordnerrecht gibt. Bei mehreren eine knappe Zusammenfassung. Aufbau und Lage
   // wie die Detailleiste der Ablage (files/Details.svelte), eigene Breite "doc-details".
   import Icon from '../Icon.svelte'
@@ -16,6 +16,9 @@
   import { navigate } from '../../lib/router.svelte.js'
   import { calendarLink } from '../../lib/calendar.js'
   import { t } from '../../lib/i18n.js'
+  import ShareDialog from '../files/ShareDialog.svelte'
+  import { canSendMail, mailDocsPath } from '../../lib/docmail.js'
+  import { onMount } from 'svelte'
 
   // docs: die ausgewählten Dokumente (Einträge der Liste); areas für den Namen des Bereichs.
   // onopen(doc) zeigt ein Dokument im Betrachter, ongoto(area, dir) öffnet den Ordner,
@@ -23,6 +26,11 @@
   let { docs = [], areas = [], isAdmin = false, onclose, onopen, ongoto, onchanged } = $props()
 
   let doc = $derived(docs.length === 1 ? docs[0] : null)
+  let sharing = $state(null)
+  let canMail = $state(false)
+  onMount(async () => {
+    canMail = await canSendMail()
+  })
   let thumbFailed = $state(false)
   $effect(() => {
     doc?.id
@@ -72,6 +80,11 @@
 
     {#if docs.length > 1}
       <p class="dim pad">{t('docdetails.manyHint')}</p>
+      {#if canMail}
+        <div class="more pad">
+          <button data-write onclick={() => navigate(mailDocsPath(docs.map((d) => d.id)))}><Icon name="mail" size={16} />{t('docmail.send')}</button>
+        </div>
+      {/if}
     {:else if !doc}
       <p class="dim pad">{t('docdetails.hint')}</p>
     {:else}
@@ -112,10 +125,20 @@
         {#if offline.supported && doc.id}
           <button class:on={offlineOn} disabled={!!offline.job} onclick={toggleOffline}><Icon name="download" size={16} />{offlineOn ? t('offline.unmark') : t('offline.mark')}</button>
         {/if}
+        {#if doc.id && (doc.level || 0) >= 2}
+          <button data-write onclick={() => (sharing = doc)}><Icon name="share" size={16} />{t('share.action')}</button>
+        {/if}
+        {#if doc.id && canMail}
+          <button data-write onclick={() => navigate(mailDocsPath([doc.id]))}><Icon name="mail" size={16} />{t('docmail.send')}</button>
+        {/if}
       </div>
     {/if}
   </div>
 </aside>
+
+{#if sharing}
+  <ShareDialog docId={sharing.id} name={docTitle(sharing)} onclose={() => (sharing = null)} />
+{/if}
 
 <style>
   .details {

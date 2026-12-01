@@ -42,6 +42,9 @@ type Accounts interface {
 // Kontos lesen ("Aus der Ablage anhängen").
 type Library interface {
 	ReadFileAs(ctx context.Context, u auth.User, areaID int64, p string, max int64) (string, []byte, error)
+	// ReadDocumentAs liest die Datei eines Dokuments nach der Zugriffsregel der Sicht Dokumente
+	// ("Aus den Dokumenten anhängen").
+	ReadDocumentAs(ctx context.Context, u auth.User, docID int64, max int64) (string, []byte, error)
 }
 
 // Grenzen.
@@ -144,6 +147,7 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("POST /accounts/{id}/smtp-test", m.handleSMTPTest)
 	mux.HandleFunc("POST /uploads", m.handleUpload)
 	mux.HandleFunc("POST /uploads/files", m.handleUploadFromFiles)
+	mux.HandleFunc("POST /uploads/docs", m.handleUploadFromDoc)
 	mux.HandleFunc("DELETE /uploads/{id}", m.handleUploadDelete)
 	mux.HandleFunc("GET /recipients", m.handleRecipients)
 	mux.HandleFunc("POST /accounts/{id}/save-attachments", m.handleSaveAttachments)

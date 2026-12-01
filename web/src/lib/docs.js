@@ -154,6 +154,8 @@ export function docViewerItem(d) {
   if (d.id) it.docId = d.id
   // Löschen im Betrachter nur mit Bearbeiten-Recht am Dokument (level 2).
   it.canDelete = (d.level || 0) >= 2
+  // Link teilen ebenso (Recht Bearbeiten am Dokument genügt).
+  it.canShare = !!d.id && (d.level || 0) >= 2
   return it
 }
 

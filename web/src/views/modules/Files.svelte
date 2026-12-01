@@ -43,7 +43,7 @@
   import { iconFor } from '../files/icons.js'
   import { get, post } from '../../lib/api.js'
   import { docData } from '../../lib/docstore.svelte.js'
-  import { docViewerItem, bulkDocs } from '../../lib/docs.js'
+  import { docViewerItem, bulkDocs, getDocById } from '../../lib/docs.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -672,6 +672,16 @@
   // Ein Dokument aus der Ansicht Dokumente im Betrachter zeigen; blättern geht durch die Liste.
   // Dokumente mit Nummer kommen über die Wege der Sicht Dokumente (docViewerItem), weil ein Recht
   // nur an einer Kategorie kein Recht am Ordner gibt.
+  // openDocById zeigt ein Dokument über seine Nummer im Betrachter (Meine Freigaben).
+  async function openDocById(id) {
+    try {
+      const d = await getDocById(id)
+      openDoc(d, [d])
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
   function openDoc(doc, list) {
     const viewItems = list.map(docViewerItem)
     const i = viewItems.findIndex((x) => x.area === doc.areaId && x.path === doc.path)
@@ -1556,7 +1566,7 @@
         {#if loc.docs && !hits}
           <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} presetType={loc.type ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} onselection={(s) => (docSel = s)} detailsOn={showDocDetails} ontoggledetails={toggleDocDetails} />
         {:else if loc.shares && !hits}
-          <SharesList onopen={go} />
+          <SharesList onopen={go} onopendoc={openDocById} />
         {:else if hits}
           <div class="search-chips">
             {#each filterKinds as k (k)}

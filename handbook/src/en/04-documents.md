@@ -167,7 +167,7 @@ As in your files, a click selects and a double-click or **Open** opens the docum
 
 With exactly one document selected, the details panel on the right shows its preview and its details: status, size, when it arrived and was filed, and where it is stored. If it is a duplicate, the panel says so, with **Open existing**. Below that you change title, correspondent, document type, date, tags and storage path right there; every change is saved at once and shows up in the table straight away. Without the Edit permission the fields are read only. If text recognition failed, the reason is shown here, with **Try again**.
 
-The buttons **Open**, **Download**, **Show in folder**, **Create an event for this document** and **Available offline** act on this document. Administrators see under **Access** the categories through which they can share it.
+The buttons **Open**, **Download**, **Show in folder**, **Create an event for this document**, **Available offline**, **Share link** and **Send by mail** act on this document. Administrators see under **Access** the categories through which they can share it.
 
 The panel is available in **All documents**, in saved views, in filtered lists from the side bar and in inboxes shown as **Tiles**. The **Details** button at the top shows and hides it, and FerrumCloud remembers your choice. Drag the left edge of the panel to change its width. With several documents selected it only shows how many; change them with the action bar. On a phone the panel slides up from the bottom as soon as you select a document while **Details** is switched on.
 
@@ -185,7 +185,15 @@ With several documents selected, the action bar offers:
 | **Storage path** | Set the storage path; filed documents move right away |
 | **File** | File documents from the inbox using their storage path; the dialog shows where the first one goes |
 | **Recognize text again** | Run recognition and suggestions once more; for filed documents without text, recognition only |
+| **Share link** | Only with exactly one document: create a share link (see below) |
+| **Send by mail** | A new message in Mail with the documents attached |
 | **Delete** | Move to the trash |
+
+### Sharing and sending by mail
+
+You can share a document with people without an account right from Documents: **Share link** in the details panel, in the action bar (with exactly one document) or in the viewer's top bar opens the same dialog as in Files, with validity, password and **Allow download**. The **Edit** permission on the document is enough; you do not need any permission on the folder. The link works as long as you may still read the document; if you lose the permission on its category or the document is deleted, the link ends. If someone moves or renames the document, the link follows. All links are listed under **My shares**.
+
+**Send by mail** (details panel, action bar, viewer) opens a new message in Mail with the selected documents attached. The button appears as soon as one of your mailboxes can send mail. The **Read** permission is enough here.
 
 ### Saved views
 

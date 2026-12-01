@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -287,6 +288,34 @@ func (m *Module) handleUploadFromFiles(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	max := m.maxSendBytes()
 	name, data, err := m.library.ReadFileAs(r.Context(), u, req.Area, req.Path, max)
+	m.libraryUpload(w, r, name, data, err)
+}
+
+// handleUploadFromDoc hängt die Datei eines Dokuments an (Zugriffsregel der Sicht Dokumente,
+// mindestens Lesen; prüft die Ablage). Ein Dokument je Aufruf, wie bei der Ablage.
+func (m *Module) handleUploadFromDoc(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ID int64 `json:"id"`
+	}
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, r, err)
+		return
+	}
+	if m.library == nil {
+		m.fail(w, r, errNotFound)
+		return
+	}
+	u := currentUser(r)
+	max := m.maxSendBytes()
+	name, data, err := m.library.ReadDocumentAs(r.Context(), u, req.ID, max)
+	m.libraryUpload(w, r, name, data, err)
+}
+
+// libraryUpload legt eine aus der Ablage gelesene Datei als Anhang ab oder meldet den Fehler
+// der Ablage.
+func (m *Module) libraryUpload(w http.ResponseWriter, r *http.Request, name string, data []byte, err error) {
+	u := currentUser(r)
+	max := m.maxSendBytes()
 	if err != nil {
 		if errors.Is(err, files.ErrFileTooLarge) {
 			m.fail(w, r, errTooLarge)
@@ -299,7 +328,7 @@ func (m *Module) handleUploadFromFiles(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, status, map[string]string{"error": code})
 		return
 	}
-	info, err := m.storeUpload(r.Context(), u.ID, name, "", strings.NewReader(string(data)), max)
+	info, err := m.storeUpload(r.Context(), u.ID, name, "", bytes.NewReader(data), max)
 	if err != nil {
 		m.fail(w, r, err)
 		return

@@ -96,7 +96,33 @@ func (m *Module) ReadFileAs(ctx context.Context, u auth.User, areaID int64, p st
 	if err != nil {
 		return "", nil, err
 	}
+	return m.readTarget(t, max)
+}
+
+// ReadDocumentAs liest die Datei eines Dokuments der Sicht Dokumente mit den Rechten des Kontos u
+// (Anhänge im Mail-Client "Aus den Dokumenten"). Es zählt die Zugriffsregel der Sicht Dokumente
+// (mindestens Lesen), nicht das Ordnerrecht. Ohne Recht not_found, sonst wie ReadFileAs.
+func (m *Module) ReadDocumentAs(ctx context.Context, u auth.User, docID int64, max int64) (string, []byte, error) {
+	if docID <= 0 {
+		return "", nil, errNotFound
+	}
+	v, err := m.access.ViewerFor(ctx, u)
+	if err != nil {
+		return "", nil, err
+	}
+	t, _, err := m.docTarget(ctx, v, docID, 0, "", Read)
+	if err != nil {
+		return "", nil, err
+	}
+	return m.readTarget(t, max)
+}
+
+// readTarget liest eine gewöhnliche Datei bis max Byte; Rückgabe sind Name und Inhalt.
+func (m *Module) readTarget(t target, max int64) (string, []byte, error) {
 	if t.path == "" {
+		return "", nil, errNotFound
+	}
+	if err := m.noSymlink(t.area, t.path); err != nil {
 		return "", nil, errNotFound
 	}
 	root, err := m.areas.Open(t.area)

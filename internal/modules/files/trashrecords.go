@@ -23,9 +23,9 @@ func parkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, p strin
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO trash_shares(trash_id, orig_id, token, path, is_dir, owner_id,
-		password_hash, allow_download, expires_at, created_at, views, last_viewed_at)
+		password_hash, allow_download, expires_at, created_at, views, last_viewed_at, doc_id)
 		SELECT ?, id, token, path, is_dir, owner_id, password_hash, allow_download, expires_at, created_at,
-		views, last_viewed_at FROM shares WHERE area_id = ? AND `+pathMatch,
+		views, last_viewed_at, doc_id FROM shares WHERE area_id = ? AND `+pathMatch,
 		trashID, areaID, p, p, p); err != nil {
 		return err
 	}
@@ -69,13 +69,15 @@ func unparkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, from,
 		return nil, err
 	}
 	// Ein Schlüssel ist zufällig und eindeutig; OR IGNORE schützt nur gegen den theoretischen
-	// Fall, dass derselbe Schlüssel inzwischen wieder vergeben wurde.
+	// Fall, dass derselbe Schlüssel inzwischen wieder vergeben wurde. Freigaben eines Dokuments
+	// kommen nur zurück, wenn es das Dokument noch gibt (es behält beim Löschen seine Nummer).
 	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shares(id, token, area_id, path, is_dir, owner_id,
-		password_hash, allow_download, expires_at, created_at, views, last_viewed_at)
+		password_hash, allow_download, expires_at, created_at, views, last_viewed_at, doc_id)
 		SELECT CASE WHEN EXISTS (SELECT 1 FROM shares s WHERE s.id = t.orig_id) THEN NULL ELSE t.orig_id END,
 		t.token, ?, ? || substr(t.path, length(?) + 1), t.is_dir, t.owner_id, t.password_hash,
-		t.allow_download, t.expires_at, t.created_at, t.views, t.last_viewed_at
-		FROM trash_shares t WHERE t.trash_id = ?`, areaID, dst, from, trashID); err != nil {
+		t.allow_download, t.expires_at, t.created_at, t.views, t.last_viewed_at, t.doc_id
+		FROM trash_shares t WHERE t.trash_id = ?
+		AND (t.doc_id IS NULL OR EXISTS (SELECT 1 FROM documents d WHERE d.id = t.doc_id))`, areaID, dst, from, trashID); err != nil {
 		return nil, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO wikis(area_id, path, alias, owner_id, created_at)

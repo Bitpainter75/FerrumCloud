@@ -10,7 +10,9 @@
   import { listShares, updateShare, deleteShare, shareLink, copyText, allowedExpiry, expiresAtFor, isExpired } from '../../lib/shares.js'
   import { parentPath } from '../../lib/files.js'
 
-  let { onopen } = $props()
+  // onopendoc(id) zeigt ein geteiltes Dokument der Sicht Dokumente (ohne Ordnerrecht kommt man
+  // nicht über den Ordner hin).
+  let { onopen, onopendoc = null } = $props()
 
   let shares = $state(null)
   let error = $state('')
@@ -71,10 +73,11 @@
 {/if}
 {#each shares || [] as s (s.id)}
   <div class="share" class:expired={isExpired(s)}>
-    <button class="what" onclick={() => onopen(s.areaId, s.isDir ? s.path : parentPath(s.path))}>
-      <Icon name={s.isDir ? 'folder' : 'file'} />
+    <button class="what" onclick={() => (s.docId && onopendoc ? onopendoc(s.docId) : onopen(s.areaId, s.isDir ? s.path : parentPath(s.path)))}>
+      <Icon name={s.docId ? 'file-text' : s.isDir ? 'folder' : 'file'} />
       <span class="text">
-        <strong>{s.name}</strong>
+        <strong>{s.docId && s.docTitle ? s.docTitle : s.name}</strong>
+        {#if s.docId}<span class="dim small">{t('share.document')}</span>{/if}
         <span class="dim small">{s.areaName} / {s.path}</span>
       </span>
     </button>

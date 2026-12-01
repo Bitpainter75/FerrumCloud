@@ -17,6 +17,7 @@
   import MailFolder from '../mail/MailFolder.svelte'
   import MessageView from '../mail/MessageView.svelte'
   import Composer from '../mail/Composer.svelte'
+  import { parseAttachDocs, sendAccount } from '../../lib/docmail.js'
   import MailboxesDialog from '../docs/MailboxesDialog.svelte'
   import ConflictDialog from '../files/ConflictDialog.svelte'
   import EventDialog from '../calendar/EventDialog.svelte'
@@ -57,6 +58,7 @@
     eventDraft,
     findMessage,
     parseMailQuery,
+    mailPath,
   } from '../../lib/mailclient.js'
 
   let { me, onLogout, query = '' } = $props()
@@ -282,6 +284,29 @@
     const target = parseMailQuery(query)
     if (!ready || !target) return
     untrack(() => (target.mid ? openByMessageId(target) : openByUid(target)))
+  })
+
+  // Per Mail senden aus der Sicht Dokumente (/mail?attachDocs=1,2): neues Schreibfenster mit
+  // diesen Dokumenten als Anhang, über ein Postfach, das senden kann. Danach verschwindet die
+  // Abfrage aus der Adresse, damit ein Neuladen nicht noch einmal anhängt.
+  let docsHandled = ''
+  $effect(() => {
+    const ids = parseAttachDocs(query)
+    if (!ready || !ids.length || query === docsHandled) return
+    docsHandled = query
+    untrack(() => {
+      history.replaceState(history.state, '', mailPath)
+      const id = sendAccount(accounts, account)
+      if (!id) {
+        error = t('mailclient.compose.noSendAccount')
+        return
+      }
+      if (offline.active) {
+        error = t('error.offline_readonly')
+        return
+      }
+      composer = { mode: 'new', docs: ids, accountId: id }
+    })
   })
 
   // isDraftFolder: Mails dort öffnen sich im Schreibfenster.
@@ -988,7 +1013,7 @@
 {/if}
 
 {#if composer}
-  <Composer {accounts} accountId={account} start={composer} {areas} onclose={composerClosed} onsent={sent} />
+  <Composer {accounts} accountId={composer.accountId || account} start={composer} {areas} onclose={composerClosed} onsent={sent} />
 {/if}
 
 <ConflictDialog />

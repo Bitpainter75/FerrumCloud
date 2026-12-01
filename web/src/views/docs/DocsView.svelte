@@ -12,6 +12,8 @@
   import TagPicker from './TagPicker.svelte'
   import InboxCard from './InboxCard.svelte'
   import BulkDialog from './BulkDialog.svelte'
+  import ShareDialog from '../files/ShareDialog.svelte'
+  import { canSendMail, mailDocsPath } from '../../lib/docmail.js'
   import { layoutOf, docsPrefKey, tileSizes, tileWidth } from '../../lib/storagepaths.js'
   import { loadPrefs, cachedPrefs, rememberPref } from '../../lib/viewprefs.js'
   import { dateRanges, rangeDates, hasDocFilters } from '../../lib/docsearch.js'
@@ -396,6 +398,10 @@
   // Geräten ohne Maus öffnet ein Tipp, solange nichts ausgewählt ist.
   let anchor = null
   let selectedDocs = $derived(items.filter((d) => d.id && selected.has(d.id)))
+  // Link teilen (genau ein Dokument mit Recht Bearbeiten) und Per Mail senden (Postfach mit SMTP).
+  let sharing = $state(null)
+  let canMail = $state(false)
+  canSendMail().then((ok) => (canMail = ok))
 
   function clickDoc(e, d, list) {
     if (coarsePointer() && selected.size === 0) {
@@ -639,6 +645,8 @@
     {#if docData.storagePaths.length}<button data-prio="4" title={t('docbulk.storagePath')} onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /><span class="lbl">{t('docbulk.storagePath')}</span></button>{/if}
     {#if anyInbox}<button data-prio="1" title={t('docbulk.file')} onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /><span class="lbl">{t('docbulk.file')}</span></button>{/if}
     {#if anyReprocess}<button data-prio="5" title={t('docbulk.reprocessHint')} onclick={() => runBulk('reprocess')}><Icon name="refresh" size={16} /><span class="lbl">{t('docbulk.reprocess')}</span></button>{/if}
+    {#if selectedDocs.length === 1 && (selectedDocs[0].level || 0) >= 2}<button data-prio="3" title={t('share.action')} onclick={() => (sharing = selectedDocs[0])}><Icon name="share" size={16} /><span class="lbl">{t('share.action')}</span></button>{/if}
+    {#if canMail && selectedDocs.length}<button data-prio="3" title={t('docmail.send')} onclick={() => navigate(mailDocsPath(selectedDocs.map((d) => d.id)))}><Icon name="mail" size={16} /><span class="lbl">{t('docmail.send')}</span></button>{/if}
     {#if offline.supported}<button data-prio="5" title={t('offline.mark')} onclick={bulkOffline}><Icon name="download" size={16} /><span class="lbl">{t('offline.mark')}</span></button>{/if}
     <button data-prio="2" class="danger-text" title={t('docbulk.delete')} onclick={bulkDelete}><Icon name="trash" size={16} /><span class="lbl">{t('docbulk.delete')}</span></button>
     <span class="sep"></span>
@@ -678,6 +686,10 @@
     {/each}
   </div>
 {/snippet}
+
+{#if sharing}
+  <ShareDialog docId={sharing.id} name={docTitle(sharing)} onclose={() => (sharing = null)} />
+{/if}
 
 {#if bulkMode}
   <BulkDialog mode={bulkMode} count={selected.size} sample={selectedDocs.find((d) => d.status === 'inbox')} {areas} onclose={() => (bulkMode = null)} onapply={(fields) => runBulk(bulkMode, fields)} />
