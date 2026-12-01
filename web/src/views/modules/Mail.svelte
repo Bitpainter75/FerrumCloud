@@ -106,6 +106,8 @@
       .map((f) => ({ path: f.path, label: f.special ? t('mailclient.folder.' + f.special) : f.path })),
   )
   let selectedList = $derived(items.filter((i) => selected.has(i.uid)))
+  // Ohne Auswahl und ohne offene Mail haben die Knöpfe der Leiste nichts zu tun.
+  let noTarget = $derived(!selectedList.length && !message)
 
   async function loadAccounts() {
     accounts = await listAccounts()
@@ -848,20 +850,20 @@
             <button class="plain small" onclick={clearSearch}>{t('mailclient.clearSearch')}</button>
           </div>
         {/if}
-        {#if selectedList.length > 1}
-          <div class="selbar" data-write>
-            <span class="grow">{t('mailclient.selected', { n: selectedList.length })}</span>
-            <button class="icon" onclick={() => markSeen(true)} title={t('mailclient.markRead')}><Icon name="mail-open" size={16} /></button>
-            <button class="icon" onclick={() => markSeen(false)} title={t('mailclient.markUnread')}><Icon name="mail" size={16} /></button>
-            <button class="icon" onclick={() => flag(true)} title={t('mailclient.flag')}><Icon name="star" size={16} /></button>
-            {#if moveTargets.length}
-              <Menu items={moveTargets.map((f) => ({ icon: 'folder', label: f.label, action: () => move(f.path) }))} align="right" label={t('mailclient.moveTo')}>
-                {#snippet trigger()}<span class="icon" title={t('mailclient.moveTo')}><Icon name="folder" size={16} /></span>{/snippet}
-              </Menu>
-            {/if}
-            <button class="icon" onclick={() => remove()} title={t('mailclient.delete')}><Icon name="trash" size={16} /></button>
-          </div>
-        {/if}
+        <!-- Immer da (Patrick, 2026-12-01): sonst springt die Liste, sobald eine zweite Mail
+             ausgewählt wird. Ohne Auswahl wirken die Knöpfe auf die offene Mail. -->
+        <div class="selbar" data-write>
+          <span class="grow dim">{selectedList.length > 1 ? t('mailclient.selected', { n: selectedList.length }) : ''}</span>
+          <button class="icon" disabled={noTarget} onclick={() => markSeen(true)} title={t('mailclient.markRead')}><Icon name="mail-open" size={16} /></button>
+          <button class="icon" disabled={noTarget} onclick={() => markSeen(false)} title={t('mailclient.markUnread')}><Icon name="mail" size={16} /></button>
+          <button class="icon" disabled={noTarget} onclick={() => flag(true)} title={t('mailclient.flag')}><Icon name="star" size={16} /></button>
+          {#if moveTargets.length}
+            <Menu items={moveTargets.map((f) => ({ icon: 'folder', label: f.label, action: () => move(f.path) }))} align="right" label={t('mailclient.moveTo')}>
+              {#snippet trigger()}<span class="icon" title={t('mailclient.moveTo')}><Icon name="folder" size={16} /></span>{/snippet}
+            </Menu>
+          {/if}
+          <button class="icon" disabled={noTarget} onclick={() => remove()} title={t('mailclient.delete')}><Icon name="trash" size={16} /></button>
+        </div>
         {#if offlineNote === 'unavailable'}
           <p class="offline-note">
             <Icon name="cloud-slash" size={16} />
@@ -1065,6 +1067,10 @@
     padding: 6px 10px;
     border-bottom: 1px solid var(--border);
     font-size: 0.85rem;
+  }
+
+  .selbar .icon:disabled {
+    opacity: 0.35;
   }
 
   .grow {

@@ -45,7 +45,7 @@ Ungelesene Mails stehen fett. Mit den Tasten bewegst du dich schnell durch die L
 | <kbd>C</kbd> | Neue Mail |
 | <kbd>R</kbd>, <kbd>A</kbd>, <kbd>F</kbd> | Antworten, Allen antworten, Weiterleiten |
 
-Mehrere Mails wählst du über die Kästchen, mit <kbd>Strg</kbd> oder <kbd>Umschalt</kbd>. Die Aktionsleiste bietet dann **Als gelesen markieren**, **Markieren**, **Verschieben nach** und **Löschen**. Mails lassen sich auch mit der Maus auf einen Ordner links ziehen.
+Mehrere Mails wählst du über die Kästchen, mit <kbd>Strg</kbd> oder <kbd>Umschalt</kbd>. Die Aktionsleiste über der Liste steht immer da und wirkt auf die ausgewählten Mails, sonst auf die offene: **Als gelesen markieren**, **Als ungelesen markieren**, **Markieren**, **Verschieben nach** und **Löschen**. Mails lassen sich auch mit der Maus auf einen Ordner links ziehen.
 
 **Löschen** verschiebt in den Papierkorb deines Mailservers. Im **Papierkorb** und im **Spam** steht oben ein Knopf **Papierkorb leeren** bzw. **Spam leeren**, der dort alle Mails endgültig löscht.
 

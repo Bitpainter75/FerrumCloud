@@ -45,7 +45,7 @@ Unread messages are in bold. The keyboard gets you through the list quickly:
 | <kbd>C</kbd> | New mail |
 | <kbd>R</kbd>, <kbd>A</kbd>, <kbd>F</kbd> | Reply, reply all, forward |
 
-Select several messages with the checkboxes, <kbd>Ctrl</kbd> or <kbd>Shift</kbd>. The action bar then offers **Mark as read**, **Flag**, **Move to** and **Delete**. You can also drag messages onto a folder on the left.
+Select several messages with the checkboxes, <kbd>Ctrl</kbd> or <kbd>Shift</kbd>. The action bar above the list is always there and works on the selected messages, otherwise on the open one: **Mark as read**, **Mark as unread**, **Flag**, **Move to** and **Delete**. You can also drag messages onto a folder on the left.
 
 **Delete** moves to the trash of your mail server. In **Trash** and **Junk** there is a button at the top, **Empty trash** or **Empty spam**, which deletes every message there for good.
 
