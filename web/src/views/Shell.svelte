@@ -125,12 +125,12 @@
     <!-- Leiste über dem Inhalt wie in den übrigen Bereichen (PageBar, am Rechner ab 1100 px in
          der Kopfleiste). Seiten mit "Neu" oder Werkzeugen bringen eine eigene mit (ownBar). -->
     {#if current.view === 'module' && active && !ownBar.has(active.id)}
-      <PageBar icon={active.icon} title={label(active)} />
+      <PageBar icon={active?.icon} title={active ? label(active) : ""} />
     {/if}
     <div class="page" class:wide={backupPage !== null}>
       {#if current.view === 'module' && active}
         {@const Page = connectionsPage ? ConnectionsPage : pages[active.id]}
-        {#if Page}<Page {me} rest={current.rest} icon={active.icon} title={label(active)} />{:else}<p class="dim">{t('module.missing')}</p>{/if}
+        {#if Page}<Page {me} rest={current.rest} icon={active?.icon} title={active ? label(active) : ""} />{:else}<p class="dim">{t('module.missing')}</p>{/if}
       {:else if modules.length === 0}
         <p class="dim">{t('app.loading')}</p>
       {:else}

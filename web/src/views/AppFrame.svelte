@@ -163,10 +163,14 @@
       {#if sectionLabel}<span class="mtitle">{t(sectionLabel)}</span>{/if}
       <div class="tools">
         {#if topMode === 'bar'}
-          <div class="hbar">{@render headerbar.bar()}</div>
+          <!-- Absicherung: beim Wechsel der Seite kann die Leiste der alten Seite noch einmal
+               gezeichnet werden, während deren Daten schon fehlen. Ein Fehler darin darf nie die
+               ganze Seite anhalten (so blieb etwa der Weg von den Einstellungen zur Übersicht
+               hängen); dann bleibt die Leiste einen Augenblick leer. -->
+          <div class="hbar"><svelte:boundary>{@render headerbar.bar?.()}{#snippet failed()}{/snippet}</svelte:boundary></div>
         {:else}
           {#if !headerbar.bar}{@render toolbar?.()}{/if}
-          {#if headerbar.snippet}{@render headerbar.snippet()}{/if}
+          {#if headerbar.snippet}<svelte:boundary>{@render headerbar.snippet?.()}{#snippet failed()}{/snippet}</svelte:boundary>{/if}
         {/if}
       </div>
       <div class="right">
