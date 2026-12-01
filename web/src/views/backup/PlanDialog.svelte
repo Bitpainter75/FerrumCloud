@@ -5,8 +5,11 @@
   import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
+  import ServerFolderDialog from '../ServerFolderDialog.svelte'
+  import { startPathFor } from '../../lib/serverfs.js'
   import { get } from '../../lib/api.js'
   import { listKeys, createPlan, updatePlan, previewPlan, emptyPlan, planForm, planBody, planErrors, sourcePath, addSourcePath, applyRepoDefaults, mergeExcludes, weekdayName, compressions, checkIntervals, backupPath, backupError } from '../../lib/backup.js'
+  import { hourlySteps, hourlyPruneHint } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
 
@@ -101,6 +104,20 @@
     }
   }
 
+  // Ordner auf dem Server: beliebiger Pfad, wie der Container ihn sieht (etwa /nas/Fotos).
+  let serverPick = $state('')
+  let serverStart = $derived(
+    serverPick === 'root' ? f.selection.root : serverPick === 'base' ? f.base.url : f.selection.paths.split('\n').filter(Boolean).at(-1) || '',
+  )
+
+  function serverPicked(abs) {
+    const kind = serverPick
+    serverPick = ''
+    if (kind === 'root') f.selection.root = abs
+    else if (kind === 'base') f.base.url = abs
+    else f.selection.paths = addSourcePath(f.selection.paths, abs)
+  }
+
   function goKeys() {
     onclose?.()
     navigate(backupPath('keys'))
@@ -162,7 +179,12 @@
         <label class:bad={bad('baseUrl')}>{t('backup.plan.baseUrl')}
           <input bind:value={f.base.url} class="bk-mono" placeholder={f.base.kind === 'ssh' ? 'ssh://u123456@u123456.your-storagebox.de:23/./borg' : '/mnt/backup/borg'} autocomplete="off" />
         </label>
-        <p class="hint">{t('backup.plan.baseUrlHint')}</p>
+        <div class="pick-row">
+          <p class="hint">{t('backup.plan.baseUrlHint')}</p>
+          {#if f.base.kind === 'local'}
+            <button type="button" onclick={() => (serverPick = 'base')}><Icon name="server" size={16} /> {t('fspick.button')}</button>
+          {/if}
+        </div>
         <label class:bad={bad('passphrase')}>{t('backup.repo.passphrase')}
           <input type="password" bind:value={f.base.passphrase} autocomplete="new-password" placeholder={id ? t('backup.passphraseKeep') : ''} />
         </label>
@@ -197,7 +219,10 @@
         </label>
         <div class="pick-row">
           <p class="hint">{t('backup.plan.pathsHint')}</p>
-          <button type="button" onclick={() => startPick('paths')}><Icon name="folder" size={16} /> {t('backup.plan.fromFiles')}</button>
+          <div class="pick-btns">
+            <button type="button" onclick={() => startPick('paths')}><Icon name="folder" size={16} /> {t('backup.plan.fromFiles')}</button>
+            <button type="button" onclick={() => (serverPick = 'paths')}><Icon name="server" size={16} /> {t('fspick.button')}</button>
+          </div>
         </div>
       {:else}
         <div class="bk-cols">
@@ -216,7 +241,10 @@
         {/if}
         <div class="pick-row">
           <p class="hint">{t('backup.plan.rootHint')}</p>
-          <button type="button" onclick={() => startPick('root')}><Icon name="folder" size={16} /> {t('backup.plan.fromFiles')}</button>
+          <div class="pick-btns">
+            <button type="button" onclick={() => startPick('root')}><Icon name="folder" size={16} /> {t('backup.plan.fromFiles')}</button>
+            <button type="button" onclick={() => (serverPick = 'root')}><Icon name="server" size={16} /> {t('fspick.button')}</button>
+          </div>
         </div>
       {/if}
       <div class="bk-actions" style="justify-content: flex-start; margin-bottom: 10px">
@@ -263,13 +291,27 @@
           <select bind:value={f.schedule.kind}>
             <option value="daily">{t('backup.schedule.daily')}</option>
             <option value="weekly">{t('backup.schedule.weekly')}</option>
+            <option value="hourly">{t('backup.schedule.hourly')}</option>
             <option value="manual">{t('backup.schedule.manual')}</option>
           </select>
         </label>
-        {#if f.schedule.kind !== 'manual'}
+        {#if f.schedule.kind === 'daily' || f.schedule.kind === 'weekly'}
           <label class:bad={bad('time')}>{t('backup.plan.time')}<input type="time" bind:value={f.schedule.time} /></label>
+        {:else if f.schedule.kind === 'hourly'}
+          <label class:bad={bad('everyHours')}>{t('backup.plan.everyHours')}
+            <select bind:value={f.schedule.everyHours}>
+              {#each hourlySteps as n (n)}<option value={n}>{t('backup.plan.everyHoursN', { n })}</option>{/each}
+            </select>
+          </label>
         {/if}
       </div>
+      {#if f.schedule.kind === 'hourly'}
+        <div class="bk-cols">
+          <label class:bad={bad('from')}>{t('backup.plan.windowFrom')}<input type="time" bind:value={f.schedule.from} /></label>
+          <label class:bad={bad('to')}>{t('backup.plan.windowTo')}<input type="time" bind:value={f.schedule.to} /></label>
+        </div>
+        <p class="hint">{t('backup.plan.windowHint')}</p>
+      {/if}
       {#if f.schedule.kind === 'weekly'}
         <label>{t('backup.plan.weekday')}
           <select bind:value={f.schedule.weekday}>
@@ -283,6 +325,7 @@
         </select>
       </label>
       <p class="hint">{t('backup.check.hint')}</p>
+      {#if f.schedule.kind === 'hourly' && f.schedule.check === 'always'}<p class="bk-note warn">{t('backup.check.hourlyAlways')}</p>{/if}
       <label class="bk-check"><input type="checkbox" bind:checked={f.schedule.testRestore} />{t('backup.plan.testRestoreAfter')}</label>
       <p class="hint" style="margin-top: 4px">{t('backup.plan.testRestoreAfterHint')}</p>
       <label class="bk-check"><input type="checkbox" bind:checked={f.schedule.catchUp} />{t('backup.plan.catchUp')}</label>
@@ -296,11 +339,12 @@
       <p class="hint" style="margin-top: 4px">{t('backup.plan.compactHint')}</p>
       {#if !f.schedule.skipPrune}
       <p class="hint">{t('backup.plan.pruneHint')}</p>
-      <div class="bk-cols4">
-        {#each ['daily', 'weekly', 'monthly', 'yearly'] as k (k)}
-          <label class:bad={bad('prune.' + k)}>{t('backup.prune.' + k)}<input type="number" min="0" step="1" bind:value={f.prune[k]} /></label>
+      <div class="bk-cols5">
+        {#each ['hourly', 'daily', 'weekly', 'monthly', 'yearly'] as k (k)}
+          <label class:bad={bad('prune.' + k)}>{t('backup.prune.' + k)}<input type="number" min="0" step="1" bind:value={f.prune[k]} placeholder={k === 'hourly' ? '0' : undefined} /></label>
         {/each}
       </div>
+      {#if hourlyPruneHint(f)}<p class="bk-note warn">{t('backup.prune.hourlyHint')}</p>{/if}
       <label class:bad={bad('prune.within')}>{t('backup.prune.within')}<input type="number" min="0" step="1" bind:value={f.prune.within} placeholder="0" /></label>
       <p class="hint">{t('backup.prune.withinHint')}</p>
       {#if bad('prune.all')}<p class="error bk-small">{t('backup.plan.pruneAllZero')}</p>{/if}
@@ -327,7 +371,19 @@
   />
 {/if}
 
+{#if serverPick}
+  <ServerFolderDialog start={startPathFor(serverStart)} onpick={serverPicked} onclose={() => (serverPick = '')} />
+{/if}
+
 <style>
+  .pick-btns {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
   .pick-row {
     display: flex;
     align-items: flex-start;
@@ -337,9 +393,17 @@
 
   .pick-row button {
     flex: none;
+    justify-content: center;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+  }
+
+  @media (max-width: 600px) {
+    .pick-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
   }
 
   .preview .warn {

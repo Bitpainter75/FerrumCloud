@@ -4,6 +4,8 @@
   import { onMount, untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
+  import ServerFolderDialog from '../ServerFolderDialog.svelte'
+  import { startPathFor } from '../../lib/serverfs.js'
   import { listKeys, createRepository, updateRepository, testRepository, repoErrors, encryptions, backupPath, compressions, repoDefaultsForm, repoDefaultsBody, mergeExcludes, backupError } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
@@ -87,6 +89,9 @@
     }
   }
 
+  // Lokales Repository: Ordner auf dem Server wählen statt den Pfad zu tippen.
+  let serverPick = $state(false)
+
   function goKeys() {
     onclose?.()
     navigate(backupPath('keys'))
@@ -124,7 +129,12 @@
     <label class:bad={bad('url')}>{t('backup.repo.url')}
       <input bind:value={f.url} class="bk-mono" autocomplete="off" placeholder={f.kind === 'ssh' ? 'ssh://u123456@u123456.your-storagebox.de:23/./borg/nas' : '/mnt/backup/borg/nas'} />
     </label>
-    <p class="hint">{f.kind === 'ssh' ? t('backup.repo.urlHintSsh') : t('backup.repo.urlHintLocal')}</p>
+    <div class="pick-row">
+      <p class="hint">{f.kind === 'ssh' ? t('backup.repo.urlHintSsh') : t('backup.repo.urlHintLocal')}{#if f.kind === 'local' && init && !repo}{' '}{t('fspick.repoInitHint')}{/if}</p>
+      {#if f.kind === 'local'}
+        <button type="button" onclick={() => (serverPick = true)}><Icon name="server" size={16} /> {t('fspick.button')}</button>
+      {/if}
+    </div>
     <label class:bad={bad('passphrase')}>{t('backup.repo.passphrase')}
       <input type="password" bind:value={f.passphrase} autocomplete="new-password" placeholder={repo ? t('backup.passphraseKeep') : ''} />
     </label>
@@ -141,9 +151,9 @@
     <fieldset>
       <legend>{t('backup.repo.defaults')}</legend>
       <p class="hint" style="margin-top: 0">{t('backup.repo.defaultsHint')}</p>
-      <div class="bk-cols4">
-        {#each ['daily', 'weekly', 'monthly', 'yearly'] as k (k)}
-          <label>{t('backup.prune.' + k)}<input type="number" min="0" step="1" bind:value={d.prune[k]} /></label>
+      <div class="bk-cols5">
+        {#each ['hourly', 'daily', 'weekly', 'monthly', 'yearly'] as k (k)}
+          <label>{t('backup.prune.' + k)}<input type="number" min="0" step="1" bind:value={d.prune[k]} placeholder="0" /></label>
         {/each}
       </div>
       <label>{t('backup.prune.within')}<input type="number" min="0" step="1" bind:value={d.prune.within} placeholder="0" /></label>
@@ -180,6 +190,17 @@
     <button class="accent" type="submit" form="repo-form" disabled={busy}>{repo ? t('backup.save') : init ? t('backup.repo.createSubmit') : t('backup.repo.attachSubmit')}</button>
   {/snippet}
 </Dialog>
+
+{#if serverPick}
+  <ServerFolderDialog
+    start={startPathFor(f.url)}
+    onpick={(abs) => {
+      serverPick = false
+      f.url = init && !repo ? abs.replace(/\/$/, '') + '/' : abs
+    }}
+    onclose={() => (serverPick = false)}
+  />
+{/if}
 
 <style>
   .pick-row {

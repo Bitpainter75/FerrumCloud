@@ -138,6 +138,11 @@ export function weekdayName(day, lang) {
 export function scheduleText(s, t, lang) {
   if (!s || s.kind === 'manual') return t('backup.schedule.manualShort')
   if (s.kind === 'weekly') return t('backup.schedule.weeklyAt', { day: weekdayName(s.weekday, lang), time: s.time })
+  if (s.kind === 'hourly') {
+    const n = Number(s.everyHours) || 1
+    if (s.from && s.to) return t('backup.schedule.hourlyWindow', { n, from: s.from, to: s.to })
+    return t('backup.schedule.hourlyAll', { n })
+  }
   return t('backup.schedule.dailyAt', { time: s.time })
 }
 
@@ -170,7 +175,8 @@ export function planState(plan, runs = [], nowMs = Date.now()) {
   if (plan.lastError && (!plan.lastOk || plan.lastOk < plan.lastRun)) return 'error'
   if (last && last.status === 'warning') return 'warning'
   const kind = plan.schedule?.kind
-  const allowed = kind === 'daily' ? 2 * 86400 : kind === 'weekly' ? 8 * 86400 : 0
+  // Stündlich wie täglich: ein enges Zeitfenster kann fast einen Tag zwischen zwei Läufen lassen.
+  const allowed = kind === 'daily' || kind === 'hourly' ? 2 * 86400 : kind === 'weekly' ? 8 * 86400 : 0
   if (allowed && plan.lastOk && nowMs / 1000 - plan.lastOk > allowed) return 'warning'
   return 'ok'
 }
@@ -221,9 +227,13 @@ export function joinRepoUrl(base, folder) {
 
 const pruneKeys = ['daily', 'weekly', 'monthly', 'yearly']
 
+// optionalPrune: freiwillige Werte mit Obergrenze; leer heißt 0. hourly kam später dazu, damit
+// ältere Pläne gültig bleiben.
+const optionalPrune = { hourly: 10000, within: 3650 }
+
 // pruneErrors prüft die Werte zum Ausdünnen: die vier Zeiträume sind Pflicht, ganze Zahlen ab 0,
-// und mindestens ein Wert größer 0 (sonst bliebe nach dem Ausdünnen kein Archiv übrig). within
-// (alle Archive der letzten n Tage) ist freiwillig; leer heißt 0.
+// und mindestens ein Wert größer 0 (sonst bliebe nach dem Ausdünnen kein Archiv übrig). hourly
+// (stündlich behalten) und within (alle Archive der letzten n Tage) sind freiwillig.
 export function pruneErrors(p) {
   const bad = []
   let any = false
@@ -233,10 +243,11 @@ export function pruneErrors(p) {
     if (raw === '' || raw === null || raw === undefined || !Number.isInteger(n) || n < 0 || n > 10000) bad.push(k)
     else if (n > 0) any = true
   }
-  const w = p?.within
-  if (w !== '' && w !== null && w !== undefined) {
+  for (const [k, max] of Object.entries(optionalPrune)) {
+    const w = p?.[k]
+    if (w === '' || w === null || w === undefined) continue
     const n = Number(w)
-    if (!Number.isInteger(n) || n < 0 || n > 3650) bad.push('within')
+    if (!Number.isInteger(n) || n < 0 || n > max) bad.push(k)
     else if (n > 0) any = true
   }
   if (!bad.length && !any) bad.push('all')
@@ -247,6 +258,15 @@ export function pruneErrors(p) {
 export const checkIntervals = ['monthly', 'weekly', 'always', 'off']
 
 export const timeValid = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''))
+
+// hourlySteps: Abstände für "Stündlich" (alle n Stunden).
+export const hourlySteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+// hourlyPruneHint: stündlicher Zeitplan ohne "stündlich behalten" behält nach dem Ausdünnen nur
+// ein Archiv je Tag; dann zeigt der Dialog einen Hinweis.
+export function hourlyPruneHint(f) {
+  return f?.schedule?.kind === 'hourly' && !f.schedule.skipPrune && !(Number(f.prune?.hourly) > 0)
+}
 
 // lines macht aus einem Textfeld eine Liste ohne leere Zeilen; joinLines umgekehrt.
 export const lines = (text) =>
@@ -272,8 +292,20 @@ export function emptyPlan() {
     excludes: defaultExcludes.join('\n'),
     compression: 'zlib',
     archiveTemplate: '{folder}-{now}',
-    schedule: { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly', catchUp: false, skipPrune: false, skipCompact: false, testRestore: false },
-    prune: { daily: '', weekly: '', monthly: '', yearly: '', within: '' },
+    schedule: {
+      kind: 'daily',
+      time: '03:00',
+      weekday: 1,
+      everyHours: 1,
+      from: '',
+      to: '',
+      check: 'monthly',
+      catchUp: false,
+      skipPrune: false,
+      skipCompact: false,
+      testRestore: false,
+    },
+    prune: { hourly: '', daily: '', weekly: '', monthly: '', yearly: '', within: '' },
     initMissing: false,
     ferrumnix: false,
   }
@@ -300,8 +332,13 @@ export function planForm(p) {
   f.archiveTemplate = p.archiveTemplate || '{folder}-{now}'
   f.schedule = { ...f.schedule, ...(p.schedule || {}) }
   if (!f.schedule.check) f.schedule.check = 'monthly'
+  if (!f.schedule.everyHours) f.schedule.everyHours = 1
+  f.schedule.from = f.schedule.from || ''
+  f.schedule.to = f.schedule.to || ''
+  if (!f.schedule.time) f.schedule.time = '03:00'
   f.prune = { ...f.prune, ...(p.prune || {}) }
   if (!f.prune.within) f.prune.within = ''
+  if (!f.prune.hourly) f.prune.hourly = ''
   f.initMissing = !!p.initMissing
   f.ferrumnix = !!s.ferrumnix
   return f
@@ -329,13 +366,20 @@ export function planBody(f) {
       kind: f.schedule.kind,
       time: f.schedule.time,
       weekday: Number(f.schedule.weekday) || 0,
+      ...(f.schedule.kind === 'hourly'
+        ? { everyHours: Number(f.schedule.everyHours) || 1, from: f.schedule.from || '', to: f.schedule.to || '' }
+        : {}),
       check: f.schedule.check || 'monthly',
       catchUp: !!f.schedule.catchUp,
       skipPrune: !!f.schedule.skipPrune,
       skipCompact: !!f.schedule.skipCompact,
       testRestore: !!f.schedule.testRestore,
     },
-    prune: { ...Object.fromEntries(pruneKeys.map((k) => [k, Number(f.prune[k])])), within: Number(f.prune.within) || 0 },
+    prune: {
+      hourly: Number(f.prune.hourly) || 0,
+      ...Object.fromEntries(pruneKeys.map((k) => [k, Number(f.prune[k])])),
+      within: Number(f.prune.within) || 0,
+    },
     initMissing: !!f.initMissing,
   }
   if (f.mode === 'single') body.repositoryId = Number(f.repositoryId)
@@ -368,7 +412,19 @@ export function planErrors(f, isNew) {
     if (s.mode === 'whitelist' && !lines(s.names).length) bad.push('names')
   }
   if (!f.archiveTemplate.trim()) bad.push('archiveTemplate')
-  if (f.schedule.kind !== 'manual' && !timeValid(f.schedule.time)) bad.push('time')
+  const sk = f.schedule.kind
+  if ((sk === 'daily' || sk === 'weekly') && !timeValid(f.schedule.time)) bad.push('time')
+  if (sk === 'hourly') {
+    const n = Number(f.schedule.everyHours)
+    if (!Number.isInteger(n) || n < 1 || n > 12) bad.push('everyHours')
+    // Zeitfenster: beide leer (rund um die Uhr) oder beide gültig.
+    const from = f.schedule.from || ''
+    const to = f.schedule.to || ''
+    if (from || to) {
+      if (!timeValid(from)) bad.push('from')
+      if (!timeValid(to)) bad.push('to')
+    }
+  }
   // Ohne Ausdünnen dürfen die Werte leer bleiben.
   if (!f.schedule.skipPrune) for (const k of pruneErrors(f.prune)) bad.push('prune.' + k)
   return bad
@@ -490,6 +546,7 @@ export function repoDefaultsForm(repo) {
   const p = d.prune || {}
   return {
     prune: {
+      hourly: p.hourly ? String(p.hourly) : '',
       daily: numText(p.daily),
       weekly: numText(p.weekly),
       monthly: numText(p.monthly),
@@ -505,7 +562,14 @@ export function repoDefaultsForm(repo) {
 export function repoDefaultsBody(f) {
   const n = (v) => Math.max(0, Math.trunc(Number(v) || 0))
   return {
-    prune: { daily: n(f.prune.daily), weekly: n(f.prune.weekly), monthly: n(f.prune.monthly), yearly: n(f.prune.yearly), within: n(f.prune.within) },
+    prune: {
+      hourly: n(f.prune.hourly),
+      daily: n(f.prune.daily),
+      weekly: n(f.prune.weekly),
+      monthly: n(f.prune.monthly),
+      yearly: n(f.prune.yearly),
+      within: n(f.prune.within),
+    },
     excludes: lines(f.excludes),
     compression: f.compression || 'zlib',
   }
@@ -517,8 +581,15 @@ export function applyRepoDefaults(f, repo) {
   const d = repo?.defaults
   if (!d) return
   const p = d.prune || {}
-  if ((p.daily || 0) + (p.weekly || 0) + (p.monthly || 0) + (p.yearly || 0) + (p.within || 0) > 0) {
-    f.prune = { daily: numText(p.daily), weekly: numText(p.weekly), monthly: numText(p.monthly), yearly: numText(p.yearly), within: p.within ? String(p.within) : '' }
+  if ((p.hourly || 0) + (p.daily || 0) + (p.weekly || 0) + (p.monthly || 0) + (p.yearly || 0) + (p.within || 0) > 0) {
+    f.prune = {
+      hourly: p.hourly ? String(p.hourly) : '',
+      daily: numText(p.daily),
+      weekly: numText(p.weekly),
+      monthly: numText(p.monthly),
+      yearly: numText(p.yearly),
+      within: p.within ? String(p.within) : '',
+    }
   }
   f.excludes = (d.excludes || []).join('\n')
   if (d.compression) f.compression = d.compression

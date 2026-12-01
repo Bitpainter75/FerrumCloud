@@ -113,8 +113,10 @@ func normalizePlanDefaults(d *PlanDefaults) error {
 }
 
 // Prune: wie viele Archive je Zeitraum bleiben. Within behält zusätzlich alle Archive der
-// letzten Within Tage (borg prune --keep-within, wie PRUNE_WITHIN in borg-hetzner).
+// letzten Within Tage (borg prune --keep-within, wie PRUNE_WITHIN in borg-hetzner). Hourly
+// (--keep-hourly) fehlt in älteren Plänen und gilt dann als 0.
 type Prune struct {
+	Hourly  int `json:"hourly"`
 	Daily   int `json:"daily"`
 	Weekly  int `json:"weekly"`
 	Monthly int `json:"monthly"`
@@ -122,13 +124,19 @@ type Prune struct {
 	Within  int `json:"within"`
 }
 
-// Schedule: wann ein Plan läuft. Check ist der Abstand für borg check nach einer geplanten
-// Sicherung: "off", "weekly" oder "monthly" (leer heißt monthly, auch für ältere Pläne).
+// Schedule: wann ein Plan läuft. Kind ist "manual", "daily", "weekly" oder "hourly". Check ist
+// der Abstand für borg check nach einer geplanten Sicherung: "off", "always", "weekly" oder
+// "monthly" (leer heißt monthly, auch für ältere Pläne).
 type Schedule struct {
 	Kind    string `json:"kind"`
 	Time    string `json:"time"`
 	Weekday int    `json:"weekday"`
-	Check   string `json:"check"`
+	// EveryHours (1 bis 12) und das Zeitfenster From bis To ("HH:MM", beide leer heißt rund um
+	// die Uhr) gelten nur für "hourly"; Regel siehe hourlyNext.
+	EveryHours int    `json:"everyHours,omitempty"`
+	From       string `json:"from,omitempty"`
+	To         string `json:"to,omitempty"`
+	Check      string `json:"check"`
 	// CatchUp: fehlt beim geplanten Lauf eine Quelle (Ordner fehlt oder ist leer, etwa eine
 	// nicht eingehängte Freigabe), wird sie übersprungen und der Plan nachgeholt, sobald alle
 	// Quellen wieder da sind.
@@ -376,11 +384,24 @@ func validName(name string) bool {
 func validateSchedule(s *Schedule) error {
 	switch s.Kind {
 	case "manual":
+		s.EveryHours, s.From, s.To = 0, "", ""
 	case "daily", "weekly":
 		if !timeRe.MatchString(s.Time) {
 			return badRequest("invalid_schedule")
 		}
 		if s.Kind == "weekly" && (s.Weekday < 0 || s.Weekday > 6) {
+			return badRequest("invalid_schedule")
+		}
+		s.EveryHours, s.From, s.To = 0, "", ""
+	case "hourly":
+		if s.EveryHours < 1 || s.EveryHours > 12 {
+			return badRequest("invalid_schedule")
+		}
+		// Entweder beide Zeiten oder keine.
+		if (s.From == "") != (s.To == "") {
+			return badRequest("invalid_schedule")
+		}
+		if s.From != "" && (!timeRe.MatchString(s.From) || !timeRe.MatchString(s.To)) {
 			return badRequest("invalid_schedule")
 		}
 	default:
@@ -396,7 +417,7 @@ func validateSchedule(s *Schedule) error {
 }
 
 func validatePruneRange(p Prune) error {
-	for _, n := range []int{p.Daily, p.Weekly, p.Monthly, p.Yearly} {
+	for _, n := range []int{p.Hourly, p.Daily, p.Weekly, p.Monthly, p.Yearly} {
 		if n < 0 || n > maxPrune {
 			return badRequest("invalid_prune")
 		}
@@ -413,7 +434,7 @@ func validatePrune(p Prune) error {
 	}
 	// Ohne einen Wert über 0 würde borg prune nichts aufbewahren wollen und abbrechen; eine
 	// Vorgabe gibt es bewusst nicht.
-	if p.Daily+p.Weekly+p.Monthly+p.Yearly+p.Within == 0 {
+	if p.Hourly+p.Daily+p.Weekly+p.Monthly+p.Yearly+p.Within == 0 {
 		return badRequest("invalid_prune")
 	}
 	return nil

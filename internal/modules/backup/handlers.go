@@ -38,6 +38,7 @@ func (m *Module) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /plans", m.handlePlanCreate)
 	mux.HandleFunc("POST /plans/preview", m.handlePlanPreviewBody)
 	mux.HandleFunc("GET /source-path", m.handleSourcePath)
+	mux.HandleFunc("GET /fs/list", m.handleFSList)
 	mux.HandleFunc("PUT /plans/{id}", m.handlePlanUpdate)
 	mux.HandleFunc("DELETE /plans/{id}", m.handlePlanDelete)
 	mux.HandleFunc("POST /plans/{id}/preview", m.handlePlanPreview)

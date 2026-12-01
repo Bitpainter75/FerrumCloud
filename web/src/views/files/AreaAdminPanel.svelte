@@ -7,6 +7,8 @@
   // Baustein Hinweis und "Alles neu einlesen" selbst.
   import { onMount } from 'svelte'
   import AclDialog from './AclDialog.svelte'
+  import ServerFolderDialog from '../ServerFolderDialog.svelte'
+  import { startPathFor } from '../../lib/serverfs.js'
   import Icon from '../Icon.svelte'
   import { get, api, post } from '../../lib/api.js'
   import { t, errorText } from '../../lib/i18n.js'
@@ -26,6 +28,14 @@
   let kind = $state('shared')
   let root = $state('')
   let orphans = $state([])
+  let serverPick = $state(false)
+
+  // Serverordner gewählt: Pfad übernehmen, ein leerer Name wird der Ordnername.
+  function serverPicked(abs) {
+    serverPick = false
+    root = abs
+    if (!name.trim()) name = abs.split('/').filter(Boolean).at(-1) || ''
+  }
 
   const levelNames = () => ({ 1: t('files.levelRead'), 2: t('files.levelWrite'), 3: t('files.levelManage') })
 
@@ -197,17 +207,44 @@
   </div>
   <label>{t('files.areaName')}<input bind:value={name} required maxlength="64" /></label>
   {#if kind === 'mount'}
-    <label>{t('files.areaRoot')}<input bind:value={root} required placeholder="/volume1/Fotos" /></label>
+    <label>{t('files.areaRoot')}
+      <span class="root-row">
+        <input bind:value={root} required placeholder="/volume1/Fotos" />
+        <button type="button" onclick={() => (serverPick = true)}><Icon name="server" size={16} /> <span class="lbl">{t('fspick.buttonShort')}</span></button>
+      </span>
+    </label>
     <p class="dim small">{t('files.areaRootHint')}</p>
   {/if}
   <button class="accent">{t('files.areaCreate')}</button>
 </form>
+
+{#if serverPick}
+  <ServerFolderDialog start={startPathFor(root)} onpick={serverPicked} onclose={() => (serverPick = false)} />
+{/if}
 
 {#if aclArea}
   <AclDialog area={aclArea} path="" onclose={closeAcl} />
 {/if}
 
 <style>
+  .root-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .root-row input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .root-row button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+  }
   .head {
     display: flex;
     align-items: center;

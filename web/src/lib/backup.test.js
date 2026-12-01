@@ -210,7 +210,7 @@ describe('plan form round trip', () => {
     expect(body.selection).toEqual({ mode: 'blacklist', paths: [], root: '/volume1', names: ['tmp', 'cache'], depth: 2, ferrumnix: false })
     expect(body.excludes).toEqual(['*.tmp', '/volume1/@eaDir'])
     // Ältere Pläne ohne within und check: within 0, Prüfung monatlich.
-    expect(body.prune).toEqual({ daily: 7, weekly: 4, monthly: 12, yearly: 2, within: 0 })
+    expect(body.prune).toEqual({ hourly: 0, daily: 7, weekly: 4, monthly: 12, yearly: 2, within: 0 })
     expect(body.schedule).toEqual({ kind: 'weekly', time: '02:15', weekday: 0, check: 'monthly', catchUp: false, skipPrune: false, skipCompact: false, testRestore: false })
     f.base.passphrase = 'geheim'
     expect(planBody(f).base.passphrase).toBe('geheim')
@@ -324,16 +324,16 @@ import { repoDefaultsForm, repoDefaultsBody, applyRepoDefaults, mergeExcludes, d
 describe('repository defaults for new plans', () => {
   it('starts a new repository with daily 30, the default exclusions and zlib', () => {
     const f = repoDefaultsForm(null)
-    expect(f.prune).toEqual({ daily: '30', weekly: '0', monthly: '0', yearly: '0', within: '' })
+    expect(f.prune).toEqual({ hourly: '', daily: '30', weekly: '0', monthly: '0', yearly: '0', within: '' })
     expect(f.excludes.split('\n')).toEqual(defaultExcludes)
     expect(f.compression).toBe('zlib')
-    expect(repoDefaultsBody(f)).toEqual({ prune: { daily: 30, weekly: 0, monthly: 0, yearly: 0, within: 0 }, excludes: defaultExcludes, compression: 'zlib' })
+    expect(repoDefaultsBody(f)).toEqual({ prune: { hourly: 0, daily: 30, weekly: 0, monthly: 0, yearly: 0, within: 0 }, excludes: defaultExcludes, compression: 'zlib' })
   })
   it('copies them into a new plan', () => {
     const f = emptyPlan()
     expect(f.compression).toBe('zlib')
     applyRepoDefaults(f, { defaults: { prune: { daily: 7, within: 3 }, excludes: ['sh:**/x'], compression: 'lz4' } })
-    expect(f.prune).toEqual({ daily: '7', weekly: '0', monthly: '0', yearly: '0', within: '3' })
+    expect(f.prune).toEqual({ hourly: '', daily: '7', weekly: '0', monthly: '0', yearly: '0', within: '3' })
     expect(f.excludes).toBe('sh:**/x')
     expect(f.compression).toBe('lz4')
     // Ohne Vorgabe zum Ausdünnen bleibt das Formular leer.
@@ -395,5 +395,97 @@ describe('backup plan panel helpers', () => {
     expect(planIdsOfQuery(new URLSearchParams('run=5'))).toEqual({ plan: 0, run: 5 })
     expect(planIdsOfQuery('plan=-1&run=abc')).toEqual({ plan: 0, run: 0 })
     expect(planIdsOfQuery('')).toEqual({ plan: 0, run: 0 })
+  })
+})
+
+import { hourlyPruneHint, hourlySteps } from './backup.js'
+
+describe('hourly schedule', () => {
+  const t = (k, v) => k + (v ? JSON.stringify(v) : '')
+  const valid = () => {
+    const f = emptyPlan()
+    f.name = 'x'
+    f.repositoryId = 1
+    f.selection.paths = '/nas/a'
+    f.prune.daily = '7'
+    f.prune.weekly = '0'
+    f.prune.monthly = '0'
+    f.prune.yearly = '0'
+    return f
+  }
+  it('describes the schedule', () => {
+    expect(scheduleText({ kind: 'hourly', everyHours: 3 }, t, 'de')).toBe('backup.schedule.hourlyAll{"n":3}')
+    expect(scheduleText({ kind: 'hourly', everyHours: 3, from: '07:00', to: '22:00' }, t, 'de')).toBe(
+      'backup.schedule.hourlyWindow{"n":3,"from":"07:00","to":"22:00"}',
+    )
+    expect(hourlySteps).toHaveLength(12)
+  })
+  it('sends every hours and the window only for hourly', () => {
+    const f = valid()
+    f.schedule.kind = 'hourly'
+    f.schedule.everyHours = '3'
+    f.schedule.from = '22:00'
+    f.schedule.to = '06:00'
+    f.prune.hourly = '24'
+    expect(planErrors(f, true)).toEqual([])
+    const body = planBody(f)
+    expect(body.schedule).toMatchObject({ kind: 'hourly', everyHours: 3, from: '22:00', to: '06:00' })
+    expect(body.prune).toEqual({ hourly: 24, daily: 7, weekly: 0, monthly: 0, yearly: 0, within: 0 })
+    f.schedule.kind = 'daily'
+    const daily = planBody(f)
+    expect(daily.schedule.everyHours).toBeUndefined()
+    expect(daily.schedule.from).toBeUndefined()
+  })
+  it('reads hourly plans and fills defaults for older ones', () => {
+    const f = planForm({ name: 'p', schedule: { kind: 'hourly', everyHours: 2, from: '07:00', to: '22:00' }, prune: { hourly: 12, daily: 7 } })
+    expect(f.schedule).toMatchObject({ kind: 'hourly', everyHours: 2, from: '07:00', to: '22:00', time: '03:00' })
+    expect(f.prune.hourly).toBe(12)
+    const old = planForm({ name: 'p', schedule: { kind: 'daily', time: '04:00' }, prune: { daily: 7 } })
+    expect(old.schedule).toMatchObject({ everyHours: 1, from: '', to: '', time: '04:00' })
+    expect(old.prune.hourly).toBe('')
+  })
+  it('validates every hours and the window', () => {
+    const f = valid()
+    f.schedule.kind = 'hourly'
+    f.schedule.time = ''
+    expect(planErrors(f, true)).toEqual([])
+    f.schedule.everyHours = 13
+    f.schedule.from = '07:00'
+    expect(planErrors(f, true)).toEqual(['everyHours', 'to'])
+    f.schedule.everyHours = 0
+    f.schedule.from = '25:00'
+    f.schedule.to = '22:00'
+    expect(planErrors(f, true)).toEqual(['everyHours', 'from'])
+  })
+  it('treats keep hourly as optional and counts it', () => {
+    expect(pruneErrors({ daily: 0, weekly: 0, monthly: 0, yearly: 0, hourly: 24 })).toEqual([])
+    expect(pruneErrors({ daily: 1, weekly: 0, monthly: 0, yearly: 0, hourly: '' })).toEqual([])
+    expect(pruneErrors({ daily: 1, weekly: 0, monthly: 0, yearly: 0, hourly: -1 })).toEqual(['hourly'])
+    expect(pruneErrors({ daily: 1, weekly: 0, monthly: 0, yearly: 0, hourly: 10001 })).toEqual(['hourly'])
+    expect(pruneErrors({ daily: 0, weekly: 0, monthly: 0, yearly: 0, hourly: 0 })).toEqual(['all'])
+  })
+  it('hints when hourly runs keep only one archive per day', () => {
+    const f = valid()
+    expect(hourlyPruneHint(f)).toBe(false)
+    f.schedule.kind = 'hourly'
+    expect(hourlyPruneHint(f)).toBe(true)
+    f.prune.hourly = '24'
+    expect(hourlyPruneHint(f)).toBe(false)
+    f.prune.hourly = ''
+    f.schedule.skipPrune = true
+    expect(hourlyPruneHint(f)).toBe(false)
+  })
+  it('allows two days without a backup like daily', () => {
+    const plan = { id: 1, enabled: true, lastRun: sec - 3 * 86400, lastOk: sec - 3 * 86400, schedule: { kind: 'hourly', everyHours: 1 } }
+    expect(planState(plan, [], now)).toBe('warning')
+    expect(planState({ ...plan, lastRun: sec - 3600, lastOk: sec - 3600 }, [], now)).toBe('ok')
+  })
+  it('carries keep hourly in repository defaults', () => {
+    const f = repoDefaultsForm({ defaults: { prune: { hourly: 24, daily: 7 }, excludes: [], compression: 'zlib' } })
+    expect(f.prune.hourly).toBe('24')
+    expect(repoDefaultsBody(f).prune.hourly).toBe(24)
+    const g = emptyPlan()
+    applyRepoDefaults(g, { defaults: { prune: { hourly: 48 }, excludes: [], compression: 'zlib' } })
+    expect(g.prune).toMatchObject({ hourly: '48', daily: '0' })
   })
 })

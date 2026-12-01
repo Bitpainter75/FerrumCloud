@@ -335,6 +335,13 @@
   gap: 0 10px;
 }
 
+/* Ausdünnen: stündlich, täglich, wöchentlich, monatlich, jährlich. */
+.bk-cols5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0 10px;
+}
+
 .bk-seg {
   display: flex;
   flex-wrap: wrap;
@@ -398,7 +405,8 @@
 
 @media (max-width: 640px) {
   .bk-cols,
-  .bk-cols4 {
+  .bk-cols4,
+  .bk-cols5 {
     grid-template-columns: 1fr 1fr;
   }
 

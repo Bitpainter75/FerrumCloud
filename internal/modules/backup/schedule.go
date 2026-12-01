@@ -14,6 +14,9 @@ import (
 // "manual". Gerechnet in der Zeitzone von after (der des Containers, TZ). Fällt die Uhrzeit in
 // die Lücke der Sommerzeitumstellung, schiebt time.Date sie um die Lücke nach hinten.
 func nextRun(s Schedule, after time.Time) time.Time {
+	if s.Kind == "hourly" {
+		return hourlyNext(s, after)
+	}
 	if s.Kind != "daily" && s.Kind != "weekly" {
 		return time.Time{}
 	}
@@ -38,6 +41,50 @@ func nextRun(s Schedule, after time.Time) time.Time {
 		c = at(d + days + 7)
 	}
 	return c
+}
+
+// hourlyNext rechnet "hourly": Läufe zu From plus k mal EveryHours Stunden (Uhrzeit der Wand in
+// der Zeitzone von after), solange sie im Fenster liegen; das Ende To zählt mit. Ohne Fenster
+// beginnt der Tag um 00:00 und das Fenster ist 24 Stunden lang, ohne sein Ende (00:00 des
+// nächsten Tages ist dessen erster Lauf). Ist To vor From, reicht das Fenster über Mitternacht
+// in den nächsten Tag; From gleich To heißt 24 Stunden ab From. Jeder Tag beginnt neu bei From,
+// unabhängig davon, wo der Vortag aufhörte. Bei der Umstellung der Sommerzeit gilt die Uhrzeit:
+// was in die Lücke fällt, schiebt time.Date nach hinten (gleiche Zeitpunkte ergeben einen Lauf),
+// die doppelte Stunde läuft einmal.
+func hourlyNext(s Schedule, after time.Time) time.Time {
+	if s.EveryHours < 1 || s.EveryHours > 12 {
+		return time.Time{}
+	}
+	from, length, endIncl := 0, 24*60, false
+	if s.From != "" || s.To != "" {
+		f, err1 := time.Parse("15:04", s.From)
+		t, err2 := time.Parse("15:04", s.To)
+		if err1 != nil || err2 != nil {
+			return time.Time{}
+		}
+		from = f.Hour()*60 + f.Minute()
+		to := t.Hour()*60 + t.Minute()
+		if to > from {
+			length, endIncl = to-from, true
+		} else if to < from {
+			length, endIncl = to+24*60-from, true
+		}
+	}
+	step := s.EveryHours * 60
+	y, mo, d := after.Date()
+	loc := after.Location()
+	var best time.Time
+	// Das Fenster des Vortags kann in den heutigen Tag reichen; der Beginn des Fensters von
+	// morgen ist immer ein Kandidat, also genügen drei Tage.
+	for day := d - 1; day <= d+1; day++ {
+		for off := 0; off < length || (endIncl && off == length); off += step {
+			c := time.Date(y, mo, day, 0, from+off, 0, 0, loc)
+			if c.After(after) && (best.IsZero() || c.Before(best)) {
+				best = c
+			}
+		}
+	}
+	return best
 }
 
 // collectFolders bestimmt die Quellen einer Auswahl, wie collect_folders in borg-hetzner:

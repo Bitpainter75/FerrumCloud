@@ -168,6 +168,46 @@ export async function installFakes(ctx, { lang }) {
       return route.fulfill({ response: res, body })
     })
   }
+  // Ordnerwahl des Servers: "/" und "/nas" wie in einem Container auf dem NAS, nie die Ordner
+  // des lokalen Rechners; das Datenverzeichnis ist der Temp-Ordner (im Bild /data).
+  if (tmp) {
+    const de = lang === 'de'
+    const d = (dir, name, extra = {}) => ({ name, path: (dir === '/' ? '' : dir) + '/' + name, ...extra })
+    const roots = [
+      { kind: 'data', path: '/data' },
+      { kind: 'area', name: de ? 'Fotos' : 'Photos', path: de ? '/nas/Fotos' : '/nas/Photos' },
+      { kind: 'nas', path: '/nas' },
+      { kind: 'root', path: '/' },
+    ]
+    const fixed = {
+      '/': ['bin', 'data', 'dev', 'etc', 'home', 'lib', 'mnt', 'nas', 'opt', 'proc', 'root', 'run', 'srv', 'sys', 'tmp', 'usr', 'var'].map((n) =>
+        d('/', n, ['dev', 'proc', 'run', 'sys'].includes(n) ? { system: true } : {}),
+      ),
+      '/nas': (de ? ['docker', 'Dokumente', 'Fotos', 'homes', 'Musik', 'Videos'] : ['docker', 'Documents', 'homes', 'Music', 'Photos', 'Videos']).map((n) => d('/nas', n)),
+    }
+    fixed['/nas'].push(d('/nas', de ? 'aktuell' : 'current', { symlink: true }))
+    await ctx.route(/\/api\/m\/backup\/fs\/list/, async (route) => {
+      const url = new URL(route.request().url())
+      const p = url.searchParams.get('path') || '/'
+      if (fixed[p]) {
+        return json(route, { path: p, parent: p === '/' ? '' : '/', roots, entries: fixed[p] })
+      }
+      if (p !== '/data' && !p.startsWith('/data/')) {
+        return json(route, { path: p, parent: p.slice(0, p.lastIndexOf('/')) || '/', roots, entries: [] })
+      }
+      url.searchParams.set('path', tmp + p)
+      const res = await route.fetch({ url: url.toString() })
+      const out = await res.json()
+      const fix = (s) => (s || '').split(tmp + '/data').join('/data').split(tmp).join('/tmp')
+      if (out.path) {
+        out.path = fix(out.path)
+        out.parent = fix(out.parent)
+        out.roots = roots
+        out.entries = (out.entries || []).map((e) => ({ ...e, path: fix(e.path) }))
+      }
+      return json(route, out, res.status())
+    })
+  }
   const remote = remoteData(lang)
   await ctx.route(/\/api\/m\/deploy\/(connections|remote)/, (route) => {
     const p = new URL(route.request().url()).pathname.replace('/api/m/deploy', '')

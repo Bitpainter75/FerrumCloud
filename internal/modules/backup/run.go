@@ -577,7 +577,7 @@ func (m *Module) pruneTarget(ctx context.Context, lr *liveRun, lopt borgOpts, ac
 	for _, k := range []struct {
 		flag string
 		n    int
-	}{{"--keep-daily", p.Prune.Daily}, {"--keep-weekly", p.Prune.Weekly}, {"--keep-monthly", p.Prune.Monthly}, {"--keep-yearly", p.Prune.Yearly}} {
+	}{{"--keep-hourly", p.Prune.Hourly}, {"--keep-daily", p.Prune.Daily}, {"--keep-weekly", p.Prune.Weekly}, {"--keep-monthly", p.Prune.Monthly}, {"--keep-yearly", p.Prune.Yearly}} {
 		if k.n > 0 {
 			pargs = append(pargs, fmt.Sprintf("%s=%d", k.flag, k.n))
 		}

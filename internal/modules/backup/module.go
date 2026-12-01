@@ -57,6 +57,8 @@ type Module struct {
 	restorer Restorer
 	// restoreError übersetzt Fehler des Restorers in Status und Code (files.ErrorStatus).
 	restoreError func(error) (int, string, bool)
+	// folderRoots nennt die Serverordner der Ablage für die Ordnerwahl (fsbrowse.go).
+	folderRoots func(ctx context.Context) []FolderRoot
 
 	// Austauschbar für Tests: Programm, Wartezeit zwischen Versuchen von borg create, Frist
 	// zwischen SIGINT und hartem Beenden.

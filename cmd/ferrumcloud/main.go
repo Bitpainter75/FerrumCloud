@@ -153,6 +153,17 @@ func run() error {
 	backupModule.SetSecrets(secretBox)
 	backupModule.SetNotifier(notifications)
 	backupModule.SetRestorer(filesModule, files.ErrorStatus)
+	// Ordnerwahl auf dem Server: die Serverordner der Ablage als Einstiege.
+	backupModule.SetFolderRoots(func(ctx context.Context) []backup.FolderRoot {
+		vols, _ := filesModule.Volumes(ctx)
+		var out []backup.FolderRoot
+		for _, v := range vols {
+			if v.AreaID > 0 {
+				out = append(out, backup.FolderRoot{Kind: "area", Name: v.Name, Path: v.Dir})
+			}
+		}
+		return out
+	})
 	for _, j := range backupModule.Jobs() {
 		if err := sched.Add(j); err != nil {
 			return err

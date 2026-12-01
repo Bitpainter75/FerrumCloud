@@ -274,6 +274,16 @@ export async function defineMain(env) {
     await sleep(600)
   }
   scene('backup', '/m/backup', backupPlan)
+  // Ordnerwahl des Servers aus einem neuen Plan (Quellen); sie beginnt im Datenverzeichnis
+  // des Demo-Servers (Temp-Ordner).
+  scene('server-folder', '/m/backup/plans', async (page) => {
+    await page.getByRole('button', { name: T('backup.plan.add') }).first().click()
+    await page.getByRole('button', { name: T('fspick.button') }).first().click()
+    await page.locator('.fsp .row').first().waitFor({ timeout: 10000 })
+    await page.locator('.fsp .roots button', { hasText: T('fspick.root.nas') }).click()
+    await page.locator('.fsp .row', { hasText: lang === 'de' ? 'Fotos' : 'Photos' }).click()
+    await sleep(600)
+  })
   scene('system', '/m/system')
   // Verbindungen für die Zwei-Fenster-Ansicht, Einträge vorgetäuscht (fakes.mjs).
   scene('connections', '/m/deploy/connections')
