@@ -1476,4 +1476,25 @@ ALTER TABLE shares ADD COLUMN doc_id INTEGER REFERENCES documents(id) ON DELETE 
 CREATE INDEX shares_doc ON shares(doc_id) WHERE doc_id IS NOT NULL;
 ALTER TABLE trash_shares ADD COLUMN doc_id INTEGER;
 `,
+	// 40: Verbindungen (SFTP) für die Zwei-Fenster-Ansicht der Ablage, nur für Administratoren
+	// (Modul deploy). Anmeldung mit einem SSH-Schlüssel des Backups oder mit Kennwort (nur
+	// verschlüsselt, internal/secrets). Der bestätigte Host-Schlüssel liegt als Datei unter
+	// data/deploy/known_hosts/conn-<id>; hier steht nur sein Fingerabdruck. Einen benutzten
+	// Schlüssel kann das Backup nicht löschen (in_use).
+	`
+CREATE TABLE remote_connections (
+	id                   INTEGER PRIMARY KEY,
+	name                 TEXT    NOT NULL,
+	host                 TEXT    NOT NULL,
+	port                 INTEGER NOT NULL DEFAULT 22,
+	username             TEXT    NOT NULL,
+	auth                 TEXT    NOT NULL CHECK (auth IN ('key', 'password')),
+	ssh_key_id           INTEGER REFERENCES backup_ssh_keys(id),
+	password             TEXT    NOT NULL DEFAULT '',
+	start_path           TEXT    NOT NULL DEFAULT '',
+	host_key_fingerprint TEXT    NOT NULL DEFAULT '',
+	created_by           INTEGER REFERENCES users(id) ON DELETE SET NULL,
+	created_at           INTEGER NOT NULL
+);
+`,
 }

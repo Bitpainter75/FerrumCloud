@@ -165,6 +165,8 @@ func run() error {
 	deployModule.SetNotifier(notifications)
 	deployModule.SetKeys(backupModule)
 	deployModule.SetFolders(filesModule, files.ErrorStatus)
+	deployModule.SetLocal(filesModule)
+	deployModule.SetSecrets(secretBox)
 	for _, j := range deployModule.Jobs() {
 		if err := sched.Add(j); err != nil {
 			return err

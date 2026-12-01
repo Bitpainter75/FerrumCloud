@@ -99,6 +99,24 @@ A click puts the cursor on an item. <kbd>Ctrl</kbd> marks single items, <kbd>Shi
 
 With <kbd>F5</kbd> and <kbd>F6</kbd> FerrumCloud asks briefly first; the folder of the other half is already in the field and can still be changed. The key bar at the bottom shows the same keys to click. Dragging between the halves works too, of course, and files from your file manager land in the half you drop them on.
 
+### Working with a server
+
+Administrators can open a folder on a server in the right half instead of a folder of the storage, for example the files of a website. A small switch at the very left of the header of the right half chooses the source: **Storage** or one of the [connections](12-administration.html#connections), plus the targets of **Transfer to server**. The half then shows the start folder on the server with breadcrumbs from `/`, folders first, with size and modification time. The browser remembers the choice.
+
+![On the right a folder on a web server, on the left the storage](images/files-remote.png)
+
+The usual keys apply: <kbd>F5</kbd> copies into the other half, so from the server into the storage or the other way round, <kbd>F6</kbd> moves (the source only disappears once everything in it has been transferred), <kbd>F7</kbd> creates a folder, <kbd>F2</kbd> renames, <kbd>F8</kbd> deletes, <kbd>Enter</kbd> opens a folder, <kbd>Backspace</kbd> goes up one level. Dragging between the halves always copies; dragging inside the server half onto a folder moves there. If a name is already taken at the target, the [conflict dialog](#when-a-name-is-already-taken) asks as usual.
+
+A transfer keeps running in the background; the bottom of the server half shows its progress and **Cancel**. Only one runs at a time.
+
+Good to know:
+
+- On the storage side its permissions apply: you only write into the storage where you have write access, and links (symlinks) in the storage are never transferred.
+- There is no trash on the server. Deleting and **Replace** in the conflict dialog remove things there for good; a replaced folder is replaced as a whole. When you replace in the storage, the old version goes to the trash as always.
+- Files arrive on the server under a temporary name first and are renamed afterwards, so a cancelled transfer never leaves half a file under the real name.
+- The server half has no viewer, thumbnails, search, permissions or shares. To look at a file from the server, copy it into the storage.
+- Links on the server show a small chain icon; they are skipped when a folder is copied.
+
 ## Viewing files
 
 A double-click opens a file in the viewer. <kbd>Left arrow</kbd> and <kbd>Right arrow</kbd> step to the previous and next file in the folder, <kbd>Esc</kbd> closes the viewer.

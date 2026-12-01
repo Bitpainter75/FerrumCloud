@@ -99,6 +99,24 @@ Ein Klick setzt den Zeiger auf einen Eintrag. Mit <kbd>Strg</kbd> markierst du e
 
 Bei <kbd>F5</kbd> und <kbd>F6</kbd> fragt FerrumCloud kurz nach; der Zielordner der anderen Hälfte steht schon im Feld und lässt sich noch ändern. Die Tastenleiste am unteren Rand zeigt dieselben Tasten zum Anklicken. Ziehen zwischen den Hälften geht natürlich auch, und Dateien aus deinem Dateimanager landen in der Hälfte, über der du sie loslässt.
 
+### Mit einem Server arbeiten
+
+Administratoren können in der rechten Hälfte statt eines Ordners der Ablage einen Ordner auf einem Server öffnen, etwa die Dateien einer Website. Dafür steht ganz links im Kopf der rechten Hälfte ein kleiner Umschalter: **Ablage** oder eine der [Verbindungen](12-administration.html#verbindungen), dazu die Ziele von **Auf Server übertragen**. Die Hälfte zeigt dann den Startordner des Servers mit Brotkrumen ab `/`, Ordner zuerst, mit Größe und Änderungszeit. Die Wahl merkt sich der Browser.
+
+![Rechts ein Ordner auf einem Webserver, links die Ablage](images/files-remote.png)
+
+Es gelten dieselben Tasten wie sonst: <kbd>F5</kbd> kopiert in die andere Hälfte, also vom Server in die Ablage oder umgekehrt, <kbd>F6</kbd> verschiebt (die Quelle verschwindet erst, wenn alles darin übertragen ist), <kbd>F7</kbd> legt einen Ordner an, <kbd>F2</kbd> benennt um, <kbd>F8</kbd> löscht, <kbd>Enter</kbd> öffnet einen Ordner, <kbd>Rücktaste</kbd> geht eine Ebene höher. Ziehen zwischen den Hälften kopiert immer; ziehst du innerhalb der Server-Hälfte auf einen Ordner, wird dorthin verschoben. Ist ein Name im Ziel schon vergeben, fragt der [Konfliktdialog](#wenn-ein-name-schon-vergeben-ist) wie gewohnt.
+
+Eine Übertragung läuft im Hintergrund weiter; unten in der Server-Hälfte stehen Fortschritt und **Abbrechen**. Es läuft immer nur eine zur Zeit.
+
+Gut zu wissen:
+
+- Auf der Seite der Ablage gelten ihre Rechte: In die Ablage schreibst du nur, wo du Schreibrecht hast, und Verknüpfungen (Symlinks) in der Ablage werden nie übertragen.
+- Auf dem Server gibt es keinen Papierkorb. Löschen und **Ersetzen** im Konfliktdialog entfernen dort endgültig; ein ersetzter Ordner wird ganz ersetzt. Ersetzt du in der Ablage, geht die alte Fassung wie immer in den Papierkorb.
+- Dateien kommen auf dem Server erst unter einem Zwischennamen an und werden dann umbenannt; ein Abbruch hinterlässt also keine halbe Datei unter dem richtigen Namen.
+- Ansehen, Vorschaubilder, Suche, Rechte und Freigaben gibt es in der Server-Hälfte nicht. Eine Datei vom Server schaust du dir an, indem du sie in die Ablage kopierst.
+- Verknüpfungen auf dem Server erscheinen mit einem kleinen Kettensymbol; beim Kopieren eines Ordners werden sie übersprungen.
+
 ## Dateien ansehen
 
 Ein Doppelklick öffnet eine Datei im Betrachter. Mit <kbd>Pfeil links</kbd> und <kbd>Pfeil rechts</kbd> blätterst du zur vorigen und nächsten Datei des Ordners, <kbd>Esc</kbd> schließt den Betrachter.

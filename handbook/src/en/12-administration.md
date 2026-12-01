@@ -167,6 +167,20 @@ sudo find /var/www/site -type d -exec chmod g+s {} +
 
 The first line adds the user to the group (effective from the next sign in), the second and third give the group the folder with write access, the last makes new files and folders belong to the group as well. New files get the permissions the SFTP service sets, usually read only for the group. If other members of the group should change them too, set the line `Subsystem sftp internal-sftp -u 0002` in `/etc/ssh/sshd_config` and restart the SSH service.
 
+## Connections
+
+Under **Settings**, **Connections** you set up servers that the right half of the [two-pane view](03-files.html#working-with-a-server) can open. The connection uses SFTP; on the server the user only needs SFTP, no shell.
+
+![The Connections page](images/connections.png)
+
+1. Choose **New connection** and enter **Name**, **Server** (name or IP address), **Port** (default 22) and **User**.
+2. Choose how to sign in: an **SSH key** from the backup (its public part goes into `~/.ssh/authorized_keys` of the user on the server) or a **Password**. The password is stored encrypted and never leaves the server; a key is still the better choice. When editing, an empty password field keeps the stored password.
+3. Optionally enter a **Start folder**, for example `/var/www`; when empty, the half opens the home folder of the user.
+4. **Test connection**: FerrumCloud fetches the host key, shows its fingerprint, signs in once and lists the entries of the start folder. Compare the fingerprint with the server (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Saving only works with exactly this fingerprint; if the server shows a different one later, every connection fails until you test and save again.
+5. Save. The icon with the two columns opens the storage with this connection on the right.
+
+The targets of [Transfer to server](#transfer-to-server) can be chosen in the switch of the right half as well, with their target folder as start folder; no separate connection is needed for them. What you may do on the server is decided by the permissions of the user there (see [Write access on the server](#write-access-on-the-server)).
+
 ## System
 
 ![The system page](images/system.png)

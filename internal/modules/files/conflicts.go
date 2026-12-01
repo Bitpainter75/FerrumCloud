@@ -38,6 +38,9 @@ type conflictItem struct {
 	Name     string `json:"name,omitempty"`
 	Size     int64  `json:"size,omitempty"`
 	Modified int64  `json:"modified,omitempty"`
+	// IsDir: der kommende Eintrag ist ein Ordner (etwa von einer Verbindung in der
+	// Zwei-Fenster-Ansicht); nur für die Karten im Dialog.
+	IsDir bool `json:"isDir,omitempty"`
 }
 
 type conflictReq struct {
@@ -155,7 +158,10 @@ func (m *Module) handleConflicts(w http.ResponseWriter, r *http.Request) {
 			if !ok {
 				continue
 			}
-			incoming = conflictSide{Name: path.Base(name), Size: it.Size, Modified: it.Modified, Kind: kindOfName(name)}
+			incoming = conflictSide{Name: path.Base(name), Size: it.Size, Modified: it.Modified, Kind: kindOfName(name), IsDir: it.IsDir}
+			if it.IsDir {
+				incoming.Size, incoming.Kind = 0, ""
+			}
 			rel, key = name, it.Name
 		}
 		target := join(dst.path, rel)

@@ -19,6 +19,8 @@ type TreeFile struct {
 	Path  string
 	Size  int64
 	Mtime int64
+	// Dir: ein Ordner (nur bei ListTreeAllAs).
+	Dir bool
 }
 
 // ErrTreeTooLarge meldet, dass unter dem Ordner mehr Dateien liegen als erlaubt.

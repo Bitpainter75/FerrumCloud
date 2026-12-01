@@ -114,10 +114,11 @@ func (m *Module) deleteKey(ctx context.Context, id int64) error {
 		return err
 	}
 	var n int
-	// Auch Ziele des Moduls deploy (Auf Server übertragen) verwenden diese Schlüssel.
+	// Auch Ziele und Verbindungen des Moduls deploy verwenden diese Schlüssel.
 	if err := m.db.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM backup_repositories WHERE ssh_key_id = ?) +
 		(SELECT COUNT(*) FROM backup_plans WHERE base_ssh_key_id = ?) +
-		(SELECT COUNT(*) FROM deploy_targets WHERE ssh_key_id = ?)`, id, id, id).Scan(&n); err != nil {
+		(SELECT COUNT(*) FROM deploy_targets WHERE ssh_key_id = ?) +
+		(SELECT COUNT(*) FROM remote_connections WHERE ssh_key_id = ?)`, id, id, id, id).Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {

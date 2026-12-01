@@ -31,6 +31,7 @@
     ondropitems,
     onuploadfiles,
     oncursor,
+    head,
   } = $props()
 
   // Vorgabe in dieser Ansicht ist die kompakte Liste; ein Eintrag je Ordner (lib/viewprefs.js)
@@ -197,7 +198,8 @@
     draggable: finePointer(),
     start: (e, it) => {
       const list = marks.has(it.key) ? items.filter((i) => marks.has(i.key)) : [it]
-      startDrag(e, { area, paths: list.map((i) => i.path) })
+      // items: Angaben für die Konfliktprüfung, wenn auf eine Verbindung gezogen wird.
+      startDrag(e, { area, paths: list.map((i) => i.path), items: list.map(({ name, isDir, size, mtime, path }) => ({ name, isDir, size, mtime, path })) })
     },
     accepts: (e, it) => canDropInto(currentDrag(e), it.area, it.path),
     drop: (e, it) => dropOn(e, it.area, it.path),
@@ -364,6 +366,8 @@
   ondrop={paneDrop}
 >
   <header class="phead">
+    <!-- head: Umschalter der Quelle in der rechten Hälfte (Administratoren, RemotePane). -->
+    {#if head}{@render head()}{/if}
     <div class="pcrumbs">
       <button class="crumb" disabled={entry !== '' || path === ''} onclick={() => locate(area, entry)}>{areaLabel?.(areaObj) || ''}</button>
       {#each crumbs(path, entry) as c (c.path)}

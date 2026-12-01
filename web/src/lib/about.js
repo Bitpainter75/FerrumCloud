@@ -29,6 +29,8 @@ export const serverProjects = [
   { id: 'go-vcard', name: 'go-vcard', module: 'github.com/emersion/go-vcard', license: 'MIT', url: 'https://github.com/emersion/go-vcard' },
   { id: 'go-ical', name: 'go-ical', module: 'github.com/emersion/go-ical', license: 'MIT', url: 'https://github.com/emersion/go-ical' },
   { id: 'rrule-go', name: 'rrule-go', module: 'github.com/teambition/rrule-go', license: 'MIT', url: 'https://github.com/teambition/rrule-go' },
+  { id: 'pkg-sftp', name: 'sftp', module: 'github.com/pkg/sftp', license: 'BSD-2-Clause', url: 'https://github.com/pkg/sftp' },
+  { id: 'kr-fs', name: 'kr/fs', module: 'github.com/kr/fs', license: 'BSD-3-Clause', url: 'https://github.com/kr/fs' },
   { id: 'dhowden-tag', name: 'tag', module: 'github.com/dhowden/tag', license: 'BSD-2-Clause', url: 'https://github.com/dhowden/tag' },
   { id: 'bluemonday', name: 'bluemonday', module: 'github.com/microcosm-cc/bluemonday', license: 'BSD-3-Clause', url: 'https://github.com/microcosm-cc/bluemonday' },
   { id: 'douceur', name: 'douceur', module: 'github.com/aymerick/douceur', license: 'MIT', url: 'https://github.com/aymerick/douceur' },

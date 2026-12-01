@@ -167,6 +167,20 @@ sudo find /var/www/site -type d -exec chmod g+s {} +
 
 Die erste Zeile nimmt den Benutzer in die Gruppe auf (gilt ab der nächsten Anmeldung), die zweite und dritte geben der Gruppe den Ordner samt Schreibrecht, die letzte sorgt dafür, dass neue Dateien und Ordner ebenfalls der Gruppe gehören. Neue Dateien bekommen die Rechte, die der SFTP-Dienst vorgibt, meist nur Lesen für die Gruppe. Sollen auch andere Mitglieder der Gruppe sie ändern, stelle in `/etc/ssh/sshd_config` die Zeile `Subsystem sftp internal-sftp -u 0002` ein und starte den SSH-Dienst neu.
 
+## Verbindungen
+
+Unter **Einstellungen**, **Verbindungen** richtest du Server ein, die die rechte Hälfte der [Zwei-Fenster-Ansicht](03-files.html#mit-einem-server-arbeiten) öffnen kann. Verbunden wird per SFTP; auf dem Server braucht der Benutzer nur SFTP, keine Shell.
+
+![Die Seite Verbindungen](images/connections.png)
+
+1. **Neue Verbindung** wählen und **Name**, **Server** (Name oder IP-Adresse), **Port** (Vorgabe 22) und **Benutzer** angeben.
+2. Die Anmeldung wählen: **SSH-Schlüssel** aus dem Backup (der öffentliche Teil steht auf dem Server in `~/.ssh/authorized_keys` des Benutzers) oder **Kennwort**. Das Kennwort wird verschlüsselt gespeichert und verlässt den Server nie; ein Schlüssel ist trotzdem die bessere Wahl. Beim Bearbeiten bleibt ein leeres Kennwortfeld beim gespeicherten Kennwort.
+3. Wahlweise einen **Startordner** angeben, etwa `/var/www`; leer öffnet die Hälfte das Heimatverzeichnis des Benutzers.
+4. **Verbindung testen**: FerrumCloud holt den Host-Schlüssel, zeigt seinen Fingerabdruck, meldet sich zur Probe an und nennt die Einträge im Startordner. Vergleiche den Fingerabdruck mit dem Server (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Gespeichert wird nur mit genau diesem Fingerabdruck; zeigt der Server später einen anderen, scheitert jede Verbindung, bis du erneut testest und speicherst.
+5. Speichern. Das Symbol mit den zwei Spalten öffnet die Ablage gleich mit dieser Verbindung rechts.
+
+Die Ziele von [Auf Server übertragen](#auf-server-übertragen) stehen im Umschalter der rechten Hälfte ebenfalls zur Wahl, mit ihrem Zielordner als Startordner; dafür ist keine eigene Verbindung nötig. Was du auf dem Server tun darfst, bestimmen dort die Rechte des Benutzers (siehe [Schreibrechte auf dem Server](#schreibrechte-auf-dem-server)).
+
 ## System
 
 ![Die Seite System](images/system.png)

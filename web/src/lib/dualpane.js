@@ -87,7 +87,7 @@ export function cleanTargetPath(text) {
 
 const STORE_KEY = 'fnx-dual'
 
-const emptyState = { on: false, active: 0, details: false, panes: [null, null] }
+const emptyState = { on: false, active: 0, details: false, panes: [null, null], remote: null }
 
 // Ein Ort ist { area: Zahl, path: Text } oder null.
 function cleanLoc(l) {
@@ -97,15 +97,25 @@ function cleanLoc(l) {
   return { area, path: typeof l.path === 'string' ? l.path : '' }
 }
 
+// Die rechte Hälfte kann statt eines Ordners der Ablage eine Verbindung zeigen (nur
+// Administratoren, lib/remote.js): { ref: "c12" oder "t3", path: absoluter Pfad oder "" für den
+// Startordner }, sonst null.
+function cleanRemote(r) {
+  if (!r || typeof r !== 'object' || typeof r.ref !== 'string' || !/^[ct][1-9][0-9]{0,15}$/.test(r.ref)) return null
+  const path = typeof r.path === 'string' && r.path.startsWith('/') ? r.path : ''
+  return { ref: r.ref, path }
+}
+
 // normalizeState bringt einen gelesenen Zustand in die erwartete Form; Unsinn ergibt die Vorgabe.
 export function normalizeState(raw) {
-  if (!raw || typeof raw !== 'object') return { ...emptyState, panes: [null, null] }
+  if (!raw || typeof raw !== 'object') return { ...emptyState, panes: [null, null], remote: null }
   const panes = Array.isArray(raw.panes) ? raw.panes : []
   return {
     on: !!raw.on,
     active: raw.active === 1 ? 1 : 0,
     details: !!raw.details,
     panes: [cleanLoc(panes[0]), cleanLoc(panes[1])],
+    remote: cleanRemote(raw.remote),
   }
 }
 

@@ -74,19 +74,27 @@ describe('cleanTargetPath', () => {
 
 describe('dual state', () => {
   it('normalizes nonsense', () => {
-    expect(normalizeState(null)).toEqual({ on: false, active: 0, details: false, panes: [null, null] })
+    expect(normalizeState(null)).toEqual({ on: false, active: 0, details: false, panes: [null, null], remote: null })
     expect(normalizeState({ on: 1, active: 5, panes: [{ area: '3', path: 'x' }, { area: -1 }] })).toEqual({
       on: true,
       active: 0,
       details: false,
       panes: [{ area: 3, path: 'x' }, null],
+      remote: null,
     })
+  })
+
+  it('keeps a remote connection of the right pane', () => {
+    expect(normalizeState({ remote: { ref: 'c12', path: '/var/www' } }).remote).toEqual({ ref: 'c12', path: '/var/www' })
+    expect(normalizeState({ remote: { ref: 't3', path: 'relativ' } }).remote).toEqual({ ref: 't3', path: '' })
+    expect(normalizeState({ remote: { ref: 'x1', path: '/' } }).remote).toBe(null)
+    expect(normalizeState({ remote: { ref: 'c0' } }).remote).toBe(null)
   })
 
   it('saves and loads', () => {
     const s = memStorage()
     saveDualState({ on: true, active: 1, details: true, panes: [{ area: 1, path: '' }, { area: 2, path: 'Doku' }] }, s)
-    expect(loadDualState(s)).toEqual({ on: true, active: 1, details: true, panes: [{ area: 1, path: '' }, { area: 2, path: 'Doku' }] })
+    expect(loadDualState(s)).toEqual({ on: true, active: 1, details: true, panes: [{ area: 1, path: '' }, { area: 2, path: 'Doku' }], remote: null })
   })
 
   it('survives broken storage', () => {

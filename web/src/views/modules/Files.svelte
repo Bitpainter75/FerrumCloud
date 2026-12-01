@@ -56,6 +56,10 @@
   import PdfEditor from '../files/PdfEditor.svelte'
   import PdfMergeDialog from '../files/PdfMergeDialog.svelte'
   import FilePane from '../files/FilePane.svelte'
+  import RemotePane from '../files/RemotePane.svelte'
+  import SourcePicker from '../files/SourcePicker.svelte'
+  import * as remote from '../../lib/remotejob.svelte.js'
+  import { cleanRemoteInput, remoteBase } from '../../lib/remote.js'
   import { fkeys, keyAction, cleanTargetPath, loadDualState, saveDualState, tabSwitches } from '../../lib/dualpane.js'
   import { menuKeys } from '../../lib/filemenu.js'
   import { isAudioName, isTagEditable, musicActionLink, audioFilesOf, folderTracks, albumOrder } from '../../lib/music.js'
@@ -374,7 +378,106 @@
   }
 
   let activeLoc = $derived(dualShown ? validLoc(dual.panes[dual.active]) : null)
-  let dualDetail = $derived(dualShown ? paneCursors[dual.active] : null)
+
+  // --- Verbindung in der rechten Hälfte (nur Administratoren, lib/remotejob.svelte.js) ---
+
+  // Die rechte Hälfte zeigt statt der Ablage einen Ordner auf einem SFTP-Server.
+  let remoteShown = $derived(dualShown && !!me?.isAdmin && !!dual.remote)
+  let remoteActive = $derived(remoteShown && dual.active === 1)
+  let dualDetail = $derived(dualShown && !remoteActive ? paneCursors[dual.active] : null)
+
+  // setRemote wechselt die Quelle der rechten Hälfte: eine Verbindung ("c12", "t3") oder null.
+  function setRemote(ref) {
+    setDual({ remote: ref ? { ref, path: '' } : null, active: 1 })
+  }
+
+  function locateRemote(ref, path) {
+    setDual({ remote: { ref, path }, active: 1 })
+  }
+
+  // Nach einer Übertragung: beide Hälften neu laden und Fehler nennen.
+  function remoteDone(j) {
+    refreshPanes()
+    const msg = remote.resultText(j)
+    if (msg) error = msg
+  }
+
+  async function remoteCall(fn) {
+    try {
+      return await fn()
+    } catch (err) {
+      error = remote.remoteErrorText(err, t)
+      return null
+    }
+  }
+
+  // F5 und F6 zwischen Ablage und Server, mit Rückfrage zum Ziel wie in der Ablage.
+  async function remoteTransfer(copy) {
+    const src = activePane()
+    const list = src?.getTargets() ?? []
+    if (!list.length) return
+    const ref = dual.remote.ref
+    if (remoteActive) {
+      const to = validLoc(dual.panes[0])
+      if (!paneRefs[0]?.canWrite()) {
+        error = t('files.dual.noWrite')
+        return
+      }
+      const label = areaLabel(areas.find((a) => a.id === to.area))
+      const text = await askText(t(copy ? 'files.dual.copyTo' : 'files.dual.moveTo', { n: list.length, area: label }), '/' + to.path)
+      if (text === null || text === undefined) return
+      const target = cleanTargetPath(text)
+      if (target === null) {
+        error = t('files.dual.badPath')
+        return
+      }
+      if (await remoteCall(() => remote.download(ref, list, to.area, target, !copy, remoteDone))) src.clearMarks()
+      return
+    }
+    if (!copy && !src.canWrite()) {
+      error = t('files.dual.noWrite')
+      return
+    }
+    const from = validLoc(dual.panes[0])
+    const here = paneRefs[1]?.place()?.path || '/'
+    const text = await askText(t(copy ? 'remote.copyTo' : 'remote.moveTo', { n: list.length }), here)
+    if (text === null || text === undefined) return
+    const target = cleanRemoteInput(text)
+    if (target === null) {
+      error = t('files.dual.badPath')
+      return
+    }
+    if (await remoteCall(() => remote.upload(ref, from.area, list, target, !copy, remoteDone))) src.clearMarks()
+  }
+
+  // Ziehen: auf die Verbindung (hochladen oder innerhalb des Servers verschieben) und von ihr in
+  // die Ablage (herunterladen). Zwischen Ablage und Server wird beim Ziehen immer kopiert.
+  async function remoteDropOnRemote(drag, toPath) {
+    const ref = dual.remote.ref
+    if (drag.remote) {
+      const msg = await remoteCall(() => remote.moveWithin(ref, drag.paths, toPath))
+      if (msg) error = msg
+      refreshPanes()
+      return
+    }
+    const items = drag.items || drag.paths.map((p) => ({ name: remoteBase(p), path: p, isDir: false, size: 0, mtime: 0 }))
+    await remoteCall(() => remote.upload(ref, drag.area, items, toPath, false, remoteDone))
+  }
+
+  function remoteMenu(it) {
+    const pane = paneRefs[1]
+    const list = pane?.getTargets() ?? [it]
+    const multi = list.length > 1 && list.some((x) => x.key === it.key)
+    const out = []
+    if (it.isDir && !multi) out.push({ icon: 'folder', label: t('files.open'), action: () => locateRemote(dual.remote.ref, it.path) })
+    out.push({ icon: 'copy', label: t('files.dual.copyOther'), action: () => remoteTransfer(true) })
+    out.push({ icon: 'move', label: t('files.dual.moveOther'), action: () => remoteTransfer(false) })
+    if (!multi) out.push({ icon: 'edit', label: t('files.rename'), action: () => dualRename() })
+    out.push({ icon: 'folder-plus', label: t('files.newFolder'), action: () => dualMkdir() })
+    out.push({ divider: true })
+    out.push({ icon: 'trash', label: t('files.delete'), danger: true, action: () => dualDelete() })
+    return out
+  }
 
   function activePane() {
     return paneRefs[dual.active]
@@ -402,6 +505,7 @@
   // Ziel ist der Ordner der anderen Hälfte und lässt sich ändern; belegte Namen klärt der
   // Konfliktdialog in transfer.
   async function dualTransfer(copy) {
+    if (remoteShown) return remoteTransfer(copy)
     const src = activePane()
     const list = src?.getTargets() ?? []
     if (!list.length) return
@@ -425,6 +529,11 @@
 
   async function dualRename() {
     const src = activePane()
+    if (remoteActive) {
+      const it = src?.getCursorItem()
+      if (it && (await remoteCall(() => remote.rename(dual.remote.ref, it)))) refreshPanes()
+      return
+    }
     const it = src?.getCursorItem()
     if (!it || !src.canWrite()) return
     const name = await askText(t('files.rename'), it.name)
@@ -439,6 +548,10 @@
 
   async function dualMkdir() {
     const src = activePane()
+    if (remoteActive) {
+      if (await remoteCall(() => remote.mkdir(dual.remote.ref, src.place().path))) refreshPanes()
+      return
+    }
     if (!src?.canWrite()) return
     const here = validLoc(dual.panes[dual.active])
     const name = await askText(t('files.newFolder'), '')
@@ -454,6 +567,14 @@
   async function dualDelete() {
     const src = activePane()
     const list = src?.getTargets() ?? []
+    if (remoteActive) {
+      if (!list.length) return
+      const msg = await remoteCall(() => remote.remove(dual.remote.ref, list))
+      if (msg) error = msg
+      if (msg !== null) src.clearMarks()
+      refreshPanes()
+      return
+    }
     if (!list.length || !src.canWrite()) return
     await remove(list, panePlace(dual.active))
   }
@@ -471,6 +592,10 @@
     const src = activePane()
     const it = src?.getCursorItem()
     if (!it) return
+    if (remoteActive) {
+      if (it.isDir) src.openCursor()
+      return
+    }
     if (it.isDir) src.openCursor()
     else dualOpenFile(it, src.getFileItems())
   }
@@ -479,18 +604,23 @@
     const src = activePane()
     const it = src?.getCursorItem()
     if (!it) return
+    if (remoteActive) return dualView()
     if (editable(it) && src.canWrite()) editor = { area: it.area, path: it.path }
     else dualView()
   }
 
   function dualDrop(drag, toArea, toPath, copy) {
+    if (drag.remote) {
+      remoteCall(() => remote.download(drag.remote, drag.items, toArea, toPath, false, remoteDone))
+      return
+    }
     if (!canDropInto(drag, toArea, toPath)) return
     transfer(drag.area, drag.paths, toArea, toPath, copy, refreshPanes)
   }
 
   function dualContext(e, it, side) {
     setDual({ active: side })
-    ctx = { x: e.clientX ?? null, y: e.clientY ?? null, item: it, dual: side }
+    ctx = { x: e.clientX ?? null, y: e.clientY ?? null, item: it, dual: side, remote: side === 1 && remoteShown }
   }
 
   // Kontextmenü einer Hälfte: dasselbe wie in der einfachen Ansicht (menuItems), mit Ort, Rechten
@@ -1441,6 +1571,8 @@
 <input type="file" multiple hidden bind:this={fileInput} onchange={pick} />
 <input type="file" webkitdirectory hidden bind:this={folderInput} onchange={pick} />
 
+{#snippet sourceHead()}<SourcePicker current={null} onchange={setRemote} />{/snippet}
+
 <AppFrame {me} {onLogout} bind:drawer fitDesk={dualShown}>
   {#snippet sidebar()}
     <FileSidebar
@@ -1469,9 +1601,9 @@
       {#if dualShown}
         <HeaderSlot>
         <div class="bar dual-bar">
-          {#if canWrite}
+          {#if canWrite || remoteActive}
           <span class="new-desktop" data-write>
-            <Menu items={newItems} label={t('files.new')}>
+            <Menu items={remoteActive ? [{ icon: 'folder-plus', label: t('files.newFolder'), action: dualMkdir }] : newItems} label={t('files.new')}>
               {#snippet trigger()}<span class="new-btn"><Icon name="plus" size={20} /><span>{t('files.new')}</span></span>{/snippet}
             </Menu>
           </span>
@@ -1491,6 +1623,23 @@
         <div class="dual">
           {#each [0, 1] as side (side)}
             {@const l = validLoc(dual.panes[side])}
+            {#if side === 1 && remoteShown}
+              <RemotePane
+                bind:this={paneRefs[1]}
+                ref={dual.remote.ref}
+                path={dual.remote.path}
+                active={dual.active === 1}
+                token={paneTokens[1]}
+                job={remote.remoteJob.current}
+                onactivate={() => dual.active !== 1 && setDual({ active: 1 })}
+                onlocate={locateRemote}
+                onsource={setRemote}
+                oncontext={(e, it) => dualContext(e, it, 1)}
+                ondropitems={remoteDropOnRemote}
+                oncancel={remote.cancelRemoteJob}
+                oncloseJob={remote.closeRemoteJob}
+              />
+            {:else}
             <FilePane
               bind:this={paneRefs[side]}
               area={l.area}
@@ -1506,7 +1655,9 @@
               ondropitems={dualDrop}
               onuploadfiles={(dt, to) => paneUpload(side, dt, to)}
               oncursor={(it) => (paneCursors[side] = it)}
+              head={side === 1 && me?.isAdmin ? sourceHead : undefined}
             />
+            {/if}
           {/each}
         </div>
         <div class="fkeys card" role="toolbar" aria-label={t('files.dual.keys')}>
@@ -1786,7 +1937,7 @@
 {/if}
 
 {#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.x === null ? ctx.item.name : ''} items={ctx.dual !== undefined ? dualMenu(ctx.item, ctx.dual) : menuFor(ctx.item)} onclose={() => (ctx = null)} />
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.x === null ? ctx.item.name : ''} items={ctx.remote ? remoteMenu(ctx.item) : ctx.dual !== undefined ? dualMenu(ctx.item, ctx.dual) : menuFor(ctx.item)} onclose={() => (ctx = null)} />
 {/if}
 
 {#if dialog?.kind === 'mkdir' || dialog?.kind === 'rename' || dialog?.kind === 'newfile'}

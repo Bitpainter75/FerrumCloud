@@ -126,6 +126,35 @@ const json = (route, body, status = 200) => route.fulfill({ status, contentType:
 
 export const mailReply = (lang) => mailData(lang).reply
 
+// Verbindungen (SFTP) der Zwei-Fenster-Ansicht: es gibt keinen Server im Netz, also stehen
+// Liste, Quellen und Ordnerinhalt hier. Ein erfundener Webserver mit den Dateien einer Website.
+function remoteData(lang) {
+  const de = lang === 'de'
+  const now = Math.floor(Date.now() / 1000)
+  const conn = {
+    id: 1, name: de ? 'Webserver' : 'Web server', host: 'www.example.org', port: 22, username: 'web', auth: 'key', sshKeyId: 1,
+    hasPassword: false, startPath: '/var/www/html', hostKeyFingerprint: 'SHA256:q8Jm0dZ3x4V9T2bNcR7kLwPeYs1uHfGaQ5iE6oCvB2A', createdAt: now - 30 * DAY,
+  }
+  const nas = {
+    id: 2, name: de ? 'Ferienhaus' : 'Holiday home', host: '192.168.20.4', port: 2222, username: 'anna', auth: 'password', sshKeyId: 0,
+    hasPassword: true, startPath: '', hostKeyFingerprint: 'SHA256:Zt4nW1mQ8vR2xK6pL0sYbE3hJ9cGfA7uD5oNiT1qVwM', createdAt: now - 12 * DAY,
+  }
+  const sources = [
+    { ref: 'c1', kind: 'connection', name: conn.name, host: conn.host, port: 22, username: 'web', startPath: conn.startPath },
+    { ref: 'c2', kind: 'connection', name: nas.name, host: nas.host, port: 2222, username: 'anna', startPath: '' },
+  ]
+  const f = (name, size, ago, isDir = false) => ({ name, isDir, size: isDir ? 0 : size, mtime: now - ago })
+  const listing = {
+    path: '/var/www/html', start: '/var/www/html', name: conn.name,
+    entries: [
+      f('css', 0, 3 * DAY, true), f('images', 0, 3 * DAY, true), f('js', 0, 9 * DAY, true),
+      f('index.html', 8421, 2 * HOUR), f(de ? 'ueber-uns.html' : 'about.html', 5120, 3 * DAY), f(de ? 'kontakt.html' : 'contact.html', 3907, 3 * DAY),
+      f('favicon.ico', 15086, 40 * DAY), f('robots.txt', 64, 40 * DAY), f('sitemap.xml', 1288, 2 * HOUR),
+    ],
+  }
+  return { connections: [conn, nas], sources, listing }
+}
+
 export async function installFakes(ctx, { lang }) {
   // Pfade des Temp-Ordners sähen im Bild seltsam aus und nennen den lokalen Rechner: in den
   // Antworten der Verwaltung so umschreiben, wie sie im Container aussähen.
@@ -139,6 +168,15 @@ export async function installFakes(ctx, { lang }) {
       return route.fulfill({ response: res, body })
     })
   }
+  const remote = remoteData(lang)
+  await ctx.route(/\/api\/m\/deploy\/(connections|remote)/, (route) => {
+    const p = new URL(route.request().url()).pathname.replace('/api/m/deploy', '')
+    if (route.request().method() !== 'GET') return json(route, { ok: true })
+    if (p === '/connections') return json(route, { connections: remote.connections })
+    if (p === '/remote/sources') return json(route, { sources: remote.sources })
+    if (/^\/remote\/c\d+\/list$/.test(p)) return json(route, remote.listing)
+    return route.continue()
+  })
   const mail = mailData(lang)
   await ctx.route(/\/api\/m\/mail\//, (route) => {
     const req = route.request()

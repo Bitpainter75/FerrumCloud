@@ -67,6 +67,14 @@ type Module struct {
 	targetRuns map[int64]int64    // Ziel auf laufenden Lauf (0: wird gerade angelegt)
 	version    string
 	versionAt  time.Time
+
+	// Verbindungen der Zwei-Fenster-Ansicht (connections.go, remote.go, transfer.go).
+	box         Sealer
+	local       Local
+	pool        pool
+	transfers   map[int64]*liveTransfer
+	transferSeq int64
+	scans       map[string]scanEntry // Ergebnisse von "Verbindung testen" (connections.go)
 }
 
 // New baut das Modul. Schlüsseldateien, known_hosts und der Ordner für rclone liegen unter
@@ -94,6 +102,7 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 		killDelay:   15 * time.Second,
 		active:      map[int64]*liveRun{},
 		targetRuns:  map[int64]int64{},
+		transfers:   map[int64]*liveTransfer{},
 	}
 }
 
@@ -135,6 +144,20 @@ func (m *Module) Start(ctx context.Context) {
 			os.Remove(p)
 		}
 	}
+	// Unbenutzte Verbindungen der Zwei-Fenster-Ansicht schließen, beim Beenden alle.
+	go func() {
+		tick := time.NewTicker(time.Minute)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				m.pool.closeAll()
+				return
+			case <-tick.C:
+				m.pool.sweep()
+			}
+		}
+	}()
 }
 
 // Wait wartet, bis alle Läufe beendet sind. Erst nach dem Ende des Kontexts von Start sinnvoll.

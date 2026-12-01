@@ -24,6 +24,7 @@ func (m *Module) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /targets/{id}/runs", m.handleRuns)
 	mux.HandleFunc("GET /runs/{id}", m.handleGetRun)
 	mux.HandleFunc("POST /runs/{id}/cancel", m.handleCancel)
+	m.remoteRoutes(mux)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -219,6 +220,7 @@ func (m *Module) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	m.pool.drop(targetRef(id))
 	t, err := m.getTarget(r.Context(), id)
 	if err != nil {
 		m.fail(w, err)
@@ -247,6 +249,7 @@ func (m *Module) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	os.Remove(m.knownHostsFor(id))
+	m.pool.drop(targetRef(id))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

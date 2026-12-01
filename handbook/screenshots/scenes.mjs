@@ -87,6 +87,17 @@ export async function defineMain(env) {
     await page.keyboard.press('Insert')
     await sleep(400)
   })
+  // Rechte Hälfte mit einer Verbindung (Administratoren): Liste vom Server vorgetäuscht
+  // (fakes.mjs), links ein Ordner der Ablage mit zwei markierten Dateien.
+  scene('files-remote', () => filesUrl(ids.personal, Fd.shotFolder), async (page) => {
+    await page.locator('.fpane').nth(1).getByText('index.html', { exact: true }).click()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Insert')
+    await page.keyboard.press('Insert')
+    await sleep(400)
+  }, {
+    init: `localStorage.setItem('fnx-dual', ${JSON.stringify(JSON.stringify({ on: true, active: 1, details: false, panes: [null, null], remote: { ref: 'c1', path: '/var/www/html' } }))})`,
+  })
   scene('files-viewer', () => filesUrl(ids.personal, Fd.shotFolder, '?open=' + encodeURIComponent(Fd.viewerFile)), async () => {
     await sleep(800)
   })
@@ -264,6 +275,8 @@ export async function defineMain(env) {
   }
   scene('backup', '/m/backup', backupPlan)
   scene('system', '/m/system')
+  // Verbindungen für die Zwei-Fenster-Ansicht, Einträge vorgetäuscht (fakes.mjs).
+  scene('connections', '/m/deploy/connections')
 
   // ------------------------------------------------------------------ Handy
   scene('phone-overview', '/overview', null, { kind: PHONE })

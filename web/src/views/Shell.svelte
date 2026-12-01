@@ -16,6 +16,8 @@
   import Settings from './modules/Settings.svelte'
   import Backup from './modules/Backup.svelte'
   import Deploy from './modules/Deploy.svelte'
+  import ConnectionsPage from './deploy/ConnectionsPage.svelte'
+  import { connectionsPath } from '../lib/remote.js'
   import Bookmarks from './modules/Bookmarks.svelte'
   import Watch from './modules/Watch.svelte'
   import Overview from './modules/Overview.svelte'
@@ -57,6 +59,9 @@
   let adminModules = $derived(modules.filter((m) => m.id !== 'files' && m.id !== 'backup' && m.id !== 'bookmarks' && m.id !== 'watch' && m.id !== 'contacts' && m.id !== 'calendar' && m.id !== 'mail' && m.id !== 'music' && m.id !== 'lyrion' && m.id !== 'widgets'))
   let hasBackup = $derived(modules.some((m) => m.id === 'backup'))
   let backupPage = $derived(active?.id === 'backup' ? pageOf(current.rest).page : null)
+  // "Verbindungen" (SFTP für die Zwei-Fenster-Ansicht) ist eine Unterseite des Moduls deploy
+  // mit eigenem Eintrag in der Leiste.
+  let connectionsPage = $derived(active?.id === 'deploy' && (current.rest || '').split('?')[0] === 'connections')
 
   function label(m) {
     const key = 'module.' + m.id
@@ -98,9 +103,14 @@
       <nav class="nav">
         <div class="section">{t('frame.admin')}</div>
         {#each adminModules as m (m.id)}
-          <a href={modulePath(m.id)} class:active={active?.id === m.id} onclick={(e) => go(e, modulePath(m.id))}>
+          <a href={modulePath(m.id)} class:active={active?.id === m.id && !(m.id === 'deploy' && connectionsPage)} onclick={(e) => go(e, modulePath(m.id))}>
             <Icon name={m.icon} />{label(m)}
           </a>
+          {#if m.id === 'deploy'}
+            <a href={connectionsPath} class:active={connectionsPage} onclick={(e) => go(e, connectionsPath)}>
+              <Icon name="cloud" />{t('connections.title')}
+            </a>
+          {/if}
         {/each}
         {#if hasBackup}
           <div class="section">{t('module.backup')}</div>
@@ -119,7 +129,7 @@
     {/if}
     <div class="page" class:wide={backupPage !== null}>
       {#if current.view === 'module' && active}
-        {@const Page = pages[active.id]}
+        {@const Page = connectionsPage ? ConnectionsPage : pages[active.id]}
         {#if Page}<Page {me} rest={current.rest} icon={active.icon} title={label(active)} />{:else}<p class="dim">{t('module.missing')}</p>{/if}
       {:else if modules.length === 0}
         <p class="dim">{t('app.loading')}</p>

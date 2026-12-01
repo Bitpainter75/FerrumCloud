@@ -106,7 +106,11 @@ func (m *Module) knownHostsFor(id int64) string {
 
 // writeKnownHosts schreibt die Host-Schlüssel eines Ziels (erst Zwischendatei, dann umbenannt).
 func (m *Module) writeKnownHosts(id int64, keys hostKeys) error {
-	file := m.knownHostsFor(id)
+	return m.writeKnownHostsFile(m.knownHostsFor(id), keys)
+}
+
+// writeKnownHostsFile schreibt Host-Schlüssel in eine Datei (Ziel oder Verbindung).
+func (m *Module) writeKnownHostsFile(file string, keys hostKeys) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return err
 	}
