@@ -97,11 +97,10 @@ func (m *Module) startPlanRun(planID int64, scheduled bool) (int64, error) {
 	go func() {
 		defer m.wg.Done()
 		status := m.execPlan(rctx, lr, p)
+		m.noteCatchUp(p)
 		// rctx ist nach finishRun beendet; maßgeblich ist, ob FerrumCloud noch läuft.
-		if scheduled && status != statusFailed && m.runContext().Err() == nil && m.checkDue(context.Background(), p) {
-			if _, err := m.startPlanCheck(p.ID, false); err != nil && err != errRunning {
-				m.log.Warn("backup: start check", "plan", p.ID, "error", err)
-			}
+		if scheduled && status != statusFailed && m.runContext().Err() == nil {
+			m.afterBackup(p)
 		}
 	}()
 	return id, nil
@@ -324,6 +323,19 @@ func (m *Module) planTargets(ctx context.Context, p Plan) ([]target, []string, e
 	if err != nil {
 		return nil, warnings, fmt.Errorf("sources: %w", err)
 	}
+	// Mit Nachholen zählt ein leerer Quellordner als nicht verfügbar (eine nicht eingehängte
+	// Freigabe erscheint im Container als leerer Ordner); er kommt nicht als leeres Archiv hinein.
+	if p.Schedule.CatchUp {
+		kept := folders[:0]
+		for _, f := range folders {
+			if emptyDir(f) {
+				warnings = append(warnings, f+": empty, skipped until it is available")
+				continue
+			}
+			kept = append(kept, f)
+		}
+		folders = kept
+	}
 	self := ""
 	if p.Selection.FerrumCloud {
 		self = m.dataDir()
@@ -535,7 +547,19 @@ func (m *Module) runTarget(ctx context.Context, lr *liveRun, p Plan, t target) (
 			name, s.NFiles, s.OriginalSize, s.DeduplicatedSize))
 	}
 
-	// Ausdünnen, nur Archive dieses Plans und Ordners.
+	// Ausdünnen, nur Archive dieses Plans und Ordners (abschaltbar am Plan).
+	if p.Schedule.SkipPrune {
+		m.logLine(lr, "info", "prune skipped (plan setting)")
+	} else if st, msg, done := m.pruneTarget(ctx, lr, lopt, acc, p, t); done {
+		return st, msg
+	} else if st != "" {
+		status, message = st, msg
+	}
+	return m.finishTarget(ctx, lr, lopt, acc, p, t, name, status, message)
+}
+
+// pruneTarget dünnt aus. done heißt: Lauf mit st beenden; sonst ist st eine Warnung oder leer.
+func (m *Module) pruneTarget(ctx context.Context, lr *liveRun, lopt borgOpts, acc access, p Plan, t target) (st, msg string, done bool) {
 	lr.set(func(r *Run) { r.Step = stepPrune })
 	m.saveProgress(lr, true)
 	pargs := []string{"prune", "--log-json", "--list", "--glob-archives", archiveGlob(p.ArchiveTemplate, t.folder, p.Name)}
@@ -552,11 +576,17 @@ func (m *Module) runTarget(ctx context.Context, lr *liveRun, p Plan, t target) (
 	}
 	pargs = append(pargs, acc.url)
 	if res, err := m.borg(ctx, acc, lopt, pargs...); err != nil {
-		return statusFailed, errText(err)
+		return statusFailed, errText(err), true
 	} else if res.rc >= 2 {
-		status, message = statusWarning, "prune: "+res.message()
+		return statusWarning, "prune: " + res.message(), false
 	}
+	return "", "", false
+}
 
+// finishTarget löscht übrige Checkpoints, gibt Platz frei (abschaltbar) und frischt die Zahlen
+// des Repositorys auf.
+func (m *Module) finishTarget(ctx context.Context, lr *liveRun, lopt borgOpts, acc access, p Plan, t target,
+	name, status, message string) (string, string) {
 	// Übrig gebliebene Checkpoints eines abgebrochenen Laufs löschen.
 	if res, err := m.borg(ctx, acc, borgOpts{}, "list", "--short", "--glob-archives", "*.checkpoint*", acc.url); err != nil {
 		return statusFailed, errText(err)
@@ -570,19 +600,23 @@ func (m *Module) runTarget(ctx context.Context, lr *liveRun, p Plan, t target) (
 	}
 
 	// Platz freigeben; scheitert es (etwa an einer Sperre), Sperre brechen und einmal neu.
-	lr.set(func(r *Run) { r.Step = stepCompact })
-	m.saveProgress(lr, true)
-	res, err := m.borg(ctx, acc, lopt, "compact", "--log-json", acc.url)
-	if err != nil {
-		return statusFailed, errText(err)
-	}
-	if res.rc >= 2 {
-		m.breakLock(ctx, lr, acc)
-		if res, err = m.borg(ctx, acc, lopt, "compact", "--log-json", acc.url); err != nil {
+	if p.Schedule.SkipCompact {
+		m.logLine(lr, "info", "compact skipped (plan setting)")
+	} else {
+		lr.set(func(r *Run) { r.Step = stepCompact })
+		m.saveProgress(lr, true)
+		res, err := m.borg(ctx, acc, lopt, "compact", "--log-json", acc.url)
+		if err != nil {
 			return statusFailed, errText(err)
 		}
 		if res.rc >= 2 {
-			status, message = statusWarning, "compact: "+res.message()
+			m.breakLock(ctx, lr, acc)
+			if res, err = m.borg(ctx, acc, lopt, "compact", "--log-json", acc.url); err != nil {
+				return statusFailed, errText(err)
+			}
+			if res.rc >= 2 {
+				status, message = statusWarning, "compact: "+res.message()
+			}
 		}
 	}
 

@@ -160,7 +160,10 @@
 <li><strong>Excludes and compression</strong>, plus the <strong>Archive name</strong>. One pattern per line, such as <code>sh:**/.cache</code> for every <code>.cache</code> folder with its contents; a new plan starts with a list of common exclusions (caches, <code>node_modules</code>, <code>@eaDir</code>, <code>#snapshot</code>, trash folders, <code>Thumbs.db</code>, <code>tmp</code>), and <strong>Add default exclusions</strong> adds missing ones.</li>
 <li><strong>Schedule</strong>: <strong>Daily</strong> or <strong>Weekly</strong> at a set time, or <strong>Manual only</strong>.</li>
 <li><strong>Pruning</strong>: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. The values come from the repository&#39;s defaults; otherwise they&#39;re empty and required.</li>
-<li><strong>Check repositories (borg check)</strong>: <strong>Monthly</strong>, <strong>Weekly</strong> or <strong>Never</strong>, each time right after a scheduled backup.</li>
+<li><strong>Check repositories (borg check)</strong>: <strong>Monthly</strong>, <strong>Weekly</strong>, <strong>After every backup</strong> or <strong>Never</strong>, each time right after a scheduled backup.</li>
+<li><strong>Test restore after every scheduled backup</strong>: restores a random file from the new archive and compares the size, without writing anything.</li>
+<li><strong>Catch up on missed backups once the source is available</strong>: a missing or empty source folder, such as a share that isn&#39;t mounted, is skipped instead of being saved empty; FerrumCloud then checks every five minutes and starts the plan as soon as all sources are back.</li>
+<li><strong>Prune after the backup</strong> and <strong>Then free up space</strong>: both are on by default and can be turned off, for example when another program takes care of it.</li>
 </ul>
 <p>A run shows its progress live, with a log. FerrumCloud clears stuck locks first and retries the backup up to three times on temporary errors. Afterwards it prunes and frees space. If a run fails or ends with warnings, every administrator gets a notification.</p>
 <blockquote>

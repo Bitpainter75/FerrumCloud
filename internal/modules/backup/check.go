@@ -36,6 +36,9 @@ func (m *Module) checkDue(ctx context.Context, p Plan) bool {
 		check = "monthly"
 	}
 	days := checkIntervals[check]
+	if days < 0 {
+		return true
+	}
 	if days == 0 {
 		return false
 	}

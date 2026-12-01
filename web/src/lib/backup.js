@@ -215,7 +215,7 @@ export function pruneErrors(p) {
 }
 
 // checkIntervals: Abstände für borg check nach einer geplanten Sicherung.
-export const checkIntervals = ['monthly', 'weekly', 'off']
+export const checkIntervals = ['monthly', 'weekly', 'always', 'off']
 
 export const timeValid = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''))
 
@@ -243,7 +243,7 @@ export function emptyPlan() {
     excludes: defaultExcludes.join('\n'),
     compression: 'zlib',
     archiveTemplate: '{folder}-{now}',
-    schedule: { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly' },
+    schedule: { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly', catchUp: false, skipPrune: false, skipCompact: false, testRestore: false },
     prune: { daily: '', weekly: '', monthly: '', yearly: '', within: '' },
     initMissing: false,
     ferrumnix: false,
@@ -269,7 +269,7 @@ export function planForm(p) {
   f.excludes = joinLines(p.excludes)
   f.compression = p.compression || 'zlib'
   f.archiveTemplate = p.archiveTemplate || '{folder}-{now}'
-  f.schedule = { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly', ...(p.schedule || {}) }
+  f.schedule = { ...f.schedule, ...(p.schedule || {}) }
   if (!f.schedule.check) f.schedule.check = 'monthly'
   f.prune = { ...f.prune, ...(p.prune || {}) }
   if (!f.prune.within) f.prune.within = ''
@@ -301,6 +301,10 @@ export function planBody(f) {
       time: f.schedule.time,
       weekday: Number(f.schedule.weekday) || 0,
       check: f.schedule.check || 'monthly',
+      catchUp: !!f.schedule.catchUp,
+      skipPrune: !!f.schedule.skipPrune,
+      skipCompact: !!f.schedule.skipCompact,
+      testRestore: !!f.schedule.testRestore,
     },
     prune: { ...Object.fromEntries(pruneKeys.map((k) => [k, Number(f.prune[k])])), within: Number(f.prune.within) || 0 },
     initMissing: !!f.initMissing,
@@ -336,7 +340,8 @@ export function planErrors(f, isNew) {
   }
   if (!f.archiveTemplate.trim()) bad.push('archiveTemplate')
   if (f.schedule.kind !== 'manual' && !timeValid(f.schedule.time)) bad.push('time')
-  for (const k of pruneErrors(f.prune)) bad.push('prune.' + k)
+  // Ohne Ausdünnen dürfen die Werte leer bleiben.
+  if (!f.schedule.skipPrune) for (const k of pruneErrors(f.prune)) bad.push('prune.' + k)
   return bad
 }
 

@@ -109,15 +109,7 @@ func normalizePlanDefaults(d *PlanDefaults) error {
 		return badRequest("invalid_compression")
 	}
 	// Anders als am Plan darf hier alles 0 sein: dann gibt das Repository nichts vor.
-	for _, n := range []int{d.Prune.Daily, d.Prune.Weekly, d.Prune.Monthly, d.Prune.Yearly} {
-		if n < 0 || n > maxPrune {
-			return badRequest("invalid_prune")
-		}
-	}
-	if d.Prune.Within < 0 || d.Prune.Within > maxPruneWithin {
-		return badRequest("invalid_prune")
-	}
-	return nil
+	return validatePruneRange(d.Prune)
 }
 
 // Prune: wie viele Archive je Zeitraum bleiben. Within behält zusätzlich alle Archive der
@@ -137,6 +129,16 @@ type Schedule struct {
 	Time    string `json:"time"`
 	Weekday int    `json:"weekday"`
 	Check   string `json:"check"`
+	// CatchUp: fehlt beim geplanten Lauf eine Quelle (Ordner fehlt oder ist leer, etwa eine
+	// nicht eingehängte Freigabe), wird sie übersprungen und der Plan nachgeholt, sobald alle
+	// Quellen wieder da sind.
+	CatchUp bool `json:"catchUp"`
+	// SkipPrune und SkipCompact schalten borg prune bzw. borg compact nach der Sicherung ab
+	// (verneint, damit ältere Pläne beides behalten).
+	SkipPrune   bool `json:"skipPrune"`
+	SkipCompact bool `json:"skipCompact"`
+	// TestRestore: Probe-Wiederherstellung nach jeder geplanten, nicht gescheiterten Sicherung.
+	TestRestore bool `json:"testRestore"`
 }
 
 // Selection: die Quellen eines Plans. FerrumCloud nimmt zusätzlich das Datenverzeichnis von
@@ -260,7 +262,8 @@ const (
 )
 
 // Abstände der Prüfung in Tagen.
-var checkIntervals = map[string]int{"off": 0, "weekly": 7, "monthly": 30}
+// always: nach jeder geplanten Sicherung.
+var checkIntervals = map[string]int{"off": 0, "always": -1, "weekly": 7, "monthly": 30}
 
 // apiError ist ein Fehler mit Status und Code für die Antwort; message ist optional und
 // erklärt (etwa die Meldung von Borg).
@@ -392,7 +395,7 @@ func validateSchedule(s *Schedule) error {
 	return nil
 }
 
-func validatePrune(p Prune) error {
+func validatePruneRange(p Prune) error {
 	for _, n := range []int{p.Daily, p.Weekly, p.Monthly, p.Yearly} {
 		if n < 0 || n > maxPrune {
 			return badRequest("invalid_prune")
@@ -400,6 +403,13 @@ func validatePrune(p Prune) error {
 	}
 	if p.Within < 0 || p.Within > maxPruneWithin {
 		return badRequest("invalid_prune")
+	}
+	return nil
+}
+
+func validatePrune(p Prune) error {
+	if err := validatePruneRange(p); err != nil {
+		return err
 	}
 	// Ohne einen Wert über 0 würde borg prune nichts aufbewahren wollen und abbrechen; eine
 	// Vorgabe gibt es bewusst nicht.
@@ -526,6 +536,10 @@ func normalizePlan(p *Plan) error {
 	}
 	if err := validateSchedule(&p.Schedule); err != nil {
 		return err
+	}
+	// Ohne Ausdünnen dürfen die Werte leer bleiben.
+	if p.Schedule.SkipPrune {
+		return validatePruneRange(p.Prune)
 	}
 	return validatePrune(p.Prune)
 }

@@ -206,7 +206,7 @@ describe('plan form round trip', () => {
     expect(body.excludes).toEqual(['*.tmp', '/volume1/@eaDir'])
     // Ältere Pläne ohne within und check: within 0, Prüfung monatlich.
     expect(body.prune).toEqual({ daily: 7, weekly: 4, monthly: 12, yearly: 2, within: 0 })
-    expect(body.schedule).toEqual({ kind: 'weekly', time: '02:15', weekday: 0, check: 'monthly' })
+    expect(body.schedule).toEqual({ kind: 'weekly', time: '02:15', weekday: 0, check: 'monthly', catchUp: false, skipPrune: false, skipCompact: false, testRestore: false })
     f.base.passphrase = 'geheim'
     expect(planBody(f).base.passphrase).toBe('geheim')
   })
@@ -341,5 +341,21 @@ describe('repository defaults for new plans', () => {
     expect(out.filter((l) => l === 'sh:**/.cache')).toHaveLength(1)
     expect(out).toContain('*.iso')
     expect(out).toContain('sh:**/node_modules')
+  })
+})
+
+describe('plan switches', () => {
+  it('sends the switches and skips prune checks without pruning', () => {
+    const f = emptyPlan()
+    f.name = 'x'
+    f.repositoryId = 1
+    f.selection.paths = '/nas/a'
+    f.schedule.skipPrune = true
+    f.schedule.catchUp = true
+    const body = planBody(f)
+    expect(body.schedule).toMatchObject({ skipPrune: true, catchUp: true, skipCompact: false, testRestore: false })
+    expect(planErrors(f, true).filter((k) => k.startsWith('prune'))).toEqual([])
+    f.schedule.skipPrune = false
+    expect(planErrors(f, true)).toContain('prune.daily')
   })
 })

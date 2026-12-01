@@ -160,7 +160,10 @@
 <li><strong>Ausschlüsse und Kompression</strong>, dazu der <strong>Name der Archive</strong>. Ein Muster je Zeile, etwa <code>sh:**/.cache</code> für jeden Ordner <code>.cache</code> samt Inhalt; ein neuer Plan beginnt mit einer Liste üblicher Ausschlüsse (Zwischenspeicher, <code>node_modules</code>, <code>@eaDir</code>, <code>#snapshot</code>, Papierkörbe, <code>Thumbs.db</code>, <code>tmp</code>), <strong>Standard-Ausschlüsse ergänzen</strong> fügt fehlende hinzu.</li>
 <li><strong>Zeitplan</strong>: <strong>Täglich</strong> oder <strong>Wöchentlich</strong> zu einer Uhrzeit, oder <strong>Nur von Hand</strong>.</li>
 <li><strong>Ausdünnen</strong>: wie viele tägliche, wöchentliche, monatliche und jährliche Archive bleiben, dazu wahlweise alle der letzten Tage. Die Werte kommen aus den Vorgaben des Repositorys, sonst fehlen sie und sind Pflicht.</li>
-<li><strong>Repositorys prüfen (borg check)</strong>: <strong>Monatlich</strong>, <strong>Wöchentlich</strong> oder <strong>Nie</strong>, jeweils direkt nach einer geplanten Sicherung.</li>
+<li><strong>Repositorys prüfen (borg check)</strong>: <strong>Monatlich</strong>, <strong>Wöchentlich</strong>, <strong>Nach jeder Sicherung</strong> oder <strong>Nie</strong>, jeweils direkt nach einer geplanten Sicherung.</li>
+<li><strong>Probe-Wiederherstellung nach jeder geplanten Sicherung</strong>: holt eine zufällige Datei aus dem neuen Archiv zurück und vergleicht die Größe, ohne etwas zu schreiben.</li>
+<li><strong>Verpasste Sicherungen nachholen, sobald die Quelle verfügbar ist</strong>: ein fehlender oder leerer Quellordner, etwa eine nicht eingehängte Freigabe, wird übersprungen statt leer gesichert; FerrumCloud prüft danach alle fünf Minuten und startet den Plan, sobald alle Quellen wieder da sind.</li>
+<li><strong>Nach der Sicherung ausdünnen</strong> und <strong>Danach Platz freigeben</strong>: beides ist vorgegeben und lässt sich abschalten, etwa wenn ein anderes Programm das übernimmt.</li>
 </ul>
 <p>Ein Lauf zeigt seinen Fortschritt live, mit Protokoll. Hängende Sperren räumt FerrumCloud vorher auf, und bei vorübergehenden Fehlern versucht es die Sicherung bis zu dreimal. Danach dünnt es aus und gibt Platz frei. Scheitert ein Lauf oder endet er mit Warnungen, bekommen alle Administratoren einen Hinweis.</p>
 <blockquote>

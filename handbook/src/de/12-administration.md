@@ -107,7 +107,10 @@ Ein Plan hat mehrere Teile:
 - **Ausschlüsse und Kompression**, dazu der **Name der Archive**. Ein Muster je Zeile, etwa `sh:**/.cache` für jeden Ordner `.cache` samt Inhalt; ein neuer Plan beginnt mit einer Liste üblicher Ausschlüsse (Zwischenspeicher, `node_modules`, `@eaDir`, `#snapshot`, Papierkörbe, `Thumbs.db`, `tmp`), **Standard-Ausschlüsse ergänzen** fügt fehlende hinzu.
 - **Zeitplan**: **Täglich** oder **Wöchentlich** zu einer Uhrzeit, oder **Nur von Hand**.
 - **Ausdünnen**: wie viele tägliche, wöchentliche, monatliche und jährliche Archive bleiben, dazu wahlweise alle der letzten Tage. Die Werte kommen aus den Vorgaben des Repositorys, sonst fehlen sie und sind Pflicht.
-- **Repositorys prüfen (borg check)**: **Monatlich**, **Wöchentlich** oder **Nie**, jeweils direkt nach einer geplanten Sicherung.
+- **Repositorys prüfen (borg check)**: **Monatlich**, **Wöchentlich**, **Nach jeder Sicherung** oder **Nie**, jeweils direkt nach einer geplanten Sicherung.
+- **Probe-Wiederherstellung nach jeder geplanten Sicherung**: holt eine zufällige Datei aus dem neuen Archiv zurück und vergleicht die Größe, ohne etwas zu schreiben.
+- **Verpasste Sicherungen nachholen, sobald die Quelle verfügbar ist**: ein fehlender oder leerer Quellordner, etwa eine nicht eingehängte Freigabe, wird übersprungen statt leer gesichert; FerrumCloud prüft danach alle fünf Minuten und startet den Plan, sobald alle Quellen wieder da sind.
+- **Nach der Sicherung ausdünnen** und **Danach Platz freigeben**: beides ist vorgegeben und lässt sich abschalten, etwa wenn ein anderes Programm das übernimmt.
 
 Ein Lauf zeigt seinen Fortschritt live, mit Protokoll. Hängende Sperren räumt FerrumCloud vorher auf, und bei vorübergehenden Fehlern versucht es die Sicherung bis zu dreimal. Danach dünnt es aus und gibt Platz frei. Scheitert ein Lauf oder endet er mit Warnungen, bekommen alle Administratoren einen Hinweis.
 

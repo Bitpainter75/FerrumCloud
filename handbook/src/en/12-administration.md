@@ -107,7 +107,10 @@ A plan has several parts:
 - **Excludes and compression**, plus the **Archive name**. One pattern per line, such as `sh:**/.cache` for every `.cache` folder with its contents; a new plan starts with a list of common exclusions (caches, `node_modules`, `@eaDir`, `#snapshot`, trash folders, `Thumbs.db`, `tmp`), and **Add default exclusions** adds missing ones.
 - **Schedule**: **Daily** or **Weekly** at a set time, or **Manual only**.
 - **Pruning**: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. The values come from the repository's defaults; otherwise they're empty and required.
-- **Check repositories (borg check)**: **Monthly**, **Weekly** or **Never**, each time right after a scheduled backup.
+- **Check repositories (borg check)**: **Monthly**, **Weekly**, **After every backup** or **Never**, each time right after a scheduled backup.
+- **Test restore after every scheduled backup**: restores a random file from the new archive and compares the size, without writing anything.
+- **Catch up on missed backups once the source is available**: a missing or empty source folder, such as a share that isn't mounted, is skipped instead of being saved empty; FerrumCloud then checks every five minutes and starts the plan as soon as all sources are back.
+- **Prune after the backup** and **Then free up space**: both are on by default and can be turned off, for example when another program takes care of it.
 
 A run shows its progress live, with a log. FerrumCloud clears stuck locks first and retries the backup up to three times on temporary errors. Afterwards it prunes and frees space. If a run fails or ends with warnings, every administrator gets a notification.
 

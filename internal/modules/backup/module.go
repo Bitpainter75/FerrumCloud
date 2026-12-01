@@ -71,6 +71,7 @@ type Module struct {
 	repoLocks map[string]chan struct{}
 	active    map[int64]*liveRun // laufende Läufe nach ID
 	planRuns  map[int64]int64    // Plan auf laufenden Lauf
+	catchUpAt time.Time          // letzte Prüfung vorgemerkter Pläne (Nachholen)
 	version   string
 	versionAt time.Time
 
@@ -204,6 +205,7 @@ func (m *Module) runDue(ctx context.Context) (string, error) {
 			m.log.Warn("backup: start plan", "plan", p.ID, "error", err)
 		}
 	}
+	started += m.runCatchUp(ctx)
 	m.pruneRuns(ctx)
 	if started == 0 {
 		return "", nil

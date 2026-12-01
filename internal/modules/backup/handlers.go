@@ -769,6 +769,7 @@ func (m *Module) handlePlanDelete(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errRunning)
 		return
 	}
+	m.db.ExecContext(r.Context(), "DELETE FROM settings WHERE key = ?", catchUpPrefix+strconv.FormatInt(id, 10))
 	if _, err := m.db.ExecContext(r.Context(), "DELETE FROM backup_plans WHERE id = ?", id); err != nil {
 		m.fail(w, err)
 		return

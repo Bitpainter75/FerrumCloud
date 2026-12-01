@@ -283,11 +283,19 @@
         </select>
       </label>
       <p class="hint">{t('backup.check.hint')}</p>
+      <label class="bk-check"><input type="checkbox" bind:checked={f.schedule.testRestore} />{t('backup.plan.testRestoreAfter')}</label>
+      <p class="hint" style="margin-top: 4px">{t('backup.plan.testRestoreAfterHint')}</p>
+      <label class="bk-check"><input type="checkbox" bind:checked={f.schedule.catchUp} />{t('backup.plan.catchUp')}</label>
+      <p class="hint" style="margin-top: 4px">{t('backup.plan.catchUpHint')}</p>
     </fieldset>
 
     <fieldset>
       <legend>{t('backup.plan.prune')}</legend>
-      <p class="hint" style="margin-top: 0">{t('backup.plan.pruneHint')}</p>
+      <label class="bk-check"><input type="checkbox" checked={!f.schedule.skipPrune} onchange={(e) => (f.schedule.skipPrune = !e.currentTarget.checked)} />{t('backup.plan.runPrune')}</label>
+      <label class="bk-check"><input type="checkbox" checked={!f.schedule.skipCompact} onchange={(e) => (f.schedule.skipCompact = !e.currentTarget.checked)} />{t('backup.plan.runCompact')}</label>
+      <p class="hint" style="margin-top: 4px">{t('backup.plan.compactHint')}</p>
+      {#if !f.schedule.skipPrune}
+      <p class="hint">{t('backup.plan.pruneHint')}</p>
       <div class="bk-cols4">
         {#each ['daily', 'weekly', 'monthly', 'yearly'] as k (k)}
           <label class:bad={bad('prune.' + k)}>{t('backup.prune.' + k)}<input type="number" min="0" step="1" bind:value={f.prune[k]} /></label>
@@ -296,6 +304,7 @@
       <label class:bad={bad('prune.within')}>{t('backup.prune.within')}<input type="number" min="0" step="1" bind:value={f.prune.within} placeholder="0" /></label>
       <p class="hint">{t('backup.prune.withinHint')}</p>
       {#if bad('prune.all')}<p class="error bk-small">{t('backup.plan.pruneAllZero')}</p>{/if}
+      {/if}
     </fieldset>
   </form>
 
