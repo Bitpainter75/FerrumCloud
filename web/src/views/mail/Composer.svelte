@@ -464,6 +464,8 @@
   }
 
   .subject {
+    /* Zeilenfeld ohne Rahmen wie die Adressen: keine feste Höhe der Felder (theme.css). */
+    height: auto;
     flex: 1;
     border: none;
     background: transparent;

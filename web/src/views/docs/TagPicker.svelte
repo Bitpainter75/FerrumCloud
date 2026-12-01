@@ -108,7 +108,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    min-height: 38px;
+    /* So hoch wie die übrigen Felder (theme.css), damit es neben ihnen fluchtet. */
+    min-height: var(--field-h);
     padding: 4px 8px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -121,6 +122,8 @@
   }
 
   .field input {
+    /* Feld im Rahmen der Chips: keine feste Höhe der Felder (theme.css). */
+    height: auto;
     flex: 1;
     min-width: 90px;
     width: auto;

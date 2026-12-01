@@ -8,6 +8,8 @@
   /* Höhe der Leisten über dem Inhalt (Ablage, Lesezeichen, Beobachten, PageBar): überall gleich,
      auf dem Rechner fest, auf dem Handy als Mindesthöhe (so hoch wie der Knopf "Neu"). */
   --bar-h: 44px;
+  /* Höhe aller einzeiligen Eingabe- und Auswahlfelder, damit sie nebeneinander fluchten. */
+  --field-h: 42px;
   --bg: #0b0e11;
   --surface: #141a20;
   --surface-2: #1f2830;
@@ -179,6 +181,17 @@ select {
   background-repeat: no-repeat;
   color: var(--text);
   font: inherit;
+}
+
+/* Einheitliche Höhe für Textfelder, Zahlen, Datum, Uhrzeit und Auswahlfelder (ohne Mehrfachauswahl):
+   sonst sind Auswahlfelder niedriger und Uhrzeitfelder durch das Symbol des Browsers höher.
+   :where hält die Spezifität bei 0, eigene Höhen der Bausteine gehen also vor. */
+:where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden'])),
+:where(select:not([multiple]):not([size])) {
+  height: var(--field-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: normal;
 }
 
 select[multiple] {

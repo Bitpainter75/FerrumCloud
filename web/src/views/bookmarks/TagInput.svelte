@@ -110,10 +110,13 @@
   }
 
   .box input {
+    /* Feld im Rahmen der Chips: keine feste Höhe der Felder (theme.css). */
+    height: auto;
     flex: 1;
     min-width: 120px;
     margin: 0;
-    padding: 4px;
+    /* Knapp, damit das Feld auf dem Handy (16 px Schrift) nicht über die Höhe der Felder wächst. */
+    padding: 2px 4px;
     border: none;
     background: none;
   }

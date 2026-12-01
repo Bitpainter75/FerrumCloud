@@ -188,8 +188,13 @@
     font-size: inherit;
   }
 
+  /* Im Formular so hoch wie die übrigen Felder (theme.css); auf dem Handy mit 16 px Schrift
+     darf das Feld darin dafür nicht höher werden. */
   .stacked .chips {
-    padding: 4px 8px;
+    align-content: center;
+    align-items: center;
+    min-height: var(--field-h);
+    padding: 2px 8px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--input);
@@ -229,11 +234,17 @@
   }
 
   input {
+    /* Feld im Rahmen der Chips: keine feste Höhe der Felder (theme.css). */
+    height: auto;
     flex: 1;
     min-width: 120px;
     padding: 6px 4px;
     border: none;
     background: transparent;
+  }
+
+  .stacked input {
+    padding: 4px;
   }
 
   .bad input {

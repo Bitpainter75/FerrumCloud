@@ -488,6 +488,8 @@
   }
 
   .search input {
+    /* Feld im Rahmen der Chips: keine feste Höhe der Felder (theme.css). */
+    height: auto;
     margin: 0;
     padding: 8px 0;
     border: none;
