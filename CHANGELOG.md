@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0
+
+- Documents: document types such as invoice, offer or information, set on the document, suggested by rules and usable in storage paths.
+- Documents: access is given per tag, correspondent, document type or storage path, with read or edit, instead of through folders.
+- Documents: correspondents, tags, document types, storage paths, rules, inboxes, mailboxes and views each have their own page under "Manage".
+- Documents: filing always goes through a storage path; the inbox card shows where the document will end up, and a new title renames the file.
+- Built-in help: the manual in English and German, opened with F1 or from the account menu.
+- Overview: a search tile at the top that searches everything.
+- Music and books: administrators can assign folders to all accounts, groups or single accounts; everyone can hide them.
+- Music: artists as tiles, albums split across CD folders, interrupted tracks are retried instead of skipped.
+- Sharper thumbnails and covers on phones and high resolution screens; a very large tile size for documents and books.
+- Watch: duplicate a watch, sort the list.
+- Wiki: moving pages shows clear messages, every chapter can be collapsed.
+- Settings: a page for areas with access per area.
+- Many improvements on the phone: full screen dialogs, the back key in mail, equal bar heights, lists that fill the screen.
+- Text recognition works again for PDFs created from mails.
+
 ## 0.1.0
 
 - First start: create the administrator account in the browser.
