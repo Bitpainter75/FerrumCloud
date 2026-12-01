@@ -300,6 +300,15 @@ button {
   cursor: pointer;
 }
 
+/* Knöpfe mit Symbol und Text: Symbol mittig neben dem Text statt auf der Grundlinie (etwa
+   "Verbindung testen"). :where hält die Spezifität bei 0, eigene Anordnungen gehen vor. */
+:where(button:has(> svg)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 button:hover:not(:disabled) {
   border-color: var(--accent);
 }
