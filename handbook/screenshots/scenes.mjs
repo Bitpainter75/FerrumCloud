@@ -205,7 +205,7 @@ export async function defineMain(env) {
   const albumUrl = () => `/music?area=${ids.family}&dir=${encodeURIComponent(ids.music.album)}`
   scene('music-album', albumUrl)
   scene('music-player', albumUrl, async (page) => {
-    await page.locator('button.primary', { hasText: T('music.playAll') }).first().click()
+    await page.locator('button.accent', { hasText: T('music.playAll') }).first().click()
     await sleep(2500)
     await page.locator(`button[aria-label="${T('music.expand')}"]`).first().click()
     await sleep(1500)

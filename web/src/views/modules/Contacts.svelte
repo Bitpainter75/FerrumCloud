@@ -2,6 +2,7 @@
   // Kontakte: links in der Leiste Adressbücher und Gruppen, in der Mitte die Liste mit Suche und
   // Buchstabenleiste, rechts der gewählte Kontakt (Anzeige oder Bearbeiten). Auf dem Handy eine
   // Spalte: die Liste, nach einem Tipp der Kontakt mit Weg zurück.
+  import { navStep } from '../../lib/gridnav.js'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -115,13 +116,43 @@
     load()
   }
 
+  // Nur die zuletzt angeforderte Anzeige gilt (schnelles Blättern mit den Pfeiltasten).
+  let openSeq = 0
   async function open(it) {
+    const seq = ++openSeq
     try {
-      selected = await getContact(it.id)
+      const c = await getContact(it.id)
+      if (seq !== openSeq) return
+      selected = c
       mode = 'view'
     } catch (err) {
       error = errorText(err)
     }
+  }
+
+  // Pfeil hoch und runter, Pos1 und Ende gehen in der Liste von Kontakt zu Kontakt und zeigen ihn
+  // an (nicht beim Bearbeiten, in Feldern, Dialogen und Menüs).
+  function listKey(e) {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return
+    if (mode === 'edit' || mode === 'new') return
+    const el = e.target
+    const tag = el?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+    if (document.querySelector('[role="dialog"], [role="menu"]')) return
+    const els = [...document.querySelectorAll('[data-contact-key]')]
+    if (!els.length) return
+    const ids = els.map((x) => Number(x.dataset.contactKey))
+    // Der fokussierte Eintrag zählt vor dem angezeigten: bei schnellem Drücken lädt der vorige noch.
+    const fi = ids.indexOf(Number(document.activeElement?.dataset?.contactKey))
+    const i = fi >= 0 ? fi : ids.indexOf(selected?.id ?? -1)
+    if ((e.key === 'Home' || e.key === 'End') && i < 0 && !el?.dataset?.contactKey) return
+    const j = navStep(els.map((x) => x.getBoundingClientRect()), i, e.key)
+    if (j < 0 || j === i) return
+    e.preventDefault()
+    els[j].focus({ preventScroll: true })
+    els[j].scrollIntoView({ block: 'nearest' })
+    const it = sections.flatMap((x) => x.items).find((x) => x.id === ids[j])
+    if (it) open(it)
   }
 
   function startNew() {
@@ -183,6 +214,8 @@
   }
 </script>
 
+<svelte:window onkeydown={listKey} />
+
 <AppFrame {me} {onLogout} bind:drawer fitPhone>
   {#snippet sidebar()}
     <nav class="side">
@@ -241,7 +274,7 @@
           {#each sections as s (s.letter)}
             <h3 id={'contacts-letter-' + s.letter} class="letter">{s.letter}</h3>
             {#each s.items as it (it.id)}
-              <button class="row" class:on={selected?.id === it.id} onclick={() => open(it)}>
+              <button class="row" class:on={selected?.id === it.id} data-contact-key={it.id} onclick={() => open(it)}>
                 <span class="avatar">{#if it.hasPhoto}<img src={photoUrl(it)} alt="" loading="lazy" />{:else}{initials(it.name)}{/if}</span>
                 <span class="meta">
                   <strong>{it.name}</strong>

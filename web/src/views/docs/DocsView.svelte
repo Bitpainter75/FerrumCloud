@@ -32,6 +32,7 @@
   import SelectionBar from '../SelectionBar.svelte'
   import { setHeaderActions } from '../../lib/headerbar.svelte.js'
   import { coarsePointer } from '../files/press.js'
+  import { navKeys, navStep, rangeKeys } from '../../lib/gridnav.js'
 
   // view: Nummer einer gespeicherten Ansicht; onview(id) öffnet eine (null: alle Dokumente).
   // presetTag, presetCorrespondent und presetType kommen aus der linken Leiste (Adresse mit tag=,
@@ -416,6 +417,7 @@
   canSendMail().then((ok) => (canMail = ok))
 
   function clickDoc(e, d, list) {
+    navId = d.id || navId
     if (coarsePointer() && selected.size === 0) {
       onopen?.(d, list)
       return
@@ -436,6 +438,43 @@
       anchor = d.id
     }
     selected = next
+  }
+
+  // Pfeiltasten in Tabelle und Kacheln wie in der Ablage (lib/gridnav.js): der Eintrag wird
+  // gewählt und bekommt den Fokus, Umschalt wählt einen Bereich, Strg bewegt nur den Fokus, Enter
+  // öffnet bei genau einem gewählten Dokument. Nicht in Feldern, Dialogen und Menüs.
+  let navId = null
+  function docKey(e) {
+    const el = e.target
+    const tag = el?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+    if (document.querySelector('[role="dialog"], [role="menu"]')) return
+    if (e.key === 'Enter' && selectedDocs.length === 1 && !el?.closest?.('button:not([data-doc-key]), a')) {
+      e.preventDefault()
+      onopen?.(selectedDocs[0], items)
+      return
+    }
+    if (!navKeys.includes(e.key) || e.altKey) return
+    const els = [...document.querySelectorAll('[data-doc-key]')]
+    if (!els.length) return
+    const ids = els.map((x) => Number(x.dataset.docKey))
+    const focused = Number(document.activeElement?.dataset?.docKey)
+    const cur = ids.includes(focused) ? focused : ids.includes(navId) ? navId : ids.includes(anchor) && selected.has(anchor) ? anchor : null
+    if ((e.key === 'Home' || e.key === 'End') && cur === null) return
+    const j = navStep(els.map((x) => x.getBoundingClientRect()), ids.indexOf(cur), e.key)
+    if (j < 0) return
+    e.preventDefault()
+    const id = ids[j]
+    navId = id
+    if (e.shiftKey) {
+      if (!ids.includes(anchor)) anchor = cur ?? id
+      selected = new Set(rangeKeys(ids, anchor, id))
+    } else if (!(e.ctrlKey || e.metaKey)) {
+      selected = new Set([id])
+      anchor = id
+    }
+    els[j].focus({ preventScroll: true })
+    els[j].scrollIntoView({ block: 'nearest' })
   }
 
   // Auswahl an die Detailleiste melden; ohne Auswahlmöglichkeit (Eingang als Karten) keine Leiste.
@@ -497,6 +536,8 @@
       : []),
   ])
 </script>
+
+<svelte:window onkeydown={docKey} />
 
 <!-- Werkzeuge in derselben Gestalt wie in der Ablage: [Aktualisieren | Details] und
      [Ansichten | Ansicht | Sortieren] als Werkzeuggruppen (.tool-group in lib/theme.css). -->
@@ -625,7 +666,7 @@
         </thead>
         <tbody>
           {#each items as d (d.areaId + ':' + d.path)}
-            <tr onclick={(e) => clickDoc(e, d, items)} ondblclick={() => onopen?.(d, items)} class:picked={selected.has(d.id)}>
+            <tr tabindex="-1" data-doc-key={d.id || undefined} onclick={(e) => clickDoc(e, d, items)} ondblclick={() => onopen?.(d, items)} class:picked={selected.has(d.id)}>
               <td class="sel">
                 {#if d.id}<input type="checkbox" checked={selected.has(d.id)} onclick={(e) => e.stopPropagation()} onchange={() => toggle(d)} aria-label={t('docbulk.select', { name: docTitle(d) })} />{/if}
               </td>
@@ -684,7 +725,7 @@
   <div class="tiles" style="--tile: {tileWidth(tileSize)}px">
     {#each list as d (d.areaId + ':' + d.path)}
       <div class="tile card sel-host" class:picked={selected.has(d.id)}>
-        <button class="thumb" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)} title={docTitle(d)}>
+        <button class="thumb" data-doc-key={d.id || undefined} onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)} title={docTitle(d)}>
           {#if hasThumb(d.path) && !failedThumbs.has(d.areaId + ':' + d.path)}
             {#if d.id}
               <img src={docThumbUrl(d.id, 512, d.mtime)} srcset={docThumbSrcset(d.id, d.mtime, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
@@ -1022,6 +1063,10 @@
   th.sel,
   td.sel {
     width: 32px;
+  }
+
+  tbody tr:focus {
+    outline: none;
   }
 
   tbody tr.picked {

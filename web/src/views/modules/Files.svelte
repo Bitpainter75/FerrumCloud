@@ -13,6 +13,7 @@
   import { setPageStatus } from '../../lib/statusbar.svelte.js'
   import { loadTabs, saveTabs, initialTabs, addTab, closeTab, activateTab, updateActive, pruneTabs, activeTab } from '../../lib/foldertabs.js'
   import AppFrame from '../AppFrame.svelte'
+  import { navKeys, navStep, rangeKeys } from '../../lib/gridnav.js'
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
   import Dialog from '../files/Dialog.svelte'
@@ -1530,29 +1531,19 @@
   // wenn schon etwas gewählt ist (sonst rollen sie die Seite wie gewohnt).
   let navKey = null
   function arrowNav(e) {
-    const keyNames = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End']
-    if (!keyNames.includes(e.key) || e.altKey) return false
+    if (!navKeys.includes(e.key) || e.altKey) return false
     if (loc.docs || pageOnly || typeof document === 'undefined') return false
     const els = [...document.querySelectorAll('[data-nav-key]')]
     if (!els.length) return false
     const keys = els.map((el) => el.dataset.navKey)
     const curKey = keys.includes(document.activeElement?.dataset?.navKey) ? document.activeElement.dataset.navKey : keys.includes(navKey) ? navKey : keys.includes(anchor) && selected.has(anchor) ? anchor : null
     if ((e.key === 'Home' || e.key === 'End') && curKey === null) return false
-    const i = keys.indexOf(curKey)
-    let j
-    if (i < 0) j = e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'End' ? els.length - 1 : 0
-    else if (e.key === 'Home') j = 0
-    else if (e.key === 'End') j = els.length - 1
-    else if (e.key === 'ArrowLeft') j = Math.max(0, i - 1)
-    else if (e.key === 'ArrowRight') j = Math.min(els.length - 1, i + 1)
-    else j = verticalNeighbour(els, i, e.key === 'ArrowDown' ? 1 : -1)
+    const j = navStep(els.map((el) => el.getBoundingClientRect()), keys.indexOf(curKey), e.key)
     const key = keys[j]
     navKey = key
     if (e.shiftKey) {
-      const from = keys.includes(anchor) ? anchor : curKey ?? key
-      if (!keys.includes(anchor)) anchor = from
-      const a = keys.indexOf(from)
-      selected = new Set(keys.slice(Math.min(a, j), Math.max(a, j) + 1))
+      if (!keys.includes(anchor)) anchor = curKey ?? key
+      selected = new Set(rangeKeys(keys, anchor, key))
     } else if (!(e.ctrlKey || e.metaKey)) {
       selected = new Set([key])
       anchor = key
@@ -1560,29 +1551,6 @@
     els[j].focus({ preventScroll: true })
     els[j].scrollIntoView({ block: 'nearest' })
     return true
-  }
-
-  // Nächster Eintrag in der Zeile darüber (dir -1) bzw. darunter (dir 1), am nächsten zur Mitte.
-  function verticalNeighbour(els, i, dir) {
-    const r = els[i].getBoundingClientRect()
-    const cx = r.left + r.width / 2
-    let best = i
-    let bestRow = Infinity
-    let bestDx = Infinity
-    els.forEach((el, k) => {
-      if (k === i) return
-      const o = el.getBoundingClientRect()
-      const dy = dir > 0 ? o.top - (r.bottom - 2) : r.top + 2 - o.bottom
-      if (dy < 0) return
-      const row = Math.round(dir > 0 ? o.top : -o.bottom)
-      const dx = Math.abs(o.left + o.width / 2 - cx)
-      if (row < bestRow - 2 || (Math.abs(row - bestRow) <= 2 && dx < bestDx)) {
-        if (row < bestRow - 2) bestRow = row
-        best = k
-        bestDx = dx
-      }
-    })
-    return best
   }
 
   function onkey(e) {

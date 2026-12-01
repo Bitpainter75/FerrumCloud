@@ -211,8 +211,12 @@
     background: var(--surface-3);
   }
 
-  .sel,
-  .sel:hover {
+  /* Ausgewählt: Akzentrahmen und -fläche. Mit Art und Klasse, damit die Grundregel der Karten
+     (weiter unten, gleich stark) den Rahmen nicht wieder durchsichtig macht. */
+  .folder.sel,
+  .folder.sel:hover,
+  .card-item.sel,
+  .card-item.sel:hover {
     border-color: var(--accent);
     background: var(--accent-soft);
   }
