@@ -10,6 +10,7 @@
   import SortMenu from '../SortMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
+  import ToolMenu from '../ToolMenu.svelte'
   import { onMount, onDestroy, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -80,6 +81,30 @@
   let lists = $state([])
   let q = $state('')
   let artist = $state('')
+  // Kachelgröße für Alben und Interpreten (Mindestbreite in px), je Browser gemerkt
+  // (fnx-music-tiles); Mittel entspricht der früheren festen Breite.
+  const musicTileSizes = { small: 120, medium: 160, large: 220, xlarge: 300 }
+  let tileSize = $state(
+    (() => {
+      try {
+        const v = localStorage.getItem('fnx-music-tiles')
+        return v in musicTileSizes ? v : 'medium'
+      } catch {
+        return 'medium'
+      }
+    })(),
+  )
+  let tileItems = $derived(Object.keys(musicTileSizes).map((k) => ({ label: t('docs.tileSize.' + k), active: tileSize === k, action: () => setTileSize(k) })))
+
+  function setTileSize(v) {
+    tileSize = v
+    try {
+      localStorage.setItem('fnx-music-tiles', v)
+    } catch {
+      // ohne Speicher gilt die Wahl nur bis zum Neuladen
+    }
+  }
+
   let sort = $state('added')
   let order = $state('desc')
   let loading = $state(true)
@@ -504,12 +529,13 @@
       <p class="dim">{t('lyrion.unknownServer')}</p>
     {/if}
   {:else}
-  {#if (tab === 'albums' || tab === 'tracks') && !album && !list}
-    <PageBar icon={tab === 'tracks' ? 'music' : 'disc'} title={t('music.cat.' + tab)}>
+  {#if (tab === 'albums' || tab === 'tracks' || (tab === 'artists' && !artist)) && !album && !list}
+    <PageBar icon={tab === 'tracks' ? 'music' : tab === 'artists' ? 'users' : 'disc'} title={t('music.cat.' + tab)}>
       {#snippet tools()}
         {#if tab === 'albums'}
           <SortMenu fields={['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'].map((id) => ({ id, label: t('music.sort.' + id) }))} key={sort} desc={order === 'desc'} onpick={pickAlbumSort} />
         {/if}
+        {#if tab !== 'tracks'}<ToolMenu icon="grid" label={t('docs.tileSize')} items={tileItems} />{/if}
       {/snippet}
     </PageBar>
   {/if}
@@ -612,7 +638,7 @@
     </div>
   {:else if tab === 'artists' && !artist}
     {#if artists.length}
-      <div class="grid">
+      <div class="grid" style="--tile: {musicTileSizes[tileSize]}px">
         {#each artists as ar (ar.name)}
           {@const name = ar.name || t('music.unknownArtist')}
           <div class="tile">
@@ -698,7 +724,7 @@
       {:else if albums.length}
         {#if tab !== 'albums'}<h3 class="sub">{t('music.cat.' + tab)}{' · '}{t('music.albums')}</h3>{/if}
         <p class="dim small">{t('music.albumsCount', { n: total })}</p>
-        <div class="grid">
+        <div class="grid" style="--tile: {musicTileSizes[tileSize]}px">
           {#each albums as a (a.id)}
             <div class="tile">
               <button class="tcover" onclick={() => openAlbum(a.id)} title={a.title}>
@@ -887,7 +913,7 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--tile, 160px), 100%), 1fr));
     gap: 18px;
   }
 
