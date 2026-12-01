@@ -68,6 +68,7 @@
   } from '../../lib/music.js'
   import { playList, enqueue, rememberTracks, infoOf, rateTrack, togglePlay, player } from '../../lib/player.svelte.js'
   import { offlineSupported } from '../../lib/offline.js'
+  import { listnav, rangeOf } from '../../lib/listnav.js'
   import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
 
   let { me, onLogout, query = '' } = $props()
@@ -428,6 +429,18 @@
     playAlbum(i)
   }
 
+  // Pfeiltasten (lib/listnav.js): Kacheln und Zeilen bekommen nur den Fokus, Enter öffnet bzw.
+  // spielt; in den Titeln eines Albums wählt Umschalt einen Bereich wie Umschalt+Klick.
+  const tileNav = { grid: true, activate: false }
+  const rowNav = { activate: false }
+  const albumNav = {
+    activate: false,
+    range: (a, el, els) => {
+      asel = new Set(rangeOf(els, a, el).map((x) => x.dataset.nav))
+      aanchor = els.indexOf(a)
+    },
+  }
+
   function albumTrackMenu(e, i) {
     e?.preventDefault?.()
     const paths = contextTargets(asel, album.tracks.map((x) => x.path), i)
@@ -736,14 +749,14 @@
           </div>
         </div>
       </div>
-      <div class="tracks">
+      <div class="tracks" use:listnav={albumNav}>
         {#each album.tracks as tr, i (tr.path)}
           {@const live = infoOf(tr) || tr}
           {#if albumDiscs[i]}<div class="disc dim">{t('music.discN', { n: albumDiscs[i] })}</div>{/if}
           <div class="trow" role="listitem" class:off={off.has(tr.path)} class:sel={asel.has(tr.path)} oncontextmenu={(e) => albumTrackMenu(e, i)} use:longpress={() => albumTrackMenu(null, i)}>
             <input type="checkbox" checked={!off.has(tr.path)} onchange={() => toggleOff(tr.path)} aria-label={t('music.enabled')} />
             <span class="no dim">{tr.track || i + 1}</span>
-            <button class="tname" onclick={(e) => albumTrackClick(e, i)} title={tr.path}>
+            <button class="tname" data-nav={tr.path} onclick={(e) => albumTrackClick(e, i)} title={tr.path}>
               <span>{tr.title || tr.name}</span>
               {#if tr.artist && tr.artist !== a.artist}<span class="dim small"> {tr.artist}</span>{/if}
             </button>
@@ -764,13 +777,13 @@
         <a class="button" href={playlistExportUrl(list.id)} download>{t('music.export')}</a>
         <button class="danger-text" onclick={removeList}>{t('music.deleteList')}</button>
       </div>
-      <div class="tracks">
+      <div class="tracks" use:listnav={rowNav}>
         {#each list.items || [] as it, i (it.area + ':' + it.path + ':' + i)}
           {@const info = infoOf(it)}
           <div class="trow" role="listitem" class:off={it.enabled === false} oncontextmenu={(e) => listTrackMenu(e, i)} use:longpress={() => listTrackMenu(null, i)}>
             <input type="checkbox" checked={it.enabled !== false} aria-label={t('music.enabled')} onchange={() => saveList(list.items.map((x, j) => (j === i ? { ...x, enabled: x.enabled === false } : x)))} />
             <span class="no dim">{i + 1}</span>
-            <button class="tname" onclick={() => playList(listTracks(list), i)} title={it.path}><span>{info.title || info.name}</span>{#if info.artist}<span class="dim small"> {info.artist}</span>{/if}</button>
+            <button class="tname" data-nav onclick={() => playList(listTracks(list), i)} title={it.path}><span>{info.title || info.name}</span>{#if info.artist}<span class="dim small"> {info.artist}</span>{/if}</button>
             <span class="dur dim">{info.duration ? formatTime(info.duration) : ''}</span>
             <button class="ib" aria-label={t('music.moveUp')} disabled={i === 0} onclick={() => saveList(moveItem(list.items, i, i - 1))}><Icon name="chevron-up" size={14} /></button>
             <button class="ib" aria-label={t('music.moveDown')} disabled={i === list.items.length - 1} onclick={() => saveList(moveItem(list.items, i, i + 1))}><Icon name="chevron-down" size={14} /></button>
@@ -812,11 +825,11 @@
     </div>
   {:else if tab === 'artists' && !artist}
     {#if artists.length}
-      <div class="grid" style="--tile: {musicTileSizes[tileSize]}px">
+      <div class="grid" style="--tile: {musicTileSizes[tileSize]}px" use:listnav={tileNav}>
         {#each artists as ar (ar.name)}
           {@const name = ar.name || t('music.unknownArtist')}
           <div class="tile">
-            <button class="tcover" onclick={() => filterBy({ artist: ar.name })} title={name}>
+            <button class="tcover" data-nav onclick={() => filterBy({ artist: ar.name })} title={name}>
               {#if ar.cover}<CoverArt area={ar.cover.area} dir={ar.cover.dir} size={256} />{:else}<span class="initial">{name.slice(0, 1).toUpperCase()}</span>{/if}
             </button>
             <strong class="tt">{name}</strong>
@@ -828,9 +841,9 @@
       <p class="dim">{t('music.noArtists')}</p>
     {/if}
   {:else if tab === 'genres'}
-    <div class="artists">
+    <div class="artists" use:listnav={tileNav}>
       {#each genres as g (g.name)}
-        <button class="arow card" onclick={() => filterBy({ genre: g.name })}>
+        <button class="arow card" data-nav onclick={() => filterBy({ genre: g.name })}>
           <Icon name="tag" size={18} /><span class="grow">{g.name}</span>
           <span class="dim small">{t('music.albumsCount', { n: g.albums })}{' · '}{t('music.tracksCount', { n: g.tracks })}</span>
         </button>
@@ -839,16 +852,16 @@
       {/each}
     </div>
   {:else if tab === 'years'}
-    <div class="decades">
+    <div class="decades" use:listnav={tileNav}>
       {#each decades as d (d.decade)}
         <section class="decade card">
-          <button class="dhead" onclick={() => filterBy({ decade: d.decade })}>
+          <button class="dhead" data-nav onclick={() => filterBy({ decade: d.decade })}>
             <strong>{t('music.decade', { n: d.decade })}</strong>
             <span class="dim small">{t('music.albumsCount', { n: d.albums })}</span>
           </button>
           <div class="chips">
             {#each d.years as y (y.year)}
-              <button class="chip" onclick={() => filterBy({ year: y.year })}>{y.year}<span class="dim">{' '}{y.albums || y.tracks}</span></button>
+              <button class="chip" data-nav onclick={() => filterBy({ year: y.year })}>{y.year}<span class="dim">{' '}{y.albums || y.tracks}</span></button>
             {/each}
           </div>
         </section>
@@ -857,20 +870,22 @@
       {/each}
     </div>
   {:else if tab === 'lists'}
-    <div class="lists">
+    <div class="lists" use:listnav={rowNav}>
       {#each lists as l (l.id)}
-        <button class="arow card" onclick={() => openList(l.id)}><Icon name="queue-music" size={18} /><span class="grow">{l.name}</span><span class="dim small">{t('music.tracksCount', { n: (l.items || []).length })}</span></button>
+        <button class="arow card" data-nav onclick={() => openList(l.id)}><Icon name="queue-music" size={18} /><span class="grow">{l.name}</span><span class="dim small">{t('music.tracksCount', { n: (l.items || []).length })}</span></button>
       {:else}
         <p class="dim">{t('music.noLists')}</p>
       {/each}
     </div>
   {:else}
+    <!-- Zufällige Alben und Alben bilden für die Pfeiltasten ein Raster. -->
+    <div use:listnav={tileNav}>
     {#if randomAlbums.length && !q}
       <h3 class="sub">{t('music.randomAlbums')}</h3>
       <div class="grid random">
         {#each randomAlbums as a (a.id)}
           <div class="tile" role="group" oncontextmenu={(e) => tileMenu(e, a)} use:longpress={() => tileMenu(null, a)}>
-            <button class="tcover" onclick={() => openAlbum(a.id)} title={a.title}><CoverArt area={a.area} dir={a.dir} size={256} /></button>
+            <button class="tcover" data-nav onclick={() => openAlbum(a.id)} title={a.title}><CoverArt area={a.area} dir={a.dir} size={256} /></button>
             <strong class="tt">{a.title}</strong>
             <span class="dim small tt">{a.artist}</span>
           </div>
@@ -888,7 +903,7 @@
         <div class="grid" style="--tile: {musicTileSizes[tileSize]}px">
           {#each albums as a (a.id)}
             <div class="tile" role="group" oncontextmenu={(e) => tileMenu(e, a)} use:longpress={() => tileMenu(null, a)}>
-              <button class="tcover" onclick={() => openAlbum(a.id)} title={a.title}>
+              <button class="tcover" data-nav onclick={() => openAlbum(a.id)} title={a.title}>
                 <CoverArt area={a.area} dir={a.dir} size={256} />
                 <span class="tplay" role="button" tabindex="-1" aria-label={t('music.play')} onclick={(e) => { e.stopPropagation(); getAlbum(a.id).then((r) => playList(r.tracks || [], 0)) }} onkeydown={() => {}}><Icon name="play" size={20} /></span>
               </button>
@@ -902,6 +917,7 @@
         </div>
       {/if}
     {/if}
+    </div>
     {#if spec.tracks}
       {#if spec.albums}<h3 class="sub">{t('music.titles')}</h3>{/if}
       <TrackTable

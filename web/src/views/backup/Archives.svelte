@@ -12,6 +12,7 @@
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
+  import { listnav } from '../../lib/listnav.js'
 
   let { repoId = 0 } = $props()
 
@@ -170,20 +171,20 @@
       <label class="bk-check"><input type="checkbox" checked={allTop} onchange={toggleAll} />{t('backup.archive.selectAll')}</label>
       <span class="dim bk-small">{t('backup.archive.selected', { n: chosen.length })}</span>
     </div>
-    <div class="tree">
+    <div class="tree" use:listnav={{ activate: false }}>
       {#each visible as { e, depth } (e.path)}
         {@const sel = isSelected(e.path)}
         <div class="node" class:sel style:padding-left={8 + depth * 18 + 'px'}>
           <input type="checkbox" checked={sel} disabled={sel && !selected.has(e.path)} onchange={(ev) => select(e.path, ev.currentTarget.checked)} aria-label={childName(e.path)} />
           {#if e.type === 'd'}
-            <button class="exp" onclick={() => toggle(e)} aria-expanded={expanded.has(e.path)}>
+            <button class="exp" data-nav onclick={() => toggle(e)} aria-expanded={expanded.has(e.path)}>
               <span class="chev" class:open={expanded.has(e.path)}><Icon name="chevron-right" size={14} /></span>
               <Icon name="folder" size={18} />
               <span class="nm">{childName(e.path)}</span>
               {#if loading.has(e.path)}<span class="dim bk-small">...</span>{/if}
             </button>
           {:else}
-            <span class="exp leaf">
+            <span class="exp leaf" data-nav>
               <Icon name={e.type === 'l' ? 'link' : 'file'} size={18} />
               <span class="nm">{childName(e.path)}</span>
             </span>
@@ -200,11 +201,11 @@
     </div>
   </div>
 {:else if archives}
-  <div class="bk-list">
+  <div class="bk-list" use:listnav={{ activate: false }}>
     {#each archives as a (a.name)}
       <div class="card bk-row">
         <Icon name="archive" size={20} />
-        <button class="bk-row-text open" onclick={() => openArchive(a)}>
+        <button class="bk-row-text open" data-nav onclick={() => openArchive(a)}>
           <strong class="bk-mono">{a.name}</strong>
           <span class="dim bk-small">
             {fmtStart(a.start)}{a.stats ? ', ' + t('backup.archive.stats', { files: a.stats.files ?? 0, original: formatBytes(a.stats.originalSize ?? 0), dedup: formatBytes(a.stats.deduplicatedSize ?? 0) }) : ''}

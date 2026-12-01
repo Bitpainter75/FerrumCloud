@@ -7,6 +7,7 @@
   import Icon from '../Icon.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import { longpress } from '../files/press.js'
+  import { listnav, rangeOf } from '../../lib/listnav.js'
   import { trackMenuItems, albumMenuItems } from '../../lib/musicmenu.js'
   import { selectClick, contextTargets } from '../../lib/musickix.js'
   import CoverArt from './CoverArt.svelte'
@@ -72,6 +73,16 @@
     sel = r.sel
     anchor = r.anchor
     return true
+  }
+
+  // Pfeiltasten (lib/listnav.js): nur Fokus, Enter spielt den Titel, Umschalt wählt einen Bereich.
+  const nav = {
+    activate: false,
+    open: (el) => playIndex(Number(el.dataset.nav)),
+    range: (a, el, els) => {
+      sel = new Set(rangeOf(els, a, el).map((x) => Number(x.dataset.nav)))
+      anchor = allIdx().indexOf(Number(a.dataset.nav))
+    },
   }
 
   function removeIdx(list) {
@@ -142,7 +153,7 @@
     <button class="plain small" onclick={clearAll} disabled={!player.queue.length}>{t('music.clearQueue')}</button>
   </div>
   {#if message}<p class="dim small msg">{message}</p>{/if}
-  <div class="qlist" bind:this={listEl}>
+  <div class="qlist" bind:this={listEl} use:listnav={nav}>
     {#each groups as g (g.key)}
       <div class="group">
         <button class="ghead" onclick={() => toggleGroup(g.key)} oncontextmenu={(e) => groupMenu(e, g)} use:longpress={() => groupMenu(null, g)} aria-expanded={!collapsed[g.key]}>
@@ -186,7 +197,7 @@
               ondragend={() => ((dragFrom = -1), (dropAt = -1))}
             >
               <input type="checkbox" checked={q.enabled !== false} onchange={() => toggleEnabled(i)} aria-label={t('music.enabled')} title={t('music.enabledHint')} />
-              <button class="title" ondblclick={() => playIndex(i)} onclick={(e) => !rowClick(e, i) && compact && playIndex(i)} title={info.path}>
+              <button class="title" data-nav={i} ondblclick={() => playIndex(i)} onclick={(e) => !rowClick(e, i) && compact && playIndex(i)} title={info.path}>
                 {#if i === player.index}<Icon name={player.playing ? 'play' : 'pause'} size={12} />{/if}
                 <span class="tt">{info.track ? info.track + '. ' : ''}{info.title || info.name}</span>
                 {#if info.artist && info.artist !== g.artist}<span class="dim small"> {info.artist}</span>{/if}

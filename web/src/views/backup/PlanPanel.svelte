@@ -15,6 +15,7 @@
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { listnav } from '../../lib/listnav.js'
 
   // plan: der gewählte Plan oder null; data: Antwort der Übersicht (Repositorys, letzte Läufe,
   // borgFound); expand: {run} mit dem Lauf, der aufgeklappt werden soll (Klick auf einen Lauf in der
@@ -214,10 +215,10 @@
         {/if}
 
       <h4>{t('backup.panel.history')}</h4>
-      <div class="runs">
+      <div class="runs" use:listnav={{ activate: false }}>
           {#each runs as r (r.id)}
             <div class="run" class:open={open === r.id}>
-              <button class="run-row" onclick={() => toggle(r)} aria-expanded={open === r.id}>
+              <button class="run-row" data-nav onclick={() => toggle(r)} aria-expanded={open === r.id}>
                 <span class="bk-dot {runClass(r.status)}"></span>
                 <span class="run-text">
                   <span class="line1">

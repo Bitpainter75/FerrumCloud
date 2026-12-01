@@ -8,6 +8,7 @@
   import Rating from './Rating.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import { longpress } from '../files/press.js'
+  import { listnav, rangeOf } from '../../lib/listnav.js'
   import { trackMenuItems } from '../../lib/musicmenu.js'
   import { selectClick, contextTargets } from '../../lib/musickix.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -37,6 +38,16 @@
       return
     }
     onplay?.(i)
+  }
+
+  // Pfeiltasten (lib/listnav.js): nur Fokus, Enter spielt ab dieser Zeile, Umschalt wählt einen
+  // Bereich wie Umschalt+Klick.
+  const nav = {
+    activate: false,
+    range: (a, el, els) => {
+      sel = new Set(rangeOf(els, a, el).map((x) => x.dataset.nav))
+      anchor = els.indexOf(a)
+    },
   }
 
   function menu(e, i) {
@@ -81,7 +92,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="table" class:compact onkeydown={onkey}>
+<div class="table" class:compact onkeydown={onkey} use:listnav={nav}>
   <div class="head">
     {#each cols as c (c.key)}
       <button class={'c ' + c.key} class:on={sort === c.key} disabled={!onsort} onclick={() => onsort?.(c.key)}>
@@ -94,7 +105,7 @@
   {#each items as raw, i (raw.area + ':' + raw.path)}
     {@const tr = live(raw)}
     <div class="row" class:sel={sel.has(keyOf(raw))} oncontextmenu={(e) => menu(e, i)} use:longpress={() => menu(null, i)}>
-      <button class="c title" onclick={(e) => click(e, i)} title={tr.path}>{tr.title || tr.name}</button>
+      <button class="c title" data-nav={keyOf(raw)} onclick={(e) => click(e, i)} title={tr.path}>{tr.title || tr.name}</button>
       <span class="c artist">{tr.artist || ''}</span>
       <span class="c album">{tr.album || ''}</span>
       <span class="c year dim">{tr.year || ''}</span>

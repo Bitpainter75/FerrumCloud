@@ -13,6 +13,8 @@ Here are all of FerrumCloud's keyboard shortcuts to look up. On a Mac, use the C
 |---|---|
 | <kbd>F1</kbd> | Open the help for the current page in a new tab |
 | <kbd>Esc</kbd> | Close the topmost dialog, menu or viewer |
+| Arrow keys, <kbd>Home</kbd>, <kbd>End</kbd> in lists and tiles | Move to the next item (in a grid also to the tile above and below). In lists with a detail view such as bookmarks, watch, backup plans and the trash the item is selected; in music, books and archives it only gets the focus, <kbd>Enter</kbd> opens |
+| <kbd>Shift</kbd>+arrow key | Select a range where a list supports several items (bookmarks, music tracks and queue, trash) |
 | Double-click on the edge of a panel | Reset the width of the panel |
 | <kbd>Left arrow</kbd> and <kbd>Right arrow</kbd> on the edge of a panel | Make the panel narrower or wider |
 | <kbd>Home</kbd> and <kbd>End</kbd> on the edge of a panel | Make the panel as narrow or as wide as possible |

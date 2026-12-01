@@ -2,6 +2,7 @@
   // Aufgaben: offene zuerst, nach Fälligkeit; abhaken mit einem Klick, schnell anlegen über das
   // Feld oben. Überfällige Aufgaben sind rot.
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { listnav } from '../../lib/listnav.js'
   import { getTasks, completeObject, createObject, emptyItem, writableCalendars, parseTime, toDateKey } from '../../lib/calendar.js'
 
   let { calendars, colors, version = 0, onopen } = $props()
@@ -87,12 +88,12 @@
   {#if items.length === 0}
     <p class="dim empty">{t('calendar.noTasks')}</p>
   {/if}
-  <ul>
+  <ul use:listnav={{ activate: false }}>
     {#each items as it (it.id)}
       <li class:done={it.completed}>
         <input type="checkbox" checked={it.completed} disabled={it.readOnly} onchange={() => toggle(it)} aria-label={t('calendar.completed')} />
         <span class="bar" style="--ev:{colors[it.calendarId] || 'var(--accent)'}"></span>
-        <button class="what" onclick={() => onopen?.(it)}>
+        <button class="what" data-nav onclick={() => onopen?.(it)}>
           <span class="s">{it.summary || t('calendar.untitled')}</span>
           {#if it.due}<span class="due" class:late={overdue(it)}>{dueText(it)}</span>{/if}
         </button>

@@ -12,6 +12,7 @@
   import { navigate, route } from '../../lib/router.svelte.js'
   import { loadPref, savePref } from '../../lib/theme.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { listnav } from '../../lib/listnav.js'
 
   let { query = '' } = $props()
 
@@ -111,12 +112,13 @@
     {#if error}<p class="error">{error}</p>{/if}
 
     {#if data}
-      <div class="bk-list">
+      <div class="bk-list" use:listnav>
         {#each data.plans as plan (plan.id)}
           {@const st = planState(plan, data.recentRuns, now)}
           <div
             class="card bk-row bk-pick"
             class:sel={selectedId === plan.id}
+            data-nav
             role="button"
             tabindex="0"
             aria-pressed={selectedId === plan.id}

@@ -1,5 +1,6 @@
 <script>
   import { longpress } from '../files/press.js'
+  import { listnav } from '../../lib/listnav.js'
   // Agenda: die nächsten Tage als Liste, nur Tage mit Einträgen. Gut auf dem Handy.
   import { t, currentLanguage } from '../../lib/i18n.js'
   import { toDateKey, formatRange, sameDay } from '../../lib/calendar.js'
@@ -19,7 +20,8 @@
   const calName = (id) => calendars.find((c) => c.id === id)?.name || ''
 </script>
 
-<div class="agenda">
+<!-- Pfeiltasten (lib/listnav.js): nur Fokus, Enter öffnet den Termin. -->
+<div class="agenda" use:listnav={{ activate: false }}>
   {#if rows.length === 0}
     <p class="empty dim">{t('calendar.agendaEmpty')}</p>
   {/if}
@@ -27,14 +29,14 @@
     <section>
       <h3 class:today={sameDay(r.d, today)}>{r.d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
       {#each r.birthdays as b (b.contactId + b.kind)}
-        <button class="row" onclick={() => onbirthday?.(b)}>
+        <button class="row" data-nav onclick={() => onbirthday?.(b)}>
           <span class="bar" style="--ev:#F03B88"></span>
           <span class="when dim">{t('calendar.allDayShort')}</span>
           <span class="what">{b.kind === 'anniversary' ? t('calendar.anniversaryOf', { name: b.name }) : t('calendar.birthdayOf', { name: b.name })}{b.age ? ` (${b.age})` : ''}</span>
         </button>
       {/each}
       {#each r.items as it (it.id + ':' + it.recurrence)}
-        <button class="row" class:done={it.completed} onclick={() => onopen?.(it)} oncontextmenu={(e) => oncontext?.(e, it)} use:longpress={(e) => oncontext?.(e, it)}>
+        <button class="row" class:done={it.completed} data-nav onclick={() => onopen?.(it)} oncontextmenu={(e) => oncontext?.(e, it)} use:longpress={(e) => oncontext?.(e, it)}>
           <span class="bar" style="--ev:{colors[it.calendarId] || 'var(--accent)'}"></span>
           <span class="when dim">{it.allDay ? t('calendar.allDayShort') : formatRange(it, lang)}</span>
           <span class="what">

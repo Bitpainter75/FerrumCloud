@@ -8,6 +8,7 @@
   import { t, errorText } from '../../lib/i18n.js'
   import { listDocs, listCorrespondents, docTitle, docThumbUrl, formatDocDate } from '../../lib/docs.js'
   import { hasThumb } from '../../lib/files.js'
+  import { listnav } from '../../lib/listnav.js'
 
   let { onpick, onclose } = $props()
 
@@ -68,9 +69,9 @@
 <Dialog title={t('mailclient.compose.fromDocs')} wide {onclose}>
   <input class="search" type="search" placeholder={t('docpick.search')} bind:value={query} oninput={typed} bind:this={searchEl} />
   {#if error}<p class="error">{error}</p>{/if}
-  <div class="list" role="listbox" aria-multiselectable="true">
+  <div class="list" role="listbox" aria-multiselectable="true" use:listnav={{ activate: false }}>
     {#each items as d (d.id)}
-      <button type="button" class="row" class:on={chosen.includes(d.id)} role="option" aria-selected={chosen.includes(d.id)} onclick={() => toggle(d.id)}>
+      <button type="button" class="row" class:on={chosen.includes(d.id)} data-nav role="option" aria-selected={chosen.includes(d.id)} onclick={() => toggle(d.id)}>
         <span class="check"><Icon name={chosen.includes(d.id) ? 'check-square' : 'box'} size={18} /></span>
         <span class="thumb">
           {#if hasThumb(d.path) && !failed[d.id]}

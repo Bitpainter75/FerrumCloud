@@ -29,6 +29,7 @@
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { listnav } from '../../lib/listnav.js'
 
   let { rest = '', icon = 'send', title = '' } = $props()
 
@@ -185,9 +186,9 @@
 
 {#if history}
   <Dialog title={t('deploy.runsOf', { name: history.target.name })} onclose={() => (history = null)} wide>
-    <div class="bk-list">
+    <div class="bk-list" use:listnav={{ activate: false }}>
       {#each history.runs as r (r.id)}
-        <button class="hist" onclick={() => (openRun = { id: r.id, title: history.target.name })}>
+        <button class="hist" data-nav onclick={() => (openRun = { id: r.id, title: history.target.name })}>
           <span class="bk-dot {stateClass(r.status)}"></span>
           <span class="bk-row-text">
             <span>{when(r.startedAt)} <span class="dim">{t('deploy.run.status.' + r.status)}</span></span>

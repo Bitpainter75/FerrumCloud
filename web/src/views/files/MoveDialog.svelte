@@ -7,6 +7,7 @@
   import { get } from '../../lib/api.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { joinPath, crumbs, entryPointFor, Level } from '../../lib/files.js'
+  import { listnav } from '../../lib/listnav.js'
 
   // title und confirmLabel ersetzen die Texte für Verschieben und Kopieren, etwa bei der Wahl
   // eines Zielordners für ein Dokument. Mit pick (Prüfung je Dateiname) wählt der Dialog eine
@@ -69,14 +70,14 @@
   </nav>
 
   {#if error}<p class="error">{error}</p>{/if}
-  <div class="list">
+  <div class="list" use:listnav={{ activate: false }}>
     {#each folders as f (f.name)}
-      <button class="row" onclick={() => open(joinPath(path, f.name))}><Icon name="folder" size={18} />{f.name}</button>
+      <button class="row" data-nav onclick={() => open(joinPath(path, f.name))}><Icon name="folder" size={18} />{f.name}</button>
     {:else}
       {#if !files.length}<p class="dim">{t(pick ? 'files.noMatchingFiles' : 'files.noSubfolders')}</p>{/if}
     {/each}
     {#each files as f (f.name)}
-      <button class="row file" onclick={() => onpick?.(areaId, joinPath(path, f.name), f.name, f)}><Icon name="file" size={18} />{f.name}</button>
+      <button class="row file" data-nav onclick={() => onpick?.(areaId, joinPath(path, f.name), f.name, f)}><Icon name="file" size={18} />{f.name}</button>
     {/each}
   </div>
 

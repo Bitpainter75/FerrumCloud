@@ -22,6 +22,7 @@
   import FloccusPage from '../bookmarks/FloccusPage.svelte'
   import PageBar from '../PageBar.svelte'
   import { longpress, coarsePointer } from '../files/press.js'
+  import { listnav, rangeOf } from '../../lib/listnav.js'
   import { finePointer } from '../files/dnd.js'
   import { startDrag, currentDrag, endDrag } from '../bookmarks/dnd.js'
   import HeaderSlot from '../HeaderSlot.svelte'
@@ -281,6 +282,17 @@
     selected = new Set([b.id])
     anchor = b.id
   }
+
+  // Pfeiltasten (lib/listnav.js): wählen wie ein Klick, Umschalt wählt einen Bereich.
+  let nav = $derived({
+    grid: view === 'grid',
+    activate: (el) => {
+      const id = Number(el.dataset.nav)
+      selected = new Set([id])
+      anchor = id
+    },
+    range: (a, el, els) => (selected = new Set(rangeOf(els, a, el).map((x) => Number(x.dataset.nav)))),
+  })
 
   function toggle(b) {
     const next = new Set(selected)
@@ -559,6 +571,7 @@
   // Tastatur: "/" springt in die Suche, ESC hebt die Auswahl auf, Entf löscht, STRG+A wählt alles.
   function onkey(e) {
     const tag = e.target?.tagName
+    if (e.defaultPrevented) return
     if (dialog || ctx || tool || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
     if (e.key === '/') {
       e.preventDefault()
@@ -714,11 +727,12 @@
           </div>
         {/if}
       {:else if view === 'grid'}
-        <div class="grid" class:selecting={selected.size > 0}>
+        <div class="grid" class:selecting={selected.size > 0} use:listnav={nav}>
           {#each items as b (b.id)}
             <div
               class="tile"
               class:sel={selected.has(b.id)}
+              data-nav={b.id}
               role="button"
               tabindex="0"
               draggable={finePointer()}
@@ -726,7 +740,7 @@
               ondragend={endDrag}
               onclick={(e) => clickItem(e, b)}
               ondblclick={() => openUrl(b)}
-              onkeydown={(e) => e.key === 'Enter' && openUrl(b)}
+              onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && (e.preventDefault(), openUrl(b))}
               oncontextmenu={(e) => { e.preventDefault(); bookmarkMenu(e, b) }}
               use:longpress={() => bookmarkMenu(null, b)}
             >
@@ -743,11 +757,12 @@
           {/each}
         </div>
       {:else}
-        <div class="list" class:selecting={selected.size > 0}>
+        <div class="list" class:selecting={selected.size > 0} use:listnav={nav}>
           {#each items as b (b.id)}
             <div
               class="row"
               class:sel={selected.has(b.id)}
+              data-nav={b.id}
               role="button"
               tabindex="0"
               draggable={finePointer()}
@@ -755,7 +770,7 @@
               ondragend={endDrag}
               onclick={(e) => clickItem(e, b)}
               ondblclick={() => openUrl(b)}
-              onkeydown={(e) => e.key === 'Enter' && openUrl(b)}
+              onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && (e.preventDefault(), openUrl(b))}
               oncontextmenu={(e) => { e.preventDefault(); bookmarkMenu(e, b) }}
               use:longpress={() => bookmarkMenu(null, b)}
             >

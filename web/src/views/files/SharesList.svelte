@@ -9,6 +9,7 @@
   import { formatDateTime } from '../../lib/format.js'
   import { listShares, updateShare, deleteShare, shareLink, copyText, allowedExpiry, expiresAtFor, isExpired } from '../../lib/shares.js'
   import { parentPath } from '../../lib/files.js'
+  import { listnav } from '../../lib/listnav.js'
 
   // onopendoc(id) zeigt ein geteiltes Dokument der Sicht Dokumente (ohne Ordnerrecht kommt man
   // nicht über den Ordner hin).
@@ -71,9 +72,11 @@
     <p>{t('share.none')}</p>
   </div>
 {/if}
+<!-- Pfeiltasten (lib/listnav.js): nur Fokus, Enter öffnet den Ort. -->
+<div use:listnav={{ activate: false }}>
 {#each shares || [] as s (s.id)}
   <div class="share" class:expired={isExpired(s)}>
-    <button class="what" onclick={() => (s.docId && onopendoc ? onopendoc(s.docId) : onopen(s.areaId, s.isDir ? s.path : parentPath(s.path)))}>
+    <button class="what" data-nav onclick={() => (s.docId && onopendoc ? onopendoc(s.docId) : onopen(s.areaId, s.isDir ? s.path : parentPath(s.path)))}>
       <Icon name={s.docId ? 'file-text' : s.isDir ? 'folder' : 'file'} />
       <span class="text">
         <strong>{s.docId && s.docTitle ? s.docTitle : s.name}</strong>
@@ -98,6 +101,7 @@
     </div>
   </div>
 {/each}
+</div>
 
 <style>
   .empty {

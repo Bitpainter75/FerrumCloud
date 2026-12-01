@@ -6,6 +6,7 @@
   import Icon from '../Icon.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { getEvents, linkMail, linkCandidates, formatRange, parseTime, addDays } from '../../lib/calendar.js'
+  import { listnav } from '../../lib/listnav.js'
 
   // link: {account, messageId, subject}
   let { link, onclose, onlinked } = $props()
@@ -59,10 +60,10 @@
   {:else if !list.length}
     <p class="dim">{t('mailclient.linkEventNone')}</p>
   {:else}
-    <ul class="events">
+    <ul class="events" use:listnav={{ activate: false }}>
       {#each list as it (it.id)}
         <li>
-          <button type="button" disabled={busy} onclick={() => pick(it)}>
+          <button type="button" data-nav disabled={busy} onclick={() => pick(it)}>
             <Icon name="calendar" size={16} />
             <span class="grow"><strong>{it.summary || t('calendar.untitled')}</strong>{#if it.location}<span class="dim">{' '}{it.location}</span>{/if}</span>
             <span class="dim small">{day(it)} {it.allDay ? '' : formatRange(it, lang)}</span>

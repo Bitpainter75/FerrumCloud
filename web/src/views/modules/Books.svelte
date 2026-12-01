@@ -19,6 +19,7 @@
   import RootsPage from '../music/RootsPage.svelte'
   import Viewer from '../files/Viewer.svelte'
   import { offlineSupported } from '../../lib/offline.js'
+  import { listnav } from '../../lib/listnav.js'
   import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
 
   let { me, onLogout, query = '' } = $props()
@@ -192,12 +193,15 @@
 
   {#if error}<p class="error">{error}</p>{/if}
 
+  <!-- Pfeiltasten (lib/listnav.js): Weiterlesen und Bibliothek als ein Raster, nur Fokus, Enter
+       öffnet wie ein Klick. -->
+  <div use:listnav={{ grid: true, activate: false }}>
   {#if reading.length && !q && !author && !serie && !status}
     <section>
       <h2>{t('books.continue')}</h2>
       <div class="row">
         {#each reading as b (b.areaId + ':' + b.path)}
-          <button class="cont card" onclick={() => openBook(b)}>
+          <button class="cont card" data-nav onclick={() => openBook(b)}>
             <span class="cover small">
               {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { min: 128, max: Math.min(512, coverMax), aspect: 0.67 })} sizes={sizesOf('64px')} alt="" loading="lazy" />{:else}<span class="ph">{b.title.slice(0, 1)}</span>{/if}
             </span>
@@ -230,7 +234,7 @@
   {:else}
     <div class="grid" style="--tile: {tileW}px">
       {#each items as b (b.areaId + ':' + b.path)}
-        <button class="book" onclick={() => openBook(b)} title={b.path}>
+        <button class="book" data-nav onclick={() => openBook(b)} title={b.path}>
           <span class="cover">
             {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { max: coverMax, aspect: 0.67 })} sizes={gridSizes} alt="" loading="lazy" />{:else}<span class="ph">{b.title}</span>{/if}
             {#if b.finished}<span class="badge done"><Icon name="check" size={14} /></span>{:else if b.fraction > 0}<span class="bar on-cover"><span style:width={percent(b.fraction) + '%'}></span></span>{/if}
@@ -253,6 +257,7 @@
       {/each}
     </div>
   {/if}
+  </div>
   {/if}
 </AppFrame>
 

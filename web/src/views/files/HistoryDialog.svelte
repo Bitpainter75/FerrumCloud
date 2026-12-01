@@ -9,6 +9,7 @@
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { formatBytes, formatDateTime } from '../../lib/format.js'
   import { listVersions, getVersion, restoreVersion } from '../../lib/wiki.js'
+  import { listnav } from '../../lib/listnav.js'
 
   let { area, path, current, etag, canWrite, onclose, onrestored } = $props()
 
@@ -56,9 +57,9 @@
 <Dialog title={t('editor.history')} {onclose} large>
   {#if error}<p class="error">{error}</p>{/if}
   <div class="layout">
-    <div class="list">
+    <div class="list" use:listnav>
       {#each versions as v (v.id)}
-        <button class="ver" class:on={chosen?.id === v.id} onclick={() => choose(v)}>
+        <button class="ver" class:on={chosen?.id === v.id} data-nav onclick={() => choose(v)}>
           <span>{when(v.createdAt)}</span>
           <span class="dim small">{v.author || t('history.unknown')} {formatBytes(v.size)}{v.note ? ' ' + t('history.note.' + v.note) : ''}</span>
         </button>

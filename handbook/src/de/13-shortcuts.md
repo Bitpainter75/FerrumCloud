@@ -13,6 +13,8 @@ Hier stehen alle Tastenkürzel von FerrumCloud zum Nachschlagen. Auf einem Mac n
 |---|---|
 | <kbd>F1</kbd> | Hilfe zur aktuellen Seite in einem neuen Tab öffnen |
 | <kbd>Esc</kbd> | Obersten Dialog, Menü oder Betrachter schließen |
+| Pfeiltasten, <kbd>Pos1</kbd>, <kbd>Ende</kbd> in Listen und Kacheln | Zum nächsten Eintrag gehen (im Raster auch zur Kachel darüber und darunter). In Listen mit Detailansicht wie Lesezeichen, Beobachten, Backup-Pläne und Papierkorb wird er gewählt; in Musik, Bücher und Archiven bekommt er nur den Fokus, <kbd>Enter</kbd> öffnet |
+| <kbd>Umschalt</kbd>+Pfeiltaste | Bereich wählen, wo eine Liste mehrere Einträge kennt (Lesezeichen, Titel und Warteschlange der Musik, Papierkorb) |
 | Doppelklick auf die Kante einer Leiste | Breite der Leiste zurücksetzen |
 | <kbd>Pfeil links</kbd> und <kbd>Pfeil rechts</kbd> auf der Kante einer Leiste | Leiste schmaler oder breiter |
 | <kbd>Pos1</kbd> und <kbd>Ende</kbd> auf der Kante einer Leiste | Leiste so schmal oder so breit wie möglich |

@@ -18,6 +18,7 @@
   import { player, playList, enqueue } from '../../lib/player.svelte.js'
   import { playAlbumOn, addAlbumOn } from '../../lib/lyrionremote.svelte.js'
   import DevicePicker from './DevicePicker.svelte'
+  import { listnav } from '../../lib/listnav.js'
 
   let { server, albumId = '', artistId = '' } = $props()
 
@@ -199,11 +200,11 @@
         </div>
       </div>
     </div>
-    <div class="tracks">
+    <div class="tracks" use:listnav={{ activate: false }}>
       {#each album.tracks as tr, i (tr.trackId)}
         <div class="trow" class:cur={curId === tr.trackId}>
           <span class="no dim">{tr.disc && tr.disc > 1 ? tr.disc + '.' : ''}{tr.track || i + 1}</span>
-          <button class="tname" onclick={() => play(a.id, i)}>
+          <button class="tname" data-nav onclick={() => play(a.id, i)}>
             <span>{tr.title}</span>
             {#if tr.artist && tr.artist !== a.artist}<span class="dim small">{' '}{tr.artist}</span>{/if}
           </button>
@@ -236,10 +237,11 @@
     <div class="empty card"><Icon name="disc" size={44} /><p>{q || fav || artist ? t('music.noneFiltered') : t('lyrion.noAlbums')}</p></div>
   {:else if albums.length}
     <p class="dim small">{t('music.albumsCount', { n: total })}</p>
-    <div class="grid">
+    <!-- Pfeiltasten (lib/listnav.js): nur Fokus, Enter öffnet das Album. -->
+    <div class="grid" use:listnav={{ grid: true, activate: false }}>
       {#each albums as a (a.id)}
         <div class="tile">
-          <button class="tcover" onclick={() => go({ lalbum: a.id })} title={a.title}>
+          <button class="tcover" data-nav onclick={() => go({ lalbum: a.id })} title={a.title}>
             <CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={256} />
             <span class="tplay" role="button" tabindex="-1" aria-label={t('music.play')} onclick={(e) => { e.stopPropagation(); play(a.id, 0) }} onkeydown={() => {}}><Icon name="play" size={20} /></span>
           </button>

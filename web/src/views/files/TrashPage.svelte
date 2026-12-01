@@ -12,6 +12,7 @@
   import { formatBytes, formatDateTime } from '../../lib/format.js'
   import { baseName, parentPath } from '../../lib/files.js'
   import { setHeaderActions } from '../../lib/headerbar.svelte.js'
+  import { listnav, rangeOf } from '../../lib/listnav.js'
 
   // area: der Bereich ({id, ...}); areaLabel(a) sein Name für die Anzeige; onchange nach
   // Wiederherstellen (Ordnerbaum neu); ongo(area, path) öffnet den Ordner eines Eintrags;
@@ -101,6 +102,13 @@
   let selectedItems = $derived((items || []).filter((it) => selected.has(it.id)))
   let allSelected = $derived(!!items?.length && selected.size === items.length)
 
+  // Pfeiltasten (lib/listnav.js): wählen nur die Zeile unter dem Zeiger, Umschalt einen Bereich;
+  // Strg bewegt nur den Fokus, Enter schaltet die Zeile um wie ein Klick.
+  const nav = {
+    activate: (el) => (selected = new Set([Number(el.dataset.nav)])),
+    range: (a, el, els) => (selected = new Set(rangeOf(els, a, el).map((x) => Number(x.dataset.nav)))),
+  }
+
   function toggle(it) {
     const next = new Set(selected)
     if (next.has(it.id)) next.delete(it.id)
@@ -155,9 +163,9 @@
             <th class="act"></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody use:listnav={nav}>
           {#each items as it (it.id)}
-            <tr class:on={selected.has(it.id)} onclick={() => toggle(it)}>
+            <tr class:on={selected.has(it.id)} data-nav={it.id} onclick={() => toggle(it)}>
               <td class="sel"><input type="checkbox" checked={selected.has(it.id)} aria-label={t('select.item', { name: baseName(it.origPath) })} onclick={(e) => e.stopPropagation()} onchange={() => toggle(it)} /></td>
               <td>
                 <div class="name">

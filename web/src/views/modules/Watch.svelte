@@ -14,6 +14,7 @@
   import WatchDialog from '../watch/WatchDialog.svelte'
   import WatchDetail from '../watch/WatchDetail.svelte'
   import { longpress } from '../files/press.js'
+  import { listnav } from '../../lib/listnav.js'
   import { get } from '../../lib/api.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
@@ -290,17 +291,18 @@
             </div>
           {/if}
         {:else}
-          <div class="list">
+          <div class="list" use:listnav>
             {#each sorted as w (w.id)}
               {@const st = watchState(w)}
               <div
                 class="row"
                 class:sel={selected?.id === w.id}
+                data-nav={w.id}
                 class:off={!w.enabled}
                 role="button"
                 tabindex="0"
                 onclick={() => open(w)}
-                onkeydown={(e) => e.key === 'Enter' && open(w)}
+                onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && (e.preventDefault(), open(w))}
                 oncontextmenu={(e) => { e.preventDefault(); menu(e, w) }}
                 use:longpress={() => menu(null, w)}
               >

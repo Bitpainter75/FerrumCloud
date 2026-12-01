@@ -16,6 +16,7 @@
   import { navigate } from '../../lib/router.svelte.js'
   import { loadPref, savePref } from '../../lib/theme.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { listnav } from '../../lib/listnav.js'
 
   let { query = '' } = $props()
 
@@ -210,13 +211,15 @@
       </div>
     </div>
   {:else}
-    <div class="bk-tiles">
+    <!-- Pfeiltasten (lib/listnav.js): Pläne wählen wie ein Klick, Läufe nur Fokus. -->
+    <div class="bk-tiles" use:listnav={{ grid: true }}>
       {#each data.plans as plan (plan.id)}
         {@const st = planState(plan, data.recentRuns, now)}
         {@const sum = summary(plan)}
         <div
           class="card bk-tile bk-pick"
           class:sel={selectedId === plan.id}
+          data-nav
           role="button"
           tabindex="0"
           aria-pressed={selectedId === plan.id}
@@ -261,9 +264,9 @@
   {/if}
 
   <h2>{t('backup.recentRuns')}</h2>
-  <div class="bk-list">
+  <div class="bk-list" use:listnav={{ activate: false }}>
     {#each finished as r (r.id)}
-      <button class="card bk-row run-row" onclick={() => openRunOf(r)}>
+      <button class="card bk-row run-row" data-nav onclick={() => openRunOf(r)}>
         <span class="bk-dot {runClass(r.status)}"></span>
         <span class="bk-row-text">
           <strong>{runLabel(r)}</strong>
