@@ -521,9 +521,15 @@ func TestTranscodeCacheAndAbort(t *testing.T) {
 	}
 	// Abbruch durch den Browser: keine halbe Datei im Zwischenspeicher.
 	before := len(cacheFiles(t, e.m.cacheDir))
+	logs := captureLog(e.m)
 	req := httptest.NewRequest("GET", "/stream?area="+fmt.Sprint(a)+"&path="+url.QueryEscape("W/lang.wav")+"&format=opus", nil)
 	req = req.WithContext(auth.WithUser(req.Context(), e.anna))
 	e.h.ServeHTTP(&failWriter{h: http.Header{}}, req)
+	// Der Abbruch steht im Log, ohne Pfad und Namen.
+	if out := logs.String(); !strings.Contains(out, `"msg":"music stream aborted"`) || !strings.Contains(out, `"ext":"wav"`) ||
+		strings.Contains(out, "lang") || strings.Contains(out, "W/") {
+		t.Fatalf("abort log %s", out)
+	}
 	after := cacheFiles(t, e.m.cacheDir)
 	if len(after) != before {
 		t.Fatalf("abort left files %v", after)

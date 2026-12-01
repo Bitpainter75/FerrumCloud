@@ -201,20 +201,39 @@ export function isShellPath(pathname) {
   )
 }
 
+// isMediaStreamPath: Wege, über die der Player Ton holt (Musik der Ablage, Lyrion).
+export function isMediaStreamPath(pathname) {
+  return pathname === '/api/m/music/stream' || /^\/api\/m\/lyrion\/servers\/[^/]+\/stream\/[^/]+$/.test(pathname)
+}
+
+// isMediaRequest: Ton und Video (Strom des Players, Video im Betrachter) und jede Anfrage mit
+// Range. Solche Anfragen laufen bei Netz am Service Worker vorbei: jede Teilanfrage durch den
+// Service Worker (Speicher durchsuchen, dann fetch) kostet Zeit und ließ die Wiedergabe stocken.
+export function isMediaRequest(pathname, { destination = '', range = false } = {}) {
+  return isMediaStreamPath(pathname) || destination === 'audio' || destination === 'video' || !!range
+}
+
 // classify sagt dem Service Worker, wie er eine Anfrage behandelt:
 //   "navigate" Seitenaufruf der App: Netz zuerst, ohne Netz index.html aus dem Gerüst
 //   "shell"    Datei des Gerüsts: aus dem Speicher, sonst Netz
 //   "api"      lesender API-Weg (auch als Rahmen): Netz zuerst, ohne Netz aus dem
 //              Datenspeicher, falls die Adresse genau so (normiert) dort liegt
 //   "pass"     alles andere: der Service Worker mischt sich nicht ein
-export function classify(method, url, mode, origin) {
+// ctx: {online, destination, range}. Ströme (isMediaRequest) sind nur ohne Netz (online false)
+// "api", damit offline gespeicherte Alben weiter spielen; mit Netz immer "pass". Ohne Angabe gilt
+// online.
+export function classify(method, url, mode, origin, ctx = {}) {
   const u = new URL(url, origin)
   if (u.origin !== origin) return 'pass'
   if (String(method || 'GET').toUpperCase() !== 'GET') return 'pass'
   if (isPublicPath(u.pathname)) return 'pass'
   // Rahmen und Aufrufe von API-Adressen (etwa ein PDF im Betrachter) sind ebenfalls
   // Seitenaufrufe; sie werden wie API-Anfragen behandelt, nie mit dem Gerüst beantwortet.
-  if (u.pathname.startsWith('/api/')) return isStorableUrl(method, u.href, origin) ? 'api' : 'pass'
+  if (u.pathname.startsWith('/api/')) {
+    if (!isStorableUrl(method, u.href, origin)) return 'pass'
+    if (ctx.online !== false && isMediaRequest(u.pathname, ctx)) return 'pass'
+    return 'api'
+  }
   if (mode === 'navigate') return 'navigate'
   if (isShellPath(u.pathname)) return 'shell'
   return 'pass'

@@ -2,6 +2,7 @@ package music
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -67,7 +68,15 @@ func (m *Module) handleStream(w http.ResponseWriter, r *http.Request) {
 	if format == "" && playable(mf.Name, codec) == "direct" {
 		ctype := audioTypes[strings.ToLower(path.Ext(mf.Name))]
 		setAudioHeaders(w.Header(), ctype, mf.Name)
-		http.ServeContent(w, r, "", st.ModTime(), f)
+		cw := &countWriter{ResponseWriter: w}
+		start := time.Now()
+		http.ServeContent(cw, r, "", st.ModTime(), f)
+		// Abbrüche des Browsers sind bei Direktdateien üblich (Springen, Vorladen verworfen),
+		// deshalb nur bei debug. Ohne Pfad und Namen, nur die Endung.
+		if r.Context().Err() != nil {
+			m.log.Debug("music stream aborted", "user", u.ID, "mode", "direct", "ext", extOnly(mf.Name),
+				"range", r.Header.Get("Range") != "", "sent", cw.n, "size", st.Size(), "ms", time.Since(start).Milliseconds())
+		}
 		return
 	}
 	if format == "" {
@@ -75,6 +84,34 @@ func (m *Module) handleStream(w http.ResponseWriter, r *http.Request) {
 	}
 	m.serveTranscoded(w, r, f, st, mf.AreaID, mf.Path, format)
 }
+
+// extOnly: Endung eines Namens ohne Punkt, klein, höchstens fünf Zeichen (für das Log; nie der Name).
+func extOnly(name string) string {
+	e := strings.TrimPrefix(strings.ToLower(path.Ext(name)), ".")
+	if len(e) > 5 {
+		return ""
+	}
+	for _, c := range e {
+		if (c < 'a' || c > 'z') && (c < '0' || c > '9') {
+			return ""
+		}
+	}
+	return e
+}
+
+// countWriter zählt die gesendeten Bytes (für das Log bei Abbrüchen).
+type countWriter struct {
+	http.ResponseWriter
+	n int64
+}
+
+func (c *countWriter) Write(p []byte) (int, error) {
+	n, err := c.ResponseWriter.Write(p)
+	c.n += int64(n)
+	return n, err
+}
+
+func (c *countWriter) Unwrap() http.ResponseWriter { return c.ResponseWriter }
 
 // codecOf liest den Codec aus dem Zwischenspeicher, wenn er zur Datei passt (ALAC in m4a).
 func (m *Module) codecOf(ctx context.Context, area int64, p string, mtime, size int64) string {
@@ -94,10 +131,20 @@ func (m *Module) serveTranscoded(w http.ResponseWriter, r *http.Request, f *os.F
 		return
 	}
 	// Höchstens zwei Umwandlungen gleichzeitig; wer wartet, wartet nur so lange wie die Anfrage.
+	// Längeres Warten auf einen freien Platz kommt ins Log (Ursache für Aussetzer beim Start).
+	uid := userOf(r).ID
+	ext := extOnly(p)
+	waitStart := time.Now()
 	select {
 	case m.transcodeSem <- struct{}{}:
 	case <-r.Context().Done():
+		m.log.Info("music stream", "event", "transcode_wait_aborted", "user", uid, "format", format, "ext", ext,
+			"wait_ms", time.Since(waitStart).Milliseconds())
 		return
+	}
+	if waited := time.Since(waitStart); waited >= 250*time.Millisecond {
+		m.log.Info("music stream", "event", "transcode_wait", "user", uid, "format", format, "ext", ext,
+			"wait_ms", waited.Milliseconds())
 	}
 	defer func() { <-m.transcodeSem }()
 	// Inzwischen fertig geworden (zweite Anfrage für dieselbe Datei)?
@@ -142,14 +189,25 @@ func (m *Module) serveTranscoded(w http.ResponseWriter, r *http.Request, f *os.F
 	w.WriteHeader(http.StatusOK)
 	// Gleichzeitig an den Browser und in den Zwischenspeicher. Bricht der Browser ab, endet
 	// die Umwandlung und die halbe Datei wird gelöscht.
-	_, copyErr := io.Copy(io.MultiWriter(out, flushWriter{w}), stdout)
+	started := time.Now()
+	sent, copyErr := io.Copy(io.MultiWriter(out, flushWriter{w}), stdout)
 	if copyErr != nil {
 		cancel()
 	}
 	waitErr := cmd.Wait()
 	if copyErr != nil || waitErr != nil {
-		if waitErr != nil && r.Context().Err() == nil {
-			m.log.Warn("music transcode", "error", waitErr)
+		secs := time.Since(started).Milliseconds()
+		switch {
+		case r.Context().Err() != nil:
+			// Der Browser hat den Strom vor dem Ende abgebrochen (Springen, Titelwechsel, Netz).
+			m.log.Info("music stream aborted", "user", uid, "mode", format, "ext", ext, "sent", sent, "ms", secs)
+		case copyErr != nil:
+			// Schreiben gescheitert (Verbindung weg, selten der Zwischenspeicher voll).
+			m.log.Info("music stream aborted", "user", uid, "mode", format, "ext", ext, "sent", sent, "ms", secs,
+				"write_failed", true)
+		default:
+			m.log.Warn("music transcode", "user", uid, "format", format, "ext", ext, "sent", sent, "ms", secs,
+				"exit", exitCode(waitErr), "error", waitErr)
 		}
 		return
 	}
@@ -178,6 +236,15 @@ func (m *Module) serveCached(w http.ResponseWriter, r *http.Request, file, ctype
 	setAudioHeaders(w.Header(), ctype, filepath.Base(file))
 	http.ServeContent(w, r, "", st.ModTime(), cf)
 	return true
+}
+
+// exitCode: Rückgabewert von ffmpeg, -1 bei Signal oder anderem Fehler.
+func exitCode(err error) int {
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		return ee.ExitCode()
+	}
+	return -1
 }
 
 type flushWriter struct{ w http.ResponseWriter }

@@ -197,6 +197,8 @@ FerrumCloud passt auf sich selbst auf. Bleibt etwas hängen, etwa weil die Daten
 
 Im Abschnitt **Diagnose** findest du diese Berichte mit **Herunterladen** und **Löschen**. **Stapelabzug jetzt** legt sofort einen Bericht an. Ein ausführliches Log schaltest du in den Einstellungen mit **Diagnose-Log mitschreiben** ein. Kennwörter, Inhalte von Dateien und Mails und andere private Angaben stehen nie in einem Log.
 
+Das Log hält auch Probleme bei der Wiedergabe im Musik-Player fest: Aussetzer, Abbrüche, Neuladen und Fehler, jeweils mit Format, Stelle, Pufferstand und Browser, aber ohne Titel, Dateinamen oder Pfade. Kommt es beim Hören zu Aussetzern, schalte das Diagnose-Log ein und schau nach Zeilen mit "music playback".
+
 Antwortet die Seite gar nicht mehr, legt dieser Befehl auf dem Server einen Bericht ab, ohne etwas anzuhalten:
 
 ```

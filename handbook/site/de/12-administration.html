@@ -227,6 +227,7 @@ sudo find /var/www/site -type d -exec chmod g+s {} +
 <h3 id="diagnose">Diagnose</h3>
 <p>FerrumCloud passt auf sich selbst auf. Bleibt etwas hängen, etwa weil die Datenbank nicht antwortet oder eine Anfrage ungewöhnlich lange läuft, schreibt es von selbst einen Bericht nach <code>data/logs</code> und gibt allen Administratoren einen Hinweis.</p>
 <p>Im Abschnitt <strong>Diagnose</strong> findest du diese Berichte mit <strong>Herunterladen</strong> und <strong>Löschen</strong>. <strong>Stapelabzug jetzt</strong> legt sofort einen Bericht an. Ein ausführliches Log schaltest du in den Einstellungen mit <strong>Diagnose-Log mitschreiben</strong> ein. Kennwörter, Inhalte von Dateien und Mails und andere private Angaben stehen nie in einem Log.</p>
+<p>Das Log hält auch Probleme bei der Wiedergabe im Musik-Player fest: Aussetzer, Abbrüche, Neuladen und Fehler, jeweils mit Format, Stelle, Pufferstand und Browser, aber ohne Titel, Dateinamen oder Pfade. Kommt es beim Hören zu Aussetzern, schalte das Diagnose-Log ein und schau nach Zeilen mit &quot;music playback&quot;.</p>
 <p>Antwortet die Seite gar nicht mehr, legt dieser Befehl auf dem Server einen Bericht ab, ohne etwas anzuhalten:</p>
 <pre><code>docker kill -s USR1 ferrumcloud
 </code></pre>

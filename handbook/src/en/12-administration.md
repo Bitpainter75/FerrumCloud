@@ -197,6 +197,8 @@ FerrumCloud keeps an eye on itself. If something gets stuck, because the databas
 
 The **Diagnostics** section lists these reports with **Download** and **Delete**. **Stack dump now** writes a report right away. Turn on a detailed log in the settings with **Write a diagnostic log**. Passwords, the contents of files and mail and other private details never end up in a log.
 
+The log also records playback problems of the music player: dropouts, interruptions, reloads and errors, each with format, position, buffer level and browser, but without titles, file names or paths. If music keeps dropping out, turn on the diagnostic log and look for lines with "music playback".
+
 If the page doesn't answer at all, this command on the server writes a report without stopping anything:
 
 ```

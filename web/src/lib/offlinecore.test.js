@@ -4,6 +4,7 @@ import {
   isPublicPath,
   isStorableApi,
   classify,
+  isMediaStreamPath,
   shellAssets,
   shellVersion,
   dataCacheName,
@@ -67,6 +68,33 @@ describe('what may be stored', () => {
     expect(classify('PUT', O + '/api/m/files/text', 'cors', O)).toBe('pass')
     expect(classify('GET', 'https://other.example/api/me', 'cors', O)).toBe('pass')
     expect(classify('GET', O + '/sw.js', 'same-origin', O)).toBe('pass')
+  })
+
+  it('lets media streams bypass the service worker while online', () => {
+    const music = O + '/api/m/music/stream?area=3&path=Musik%2Fa.flac'
+    const lyrion = O + '/api/m/lyrion/servers/s1/stream/123'
+    expect(isMediaStreamPath('/api/m/music/stream')).toBe(true)
+    expect(isMediaStreamPath('/api/m/lyrion/servers/s1/stream/123')).toBe(true)
+    expect(isMediaStreamPath('/api/m/music/albums/1')).toBe(false)
+    // Online (auch ohne Angabe): vorbei am Service Worker.
+    expect(classify('GET', music, 'cors', O)).toBe('pass')
+    expect(classify('GET', music, 'no-cors', O, { online: true, destination: 'audio', range: true })).toBe('pass')
+    expect(classify('GET', lyrion, 'no-cors', O, { online: true })).toBe('pass')
+    // Offline: aus dem Speicher, damit offline gespeicherte Alben spielen.
+    expect(classify('GET', music, 'no-cors', O, { online: false, destination: 'audio' })).toBe('api')
+    expect(classify('GET', music + '&format=opus', 'no-cors', O, { online: false })).toBe('api')
+    expect(classify('GET', lyrion, 'no-cors', O, { online: false })).toBe('api')
+    // Videos und Teilanfragen anderer Dateien ebenso.
+    const file = O + '/api/m/files/file?area=1&path=a.mp4'
+    expect(classify('GET', file, 'no-cors', O, { online: true, destination: 'video' })).toBe('pass')
+    expect(classify('GET', file, 'cors', O, { online: true, range: true })).toBe('pass')
+    expect(classify('GET', file, 'cors', O, { online: false, destination: 'video' })).toBe('api')
+    // Gewöhnliche Abrufe bleiben beim Service Worker.
+    expect(classify('GET', file, 'cors', O, { online: true })).toBe('api')
+    expect(classify('GET', O + '/api/m/music/albums/7', 'cors', O, { online: true })).toBe('api')
+    // Nicht speicherbare Wege bleiben "pass", auch offline.
+    expect(classify('GET', O + '/api/admin/diag', 'cors', O, { online: false })).toBe('pass')
+    expect(classify('POST', music, 'cors', O, { online: false })).toBe('pass')
   })
 
   it('keeps accounts apart', () => {

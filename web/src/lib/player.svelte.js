@@ -28,6 +28,7 @@ import {
 } from './music.js'
 import { onEndedAction, onErrorAction, retryDelay, RETRY_RESET_SECONDS } from './playback.js'
 import { writeOrQueue } from './offline.js'
+import { buildPlaybackEvent, browserEnv, reportPlayback, STALL_MIN_MS } from './playbacklog.js'
 
 const PRELOAD_SECONDS = 15
 const SAVE_EVERY_MS = 10000
@@ -136,7 +137,18 @@ function ensureAudio() {
       if (a === audios[0]) player.playing = true
     })
     a.addEventListener('playing', () => {
-      if (a === audios[0]) recovery.played = true
+      if (a === audios[0]) {
+        recovery.played = true
+        playedSrc = a.src
+      }
+      endStall(a)
+    })
+    a.addEventListener('seeking', () => {
+      if (a === audios[0]) seekAt = Date.now()
+    })
+    a.addEventListener('waiting', () => beginStall(a))
+    a.addEventListener('stalled', () => {
+      if (a === audios[0] && !a.paused && recovery.played) diag('stalled', a)
     })
     a.addEventListener('pause', () => {
       if (a === audios[0] && !a.ended) {
@@ -146,10 +158,75 @@ function ensureAudio() {
     })
     // Fehler des vorgeladenen Elements zählen hier nicht; onEnded lädt den Titel dann neu.
     a.addEventListener('error', () => {
-      if (a === audios[0]) onError(a)
+      if (a === audios[0]) {
+        if (a.getAttribute?.('src') && a.error?.code !== 1) diag('error', a)
+        onError(a)
+      } else if (a.getAttribute?.('src')) diag('switch', a, { reason: 'preload_error', item: player.queue[preloadedIndex] })
     })
   }
   return audios
+}
+
+// --- Diagnose der Wiedergabe (lib/playbacklog.js) ---
+
+// diag meldet ein Ereignis des Elements a; nie mit Pfad oder Titel, nie mit Fehlern nach außen.
+function diag(kind, a, extra = {}) {
+  try {
+    const item = extra.item !== undefined ? extra.item : player.queue[player.index]
+    reportPlayback(
+      buildPlaybackEvent(kind, {
+        item: item ? infoOf(item) : null,
+        el: a,
+        src: a?.src,
+        attempt: extra.attempt ?? recovery.attempts,
+        stallMs: extra.stallMs || 0,
+        ahead: extra.ahead ?? null,
+        reason: extra.reason || '',
+        env: browserEnv(),
+      }),
+    )
+  } catch {
+    // Diagnose stört die Wiedergabe nie
+  }
+}
+
+// Aussetzer: "waiting" während der Wiedergabe (nicht beim Laden, nicht nach einem Sprung) bis
+// "playing". Gemeldet ab STALL_MIN_MS mit dem Puffer im Augenblick des Beginns.
+let stall = null
+let playedSrc = '' // Adresse, mit der das laufende Element zuletzt "playing" gemeldet hat
+let seekAt = 0
+
+function beginStall(a) {
+  if (!audios || a !== audios[0] || a.paused || a.seeking || stall) return
+  // Nur mitten in der Wiedergabe: nicht beim ersten Laden eines Titels, nicht kurz nach einem Sprung.
+  if (playedSrc !== a.src || Date.now() - seekAt < 2000) return
+  let ahead = 0
+  try {
+    ahead = buildPlaybackEvent('stall', { el: a }).ahead
+  } catch {
+    ahead = 0
+  }
+  stall = { el: a, src: a.src, at: Date.now(), ahead }
+}
+
+function endStall(a) {
+  if (!stall || stall.el !== a) return
+  const s = stall
+  stall = null
+  const ms = Date.now() - s.at
+  if (a.src === s.src && ms >= STALL_MIN_MS) diag('stall', a, { stallMs: ms, ahead: s.ahead })
+}
+
+// probeNetwork: ein kurzer Abruf über den Service Worker, damit er bemerkt, wenn der Server nicht
+// erreichbar ist; dann holt das Neuladen offline gespeicherte Titel aus dem Speicher.
+function probeNetwork() {
+  try {
+    if (typeof fetch === 'function' && globalThis.navigator?.serviceWorker?.controller) {
+      fetch('/api/me', { headers: { 'X-FerrumNix': '1' }, credentials: 'same-origin', cache: 'no-store' }).catch(() => {})
+    }
+  } catch {
+    // ohne Netzprobe
+  }
 }
 
 function applyVolume() {
@@ -220,11 +297,13 @@ function isLive(item) {
 }
 
 // retryAt lädt den laufenden Titel nach kurzer Pause an der Stelle pos neu.
-function retryAt(pos) {
+function retryAt(pos, reason = 'error') {
   cancelRetry()
   const n = player.index
   const delay = retryDelay(recovery.attempts)
   recovery.attempts++
+  if (audios) diag('retry', audios[0], { reason })
+  probeNetwork()
   recovery.retryAt = pos
   retryTimer = setTimeout(() => {
     retryTimer = null
@@ -242,12 +321,14 @@ function onError(a) {
   player.error = 'play_failed'
   if (action === 'retry') return retryAt(pos)
   if (action === 'skip') {
+    diag('skip', a)
     // Datei fehlt oder lässt sich nicht abspielen: weiter zum nächsten Titel.
     const n = nextIndex(player.queue, player.index, { shuffle: player.shuffle, order, repeat: player.repeat === 'all' ? 'all' : 'off' })
     if (n >= 0 && n !== player.index) playIndex(n)
     else haltAt(a, pos)
     return
   }
+  diag('giveup', a)
   haltAt(a, pos)
 }
 
@@ -298,7 +379,7 @@ function onEnded(a) {
   })
   if (action === 'retry') {
     recovery.lastStop = pos
-    return retryAt(pos)
+    return retryAt(pos, 'ended_early')
   }
   if (player.repeat === 'one') {
     a.currentTime = 0
@@ -330,12 +411,20 @@ function onEnded(a) {
     applyVolume()
     const started = audios[0]
     started.play().catch((err) => {
-      if (err?.name !== 'AbortError' && audios[0] === started && player.index === n) playIndex(n)
+      if (err?.name !== 'AbortError' && audios[0] === started && player.index === n) {
+        diag('switch', started, { reason: 'play_rejected' })
+        playIndex(n)
+      }
     })
     unload(audios[1])
     updateMediaSession()
     saveSoon(true)
-  } else playIndex(n)
+  } else {
+    // Vorgeladenes Element nicht bereit: der Übergang hat eine Lücke.
+    // Fehler des vorgeladenen Elements sind schon gemeldet.
+    if (n === preloadedIndex && !pre.error) diag('switch', pre, { reason: 'not_ready', item: player.queue[n], attempt: 0 })
+    playIndex(n)
+  }
 }
 
 // unload leert ein Element ganz. removeAttribute allein bricht einen laufenden Abruf nicht ab;
@@ -367,6 +456,7 @@ export function playIndex(n, at = 0, retry = false) {
   const a = ensureAudio()
   if (!a || n < 0 || n >= player.queue.length) return
   cancelRetry()
+  stall = null
   if (!retry || recovery.index !== n) resetRecovery(n)
   player.index = n
   player.error = ''

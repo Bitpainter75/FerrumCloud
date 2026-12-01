@@ -108,10 +108,37 @@ self.addEventListener('message', (event) => {
   else if (type === 'clear') event.waitUntil(clearAllData())
 })
 
+// Ströme (Musik, Video, Teilanfragen) laufen bei Netz am Service Worker vorbei (classify in
+// offlinecore.js). Als "ohne Netz" gilt: der Browser meldet offline, oder ein Abruf über den
+// Service Worker ist in der letzten Minute am Netz gescheitert (WLAN ohne Weg zum Server, das
+// meldet navigator.onLine nicht). Dann kommen gespeicherte Titel aus dem Speicher.
+const NET_FAIL_WINDOW = 60000
+let lastNetFail = 0
+
+function noteNet(ok) {
+  lastNetFail = ok ? 0 : Date.now()
+}
+
+function looksOnline() {
+  const flag = self.navigator ? self.navigator.onLine !== false : true
+  return flag && Date.now() - lastNetFail > NET_FAIL_WINDOW
+}
+
 function withTimeout(request, ms = NET_TIMEOUT) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), ms)
-  return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(timer))
+  return fetch(request, { signal: ctrl.signal })
+    .then(
+      (res) => {
+        noteNet(true)
+        return res
+      },
+      (err) => {
+        noteNet(false)
+        throw err
+      },
+    )
+    .finally(() => clearTimeout(timer))
 }
 
 // fromStore kennzeichnet eine Antwort aus dem Offline-Speicher, damit die Oberfläche "Offline,
@@ -156,7 +183,14 @@ async function handleApi(request) {
   const key = normalizeUrl(request.url, origin)
   const stored = await cache.match(key)
   if (!stored) {
-    const res = await fetch(request)
+    let res
+    try {
+      res = await fetch(request)
+      noteNet(true)
+    } catch (err) {
+      noteNet(false)
+      throw err
+    }
     // Sitzung abgelaufen oder abgemeldet: Offline-Daten dieses Geräts gehören niemandem mehr.
     if (res.status === 401 && path === '/api/me') await clearAllData()
     return res
@@ -177,7 +211,11 @@ async function handleApi(request) {
 self.addEventListener('fetch', (event) => {
   if (!core) return
   const req = event.request
-  const kind = classify(req.method, req.url, req.mode, origin)
+  const kind = classify(req.method, req.url, req.mode, origin, {
+    online: looksOnline(),
+    destination: req.destination,
+    range: req.headers.has('Range'),
+  })
   if (kind === 'pass') return
   if (kind === 'navigate') event.respondWith(handleNavigate(req))
   else if (kind === 'shell') event.respondWith(handleShell(req))

@@ -227,6 +227,7 @@ sudo find /var/www/site -type d -exec chmod g+s {} +
 <h3 id="diagnostics">Diagnostics</h3>
 <p>FerrumCloud keeps an eye on itself. If something gets stuck, because the database doesn&#39;t answer or a request runs unusually long, it writes a report to <code>data/logs</code> on its own and notifies every administrator.</p>
 <p>The <strong>Diagnostics</strong> section lists these reports with <strong>Download</strong> and <strong>Delete</strong>. <strong>Stack dump now</strong> writes a report right away. Turn on a detailed log in the settings with <strong>Write a diagnostic log</strong>. Passwords, the contents of files and mail and other private details never end up in a log.</p>
+<p>The log also records playback problems of the music player: dropouts, interruptions, reloads and errors, each with format, position, buffer level and browser, but without titles, file names or paths. If music keeps dropping out, turn on the diagnostic log and look for lines with &quot;music playback&quot;.</p>
 <p>If the page doesn&#39;t answer at all, this command on the server writes a report without stopping anything:</p>
 <pre><code>docker kill -s USR1 ferrumcloud
 </code></pre>

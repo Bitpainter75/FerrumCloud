@@ -106,6 +106,9 @@ type Module struct {
 	// Umwandeln.
 	conv     convQueue
 	notifier Notifier
+
+	// Meldungen des Players zur Diagnose der Wiedergabe (Grenze je Konto).
+	playLog playbackLimiter
 }
 
 type libCache struct {
@@ -165,6 +168,7 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("PUT /rating", m.handleRating)
 	mux.HandleFunc("DELETE /rating", m.handleRatingDelete)
 	mux.HandleFunc("POST /played", m.handlePlayed)
+	mux.HandleFunc("POST /playback-log", m.handlePlaybackLog)
 	mux.HandleFunc("GET /cover", m.handleCover)
 	mux.HandleFunc("GET /stream", m.handleStream)
 	mux.HandleFunc("GET /playlists", m.handlePlaylists)
