@@ -53,7 +53,7 @@ Hier stehen alle Tastenkürzel von FerrumCloud zum Nachschlagen. Auf einem Mac n
 | <kbd>F7</kbd> | Neuer Ordner |
 | <kbd>F8</kbd> oder <kbd>Entf</kbd> | Löschen |
 | <kbd>Tab</kbd> | Hälfte wechseln |
-| <kbd>Pfeil auf</kbd> und <kbd>Pfeil ab</kbd> | Zeiger bewegen |
+| Pfeiltasten | Zeiger bewegen, im Raster auch nach links und rechts; mit <kbd>Umschalt</kbd> einen Bereich markieren |
 | <kbd>Bild auf</kbd> und <kbd>Bild ab</kbd> | Eine Seite weiter |
 | <kbd>Pos1</kbd> und <kbd>Ende</kbd> | Zum ersten oder letzten Eintrag |
 | <kbd>Enter</kbd> | Öffnen |

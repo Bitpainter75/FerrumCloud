@@ -53,7 +53,7 @@ Here are all of FerrumCloud's keyboard shortcuts to look up. On a Mac, use the C
 | <kbd>F7</kbd> | New folder |
 | <kbd>F8</kbd> or <kbd>Delete</kbd> | Delete |
 | <kbd>Tab</kbd> | Switch halves |
-| <kbd>Up arrow</kbd> and <kbd>Down arrow</kbd> | Move the cursor |
+| Arrow keys | Move the cursor, in the grid also left and right; with <kbd>Shift</kbd> mark a range |
 | <kbd>Page up</kbd> and <kbd>Page down</kbd> | One page further |
 | <kbd>Home</kbd> and <kbd>End</kbd> | To the first or last item |
 | <kbd>Enter</kbd> | Open |
