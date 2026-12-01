@@ -2749,7 +2749,7 @@ export default {
   "weather.code.snowShowers": "Schneeschauer",
   "weather.code.thunder": "Gewitter",
   "weather.code.thunderHail": "Gewitter mit Hagel",
-  "calc.placeholder": "Rechnung, etwa 200 + 10 %",
+  "calc.placeholder": "Rechnung",
   "calc.equals": "Ausrechnen",
   "calc.clear": "Alles löschen",
   "calc.back": "Letztes Zeichen löschen",

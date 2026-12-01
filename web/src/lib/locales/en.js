@@ -2750,7 +2750,7 @@ export default {
   "weather.code.snowShowers": "Snow showers",
   "weather.code.thunder": "Thunderstorm",
   "weather.code.thunderHail": "Thunderstorm with hail",
-  "calc.placeholder": "Calculation, for example 200 + 10 %",
+  "calc.placeholder": "Calculation",
   "calc.equals": "Calculate",
   "calc.clear": "Clear all",
   "calc.back": "Delete last character",
