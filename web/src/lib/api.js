@@ -31,7 +31,16 @@ export async function api(method, path, body, fetchImpl = globalThis.fetch) {
     init.headers['Content-Type'] = 'application/json'
     init.body = JSON.stringify(body)
   }
-  const res = await fetchImpl('/api' + path, init)
+  let res
+  try {
+    res = await fetchImpl('/api' + path, init)
+  } catch (err) {
+    // Abbrechen bleibt Abbrechen; sonst kam keine Verbindung zustande. Ohne Netz (oder beim Lesen
+    // offline) heißt das: dieser Inhalt liegt nicht offline auf dem Gerät.
+    if (err?.name === 'AbortError') throw err
+    const offline = readOnly() || (typeof navigator !== 'undefined' && navigator.onLine === false)
+    throw new ApiError(0, offline ? 'offline_unavailable' : 'network')
+  }
   if (responseHook) responseHook(!!res.headers?.get?.('X-FerrumNix-Offline'))
   const text = await res.text()
   let data = null

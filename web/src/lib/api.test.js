@@ -57,3 +57,24 @@ describe('api', () => {
     expect(err.code).toBe('')
   })
 })
+
+describe('api without connection', () => {
+  const failing = async () => {
+    throw new TypeError('Failed to fetch')
+  }
+  it('reports a missing connection instead of an unknown error', async () => {
+    const online = Object.getOwnPropertyDescriptor(globalThis.navigator ?? {}, 'onLine')
+    await expect(get('/me', failing)).rejects.toMatchObject({ code: expect.stringMatching(/^(network|offline_unavailable)$/) })
+    if (online === undefined && globalThis.navigator) {
+      Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true })
+      await expect(get('/me', failing)).rejects.toMatchObject({ code: 'offline_unavailable' })
+      delete globalThis.navigator.onLine
+    }
+  })
+  it('keeps an abort as abort', async () => {
+    const abort = async () => {
+      throw new DOMException('aborted', 'AbortError')
+    }
+    await expect(get('/me', abort)).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})

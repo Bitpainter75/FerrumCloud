@@ -1743,6 +1743,7 @@ export default {
   'offline.confirmFolder': "Save \"{name}\" with all subfolders for offline use? At most 1000 files and 1 GB; anything beyond stays online.",
   'offline.failed': "Saving for offline use did not work.",
   'offline.logoutPending': "{n} changes (such as reading positions) have not reached the server yet and are lost when you sign out. Sign out anyway?",
+  'error.offline_unavailable': "Not available without a connection: this isn't stored offline on this device. It works again once the connection to the server is back.",
   'error.offline_readonly': "Nothing can be changed while offline. It works again once the connection to the server is back.",
 
   // Section e-books
