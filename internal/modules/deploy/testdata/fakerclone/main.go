@@ -70,6 +70,15 @@ func main() {
 	if len(args) > 0 {
 		first = args[0]
 	}
+	// Wie echtes rclone (1.69): --combined und die übrigen Listen kennt nur sync, copy bricht ab.
+	if prog == "rclone" && first == "copy" {
+		for _, a := range args {
+			if strings.HasPrefix(a, "--combined") {
+				fmt.Fprintln(os.Stderr, "Error: unknown flag: --combined")
+				os.Exit(2)
+			}
+		}
+	}
 	for _, r := range rules {
 		if r.Prog != "" && r.Prog != prog {
 			continue

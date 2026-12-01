@@ -228,6 +228,10 @@ func (m *Module) executeInner(ctx context.Context, lr *liveRun, t Target) (strin
 			m.logLine(lr, level, text)
 		},
 		onStats: func(s Stats) {
+			// Die Vorschau ist immer sync; ohne Löschen würde nichts gelöscht.
+			if preview && !t.DeleteExtra {
+				s.Deletes = 0
+			}
 			lr.mu.Lock()
 			s.Changes = lr.run.Stats.Changes
 			lr.run.Stats = s
@@ -259,7 +263,12 @@ func (m *Module) executeInner(ctx context.Context, lr *liveRun, t Target) (strin
 			for _, s := range skipped {
 				switch s.action {
 				case "delete":
-					changes.add(&changes.Deleted, s.object)
+					// Die Vorschau ist immer sync; ohne Löschen bliebe die Datei auf dem Server.
+					if t.DeleteExtra {
+						changes.add(&changes.Deleted, s.object)
+					} else {
+						changes.OnlyOnServer++
+					}
 				case "copy", "update", "move":
 					changes.add(&changes.Changed, s.object)
 				}

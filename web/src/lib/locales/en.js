@@ -2936,6 +2936,7 @@ export default {
   'deploy.remotePathHint': "Absolute path, for example /var/www/html. The user needs write access there (for example through a group); sudo is not supported.",
   'deploy.test': "Test connection",
   'deploy.testOk': "Connection works, {n} entries in the target folder.",
+  'deploy.testMissing': "Connection works. The target folder does not exist yet; the first transfer creates it.",
   'deploy.testFailed': "Connection failed.",
   'deploy.hostKey': "Fingerprint of the server:",
   'deploy.hostKeyHint': "Compare it with the server (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). It is remembered when you save; if the server shows a different one later, every transfer fails.",

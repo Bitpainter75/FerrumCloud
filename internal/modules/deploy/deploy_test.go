@@ -430,7 +430,7 @@ func TestSyncArgsEnvAndKeyFile(t *testing.T) {
 		t.Fatalf("args %v", c.Args)
 	}
 	for _, a := range []string{"--sftp-host=example.com", "--sftp-port=22", "--sftp-user=deploy", "--sftp-shell-type=none",
-		"--skip-links", "--use-json-log", "--exclude=.ferrumnix/**", "--exclude=.git/**", "--exclude=.DS_Store"} {
+		"--skip-links", "--no-update-dir-modtime", "--use-json-log", "--exclude=.ferrumnix/**", "--exclude=.git/**", "--exclude=.DS_Store"} {
 		if !hasArg(c.Args, a) {
 			t.Errorf("missing %s in %v", a, c.Args)
 		}
@@ -489,7 +489,8 @@ func TestPreview(t *testing.T) {
 	tgt := e.create(nil)
 	combined := "+ index.html\n* css/site.css\n- old.html\n= same.html\n! broken.html\n"
 	e.fake.setRules(e.keyscanRule("example.com"), fakeRule{Prog: "rclone", Contains: "--dry-run", Stdout: combined,
-		Stderr: []string{`{"level":"notice","msg":"Skipped copy as --dry-run is set (size 12)","object":"index.html","skipped":"copy"}`}})
+		Stderr: []string{`{"level":"warning","msg":"Skipped copy as --dry-run is set (size 12)","object":"index.html","objectType":"*local.Object","size":12,"skipped":"copy","source":"operations/operations.go:2621","time":"2026-12-01T14:14:00.546351+00:00"}`,
+			`{"level":"warning","msg":"\nTransferred: 18 B / 18 B\n","source":"accounting/stats.go:564","stats":{"bytes":18,"checks":4,"deletedDirs":1,"deletes":2,"errors":0,"totalBytes":18,"totalChecks":4,"totalTransfers":2,"transfers":2}}`}})
 	var r Run
 	e.mustDo("POST", fmt.Sprintf("/targets/%d/preview", tgt.ID), nil, 200).json(t, &r)
 	ch := r.Stats.Changes
@@ -500,9 +501,14 @@ func TestPreview(t *testing.T) {
 		len(ch.Deleted) != 0 || ch.OnlyOnServer != 1 || !slices.Equal(ch.Errors, []string{"broken.html"}) {
 		t.Fatalf("changes %+v", ch)
 	}
+	// Ohne Löschen zählt die Vorschau (intern sync) keine Löschungen.
+	if r.Stats.Deletes != 0 || r.Stats.Transfers != 2 {
+		t.Fatalf("preview stats %+v", r.Stats)
+	}
 	c := e.fake.calls("rclone")
 	last := c[len(c)-1]
-	if !hasArg(last.Args, "--dry-run") || !hasArg(last.Args, "--combined=-") || last.Args[0] != "copy" {
+	// Auch ohne Löschen ist die Vorschau sync: copy kennt --combined nicht.
+	if !hasArg(last.Args, "--dry-run") || !hasArg(last.Args, "--combined=-") || last.Args[0] != "sync" {
 		t.Fatalf("preview args %v", last.Args)
 	}
 	// Mit Löschen erscheinen Dateien nur auf dem Server als gelöscht.
@@ -525,12 +531,57 @@ func TestPreview(t *testing.T) {
 	if !slices.Equal(r.Stats.Changes.Changed, []string{"a.html"}) || !slices.Equal(r.Stats.Changes.Deleted, []string{"b.html"}) {
 		t.Fatalf("fallback %+v", r.Stats.Changes)
 	}
+	// Ohne Löschen bleibt eine Datei nur auf dem Server stehen und zählt nur.
+	e.mustDo("PUT", fmt.Sprintf("/targets/%d", tgt.ID), e.input(map[string]any{"deleteExtra": false}), 200)
+	e.mustDo("POST", fmt.Sprintf("/targets/%d/preview", tgt.ID), nil, 200).json(t, &r)
+	if len(r.Stats.Changes.Deleted) != 0 || r.Stats.Changes.OnlyOnServer != 1 {
+		t.Fatalf("fallback without delete %+v", r.Stats.Changes)
+	}
 }
 
 func TestPreviewTruncates(t *testing.T) {
-	c := parseCombined([]byte(strings.Repeat("+ f\n", maxChanges+5)), false)
+	var b strings.Builder
+	for i := range maxChanges + 5 {
+		fmt.Fprintf(&b, "+ f%d\n", i)
+	}
+	c := parseCombined([]byte(b.String()), false)
 	if len(c.New) != maxChanges || !c.Truncated || c.Total != maxChanges+5 {
 		t.Fatalf("truncate %d %v %d", len(c.New), c.Truncated, c.Total)
+	}
+}
+
+// Ausgabe von echtem rclone 1.69 (sync --dry-run --combined=-) bei einem Fehler: ohne
+// --retries=1 wiederholt rclone den Abgleich und die Liste; gleiche Zeilen zählen einmal.
+func TestParseCombinedRealOutput(t *testing.T) {
+	once := "+ secret.log\n- server.log\n= index.html\n* new.css\n= sub dir/a b.txt\n! server.log\n"
+	c := parseCombined([]byte(once+once+once), false)
+	if !slices.Equal(c.New, []string{"secret.log"}) || !slices.Equal(c.Changed, []string{"new.css"}) ||
+		c.OnlyOnServer != 1 || !slices.Equal(c.Errors, []string{"server.log"}) || c.Total != 3 {
+		t.Fatalf("changes %+v", c)
+	}
+}
+
+// Die Meldung eines Laufs nennt die Ursache, nicht die Folgemeldungen am Ende.
+func TestRcloneErrorMessage(t *testing.T) {
+	var res rcloneResult
+	for _, l := range []string{
+		`{"level":"warning","msg":"Config file \"/x/no-config.conf\" not found - using defaults"}`,
+		`{"level":"error","msg":"failed to open directory \"locked\": open /src/locked: permission denied","object":"locked","objectType":"string"}`,
+		`{"level":"error","msg":"not deleting files as there were IO errors","object":"sftp://deploy@webhost:2222//var/www/site","objectType":"*sftp.Fs"}`,
+		`{"level":"error","msg":"Attempt 1/1 failed with 2 errors and: not deleting files as there were IO errors"}`,
+		`{"level":"warning","msg":"Failed to sync with 2 errors: last error was: not deleting files as there were IO errors"}`,
+	} {
+		handleStderr([]byte(l), &res, rcloneOpts{})
+	}
+	if res.errors != 3 || res.message() != `locked: failed to open directory "locked": open /src/locked: permission denied` {
+		t.Fatalf("result %+v: %s", res, res.message())
+	}
+	// Falsche Argumente: rclone schreibt noch ohne JSON.
+	res = rcloneResult{}
+	handleStderr([]byte("Error: unknown flag: --combined"), &res, rcloneOpts{})
+	handleStderr([]byte("Usage:"), &res, rcloneOpts{})
+	if res.message() != "Error: unknown flag: --combined" {
+		t.Fatalf("plain %q", res.message())
 	}
 }
 
@@ -674,6 +725,17 @@ func TestTestEndpoint(t *testing.T) {
 	e.mustDo("POST", "/targets/test", body, 200).json(t, &out)
 	if !out.Changed {
 		t.Fatal("changed host key not reported")
+	}
+	// Zielordner fehlt noch (rclone: Rückgabewert 3): Verbindung in Ordnung, Ordner fehlt.
+	var miss struct {
+		OK      bool `json:"ok"`
+		Missing bool `json:"missing"`
+	}
+	e.fake.setRules(e.keyscanRule("example.com"), fakeRule{Prog: "rclone", Cmd: "lsf", RC: 3, Stderr: []string{
+		`{"level":"error","msg":"error listing: directory not found","object":"","objectType":"string","source":"walk/walk.go:174"}`}})
+	e.mustDo("POST", "/targets/test", body, 200).json(t, &miss)
+	if !miss.OK || !miss.Missing {
+		t.Fatalf("missing folder %+v", miss)
 	}
 	// Kein Host-Schlüssel: Meldung statt Fehler.
 	e.fake.setRules(fakeRule{Prog: "ssh-keyscan", RC: 1})

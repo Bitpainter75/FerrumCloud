@@ -67,15 +67,23 @@ func remoteOf(c conn) string { return ":sftp:" + c.remotePath }
 
 // syncArgs baut den Aufruf einer Übertragung bzw. Vorschau. Ohne Löschen ist es copy (Dateien,
 // die es nur auf dem Server gibt, bleiben), sonst sync. Symlinks werden nie gefolgt.
+// Die Vorschau ist immer sync mit --dry-run: --combined kennt nur sync, nicht copy (mit echtem
+// rclone 1.69 geprüft, copy bricht mit "unknown flag" ab). Kopieren und Ersetzen entscheiden
+// beide gleich; was sync löschen würde, steht als "-" in der Liste und zählt ohne Löschen nur als
+// "nur auf dem Server" (parseCombined).
+// --no-update-dir-modtime: die Zeit eines Ordners darf nur sein Besitzer setzen. Liegen auf dem
+// Server Ordner eines anderen Mitglieds der Gruppe, gäbe sonst jeder Lauf Fehler (und sync
+// löschte danach nichts mehr). Für Dateien gilt das nicht: rclone lädt sie unter einem
+// Zwischennamen hoch und benennt um, die neue Datei gehört also dem Benutzer des Ziels.
 func syncArgs(t Target, local string, c conn, preview bool) []string {
 	cmd := "copy"
-	if t.DeleteExtra {
+	if t.DeleteExtra || preview {
 		cmd = "sync"
 	}
 	args := []string{cmd, local, remoteOf(c)}
 	args = append(args, sftpArgs(c)...)
 	args = append(args, commonArgs...)
-	args = append(args, "--skip-links")
+	args = append(args, "--skip-links", "--no-update-dir-modtime")
 	for _, e := range alwaysExcluded {
 		args = append(args, "--exclude="+e)
 	}
@@ -83,7 +91,9 @@ func syncArgs(t Target, local string, c conn, preview bool) []string {
 		args = append(args, "--exclude="+e)
 	}
 	if preview {
-		args = append(args, "--dry-run", "--combined=-")
+		// --retries=1: bei einem Fehler wiederholt rclone sonst den ganzen Abgleich (Vorgabe drei
+		// Versuche) und schreibt die Liste von --combined jedes Mal neu.
+		args = append(args, "--dry-run", "--combined=-", "--retries=1")
 	}
 	return args
 }
@@ -104,16 +114,22 @@ type rcloneOpts struct {
 	timeout  time.Duration
 }
 
-// rcloneResult: rc wie bei rclone (0 gut), lastError die letzte Fehlermeldung, errors die Zahl
-// der Fehlerzeilen im Protokoll.
+// rcloneResult: rc wie bei rclone (0 gut), firstError die erste Fehlermeldung, die nicht nur
+// eine Folge ist, lastError die letzte, errors die Zahl der Fehlerzeilen im Protokoll.
 type rcloneResult struct {
-	rc        int
-	lastError string
-	errors    int
-	stdout    []byte
+	rc         int
+	firstError string
+	lastError  string
+	errors     int
+	stdout     []byte
 }
 
+// message nennt die Ursache: rclone schließt mit Folgemeldungen ("not deleting files as there
+// were IO errors", "Attempt 1/3 failed with 2 errors and: ..."), die erste echte Meldung sagt mehr.
 func (r rcloneResult) message() string {
+	if r.firstError != "" {
+		return r.firstError
+	}
 	if r.lastError != "" {
 		return r.lastError
 	}
@@ -260,9 +276,10 @@ func handleStderr(line []byte, res *rcloneResult, opt rcloneOpts) {
 	var e logEntry
 	if line[0] != '{' || json.Unmarshal(line, &e) != nil {
 		text := firstLine(string(line))
-		if strings.HasPrefix(text, "ERROR") || strings.HasPrefix(text, "Failed") {
-			res.lastError = text
-			res.errors++
+		// Ohne JSON schreibt rclone nur, bevor das Protokoll steht, etwa bei falschen Argumenten
+		// ("Error: unknown flag: ...", danach die Hilfe und "... NOTICE: Fatal error: ...").
+		if strings.HasPrefix(text, "ERROR") || strings.HasPrefix(text, "Failed") || strings.HasPrefix(text, "Error:") {
+			res.noteError(text)
 		}
 		if opt.onLog != nil {
 			opt.onLog("info", text)
@@ -311,24 +328,41 @@ func handleStderr(line []byte, res *rcloneResult, opt rcloneOpts) {
 		return
 	}
 	if level == "error" {
-		res.lastError = firstLine(text)
-		res.errors++
+		res.noteError(firstLine(text))
 	}
 	if opt.onLog != nil {
 		opt.onLog(level, text)
 	}
 }
 
+// noteError zählt eine Fehlerzeile und merkt sich die erste echte und die letzte.
+func (r *rcloneResult) noteError(text string) {
+	r.errors++
+	r.lastError = text
+	if r.firstError == "" && !isFollowUpError(text) {
+		r.firstError = text
+	}
+}
+
+// isFollowUpError erkennt Meldungen, die nur Folge eines früheren Fehlers sind.
+func isFollowUpError(text string) bool {
+	return strings.HasPrefix(text, "Attempt ") || strings.Contains(text, "as there were IO errors")
+}
+
 // parseCombined liest die Ausgabe von --combined: "+ pfad" fehlt auf dem Server (neu),
 // "* pfad" unterscheidet sich (geändert), "- pfad" gibt es nur auf dem Server, "! pfad" ein
 // Fehler, "= pfad" gleich. deleteExtra: Dateien nur auf dem Server werden gelöscht.
+// Gleiche Zeilen zählen einmal (falls rclone den Abgleich doch wiederholt). Eine Datei nur auf
+// dem Server, die sync wegen eines Fehlers nicht löschen würde, steht zusätzlich als "!" da.
 func parseCombined(data []byte, deleteExtra bool) *Changes {
 	c := &Changes{New: []string{}, Changed: []string{}, Deleted: []string{}, Errors: []string{}}
+	seen := map[string]bool{}
 	for _, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimRight(line, "\r")
-		if len(line) < 3 || line[1] != ' ' {
+		if len(line) < 3 || line[1] != ' ' || seen[line] {
 			continue
 		}
+		seen[line] = true
 		p := line[2:]
 		switch line[0] {
 		case '+':

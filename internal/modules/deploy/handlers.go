@@ -269,7 +269,7 @@ func (m *Module) handleTest(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), testTimeout)
 	defer cancel()
 	out := map[string]any{"ok": false, "message": "", "fingerprint": "", "fingerprints": []string{},
-		"storedFingerprint": "", "changed": false, "entries": []string{}}
+		"storedFingerprint": "", "changed": false, "missing": false, "entries": []string{}}
 	keys, err := m.scanHostKeys(ctx, in.Host, in.Port)
 	if err != nil {
 		out["message"] = err.Error()
@@ -309,6 +309,11 @@ func (m *Module) handleTest(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err != nil:
 		out["message"] = errText(err)
+	case res.rc == 3:
+		// Rückgabewert 3 heißt bei rclone "Ordner nicht gefunden": die Verbindung steht, den
+		// Zielordner legt die erste Übertragung an (copy und sync tun das selbst).
+		out["ok"] = true
+		out["missing"] = true
 	case res.rc != 0:
 		out["message"] = res.message()
 	default:

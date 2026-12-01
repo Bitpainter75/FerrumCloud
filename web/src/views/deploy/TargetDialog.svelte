@@ -150,7 +150,7 @@
 
       {#if test}
         <div class="bk-note" class:danger={!test.ok || test.changed}>
-          <strong>{test.ok ? t('deploy.testOk', { n: test.entries?.length ?? 0 }) : t('deploy.testFailed')}</strong>
+          <strong>{test.ok ? (test.missing ? t('deploy.testMissing') : t('deploy.testOk', { n: test.entries?.length ?? 0 })) : t('deploy.testFailed')}</strong>
           {#if test.message}<div class="bk-small">{test.message}</div>{/if}
           {#if test.fingerprint}
             <div class="bk-small" style="margin-top: 6px">{t('deploy.hostKey')}</div>

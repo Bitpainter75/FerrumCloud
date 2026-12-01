@@ -2935,6 +2935,7 @@ export default {
   'deploy.remotePathHint': "Absoluter Pfad, etwa /var/www/html. Der Benutzer braucht dort Schreibrecht (etwa über eine Gruppe); sudo wird nicht unterstützt.",
   'deploy.test': "Verbindung testen",
   'deploy.testOk': "Verbindung in Ordnung, {n} Einträge im Zielordner.",
+  'deploy.testMissing': "Verbindung in Ordnung. Den Zielordner gibt es noch nicht; die erste Übertragung legt ihn an.",
   'deploy.testFailed': "Verbindung fehlgeschlagen.",
   'deploy.hostKey': "Fingerabdruck des Servers:",
   'deploy.hostKeyHint': "Vergleiche ihn mit dem Server (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). Beim Speichern wird er gemerkt; zeigt der Server später einen anderen, scheitert jede Übertragung.",
