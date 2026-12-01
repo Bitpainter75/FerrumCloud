@@ -34,9 +34,9 @@
       error = errorText(err)
       return
     }
-    const id = repoId || repos[0]?.id
-    if (!repoId && id) navigate(backupPath('archives', 'repo=' + id))
-    else if (id) loadArchives()
+    // Erst nach einer Wahl laden (Patrick, 2026-12-01): das Auflisten dauert bei einer Storage
+    // Box einige Sekunden. Ein Link mit repo= (etwa aus der Liste der Repositorys) lädt sofort.
+    if (repoId) loadArchives()
   })
 
   async function loadArchives() {
@@ -150,7 +150,8 @@
 <div class="bk-head">
   <h2>{t('backup.nav.archives')}</h2>
   {#if repos.length}
-    <select value={repoId} onchange={(e) => navigate(backupPath('archives', 'repo=' + e.currentTarget.value))} aria-label={t('backup.plan.repository')}>
+    <select value={repoId || 0} onchange={(e) => navigate(backupPath('archives', 'repo=' + e.currentTarget.value))} aria-label={t('backup.plan.repository')}>
+      {#if !repoId}<option value={0} disabled>{t('backup.choose')}</option>{/if}
       {#each repos as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
     </select>
   {/if}
@@ -220,6 +221,8 @@
       <div class="card bk-empty dim">{t('backup.archive.none')}</div>
     {/each}
   </div>
+{:else if repos.length && !repoId}
+  <div class="card bk-empty dim">{t('backup.archive.pickRepo')}</div>
 {:else if repos.length}
   <p class="dim">{t('app.loading')}</p>
 {/if}

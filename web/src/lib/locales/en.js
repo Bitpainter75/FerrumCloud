@@ -862,6 +862,7 @@ export default {
   'backup.recentRuns': "Recent runs",
   'backup.noRuns': "No runs yet.",
   'backup.name': "Name",
+  'backup.archive.pickRepo': "Choose a repository above to list its archives.",
   'backup.choose': "Please choose",
   'backup.save': "Save",
   'backup.edit': "Edit",
