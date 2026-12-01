@@ -87,6 +87,10 @@ Der Schlüssel hängt neben der Tür.
 <td><strong>Wer darf lesen</strong></td>
 <td><strong>Öffentlich</strong>, <strong>Mit Kennwort</strong> oder <strong>Nur Konten</strong></td>
 </tr>
+<tr>
+<td><strong>Eigenes CSS</strong></td>
+<td>Aufklappbar: eigene Stile für die Website, siehe unten</td>
+</tr>
 </tbody></table></div>
 <p><strong>Öffentlich</strong> heißt: jeder, der die Adresse kennt. <strong>Mit Kennwort</strong> verlangt ein Kennwort, aber kein Konto. <strong>Nur Konten</strong> lässt nur angemeldete Personen lesen, die den Ordner auch in FerrumCloud lesen dürfen.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/site.png" alt="Ein veröffentlichtes Wiki im Leselayout">
@@ -100,11 +104,53 @@ Der Schlüssel hängt neben der Tür.
 <li>Löschst du den Ordner, ist die Website sofort offline. Holst du ihn aus dem Papierkorb zurück, kommt sie wieder, sofern ihre Adresse noch frei ist.</li>
 <li>Jedes Wiki lässt sich genau einmal veröffentlichen.</li>
 </ul>
+<h3 id="eigenes-css">Eigenes CSS</h3>
+<p>Reichen Akzentfarbe, Erscheinungsbild und Logo nicht, gibst du der Website im Dialog unter <strong>Eigenes CSS</strong> eigene Stile. <strong>Speichern und Vorschau</strong> speichert und öffnet die Website in einem neuen Tab.</p>
+<pre><code class="language-css">html.site .site-header {
+  background: #1d3557;
+}
+html.site .md-content h1 {
+  color: #e63946;
+}
+html.site[data-theme] {
+  --bg: #0d1b2a;
+}
+</code></pre>
+<p>Beginne jeden Selektor mit <code>html.site</code>, dann gewinnen deine Stile gegen die eingebauten. Mit <code>html.site[data-theme=&quot;dark&quot;]</code> bzw. <code>html.site[data-theme=&quot;light&quot;]</code> gilt eine Regel nur im dunklen bzw. hellen Erscheinungsbild. Diese Bereiche haben feste Namen:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Klasse</th>
+<th>Bereich</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.site-header</code></td>
+<td>Kopfleiste oben, darin <code>.site-brand</code> (Logo, Titel, Untertitel) und <code>.site-search</code> (Suchfeld)</td>
+</tr>
+<tr>
+<td><code>.site-body</code></td>
+<td>alles unter der Kopfleiste</td>
+</tr>
+<tr>
+<td><code>.site-nav</code></td>
+<td>Seitenbaum links</td>
+</tr>
+<tr>
+<td><code>.site-content</code></td>
+<td>Spalte in der Mitte, darin <code>.site-crumbs</code> (Brotkrumen), <code>.site-article</code> bzw. <code>.md-content</code> (der Text der Seite) und <code>.site-pager</code> (Zurück und Weiter)</td>
+</tr>
+<tr>
+<td><code>.site-toc</code></td>
+<td>Inhaltsverzeichnis rechts</td>
+</tr>
+</tbody></table></div>
+<p>Weil fremde Leute die Website lesen, darf das CSS nichts von außen laden und nichts ausführen. FerrumCloud weist es beim Speichern mit einem Hinweis ab, wenn es <code>@import</code>, <code>@font-face</code>, <code>image-set()</code>, das Zeichen <code>&lt;</code> oder ein <code>url()</code> mit einer Adresse enthält. Erlaubt ist <code>url()</code> nur mit eingebetteten Bildern (<code>data:image/png</code>, <code>jpeg</code>, <code>gif</code> oder <code>webp</code>, kein SVG). Schriften, die auf dem Gerät des Lesers vorhanden sind, wählst du mit <code>font-family</code>. Höchstens 64 KB.</p>
 </article>
 <div class="pager"><a class="pn prev" href="04-documents.html"><span>Zurück</span><b>Dokumente</b></a><a class="pn next" href="06-mail.html"><span>Weiter</span><b>Mail</b></a></div>
 <footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#einen-ordner-zum-wiki-machen">Einen Ordner zum Wiki machen</a></li><li><a href="#aufbau-der-wiki-ansicht">Aufbau der Wiki-Ansicht</a></li><li><a href="#seiten-anlegen-und-schreiben">Seiten anlegen und schreiben</a></li><li class="sub"><a href="#hinweiskästen">Hinweiskästen</a></li><li class="sub"><a href="#defekte-links">Defekte Links</a></li><li><a href="#ein-wiki-veröffentlichen">Ein Wiki veröffentlichen</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#einen-ordner-zum-wiki-machen">Einen Ordner zum Wiki machen</a></li><li><a href="#aufbau-der-wiki-ansicht">Aufbau der Wiki-Ansicht</a></li><li><a href="#seiten-anlegen-und-schreiben">Seiten anlegen und schreiben</a></li><li class="sub"><a href="#hinweiskästen">Hinweiskästen</a></li><li class="sub"><a href="#defekte-links">Defekte Links</a></li><li><a href="#ein-wiki-veröffentlichen">Ein Wiki veröffentlichen</a></li><li class="sub"><a href="#eigenes-css">Eigenes CSS</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script src="../assets/docs.js"></script>

@@ -1414,4 +1414,10 @@ ALTER TABLE doc_origins ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELE
 ALTER TABLE documents ADD COLUMN ocr_error TEXT NOT NULL DEFAULT '';
 ALTER TABLE documents ADD COLUMN ocr_error_detail TEXT NOT NULL DEFAULT '';
 `,
+	// 36: Eigenes CSS einer veröffentlichten Seite (geprüft beim Speichern, höchstens 64 KB),
+	// auch am geparkten Eintrag im Papierkorb.
+	`
+ALTER TABLE sites ADD COLUMN custom_css TEXT NOT NULL DEFAULT '';
+ALTER TABLE trash_sites ADD COLUMN custom_css TEXT NOT NULL DEFAULT '';
+`,
 }

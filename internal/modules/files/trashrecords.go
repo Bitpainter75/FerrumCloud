@@ -48,9 +48,9 @@ func parkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, p strin
 		return err
 	}
 	_, err := tx.ExecContext(ctx, `INSERT INTO trash_sites(trash_id, orig_id, slug, path, kind, title, subtitle,
-		accent, theme, logo, visibility, password_hash, owner_id, created_at, updated_at)
+		accent, theme, logo, visibility, password_hash, owner_id, created_at, updated_at, custom_css)
 		SELECT ?, id, slug, path, kind, title, subtitle, accent, theme, logo, visibility, password_hash,
-		owner_id, created_at, updated_at FROM sites WHERE area_id = ? AND `+pathMatch,
+		owner_id, created_at, updated_at, custom_css FROM sites WHERE area_id = ? AND `+pathMatch,
 		trashID, areaID, p, p, p)
 	return err
 }
@@ -109,10 +109,10 @@ func unparkRecords(ctx context.Context, tx *sql.Tx, trashID, areaID int64, from,
 		return nil, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO sites(id, slug, area_id, path, kind, title, subtitle, accent,
-		theme, logo, visibility, password_hash, owner_id, created_at, updated_at)
+		theme, logo, visibility, password_hash, owner_id, created_at, updated_at, custom_css)
 		SELECT CASE WHEN EXISTS (SELECT 1 FROM sites s WHERE s.id = t.orig_id) THEN NULL ELSE t.orig_id END,
 		t.slug, ?, ? || substr(t.path, length(?) + 1), t.kind, t.title, t.subtitle, t.accent, t.theme,
-		t.logo, t.visibility, t.password_hash, t.owner_id, t.created_at, t.updated_at
+		t.logo, t.visibility, t.password_hash, t.owner_id, t.created_at, t.updated_at, t.custom_css
 		FROM trash_sites t
 		WHERE t.trash_id = ? AND NOT EXISTS (SELECT 1 FROM sites s WHERE s.slug = t.slug)`,
 		areaID, dst, from, trashID); err != nil {

@@ -705,3 +705,41 @@ func TestDashboardSetting(t *testing.T) {
 		t.Fatalf("reset columns: %d %v", st, body)
 	}
 }
+
+// TestCSPKeepsPublishedSitesLocal: veröffentlichte Seiten tragen eigenes CSS ihrer Besitzer.
+// Selbst ein url(), das die Prüfung übersehen hätte, darf nichts von außen laden: Bilder,
+// Schriften, Stile und Verbindungen nur aus der App selbst bzw. data: und blob:.
+func TestCSPKeepsPublishedSitesLocal(t *testing.T) {
+	e := newEnv(t)
+	resp, err := e.client.Get(e.srv.URL + "/p/irgendwas")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	csp := resp.Header.Get("Content-Security-Policy")
+	directives := map[string]string{}
+	for _, d := range strings.Split(csp, ";") {
+		f := strings.Fields(d)
+		if len(f) > 0 {
+			directives[f[0]] = strings.Join(f[1:], " ")
+		}
+	}
+	if directives["default-src"] != "'self'" {
+		t.Fatalf("default-src: %q", directives["default-src"])
+	}
+	allowed := map[string]bool{"'self'": true, "data:": true, "blob:": true, "'unsafe-inline'": true, "'none'": true}
+	for _, name := range []string{"img-src", "font-src", "style-src", "media-src", "connect-src", "script-src"} {
+		v, ok := directives[name]
+		if !ok {
+			continue // fällt auf default-src 'self' zurück
+		}
+		for _, src := range strings.Fields(v) {
+			if !allowed[src] {
+				t.Errorf("%s allows %s", name, src)
+			}
+		}
+	}
+	if strings.Contains(directives["script-src"], "unsafe-inline") {
+		t.Error("script-src allows inline scripts")
+	}
+}

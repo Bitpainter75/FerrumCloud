@@ -72,6 +72,7 @@ Aus einem Wiki wird mit wenigen Klicks eine eigene Website, etwa für ein Reiset
 | **Titel** und **Untertitel** | Stehen oben auf der Website; der Titel ist zunächst der Name des Wikis |
 | **Akzentfarbe**, **Erscheinungsbild**, **Logo** | Hell, dunkel oder **Wie das Gerät des Lesers**, dazu Farbe und Logo |
 | **Wer darf lesen** | **Öffentlich**, **Mit Kennwort** oder **Nur Konten** |
+| **Eigenes CSS** | Aufklappbar: eigene Stile für die Website, siehe unten |
 
 **Öffentlich** heißt: jeder, der die Adresse kennt. **Mit Kennwort** verlangt ein Kennwort, aber kein Konto. **Nur Konten** lässt nur angemeldete Personen lesen, die den Ordner auch in FerrumCloud lesen dürfen.
 
@@ -87,3 +88,31 @@ Ein paar Dinge, die du wissen solltest:
 - Suchmaschinen nehmen veröffentlichte Seiten nie auf.
 - Löschst du den Ordner, ist die Website sofort offline. Holst du ihn aus dem Papierkorb zurück, kommt sie wieder, sofern ihre Adresse noch frei ist.
 - Jedes Wiki lässt sich genau einmal veröffentlichen.
+
+### Eigenes CSS
+
+Reichen Akzentfarbe, Erscheinungsbild und Logo nicht, gibst du der Website im Dialog unter **Eigenes CSS** eigene Stile. **Speichern und Vorschau** speichert und öffnet die Website in einem neuen Tab.
+
+```css
+html.site .site-header {
+  background: #1d3557;
+}
+html.site .md-content h1 {
+  color: #e63946;
+}
+html.site[data-theme] {
+  --bg: #0d1b2a;
+}
+```
+
+Beginne jeden Selektor mit `html.site`, dann gewinnen deine Stile gegen die eingebauten. Mit `html.site[data-theme="dark"]` bzw. `html.site[data-theme="light"]` gilt eine Regel nur im dunklen bzw. hellen Erscheinungsbild. Diese Bereiche haben feste Namen:
+
+| Klasse | Bereich |
+|---|---|
+| `.site-header` | Kopfleiste oben, darin `.site-brand` (Logo, Titel, Untertitel) und `.site-search` (Suchfeld) |
+| `.site-body` | alles unter der Kopfleiste |
+| `.site-nav` | Seitenbaum links |
+| `.site-content` | Spalte in der Mitte, darin `.site-crumbs` (Brotkrumen), `.site-article` bzw. `.md-content` (der Text der Seite) und `.site-pager` (Zurück und Weiter) |
+| `.site-toc` | Inhaltsverzeichnis rechts |
+
+Weil fremde Leute die Website lesen, darf das CSS nichts von außen laden und nichts ausführen. FerrumCloud weist es beim Speichern mit einem Hinweis ab, wenn es `@import`, `@font-face`, `image-set()`, das Zeichen `<` oder ein `url()` mit einer Adresse enthält. Erlaubt ist `url()` nur mit eingebetteten Bildern (`data:image/png`, `jpeg`, `gif` oder `webp`, kein SVG). Schriften, die auf dem Gerät des Lesers vorhanden sind, wählst du mit `font-family`. Höchstens 64 KB.

@@ -58,6 +58,7 @@ type site struct {
 	CreatedAt   int64  `json:"createdAt"`
 	UpdatedAt   int64  `json:"updatedAt"`
 	URL         string `json:"url"`
+	CustomCSS   string `json:"customCss"`
 
 	ownerID      int64
 	ownerName    string
@@ -69,13 +70,13 @@ func (s site) lock() lock {
 }
 
 const siteSelect = `SELECT s.id, s.slug, s.area_id, a.name, s.path, s.kind, s.title, s.subtitle, s.accent,
-		s.theme, s.logo, s.visibility, s.password_hash, s.owner_id, ifnull(u.username, ''), s.created_at, s.updated_at
+		s.theme, s.logo, s.visibility, s.password_hash, s.owner_id, ifnull(u.username, ''), s.created_at, s.updated_at, s.custom_css
 	FROM sites s JOIN areas a ON a.id = s.area_id LEFT JOIN users u ON u.id = s.owner_id`
 
 func scanSite(row interface{ Scan(...any) error }) (site, error) {
 	var s site
 	err := row.Scan(&s.ID, &s.Slug, &s.AreaID, &s.AreaName, &s.Path, &s.Kind, &s.Title, &s.Subtitle, &s.Accent,
-		&s.Theme, &s.Logo, &s.Visibility, &s.passwordHash, &s.ownerID, &s.ownerName, &s.CreatedAt, &s.UpdatedAt)
+		&s.Theme, &s.Logo, &s.Visibility, &s.passwordHash, &s.ownerID, &s.ownerName, &s.CreatedAt, &s.UpdatedAt, &s.CustomCSS)
 	if errors.Is(err, sql.ErrNoRows) {
 		return site{}, errNotFound
 	}
@@ -126,6 +127,8 @@ type siteReq struct {
 	Logo       string `json:"logo"`
 	Visibility string `json:"visibility"`
 	Password   string `json:"password"`
+	// CustomCSS: eigenes CSS (sites_css.go). Fehlt das Feld, bleibt beim Ändern das bisherige.
+	CustomCSS *string `json:"customCss"`
 }
 
 // normalize prüft und vereinheitlicht die Angaben. Leere Werte bekommen die Vorgaben.
@@ -165,6 +168,11 @@ func (req *siteReq) normalize() error {
 			return errInvalidSite
 		}
 		req.Logo = clean
+	}
+	if req.CustomCSS != nil {
+		if err := checkSiteCSS(*req.CustomCSS); err != nil {
+			return err
+		}
 	}
 	return checkSharePassword(req.Password)
 }
@@ -223,7 +231,7 @@ func (m *Module) handleSiteCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := req.normalize(); err != nil {
-		m.fail(w, err)
+		m.failSiteReq(w, err)
 		return
 	}
 	v, err := m.viewer(r)
@@ -267,10 +275,14 @@ func (m *Module) handleSiteCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := m.now().Unix()
+	css := ""
+	if req.CustomCSS != nil {
+		css = *req.CustomCSS
+	}
 	res, err := m.db.ExecContext(r.Context(), `INSERT INTO sites(slug, area_id, path, kind, title, subtitle, accent, theme, logo,
-			visibility, password_hash, owner_id, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			visibility, password_hash, owner_id, created_at, updated_at, custom_css) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		req.Slug, t.area.ID, t.path, siteKindDocs, req.Title, req.Subtitle, req.Accent, req.Theme, req.Logo,
-		req.Visibility, hash, v.User.ID, now, now)
+		req.Visibility, hash, v.User.ID, now, now, css)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
 			m.fail(w, errSlugTaken)
@@ -333,7 +345,7 @@ func (m *Module) handleSiteUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := req.normalize(); err != nil {
-		m.fail(w, err)
+		m.failSiteReq(w, err)
 		return
 	}
 	if m.slugTaken(r.Context(), req.Slug, s.ID) {
@@ -354,9 +366,13 @@ func (m *Module) handleSiteUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	css := s.CustomCSS
+	if req.CustomCSS != nil {
+		css = *req.CustomCSS
+	}
 	_, err = m.db.ExecContext(r.Context(), `UPDATE sites SET slug = ?, kind = ?, title = ?, subtitle = ?, accent = ?, theme = ?,
-			logo = ?, visibility = ?, password_hash = ?, updated_at = ? WHERE id = ?`,
-		req.Slug, siteKindDocs, req.Title, req.Subtitle, req.Accent, req.Theme, req.Logo, req.Visibility, hash, m.now().Unix(), s.ID)
+			logo = ?, visibility = ?, password_hash = ?, custom_css = ?, updated_at = ? WHERE id = ?`,
+		req.Slug, siteKindDocs, req.Title, req.Subtitle, req.Accent, req.Theme, req.Logo, req.Visibility, hash, css, m.now().Unix(), s.ID)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
 			m.fail(w, errSlugTaken)

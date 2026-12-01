@@ -126,11 +126,7 @@ func (m *Module) handlePublicSiteStyle(w http.ResponseWriter, r *http.Request) {
 		m.failSite(w, err)
 		return
 	}
-	var css string
-	if err := m.db.QueryRowContext(r.Context(), "SELECT custom_css FROM sites WHERE id = ?", s.ID).Scan(&css); err != nil {
-		m.fail(w, err)
-		return
-	}
+	css := s.CustomCSS
 	// Vor dem Ausliefern noch einmal prüfen: ein Wert aus einer älteren Fassung der Prüfung
 	// geht nicht hinaus.
 	if checkSiteCSS(css) != nil {

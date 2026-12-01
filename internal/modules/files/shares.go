@@ -317,6 +317,7 @@ func (m *Module) PublicRoutes() http.Handler {
 	mux.HandleFunc("GET /site/{slug}/page", m.handlePublicSitePage)
 	mux.HandleFunc("GET /site/{slug}/asset", m.handlePublicSiteAsset)
 	mux.HandleFunc("GET /site/{slug}/search", m.handlePublicSiteSearch)
+	mux.HandleFunc("GET /site/{slug}/style.css", m.handlePublicSiteStyle)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Ein geteilter Link soll weder in Suchmaschinen landen noch über den Referer an
 		// fremde Seiten weitergegeben werden.

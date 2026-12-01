@@ -373,6 +373,10 @@ func (m *Module) handlePublicSite(w http.ResponseWriter, r *http.Request) {
 		"slug": s.Slug, "kind": siteKindDocs, "title": s.displayTitle(), "subtitle": s.Subtitle,
 		"accent": s.Accent, "theme": s.Theme, "logo": s.Logo, "nav": buildNav(pages),
 	}
+	// Eigenes CSS liegt unter style.css; die Version ändert sich mit jeder Änderung der Seite.
+	if s.CustomCSS != "" {
+		out["css"] = s.UpdatedAt
+	}
 	// Angemeldet mit Leserecht auf den Ordner: zu welchem Wiki die Seite gehört und ob das Konto
 	// darin schreiben darf (dann zeigt die Seite "Bearbeiten"). Ohne Anmeldung nichts davon.
 	if id, canEdit, ok := m.siteWikiFor(r, a, s); ok {

@@ -17,6 +17,8 @@ import {
   editRoute,
   collectToc,
   assetUrl,
+  styleUrl,
+  applySiteStyle,
 } from './sites.js'
 
 describe('slugs', () => {
@@ -170,5 +172,55 @@ describe('reading layout like the wiki', () => {
     ])
     expect(els[0].id).toBe('titel')
     expect(collectToc(null)).toEqual([])
+  })
+})
+
+describe('custom css', () => {
+  it('builds the style url only with a version', () => {
+    expect(styleUrl('doku', 0)).toBe('')
+    expect(styleUrl('doku', undefined)).toBe('')
+    expect(styleUrl('doku', 1700000000)).toBe('/api/p/files/site/doku/style.css?v=1700000000')
+  })
+
+  // Kleines Ersatz-Dokument: nur was applySiteStyle braucht.
+  function fakeDoc() {
+    const byId = {}
+    const head = {
+      children: [],
+      appendChild(el) {
+        this.children = this.children.filter((c) => c !== el).concat(el)
+        byId[el.id] = el
+        el.parent = this
+      },
+    }
+    return {
+      head,
+      getElementById: (id) => byId[id] || null,
+      createElement: () => {
+        const attrs = {}
+        return {
+          setAttribute: (k, v) => (attrs[k] = v),
+          getAttribute: (k) => attrs[k] ?? null,
+          remove() {
+            head.children = head.children.filter((c) => c !== this)
+            delete byId[this.id]
+          },
+        }
+      },
+    }
+  }
+
+  it('adds the link last in head, updates and removes it', () => {
+    const doc = fakeDoc()
+    doc.head.appendChild({ id: 'app-css' })
+    const link = applySiteStyle(doc, '/a.css?v=1')
+    expect(link.rel).toBe('stylesheet')
+    expect(doc.head.children.at(-1)).toBe(link)
+    doc.head.appendChild({ id: 'later' })
+    applySiteStyle(doc, '/a.css?v=2')
+    expect(doc.head.children.at(-1)).toBe(link)
+    expect(link.getAttribute('href')).toBe('/a.css?v=2')
+    expect(applySiteStyle(doc, '')).toBe(null)
+    expect(doc.head.children.includes(link)).toBe(false)
   })
 })

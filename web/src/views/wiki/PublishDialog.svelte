@@ -2,7 +2,8 @@
   // Ein Wiki veröffentlichen oder seine Veröffentlichung bearbeiten: Name in der Adresse, Titel
   // (Vorgabe ist der Anzeigename des Wikis), Untertitel, Aussehen und Sichtbarkeit. Die öffentliche
   // Seite zeigt das Wiki im selben Leselayout wie die Wiki-Ansicht. Nach dem Speichern zeigt der
-  // Dialog den Link zum Kopieren und Öffnen.
+  // Dialog den Link zum Kopieren und Öffnen. Eigenes CSS prüft der Server (nichts von außen laden,
+  // nichts ausführen); abgewiesenes CSS nennt den Grund unter dem Feld.
   import { publicOrigin } from '../../lib/instance.svelte.js'
   import { onMount } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
@@ -33,6 +34,9 @@
   let logo = $state('')
   let visibility = $state(siteDefaults.visibility)
   let password = $state('')
+  let css = $state('')
+  let cssOpen = $state(false)
+  let cssError = $state('')
 
   let slugState = $state('') // '' | 'checking' | 'ok' | 'taken' | 'invalid'
   let slugTimer
@@ -51,6 +55,8 @@
     logo = s.logo || ''
     visibility = s.visibility
     password = ''
+    css = s.customCss || ''
+    if (css) cssOpen = true
     slugState = 'ok'
   }
 
@@ -105,11 +111,17 @@
     loaded && !busy && slugState === 'ok' && title.trim() !== '' && (!passwordNeeded || password.length >= 4) && (visibility !== 'password' || password === '' || password.length >= 4),
   )
 
-  async function save(e) {
-    e.preventDefault()
-    if (!canSave) return
+  // preview: Fenster, das nach dem Speichern die Seite zeigt. Es wird beim Klick geöffnet, weil
+  // Browser ein Fenster nach einer Wartezeit als Werbefenster sperren.
+  async function save(e, preview = null) {
+    e?.preventDefault()
+    if (!canSave) {
+      preview?.close()
+      return
+    }
     busy = true
     error = ''
+    cssError = ''
     const body = {
       slug,
       title: title.trim(),
@@ -119,6 +131,7 @@
       logo,
       visibility,
       password: visibility === 'password' ? password : '',
+      customCss: css,
     }
     try {
       if (existing) {
@@ -130,11 +143,29 @@
         existing = created
       }
       onchange?.()
+      if (preview) preview.location.href = created.url || `/p/${created.slug}`
     } catch (err) {
-      error = err.code === 'slug_taken' ? t('sites.slugTaken') : err.code === 'already_published' ? t('sites.alreadyPublished') : errorText(err)
+      preview?.close()
+      if (err.code === 'invalid_css') {
+        cssOpen = true
+        cssError = t('sites.cssInvalid', { reason: cssReasonText(err.data?.reason) })
+      } else {
+        error = err.code === 'slug_taken' ? t('sites.slugTaken') : err.code === 'already_published' ? t('sites.alreadyPublished') : errorText(err)
+      }
     } finally {
       busy = false
     }
+  }
+
+  const cssReasons = ['too_large', 'invalid_text', 'angle_bracket', 'import', 'font_face', 'url', 'image_set', 'expression', 'script', 'behavior', 'binding']
+  function cssReasonText(reason) {
+    return cssReasons.includes(reason) ? t('sites.cssReason.' + reason) : reason || ''
+  }
+
+  function saveAndPreview() {
+    if (!canSave) return
+    const w = window.open('about:blank', '_blank')
+    save(null, w)
   }
 
   async function end() {
@@ -217,6 +248,18 @@
         </label>
       {/if}
     </fieldset>
+
+    <details class="css" bind:open={cssOpen}>
+      <summary>{t('sites.css')}{#if css.trim()}<span class="dim small active">({t('sites.cssActive')})</span>{/if}</summary>
+      <p class="dim small">{t('sites.cssHelp')}</p>
+      <p class="dim small classes"><code>html.site</code> <code>.site-header</code> <code>.site-brand</code> <code>.site-search</code> <code>.site-body</code> <code>.site-nav</code> <code>.site-content</code> <code>.site-crumbs</code> <code>.site-article</code> <code>.md-content</code> <code>.site-pager</code> <code>.site-toc</code></p>
+      <textarea class="code" bind:value={css} oninput={() => (cssError = '')} rows="10" spellcheck="false" autocomplete="off"
+        placeholder={'html.site .site-header {\n  background: #1d3557;\n}'} aria-invalid={cssError ? 'true' : undefined}></textarea>
+      {#if cssError}<p class="error small">{cssError}</p>{/if}
+      <div class="row">
+        <button type="button" onclick={saveAndPreview} disabled={!canSave}><Icon name="link" size={16} /> {t('sites.cssPreview')}</button>
+      </div>
+    </details>
   </form>
 
   {#snippet actions()}
@@ -349,6 +392,44 @@
 
   .spacer {
     flex: 1;
+  }
+
+  .css {
+    margin: 0 0 12px;
+  }
+
+  .css summary {
+    cursor: pointer;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .css p {
+    margin: 4px 0;
+  }
+
+  .css summary .active {
+    margin-left: 6px;
+  }
+
+  .classes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .css textarea {
+    width: 100%;
+    font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+    font-size: 0.85rem;
+    margin: 6px 0;
+    resize: vertical;
+  }
+
+  @media (max-width: 900px) {
+    .css textarea {
+      font-size: 16px;
+    }
   }
 
   .danger-text {

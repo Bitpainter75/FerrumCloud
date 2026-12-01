@@ -23,6 +23,8 @@
     siteSearch,
     unlockSite,
     assetUrl,
+    styleUrl,
+    applySiteStyle,
     siteLocation,
     pageHref,
     stripMd,
@@ -89,6 +91,9 @@
 
   function applyLook(i) {
     const root = document.documentElement
+    // Fester Einstieg für eigenes CSS: Selektoren mit html.site gewinnen gegen die eingebauten Stile.
+    root.classList.add('site')
+    applySiteStyle(document, styleUrl(slug, i.css))
     const dark = i.theme === 'dark' || (i.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
     root.dataset.theme = dark ? 'dark' : 'light'
     if (/^#[0-9a-f]{6}$/i.test(i.accent || '')) {
@@ -289,16 +294,16 @@
     <p class="dim">{phase === 'missing' ? t('site.notFoundText') : t('share.errorHint')}</p>
   </div>
 {:else if info}
-  <header class="top">
+  <header class="top site-header">
     <button class="burger" onclick={() => (drawer = !drawer)} aria-label={t('site.menu')}><Icon name="menu" /></button>
-    <a class="brand" href={pageHref(slug, '')} onclick={(e) => { e.preventDefault(); navigate('') }}>
+    <a class="brand site-brand" href={pageHref(slug, '')} onclick={(e) => { e.preventDefault(); navigate('') }}>
       {#if info.logo}<img src={assetUrl(slug, info.logo)} alt="" />{:else if instanceLogo}<img src={logoUrl(instanceLogo)} alt="" />{/if}
       <span class="names">
         <strong>{info.title}</strong>
         {#if info.subtitle}<span class="dim sub">{info.subtitle}</span>{/if}
       </span>
     </a>
-    <label class="search">
+    <label class="search site-search">
       <Icon name="search" size={18} />
       <input type="search" placeholder={t('site.search')} bind:value={query} oninput={onSearch} />
     </label>
@@ -319,8 +324,8 @@
     {/if}
   </header>
 
-  <div class="docs" style="{panelStyle('site-nav')}; {panelStyle('site-toc')}">
-    <aside class="nav" class:open={drawer}>
+  <div class="docs site-body" style="{panelStyle('site-nav')}; {panelStyle('site-toc')}">
+    <aside class="nav site-nav" class:open={drawer}>
       <Resizer name="site-nav" side="left" label={t('panel.resize')} />
       <div class="scroll">
         <ul class="tree" role="tree">
@@ -341,13 +346,13 @@
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="scrim" role="presentation" onclick={() => (drawer = false)}></div>
     {/if}
-    <main class="article-col">
+    <main class="article-col site-content">
       {#if pageMissing}
         <h1>{t('site.notFound')}</h1>
         <p class="dim">{t('site.notFoundText')}</p>
       {:else if page}
         {#if trail.length}
-          <nav class="crumbs" aria-label="breadcrumb">
+          <nav class="crumbs site-crumbs" aria-label="breadcrumb">
             <a href={pageHref(slug, '')} onclick={(e) => { e.preventDefault(); navigate('') }}>{info.title}</a>
             {#each trail as c, i (c.path)}
               <span class="sep">/</span>
@@ -361,14 +366,14 @@
         {/if}
         {#if toc.length > 1}<Toc entries={toc} active={activeId} compact onjump={(id) => spy?.lock(id)} />{/if}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <article class="md md-content" bind:this={contentEl} role="presentation" onclick={contentClick}>{@html html}</article>
-        <nav class="pager">
+        <article class="md md-content site-article" bind:this={contentEl} role="presentation" onclick={contentClick}>{@html html}</article>
+        <nav class="pager site-pager">
           {#if page.prev}<a href={pageHref(slug, page.prev.path)} onclick={(e) => { e.preventDefault(); navigate(page.prev.path) }}><span class="dim small">{t('site.previous')}</span>{page.prev.title}</a>{:else}<span></span>{/if}
           {#if page.next}<a class="right" href={pageHref(slug, page.next.path)} onclick={(e) => { e.preventDefault(); navigate(page.next.path) }}><span class="dim small">{t('site.next')}</span>{page.next.title}</a>{/if}
         </nav>
       {/if}
     </main>
-    <aside class="toc-col"><Resizer name="site-toc" side="right" label={t('panel.resize')} /><div class="scroll">{#if toc.length > 1}<Toc entries={toc} active={activeId} onjump={(id) => spy?.lock(id)} />{/if}</div></aside>
+    <aside class="toc-col site-toc"><Resizer name="site-toc" side="right" label={t('panel.resize')} /><div class="scroll">{#if toc.length > 1}<Toc entries={toc} active={activeId} onjump={(id) => spy?.lock(id)} />{/if}</div></aside>
   </div>
 {/if}
 

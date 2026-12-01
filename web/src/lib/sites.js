@@ -79,6 +79,32 @@ export function assetUrl(slug, path, leaf = false) {
   return `${publicBase(slug)}/asset?${q(leaf ? { path, leaf: 1 } : { path })}`
 }
 
+// styleUrl: eigenes CSS der Seite. version ist der Wert "css" aus den Angaben (ändert sich mit
+// jeder Änderung der Seite); ohne Wert hat die Seite kein eigenes CSS.
+export function styleUrl(slug, version) {
+  if (!version) return ''
+  return `${publicBase(slug)}/style.css?v=${encodeURIComponent(String(version))}`
+}
+
+// applySiteStyle bindet das eigene CSS als letzte Stilvorlage im Kopf ein (nach den Stilen des
+// Leselayouts, damit es sie überschreiben kann) bzw. entfernt sie. Kein Inline-Stil: das CSS kommt
+// als eigene Datei vom Server, der es beim Speichern geprüft hat.
+export function applySiteStyle(doc, href) {
+  let link = doc.getElementById('site-custom-css')
+  if (!href) {
+    link?.remove()
+    return null
+  }
+  if (!link) {
+    link = doc.createElement('link')
+    link.id = 'site-custom-css'
+    link.rel = 'stylesheet'
+  }
+  if (link.getAttribute('href') !== href) link.setAttribute('href', href)
+  doc.head.appendChild(link)
+  return link
+}
+
 // --- Namen (Slug) ---
 
 const slugPattern = /^[a-z0-9](?:[a-z0-9-]{1,62})[a-z0-9]$/

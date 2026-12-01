@@ -87,6 +87,10 @@ The key hangs next to the door.
 <td><strong>Who may read it</strong></td>
 <td><strong>Public</strong>, <strong>With password</strong> or <strong>Accounts only</strong></td>
 </tr>
+<tr>
+<td><strong>Custom CSS</strong></td>
+<td>Expandable: your own styles for the website, see below</td>
+</tr>
 </tbody></table></div>
 <p><strong>Public</strong> means anyone who knows the address. <strong>With password</strong> asks for a password but no account. <strong>Accounts only</strong> lets in only people signed in to FerrumCloud who may also read the folder there.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/site.png" alt="A published wiki in the reading layout">
@@ -100,11 +104,53 @@ The key hangs next to the door.
 <li>If you delete the folder, the website goes offline immediately. If you restore it from the trash, it comes back as long as its address is still free.</li>
 <li>Each wiki can be published exactly once.</li>
 </ul>
+<h3 id="custom-css">Custom CSS</h3>
+<p>If accent colour, theme and logo are not enough, give the website your own styles under <strong>Custom CSS</strong> in the dialog. <strong>Save and preview</strong> saves and opens the website in a new tab.</p>
+<pre><code class="language-css">html.site .site-header {
+  background: #1d3557;
+}
+html.site .md-content h1 {
+  color: #e63946;
+}
+html.site[data-theme] {
+  --bg: #0d1b2a;
+}
+</code></pre>
+<p>Start every selector with <code>html.site</code> so your styles win over the built-in ones. With <code>html.site[data-theme=&quot;dark&quot;]</code> or <code>html.site[data-theme=&quot;light&quot;]</code> a rule applies only to the dark or light theme. These areas have fixed names:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Area</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.site-header</code></td>
+<td>Header bar at the top, containing <code>.site-brand</code> (logo, title, subtitle) and <code>.site-search</code> (search field)</td>
+</tr>
+<tr>
+<td><code>.site-body</code></td>
+<td>Everything below the header</td>
+</tr>
+<tr>
+<td><code>.site-nav</code></td>
+<td>Page tree on the left</td>
+</tr>
+<tr>
+<td><code>.site-content</code></td>
+<td>Middle column, containing <code>.site-crumbs</code> (breadcrumbs), <code>.site-article</code> or <code>.md-content</code> (the page text) and <code>.site-pager</code> (Previous and Next)</td>
+</tr>
+<tr>
+<td><code>.site-toc</code></td>
+<td>Table of contents on the right</td>
+</tr>
+</tbody></table></div>
+<p>Because strangers read the website, the CSS may not load anything from elsewhere or run anything. FerrumCloud rejects it on saving, with a note, if it contains <code>@import</code>, <code>@font-face</code>, <code>image-set()</code>, the character <code>&lt;</code> or a <code>url()</code> with an address. <code>url()</code> is allowed only with embedded images (<code>data:image/png</code>, <code>jpeg</code>, <code>gif</code> or <code>webp</code>, no SVG). Fonts installed on the reader&#39;s device are chosen with <code>font-family</code>. At most 64 KB.</p>
 </article>
 <div class="pager"><a class="pn prev" href="04-documents.html"><span>Previous</span><b>Documents</b></a><a class="pn next" href="06-mail.html"><span>Next</span><b>Mail</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#turning-a-folder-into-a-wiki">Turning a folder into a wiki</a></li><li><a href="#how-the-wiki-view-is-laid-out">How the wiki view is laid out</a></li><li><a href="#creating-and-writing-pages">Creating and writing pages</a></li><li class="sub"><a href="#callouts">Callouts</a></li><li class="sub"><a href="#broken-links">Broken links</a></li><li><a href="#publishing-a-wiki">Publishing a wiki</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#turning-a-folder-into-a-wiki">Turning a folder into a wiki</a></li><li><a href="#how-the-wiki-view-is-laid-out">How the wiki view is laid out</a></li><li><a href="#creating-and-writing-pages">Creating and writing pages</a></li><li class="sub"><a href="#callouts">Callouts</a></li><li class="sub"><a href="#broken-links">Broken links</a></li><li><a href="#publishing-a-wiki">Publishing a wiki</a></li><li class="sub"><a href="#custom-css">Custom CSS</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

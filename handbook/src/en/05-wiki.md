@@ -72,6 +72,7 @@ A few clicks turn a wiki into a website of its own, for a travel diary, a how-to
 | **Title** and **Subtitle** | Shown at the top of the website; the title starts out as the name of the wiki |
 | **Accent colour**, **Theme**, **Logo** | Light, dark or **Like the reader's device**, plus color and logo |
 | **Who may read it** | **Public**, **With password** or **Accounts only** |
+| **Custom CSS** | Expandable: your own styles for the website, see below |
 
 **Public** means anyone who knows the address. **With password** asks for a password but no account. **Accounts only** lets in only people signed in to FerrumCloud who may also read the folder there.
 
@@ -87,3 +88,31 @@ A few things worth knowing:
 - Search engines never index published sites.
 - If you delete the folder, the website goes offline immediately. If you restore it from the trash, it comes back as long as its address is still free.
 - Each wiki can be published exactly once.
+
+### Custom CSS
+
+If accent colour, theme and logo are not enough, give the website your own styles under **Custom CSS** in the dialog. **Save and preview** saves and opens the website in a new tab.
+
+```css
+html.site .site-header {
+  background: #1d3557;
+}
+html.site .md-content h1 {
+  color: #e63946;
+}
+html.site[data-theme] {
+  --bg: #0d1b2a;
+}
+```
+
+Start every selector with `html.site` so your styles win over the built-in ones. With `html.site[data-theme="dark"]` or `html.site[data-theme="light"]` a rule applies only to the dark or light theme. These areas have fixed names:
+
+| Class | Area |
+|---|---|
+| `.site-header` | Header bar at the top, containing `.site-brand` (logo, title, subtitle) and `.site-search` (search field) |
+| `.site-body` | Everything below the header |
+| `.site-nav` | Page tree on the left |
+| `.site-content` | Middle column, containing `.site-crumbs` (breadcrumbs), `.site-article` or `.md-content` (the page text) and `.site-pager` (Previous and Next) |
+| `.site-toc` | Table of contents on the right |
+
+Because strangers read the website, the CSS may not load anything from elsewhere or run anything. FerrumCloud rejects it on saving, with a note, if it contains `@import`, `@font-face`, `image-set()`, the character `<` or a `url()` with an address. `url()` is allowed only with embedded images (`data:image/png`, `jpeg`, `gif` or `webp`, no SVG). Fonts installed on the reader's device are chosen with `font-family`. At most 64 KB.
