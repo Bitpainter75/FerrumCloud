@@ -39,7 +39,7 @@ export async function api(method, path, body, fetchImpl = globalThis.fetch) {
     // offline) heißt das: dieser Inhalt liegt nicht offline auf dem Gerät.
     if (err?.name === 'AbortError') throw err
     const offline = readOnly() || (typeof navigator !== 'undefined' && navigator.onLine === false)
-    throw new ApiError(0, offline ? 'offline_unavailable' : 'network')
+    throw new ApiError(0, offline ? 'offline_unavailable' : 'server_unreachable')
   }
   if (responseHook) responseHook(!!res.headers?.get?.('X-FerrumNix-Offline'))
   const text = await res.text()
@@ -52,7 +52,10 @@ export async function api(method, path, body, fetchImpl = globalThis.fetch) {
     }
   }
   if (!res.ok) {
-    const err = new ApiError(res.status, data && data.error)
+    // Ohne Fehlercode bei 502, 503, 504 antwortet nicht FerrumCloud, sondern ein Reverse Proxy
+    // davor (etwa der des NAS, wenn der Container nicht läuft).
+    const code = (data && data.error) || ([502, 503, 504].includes(res.status) ? 'server_unreachable' : '')
+    const err = new ApiError(res.status, code)
     // Zusätzliche Angaben des Servers (etwa die kurze Meldung bei send_failed).
     err.data = data
     throw err

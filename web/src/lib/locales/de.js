@@ -1743,6 +1743,7 @@ export default {
   'offline.failed': "Offline speichern hat nicht geklappt.",
   'offline.logoutPending': "{n} Änderungen (etwa Lesestand) wurden noch nicht an den Server gesendet und gehen beim Abmelden verloren. Trotzdem abmelden?",
   'error.offline_unavailable': "Ohne Verbindung nicht verfügbar: das ist auf diesem Gerät nicht offline gespeichert. Es geht wieder, sobald die Verbindung zum Server steht.",
+  'error.server_unreachable': "Der Server ist gerade nicht erreichbar. Läuft FerrumCloud? Es geht wieder, sobald der Server antwortet.",
   'error.offline_readonly': "Offline kann nichts geändert werden. Das geht wieder, sobald die Verbindung zum Server steht.",
 
   // Abschnitt E-Books

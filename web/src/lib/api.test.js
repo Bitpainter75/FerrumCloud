@@ -52,8 +52,8 @@ describe('api', () => {
 
   it('copes with empty and non-JSON bodies', async () => {
     expect(await api('GET', '/x', undefined, fakeFetch(200))).toBeNull()
-    const err = await api('GET', '/x', undefined, fakeFetch(503, 'frontend not built')).catch((e) => e)
-    expect(err.status).toBe(503)
+    const err = await api('GET', '/x', undefined, fakeFetch(500, 'frontend not built')).catch((e) => e)
+    expect(err.status).toBe(500)
     expect(err.code).toBe('')
   })
 })
@@ -64,7 +64,7 @@ describe('api without connection', () => {
   }
   it('reports a missing connection instead of an unknown error', async () => {
     const online = Object.getOwnPropertyDescriptor(globalThis.navigator ?? {}, 'onLine')
-    await expect(get('/me', failing)).rejects.toMatchObject({ code: expect.stringMatching(/^(network|offline_unavailable)$/) })
+    await expect(get('/me', failing)).rejects.toMatchObject({ code: expect.stringMatching(/^(server_unreachable|offline_unavailable)$/) })
     if (online === undefined && globalThis.navigator) {
       Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true })
       await expect(get('/me', failing)).rejects.toMatchObject({ code: 'offline_unavailable' })
@@ -76,5 +76,16 @@ describe('api without connection', () => {
       throw new DOMException('aborted', 'AbortError')
     }
     await expect(get('/me', abort)).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+describe('api behind a reverse proxy', () => {
+  it('treats 502 without an error code as server unreachable', async () => {
+    const f = fakeFetch(502, '<html>Bad Gateway</html>')
+    await expect(get('/me', f)).rejects.toMatchObject({ status: 502, code: 'server_unreachable' })
+  })
+  it('keeps the code of FerrumCloud itself', async () => {
+    const f = fakeFetch(503, { error: 'repository_busy' })
+    await expect(get('/me', f)).rejects.toMatchObject({ code: 'repository_busy' })
   })
 })
