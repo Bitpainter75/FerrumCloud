@@ -78,12 +78,17 @@
   let interval = $derived(instance.watchDefaultMinutes || defaultInterval)
   let counts = $derived(Object.fromEntries(filters.map((f) => [f, filterWatches(watches, f).length])))
   let unseen = $derived(watches.filter((w) => w.unseen).length)
+  // Reihenfolge und Filter "Ungesehen" nach dem Stand beim Laden: Öffnen markiert eine Beobachtung
+  // als gesehen, die Zeile soll dabei aber nicht wegspringen oder aus der Liste fallen. Erst
+  // Aktualisieren ordnet neu.
+  let unseenAtLoad = $state(new Set())
+  let ordered = $derived(watches.map((w) => ({ ...w, unseen: w.unseen || unseenAtLoad.has(w.id), _w: w })))
   let shown = $derived(
-    filterWatches(watches, filter)
+    filterWatches(ordered, filter)
       .filter((w) => !query.trim() || matchesQuery(w, query.trim().toLowerCase()))
       .slice(),
   )
-  let sorted = $derived(sortWatches(shown, sortKey, sortDesc))
+  let sorted = $derived(sortWatches(shown, sortKey, sortDesc).map((w) => w._w))
   let sortFieldItems = $derived(watchSortFields.map((f) => ({ id: f, label: t('watch.sortBy.' + f) })))
 
   function setSort(key) {
@@ -103,9 +108,14 @@
     return [w.name, w.current, w.release?.repo, w.page?.url].some((s) => (s || '').toLowerCase().includes(q))
   }
 
-  async function load() {
+  // keep: beim stillen Neuladen jede Minute bleiben Einträge, die beim letzten Ordnen ungesehen
+  // waren, für die Reihenfolge ungesehen (sonst spränge die gerade geöffnete Zeile verzögert).
+  async function load(keep = false) {
     try {
       watches = (await listWatches()) || []
+      const now = watches.filter((w) => w.unseen).map((w) => w.id)
+      const ids = new Set(watches.map((w) => w.id))
+      unseenAtLoad = new Set([...now, ...(keep ? [...unseenAtLoad].filter((id) => ids.has(id)) : [])])
       error = ''
     } catch (err) {
       error = errorText(err)
@@ -120,7 +130,7 @@
       .then((a) => (areas = a || []))
       .catch(() => {})
     // Zeiten und Zustände frisch halten, ohne die Seite neu zu laden.
-    const timer = setInterval(load, 60000)
+    const timer = setInterval(() => load(true), 60000)
     return () => clearInterval(timer)
   })
 
@@ -202,7 +212,7 @@
       version++
       if (isNew) open(w)
     }
-    load()
+    load(true)
   }
 
   function menu(e, w) {
@@ -269,7 +279,7 @@
         </div>
         <div class="tool-group card">
           <SortMenu fields={sortFieldItems} key={sortKey} desc={sortDesc} onpick={setSort} />
-          <button title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
+          <button title={t('watch.reload')} aria-label={t('watch.reload')} onclick={() => load()}><Icon name="refresh" size={18} /></button>
         </div>
       </div>
       </HeaderSlot>
