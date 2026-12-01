@@ -18,8 +18,11 @@
   import Rating from '../music/Rating.svelte'
   import TrackTable from '../music/TrackTable.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
-  import TagEditor from '../music/TagEditor.svelte'
-  import ConvertDialog from '../music/ConvertDialog.svelte'
+  import ContextMenu from '../files/ContextMenu.svelte'
+  import { longpress } from '../files/press.js'
+  import { openTags, openConvert, openTagPrefs } from '../../lib/musicactions.svelte.js'
+  import { trackMenuItems, albumMenuItems } from '../../lib/musicmenu.js'
+  import { selectClick, contextTargets } from '../../lib/musickix.js'
   import ConversionList from '../music/ConversionList.svelte'
   import RootsDialog from '../music/RootsDialog.svelte'
   import { hasActiveRoots } from '../../lib/libroots.js'
@@ -57,7 +60,7 @@
     metaBusy,
     metaPercent,
   } from '../../lib/music.js'
-  import { playList, enqueue, rememberTracks, infoOf, rateTrack } from '../../lib/player.svelte.js'
+  import { playList, enqueue, rememberTracks, infoOf, rateTrack, togglePlay, player } from '../../lib/player.svelte.js'
   import { offlineSupported } from '../../lib/offline.js'
   import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
 
@@ -122,8 +125,9 @@
   let list = $state(null) // offene Wiedergabeliste
   let picking = $state(false)
   let areas = $state([])
-  let tagDialog = $state(null) // {area, dir, path}
-  let convDialog = $state(null) // {area, dir, items}
+  let ctx = $state(null) // Kontextmenü {x, y, title, items}
+  let asel = $state(new Set()) // gewählte Titel im offenen Album (Pfade)
+  let aanchor = -1
   let roots = $state(null) // Musikordner des Kontos (null: noch nicht geladen)
   let assignedRoots = $state([]) // vom Administrator zugewiesene Musikordner
   let rootsActive = $derived(roots !== null && hasActiveRoots(roots, assignedRoots))
@@ -303,8 +307,8 @@
       const a = Number(p.get('area'))
       const file = p.get('file') || ''
       const d = file ? parentPath(file) : p.get('dir') || ''
-      if (action === 'tags') tagDialog = { area: a, dir: d, path: file }
-      if (action === 'convert') convDialog = { area: a, dir: d, items: file ? [trackFromFile(a, file)] : null }
+      if (action === 'tags') openTags({ area: a, dir: d, path: file })
+      if (action === 'convert') openConvert({ area: a, dir: d, items: file ? [trackFromFile(a, file)] : null })
       return openDir(a, d)
     }
     if (p.get('album')) return openAlbum(p.get('album'), false)
@@ -336,6 +340,7 @@
       rememberTracks(res.tracks)
       album = res
       off = new Set()
+      asel = new Set()
       error = ''
     } catch (err) {
       error = err?.status === 404 ? t('music.albumNotFound') : errorText(err)
@@ -371,6 +376,94 @@
     s.has(path) ? s.delete(path) : s.add(path)
     off = s
   }
+
+  // --- Kontextmenüs und Auswahl (wie in FerrumKix) ---
+
+  function tileMenu(e, a) {
+    e?.preventDefault?.()
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: a.title,
+      items: albumMenuItems(a, async () => (await getAlbum(a.id)).tracks || [], { addToList, open: () => openAlbum(a.id) }),
+    }
+  }
+
+  function albumHeadMenu(e) {
+    e?.preventDefault?.()
+    const a = album.album
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: a.title,
+      items: albumMenuItems(a, async () => albumTracks(), { addToList, play: () => playAlbum(0) }),
+    }
+  }
+
+  function albumTrackClick(e, i) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      const r = selectClick(asel, album.tracks.map((x) => x.path), i, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }, aanchor)
+      asel = r.sel
+      aanchor = r.anchor
+      return
+    }
+    playAlbum(i)
+  }
+
+  function albumTrackMenu(e, i) {
+    e?.preventDefault?.()
+    const paths = contextTargets(asel, album.tracks.map((x) => x.path), i)
+    const list = album.tracks.filter((x) => paths.includes(x.path))
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: list.length > 1 ? t('music.tracksCount', { n: list.length }) : list[0].title || list[0].name,
+      items: trackMenuItems(list, { addToList, play: list.length === 1 ? () => playAlbum(i) : null }),
+    }
+  }
+
+  function listTrackMenu(e, i) {
+    e?.preventDefault?.()
+    const tracksOf = listTracks(list)
+    const tr = tracksOf[i]
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: tr.title || tr.name,
+      items: trackMenuItems([tr], {
+        play: () => playList(tracksOf, i),
+        remove: () => saveList(list.items.filter((_, j) => j !== i)),
+        removeLabel: t('music.menu.removeFromList'),
+      }),
+    }
+  }
+
+  // Tasten wie in FerrumKix: Leertaste startet und hält an, Strg+A wählt alle Titel des Albums,
+  // Esc hebt die Auswahl auf.
+  function onkey(e) {
+    if (ctx || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return
+    if (document.querySelector('.backdrop')) return
+    if (e.key === ' ' && !e.ctrlKey && !e.altKey && !e.metaKey && player.queue.length) {
+      e.preventDefault()
+      togglePlay()
+    } else if (album && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault()
+      asel = new Set(album.tracks.map((x) => x.path))
+    } else if (e.key === 'Escape' && asel.size) {
+      asel = new Set()
+    }
+  }
+
+  // Nach dem Schreiben von Tags (auch aus der Warteschlange) das offene Album neu laden.
+  function onMusicChanged() {
+    if (album) openDir(album.album.area, album.album.dir)
+    else if (!list && !lyrion) loadCategory()
+  }
+
+  $effect(() => {
+    window.addEventListener('fnx-music-changed', onMusicChanged)
+    return () => window.removeEventListener('fnx-music-changed', onMusicChanged)
+  })
 
   function offlineItem(a) {
     return { kind: 'album', albumId: a.id, area: a.area, path: a.dir, name: a.title }
@@ -503,6 +596,8 @@
   let albumTotal = $derived((album?.tracks || []).reduce((s, x) => s + (Number(x.duration) || 0), 0))
 </script>
 
+<svelte:window onkeydown={onkey} />
+
 <AppFrame {me} {onLogout} bind:drawer>
   {#snippet sidebar()}
     <nav class="side">
@@ -522,6 +617,7 @@
       <div class="section">{t('music.tools')}</div>
       <button class="item" class:here={tab === 'conversions' && !album && !list} onclick={() => go('/music?tab=conversions')}><Icon name="convert" size={18} /><span>{t('convert.listTitle')}</span></button>
       <button class="item" onclick={() => (rootsDialog = true)}><Icon name="folder" size={18} /><span>{t('roots.action')}</span></button>
+      <button class="item" onclick={() => openTagPrefs('tags')}><Icon name="settings" size={18} /><span>{t('tagprefs.title')}</span></button>
       <div class="section srow"><span>{t('lyrion.title')}</span><button class="ghost" title={t('lyrion.servers')} aria-label={t('lyrion.servers')} onclick={() => (lyrionManage = true)}><Icon name="settings" size={14} /></button></div>
       {#each lyrionServers as s (s.id)}
         <button class="item" class:here={lyrion === s.id} onclick={() => go('/music?lyrion=' + s.id)}><Icon name="server" size={18} /><span>{s.name}</span></button>
@@ -567,7 +663,8 @@
     <section class="albumview">
       <button class="plain back" onclick={() => history.back()}><Icon name="chevron-left" size={16} /> {t('music.back')}</button>
       <div class="ahead">
-        <span class="acover"><CoverArt area={a.area} dir={a.dir} size={512} sizes="(max-width: 700px) 160px, 220px" /></span>
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <span class="acover" oncontextmenu={albumHeadMenu} use:longpress={() => albumHeadMenu(null)}><CoverArt area={a.area} dir={a.dir} size={512} sizes="(max-width: 700px) 160px, 220px" /></span>
         <div class="ainfo">
           <h2>{a.title}</h2>
           <button class="link artist" onclick={() => setQuery({ artist: a.artist })}>{a.artist}</button>
@@ -584,8 +681,9 @@
               </button>
             {/if}
             <button onclick={() => navigate(routeFor(a.area, a.dir))}><Icon name="folder" size={16} /> {t('files.showInFolder')}</button>
-            <button onclick={() => (tagDialog = { area: a.area, dir: a.dir, path: '' })}><Icon name="tag" size={16} /> {t('tags.action')}</button>
-            <button onclick={() => (convDialog = { area: a.area, dir: a.dir, items: album.tracks })}><Icon name="convert" size={16} /> {t('convert.action')}</button>
+            <button onclick={() => (asel.size ? openTags({ tracks: album.tracks.filter((x) => asel.has(x.path)) }) : openTags({ area: a.area, dir: a.dir }))}><Icon name="tag" size={16} /> {t('tags.action')}</button>
+            <button onclick={() => openConvert({ area: a.area, dir: a.dir, items: asel.size ? album.tracks.filter((x) => asel.has(x.path)) : album.tracks })}><Icon name="convert" size={16} /> {t('convert.action')}</button>
+            <button title={t('music.menu.more')} aria-label={t('music.menu.more')} onclick={albumHeadMenu}><Icon name="more" size={16} /></button>
           </div>
         </div>
       </div>
@@ -593,10 +691,10 @@
         {#each album.tracks as tr, i (tr.path)}
           {@const live = infoOf(tr) || tr}
           {#if albumDiscs[i]}<div class="disc dim">{t('music.discN', { n: albumDiscs[i] })}</div>{/if}
-          <div class="trow" class:off={off.has(tr.path)}>
+          <div class="trow" role="listitem" class:off={off.has(tr.path)} class:sel={asel.has(tr.path)} oncontextmenu={(e) => albumTrackMenu(e, i)} use:longpress={() => albumTrackMenu(null, i)}>
             <input type="checkbox" checked={!off.has(tr.path)} onchange={() => toggleOff(tr.path)} aria-label={t('music.enabled')} />
             <span class="no dim">{tr.track || i + 1}</span>
-            <button class="tname" onclick={() => playAlbum(i)} title={tr.path}>
+            <button class="tname" onclick={(e) => albumTrackClick(e, i)} title={tr.path}>
               <span>{tr.title || tr.name}</span>
               {#if tr.artist && tr.artist !== a.artist}<span class="dim small"> {tr.artist}</span>{/if}
             </button>
@@ -623,7 +721,7 @@
       <div class="tracks">
         {#each list.items || [] as it, i (it.area + ':' + it.path + ':' + i)}
           {@const info = infoOf(it)}
-          <div class="trow" class:off={it.enabled === false}>
+          <div class="trow" role="listitem" class:off={it.enabled === false} oncontextmenu={(e) => listTrackMenu(e, i)} use:longpress={() => listTrackMenu(null, i)}>
             <input type="checkbox" checked={it.enabled !== false} aria-label={t('music.enabled')} onchange={() => saveList(list.items.map((x, j) => (j === i ? { ...x, enabled: x.enabled === false } : x)))} />
             <span class="no dim">{i + 1}</span>
             <button class="tname" onclick={() => playList(listTracks(list), i)} title={it.path}><span>{info.title || info.name}</span>{#if info.artist}<span class="dim small"> {info.artist}</span>{/if}</button>
@@ -718,7 +816,7 @@
       <h3 class="sub">{t('music.randomAlbums')}</h3>
       <div class="grid random">
         {#each randomAlbums as a (a.id)}
-          <div class="tile">
+          <div class="tile" role="group" oncontextmenu={(e) => tileMenu(e, a)} use:longpress={() => tileMenu(null, a)}>
             <button class="tcover" onclick={() => openAlbum(a.id)} title={a.title}><CoverArt area={a.area} dir={a.dir} size={256} /></button>
             <strong class="tt">{a.title}</strong>
             <span class="dim small tt">{a.artist}</span>
@@ -736,7 +834,7 @@
         <p class="dim small">{t('music.albumsCount', { n: total })}</p>
         <div class="grid" style="--tile: {musicTileSizes[tileSize]}px">
           {#each albums as a (a.id)}
-            <div class="tile">
+            <div class="tile" role="group" oncontextmenu={(e) => tileMenu(e, a)} use:longpress={() => tileMenu(null, a)}>
               <button class="tcover" onclick={() => openAlbum(a.id)} title={a.title}>
                 <CoverArt area={a.area} dir={a.dir} size={256} />
                 <span class="tplay" role="button" tabindex="-1" aria-label={t('music.play')} onclick={(e) => { e.stopPropagation(); getAlbum(a.id).then((r) => playList(r.tracks || [], 0)) }} onkeydown={() => {}}><Icon name="play" size={20} /></span>
@@ -762,6 +860,7 @@
         onplay={(i) => playTracks(trackItems, i)}
         onqueue={(tr) => enqueue([tr])}
         onrate={(tr, change) => rateTrack(tr, change)}
+        {addToList}
         onmore={tab === 'tracks' || !spec.tracks.limit ? () => loadTracks(true) : null}
       />
     {/if}
@@ -787,12 +886,8 @@
   />
 {/if}
 
-{#if tagDialog}
-  <TagEditor area={tagDialog.area} dir={tagDialog.dir} path={tagDialog.path} onclose={() => (tagDialog = null)} ondone={() => album && openDir(album.album.area, album.album.dir)} />
-{/if}
-
-{#if convDialog}
-  <ConvertDialog area={convDialog.area} dir={convDialog.dir} items={convDialog.items} onclose={() => (convDialog = null)} onstarted={() => setQuery({ tab: 'conversions' })} />
+{#if ctx}
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />
 {/if}
 
 {#if picking}
@@ -1130,6 +1225,10 @@
 
   .trow:hover {
     background: var(--surface-2);
+  }
+
+  .trow.sel {
+    background: var(--accent-soft);
   }
 
   .trow.off .tname {

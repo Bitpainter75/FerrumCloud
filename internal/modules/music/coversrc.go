@@ -453,8 +453,22 @@ func (m *Module) handleMBThumb(w http.ResponseWriter, r *http.Request) {
 	w.Write(data)
 }
 
+// caaSizes sind die Größen beim Cover Art Archive, die der eingestellten Kantenlänge am nächsten
+// kommen, ohne darunter zu liegen (wie FerrumKix), danach das Original.
+func caaSizes(edge int) []string {
+	switch {
+	case edge <= 250:
+		return []string{"front-250", "front"}
+	case edge <= 500:
+		return []string{"front-500", "front"}
+	case edge <= 1200:
+		return []string{"front-1200", "front"}
+	}
+	return []string{"front"}
+}
+
 // handleTagCoverMB holt das große Cover einer Veröffentlichung {id} vom Cover Art Archive
-// (1200 Punkte, sonst das Original) und legt es als Marke ab.
+// (Größe nach der Einstellung, sonst das Original) und legt es als Marke ab.
 func (m *Module) handleTagCoverMB(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ID string `json:"id"`
@@ -468,8 +482,12 @@ func (m *Module) handleTagCoverMB(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var data []byte
-	var err error
-	for _, size := range []string{"front-1200", "front"} {
+	prefs, err := m.loadTagPrefs(r.Context(), userOf(r))
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	for _, size := range caaSizes(prefs.CoverSize) {
 		data, err = m.netGet(r.Context(), m.caaBase+"/release/"+req.ID+"/"+size, "image/*", maxCoverBytes)
 		if err == nil {
 			break

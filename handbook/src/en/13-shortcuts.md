@@ -135,6 +135,12 @@ The function keys only work without <kbd>Ctrl</kbd> and <kbd>Alt</kbd>; with tho
 | <kbd>0</kbd> | Remove the rating | Full view |
 | <kbd>Esc</kbd> | Close the full view | Full view |
 | Media keys | Play, pause, previous and next track | Everywhere, even with the phone locked |
+| <kbd>Space</kbd> | Play or pause | Music page |
+| <kbd>Ctrl</kbd>+click, <kbd>Shift</kbd>+click | Select tracks, select a range | Album, track table, queue |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Select all tracks | Album, track table, queue |
+| <kbd>Del</kbd> | Remove selected tracks | Queue |
+| <kbd>Esc</kbd> | Clear the selection | Album, track table, queue |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> | Paste an image as cover | Tag editor |
 
 ## Books
 

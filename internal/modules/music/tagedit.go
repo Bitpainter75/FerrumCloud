@@ -89,7 +89,11 @@ type tagSet struct {
 	TrackTotal  string              `json:"trackTotal"`
 	Disc        string              `json:"disc"`
 	DiscTotal   string              `json:"discTotal"`
+	AlbumSort   string              `json:"albumSort"`
 	Extra       map[string]extraTag `json:"-"`
+	// trackDigits: so viele Stellen bekommt die Tracknummer beim Schreiben (0: ohne Auffüllen,
+	// Einstellung "Tracknummer mit Nullen auffüllen" wie in FerrumKix).
+	trackDigits int
 }
 
 type extraTag struct {
@@ -118,6 +122,7 @@ var aliasKeys = map[string]bool{
 	"album": true, "date": true, "year": true, "genre": true, "track": true, "tracknumber": true,
 	"tracktotal": true, "totaltracks": true, "disc": true, "discnumber": true, "disctotal": true,
 	"totaldiscs": true, "fmps_rating": true, "rating": true,
+	"album-sort": true, "albumsort": true, "sort_album": true, "albumsortorder": true, "tsoa": true,
 }
 
 // splitNumber trennt "3/12" in Nummer und Gesamtzahl.
@@ -171,6 +176,7 @@ func tagSetFromRaw(raw map[string]string) tagSet {
 	if t := digitsOnly(first(low, "tracktotal", "totaltracks")); t != "" {
 		ts.TrackTotal = t
 	}
+	ts.AlbumSort = first(low, "album-sort", "albumsort", "sort_album", "albumsortorder", "tsoa")
 	ts.Disc, ts.DiscTotal = splitNumber(first(low, "disc", "discnumber"))
 	if t := digitsOnly(first(low, "disctotal", "totaldiscs")); t != "" {
 		ts.DiscTotal = t
@@ -222,8 +228,23 @@ func buildMeta(ts tagSet, f tagFormat, rating int, picture string) string {
 	put("album", ts.Album)
 	put("date", ts.Date)
 	put("genre", ts.Genre)
+	// Album-Sortierung: ID3v2 kennt sie als TSOA (ffmpeg: album-sort), Vorbis als ALBUMSORT,
+	// M4A als soaa (ffmpeg: sort_album).
+	switch {
+	case f.vorbis:
+		put("ALBUMSORT", ts.AlbumSort)
+	case f.Name == "m4a":
+		put("sort_album", ts.AlbumSort)
+	default:
+		put("album-sort", ts.AlbumSort)
+	}
+	track := ts.Track
+	if n, err := strconv.Atoi(track); err == nil && ts.trackDigits > 0 && f.Name != "m4a" {
+		// Nummer mit führenden Nullen als Text (TRCK, TRACKNUMBER); M4A kennt nur die Zahl.
+		track = fmt.Sprintf("%0*d", ts.trackDigits, n)
+	}
 	if f.vorbis {
-		put("track", ts.Track)
+		put("track", track)
 		if ts.Track != "" {
 			put("TRACKTOTAL", ts.TrackTotal)
 		}
@@ -232,7 +253,7 @@ func buildMeta(ts tagSet, f tagFormat, rating int, picture string) string {
 			put("DISCTOTAL", ts.DiscTotal)
 		}
 	} else {
-		put("track", numberTag(ts.Track, ts.TrackTotal))
+		put("track", numberTag(track, ts.TrackTotal))
 		put("disc", numberTag(ts.Disc, ts.DiscTotal))
 	}
 	keys := make([]string, 0, len(ts.Extra))
@@ -420,11 +441,32 @@ func (m *Module) handleTags(w http.ResponseWriter, r *http.Request) {
 	if p != "" {
 		dir = parentDir(p)
 	}
+	// paths: eine Auswahl von Titeln eines Albums (Kontextmenü der Musik, wie in FerrumKix).
+	only := map[string]bool{}
+	for _, x := range q["paths"] {
+		if x != "" {
+			only[x] = true
+			dir = albumDirFor(parentDir(x))
+		}
+	}
 	u := userOf(r)
 	list, err := m.tagTargets(r.Context(), u, area, dir, p)
 	if err != nil {
 		m.fail(w, err)
 		return
+	}
+	if len(only) > 0 {
+		var sub []files.MediaFile
+		for _, f := range list {
+			if only[f.Path] {
+				sub = append(sub, f)
+			}
+		}
+		if len(sub) == 0 {
+			m.fail(w, errNotFound)
+			return
+		}
+		list = sub
 	}
 	ratings, err := m.trackRatings(r.Context(), u.ID, area)
 	if err != nil {
@@ -526,6 +568,7 @@ func commonAlbum(sets []tagSet) tagSet {
 		Disc:        same(func(s tagSet) string { return s.Disc }),
 		DiscTotal:   same(func(s tagSet) string { return s.DiscTotal }),
 		TrackTotal:  same(func(s tagSet) string { return s.TrackTotal }),
+		AlbumSort:   same(func(s tagSet) string { return s.AlbumSort }),
 	}
 }
 
@@ -741,6 +784,7 @@ type tagFields struct {
 	TrackTotal  *string `json:"trackTotal"`
 	Disc        *string `json:"disc"`
 	DiscTotal   *string `json:"discTotal"`
+	AlbumSort   *string `json:"albumSort"`
 }
 
 type tagTrackReq struct {
@@ -762,6 +806,8 @@ type tagsReq struct {
 	Cover     *coverReq     `json:"cover"`
 	CoverFile bool          `json:"coverFile"`
 	Ratings   bool          `json:"ratings"`
+	// Rename: Dateien nach dem Muster der Einstellungen umbenennen (FerrumKix tut es immer).
+	Rename bool `json:"rename"`
 }
 
 type tagChange struct {
@@ -804,7 +850,7 @@ func cleanValue(s string) (string, error) {
 
 // validate prüft die Felder und bringt sie in Form (Zahlen ohne führende Nullen).
 func (f *tagFields) validate() error {
-	text := []**string{&f.Title, &f.Artist, &f.AlbumArtist, &f.Album, &f.Date, &f.Genre}
+	text := []**string{&f.Title, &f.Artist, &f.AlbumArtist, &f.Album, &f.Date, &f.Genre, &f.AlbumSort}
 	for _, p := range text {
 		if *p == nil {
 			continue
@@ -850,6 +896,7 @@ func (f tagFields) apply(ts *tagSet) {
 	set(&ts.TrackTotal, f.TrackTotal)
 	set(&ts.Disc, f.Disc)
 	set(&ts.DiscTotal, f.DiscTotal)
+	set(&ts.AlbumSort, f.AlbumSort)
 }
 
 // planTags berechnet die neuen Tags einer Datei und die Liste der Änderungen.
@@ -881,6 +928,7 @@ func planTags(old tagSet, f tagFormat, album, track tagFields, cleanup map[strin
 	cmp("album", old.Album, nt.Album)
 	cmp("date", old.Date, nt.Date)
 	cmp("genre", old.Genre, nt.Genre)
+	cmp("albumSort", old.AlbumSort, nt.AlbumSort)
 	cmp("track", numberTag(old.Track, old.TrackTotal), numberTag(nt.Track, nt.TrackTotal))
 	cmp("disc", numberTag(old.Disc, old.DiscTotal), numberTag(nt.Disc, nt.DiscTotal))
 	keys := make([]string, 0, len(old.Extra))
@@ -935,34 +983,84 @@ type previewFile struct {
 	Error   string      `json:"error,omitempty"`
 }
 
+// tagRun sind die Angaben, die Vorschau und Anwenden gemeinsam brauchen.
+type tagRun struct {
+	req      tagsReq
+	perTrack map[string]tagFields
+	cleanup  map[string]bool
+	prefs    tagPrefs
+	ratings  map[string]int
+	cover    *coverToken
+	list     []files.MediaFile
+	digits   int // Stellen der Tracknummer (0: nicht auffüllen)
+	count    int // Titelzahl für Muster und Auffüllen (wie FerrumKix: die bearbeiteten Titel)
+}
+
+// prepareTagRun liest Anfrage, Einstellungen, Bewertungen und Cover.
+func (m *Module) prepareTagRun(w http.ResponseWriter, r *http.Request, scaleCover bool) (*tagRun, error) {
+	req, perTrack, cleanup, err := m.parseTagsReq(w, r)
+	if err != nil {
+		return nil, err
+	}
+	u := userOf(r)
+	run := &tagRun{req: req, perTrack: perTrack, cleanup: cleanup, ratings: map[string]int{}, count: len(req.Tracks)}
+	if run.prefs, err = m.loadTagPrefs(r.Context(), u); err != nil {
+		return nil, err
+	}
+	if run.list, err = m.tagTargets(r.Context(), u, req.Area, req.Dir, ""); err != nil {
+		return nil, err
+	}
+	if req.Ratings {
+		if run.ratings, err = m.trackRatings(r.Context(), u.ID, req.Area); err != nil {
+			return nil, err
+		}
+	}
+	if run.cover, err = m.coverForReq(u, req.Cover); err != nil {
+		return nil, err
+	}
+	if run.cover != nil && scaleCover {
+		// Wie FerrumKix: auf die eingestellte Kantenlänge (nie vergrößert) und als JPEG mit der
+		// eingestellten Güte.
+		sc, err := m.scaledCover(*run.cover, run.prefs.CoverSize, run.prefs.CoverQuality)
+		if err != nil {
+			return nil, err
+		}
+		run.cover = &sc
+	}
+	if run.prefs.PadTrack {
+		run.digits = len(formatTrackNumber(max(1, run.count), run.count, true))
+	}
+	return run, nil
+}
+
+// renameTarget ist der neue Dateiname nach dem Muster ("" heißt: bleibt).
+func (run *tagRun) renameTarget(f files.MediaFile, nt tagSet) string {
+	if !run.req.Rename {
+		return ""
+	}
+	base := kixFileName(run.prefs.NamePattern, nt, run.count, run.prefs.PadTrack)
+	if base == "" {
+		return ""
+	}
+	name := base + strings.ToLower(path.Ext(f.Name))
+	if name == path.Base(f.Path) {
+		return ""
+	}
+	return name
+}
+
 // handleTagsPreview zeigt je Datei, was "Anwenden" ändern würde; geschrieben wird nichts.
 func (m *Module) handleTagsPreview(w http.ResponseWriter, r *http.Request) {
-	req, perTrack, cleanup, err := m.parseTagsReq(w, r)
+	run, err := m.prepareTagRun(w, r, false)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
 	u := userOf(r)
-	list, err := m.tagTargets(r.Context(), u, req.Area, req.Dir, "")
-	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	ratings := map[string]int{}
-	if req.Ratings {
-		if ratings, err = m.trackRatings(r.Context(), u.ID, req.Area); err != nil {
-			m.fail(w, err)
-			return
-		}
-	}
-	cover, err := m.coverForReq(u, req.Cover)
-	if err != nil {
-		m.fail(w, err)
-		return
-	}
+	req, cover := run.req, run.cover
 	out := []previewFile{}
-	for _, f := range list {
-		tf, ok := perTrack[f.Path]
+	for _, f := range run.list {
+		tf, ok := run.perTrack[f.Path]
 		if !ok {
 			continue
 		}
@@ -986,18 +1084,22 @@ func (m *Module) handleTagsPreview(w http.ResponseWriter, r *http.Request) {
 			out = append(out, pf)
 			continue
 		}
-		_, ch := planTags(tagSetFromRaw(raw), format, req.Album, tf, cleanup)
-		if req.Ratings && format.ratings && ratings[f.Path] > 0 {
+		nt, ch := planTags(tagSetFromRaw(raw), format, req.Album, tf, run.cleanup)
+		if req.Ratings && format.ratings && run.ratings[f.Path] > 0 {
 			old := first(lowerKeys(raw), "fmps_rating")
-			nv := strconv.FormatFloat(float64(ratings[f.Path])/5, 'f', 1, 64)
+			nv := strconv.FormatFloat(float64(run.ratings[f.Path])/5, 'f', 1, 64)
 			if old != nv {
 				ch = append(ch, tagChange{Key: "rating", Old: old, New: nv})
 			}
 		}
 		if cover != nil {
-			ch = append(ch, tagChange{Key: "cover", Old: boolText(hasCover), New: fmt.Sprintf("%dx%d", cover.w, cover.h)})
+			cw, chh := fitSize(cover.w, cover.h, run.prefs.CoverSize)
+			ch = append(ch, tagChange{Key: "cover", Old: boolText(hasCover), New: fmt.Sprintf("%dx%d", cw, chh)})
 		} else if req.Cover != nil && req.Cover.Remove && hasCover {
 			ch = append(ch, tagChange{Key: "cover", Old: boolText(true), New: ""})
+		}
+		if name := run.renameTarget(f, nt); name != "" {
+			ch = append(ch, tagChange{Key: "file", Old: path.Base(f.Path), New: name})
 		}
 		pf.Changes = append(pf.Changes, ch...)
 		out = append(out, pf)
@@ -1026,40 +1128,26 @@ type applyError struct {
 }
 
 // handleTagsApply schreibt die Änderungen. Je Datei: alte Tags lesen, planen, mit ffmpeg
-// schreiben, Datei ersetzen (alte Fassung in den Papierkorb), Angaben neu lesen.
+// schreiben, Datei ersetzen (alte Fassung in den Papierkorb), Angaben neu lesen, auf Wunsch
+// nach dem Muster umbenennen.
 func (m *Module) handleTagsApply(w http.ResponseWriter, r *http.Request) {
-	req, perTrack, cleanup, err := m.parseTagsReq(w, r)
+	run, err := m.prepareTagRun(w, r, true)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
 	u := userOf(r)
 	ctx := r.Context()
-	list, err := m.tagTargets(ctx, u, req.Area, req.Dir, "")
-	if err != nil {
-		m.fail(w, err)
-		return
-	}
+	req, cover := run.req, run.cover
 	if err := m.lib.CheckWritable(ctx, u, req.Area, req.Dir); err != nil {
 		m.fail(w, err)
 		return
 	}
-	ratings := map[string]int{}
-	if req.Ratings {
-		if ratings, err = m.trackRatings(ctx, u.ID, req.Area); err != nil {
-			m.fail(w, err)
-			return
-		}
-	}
-	cover, err := m.coverForReq(u, req.Cover)
-	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	written, unchanged := 0, 0
+	written, unchanged, renamed := 0, 0, 0
 	errs := []applyError{}
-	for _, f := range list {
-		tf, ok := perTrack[f.Path]
+	moved := map[string]string{}
+	for _, f := range run.list {
+		tf, ok := run.perTrack[f.Path]
 		if !ok {
 			continue
 		}
@@ -1070,15 +1158,17 @@ func (m *Module) handleTagsApply(w http.ResponseWriter, r *http.Request) {
 		}
 		rating := 0
 		if req.Ratings {
-			rating = ratings[f.Path]
+			rating = run.ratings[f.Path]
 		}
 		changed := true
+		var final tagSet
 		st, err := m.lib.ReplaceMedia(ctx, u, req.Area, f.Path, func(in, out *os.File) error {
 			raw, hasCover, err := m.rawTags(ctx, in)
 			if err != nil {
 				return err
 			}
-			nt, ch := planTags(tagSetFromRaw(raw), format, req.Album, tf, cleanup)
+			nt, ch := planTags(tagSetFromRaw(raw), format, req.Album, tf, run.cleanup)
+			final = nt
 			oldRating := first(lowerKeys(raw), "fmps_rating")
 			ratingChange := rating > 0 && format.ratings && oldRating != strconv.FormatFloat(float64(rating)/5, 'f', 1, 64)
 			removeCover := req.Cover != nil && req.Cover.Remove && hasCover
@@ -1090,26 +1180,43 @@ func (m *Module) handleTagsApply(w http.ResponseWriter, r *http.Request) {
 				// vorhandene Bewertung im Tag bleibt, wenn das Konto keine gesetzt hat
 				nt.Extra["fmps_rating"] = extraTag{Key: "FMPS_RATING", Value: oldRating}
 			}
-			return m.writeTags(ctx, in, out, format, nt, rating, cover, hasCover && !removeCover)
+			nt.trackDigits = run.digits
+			return m.writeTags(ctx, in, out, format, nt, rating, cover, hasCover && !removeCover, run.prefs.RemoveOther)
 		})
-		if errors.Is(err, errUnchanged) || !changed {
+		p := f.Path
+		switch {
+		case errors.Is(err, errUnchanged) || !changed:
 			unchanged++
-			continue
-		}
-		if err != nil {
-			code := "write_failed"
-			if status, c := files.MediaErrorStatus(err); status != http.StatusInternalServerError && c != "" {
-				code = c
-			} else {
+		case err != nil:
+			errs = append(errs, applyError{f.Path, mediaCode(err, "write_failed")})
+			if status, _ := files.MediaErrorStatus(err); status == http.StatusInternalServerError {
 				m.log.Warn("music tags", "area", req.Area, "error", err)
 			}
-			errs = append(errs, applyError{f.Path, code})
 			continue
+		default:
+			written++
 		}
-		written++
-		m.probeAndStore(ctx, files.MediaFile{AreaID: req.Area, Path: f.Path, Name: f.Name, Size: st.Size(), Mtime: st.ModTime().Unix()})
+		// Umbenennen nach dem Muster, auch wenn sich an den Tags nichts geändert hat (wie
+		// FerrumKix beim Speichern).
+		if name := run.renameTarget(f, final); name != "" {
+			np, err := m.lib.RenameMedia(ctx, u, req.Area, f.Path, name)
+			if err != nil {
+				errs = append(errs, applyError{f.Path, mediaCode(err, "rename_failed")})
+			} else {
+				p = np
+				moved[f.Path] = np
+				renamed++
+			}
+		}
+		if changed || p != f.Path {
+			size, mtime := f.Size, f.Mtime
+			if st != nil {
+				size, mtime = st.Size(), st.ModTime().Unix()
+			}
+			m.probeAndStore(ctx, files.MediaFile{AreaID: req.Area, Path: p, Name: path.Base(p), Size: size, Mtime: mtime})
+		}
 	}
-	res := map[string]any{"written": written, "unchanged": unchanged, "errors": errs}
+	res := map[string]any{"written": written, "unchanged": unchanged, "renamed": renamed, "moved": moved, "errors": errs}
 	if req.CoverFile && cover != nil {
 		name := "cover.jpg"
 		if cover.mime == "image/png" {
@@ -1130,11 +1237,23 @@ func (m *Module) handleTagsApply(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+// mediaCode übersetzt einen Fehler der Ablage in einen Code für die Antwort.
+func mediaCode(err error, fallback string) string {
+	if files.IsExists(err) {
+		return "exists"
+	}
+	if status, c := files.MediaErrorStatus(err); status != http.StatusInternalServerError && c != "" {
+		return c
+	}
+	return fallback
+}
+
 var errUnchanged = errors.New("unchanged")
 
 // writeTags ruft ffmpeg auf: in ist die alte Datei, out die leere Zwischendatei. keepCover
 // behält vorhandene Bilder; cover ersetzt sie.
-func (m *Module) writeTags(ctx context.Context, in, out *os.File, f tagFormat, ts tagSet, rating int, cover *coverToken, keepCover bool) error {
+// onlyFirstCover (übrige Tags entfernen) behält von mehreren Bildern nur das erste.
+func (m *Module) writeTags(ctx context.Context, in, out *os.File, f tagFormat, ts tagSet, rating int, cover *coverToken, keepCover, onlyFirstCover bool) error {
 	if runtime.GOOS != "linux" {
 		return errors.New("ffmpeg only on linux")
 	}
@@ -1184,7 +1303,11 @@ func (m *Module) writeTags(ctx context.Context, in, out *os.File, f tagFormat, t
 		args = append(args, "-map", "0:a", "-map", "2:0", "-disposition:v:0", "attached_pic",
 			"-metadata:s:v:0", "comment=Cover (front)")
 	} else if keepCover && !f.pictureTag {
-		args = append(args, "-map", "0:a", "-map", "0:v?")
+		pics := "0:v?"
+		if onlyFirstCover {
+			pics = "0:v:0?"
+		}
+		args = append(args, "-map", "0:a", "-map", pics)
 	} else {
 		args = append(args, "-map", "0:a")
 	}

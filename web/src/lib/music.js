@@ -466,8 +466,12 @@ export function categorySpec(tab, filter = {}) {
 
 // --- Tags bearbeiten und Umwandeln (Etappe 2) ---
 
-export const getTagView = (area, dir, path = '') =>
-  get(`${base}/tags?${new URLSearchParams(path ? { area: String(area), path } : { area: String(area), dir: dir || '' })}`)
+// paths: nur diese Titel eines Albums (Auswahl aus einer Titelliste).
+export function getTagView(area, dir, path = '', paths = null) {
+  const q = new URLSearchParams(path ? { area: String(area), path } : { area: String(area), dir: dir || '' })
+  for (const p of paths || []) q.append('paths', p)
+  return get(`${base}/tags?${q}`)
+}
 export const previewTags = (body) => api('POST', `${base}/tags/preview`, body)
 export const applyTags = (body) => api('POST', `${base}/tags/apply`, body)
 export const coverFromFile = (area, path) => api('POST', `${base}/tagcover/file`, { area, path })
@@ -505,14 +509,24 @@ export const isTagEditable = (name) => tagEditableExts.includes(extOf(name))
 
 // Albumfelder gelten für alle Titel, Titelfelder je Datei. Die CD-Nummer steht je Titel, weil ein
 // Album mit CD-Ordnern ("CD1", "CD2") mehrere CDs in einem Editor zeigt.
-export const albumTagFields = ['album', 'albumArtist', 'date', 'genre', 'discTotal', 'trackTotal']
+// Wie in FerrumKix gibt es Artist und Album-Sortierung auch für das ganze Album; Artist eines
+// einzelnen Titels lässt sich in der Tabelle trotzdem ändern.
+export const albumTagFields = ['artist', 'albumArtist', 'album', 'date', 'albumSort', 'genre', 'discTotal', 'trackTotal']
 export const trackTagFields = ['title', 'artist', 'track', 'disc']
 
 // editorState baut den Zustand des Editors aus der Antwort von GET /tags: je Feld der Wert und
 // das Original, damit nur Geändertes geschickt wird. Albumfelder, die sich zwischen Titeln
 // unterscheiden, beginnen leer und mit mixed (bleiben unverändert, solange nichts eingetippt wird).
-export function editorState(view) {
+// Mit pad stehen die Tracknummern wie in FerrumKix gleich mit führenden Nullen da (total ist die
+// Titelzahl, nach der sich die Stellenzahl richtet).
+export function editorState(view, { pad = false } = {}) {
   const tracks = view.tracks || []
+  const total = tracks.length
+  const num = (f, v) => {
+    if (!pad || f !== 'track' || !v) return v
+    const n = parseInt(v, 10)
+    return n > 0 ? String(n).padStart(Math.max(2, String(Math.max(total, n)).length), '0') : v
+  }
   const album = {}
   for (const f of albumTagFields) {
     const vals = new Set(tracks.map((tr) => tr[f] || ''))
@@ -526,7 +540,7 @@ export function editorState(view) {
       name: tr.name,
       editable: tr.editable,
       lost: tr.lost || [],
-      fields: Object.fromEntries(trackTagFields.map((f) => [f, { value: tr[f] || '', orig: tr[f] || '' }])),
+      fields: Object.fromEntries(trackTagFields.map((f) => [f, { value: num(f, tr[f] || ''), orig: num(f, tr[f] || '') }])),
     })),
   }
 }

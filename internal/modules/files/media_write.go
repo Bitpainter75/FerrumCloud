@@ -166,6 +166,82 @@ func (m *Module) PutMediaFile(ctx context.Context, u auth.User, areaID int64, di
 	return m.CreateMedia(ctx, u, areaID, dir, name, write)
 }
 
+// RenameMedia benennt die Datei p im selben Ordner in name um (Tags bearbeiten: Dateiname nach
+// Muster). Wie beim Umbenennen in der Ablage: Schreibrecht im Ordner, keine Symlinks, ein
+// belegter Name ergibt errExists (außer es ist dieselbe Datei in anderer Schreibweise); Rechte,
+// Freigaben, Versionen und Links ziehen mit. Rückgabe ist der neue Pfad.
+func (m *Module) RenameMedia(ctx context.Context, u auth.User, areaID int64, p, name string) (string, error) {
+	if err := validName(name); err != nil {
+		return "", err
+	}
+	if isInternalName(name) {
+		return "", errBadName
+	}
+	clean, err := cleanRel(p)
+	if err != nil || clean == "" {
+		return "", errBadPath
+	}
+	v, err := m.access.ViewerFor(ctx, u)
+	if err != nil {
+		return "", err
+	}
+	t, err := m.resolve(ctx, v, areaID, parentOf(clean), Write)
+	if err != nil {
+		return "", err
+	}
+	root, err := m.areas.Open(t.area)
+	if err != nil {
+		return "", err
+	}
+	defer root.Close()
+	if err := checkNoSymlink(root, clean); err != nil {
+		return "", err
+	}
+	srcInfo, err := root.Lstat(clean)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return "", errNotFound
+		}
+		return "", err
+	}
+	dst := join(parentOf(clean), name)
+	if dst == clean {
+		return dst, nil
+	}
+	if dstInfo, err := root.Lstat(dst); err == nil {
+		if !strings.EqualFold(dst, clean) || !os.SameFile(srcInfo, dstInfo) {
+			return "", errExists
+		}
+	}
+	if err := m.relocate(ctx, v, root, t.area, clean, root, t.area, dst); err != nil {
+		return "", err
+	}
+	return dst, nil
+}
+
+// MediaExists sagt, ob eine Datei p im Bereich vorhanden ist (Leserecht im Ordner nötig);
+// für die Rückfrage vor dem Überschreiben beim Umwandeln.
+func (m *Module) MediaExists(ctx context.Context, u auth.User, areaID int64, p string) bool {
+	v, err := m.access.ViewerFor(ctx, u)
+	if err != nil {
+		return false
+	}
+	t, err := m.resolve(ctx, v, areaID, p, Read)
+	if err != nil || t.path == "" {
+		return false
+	}
+	root, err := m.areas.Open(t.area)
+	if err != nil {
+		return false
+	}
+	defer root.Close()
+	st, err := root.Lstat(t.path)
+	return err == nil && st.Mode().IsRegular()
+}
+
+// IsExists sagt, ob ein Fehler einen belegten Namen meint.
+func IsExists(err error) bool { return errors.Is(err, errExists) || errors.Is(err, fs.ErrExist) }
+
 // createMu schützt Namenssuche und Umbenennen in CreateMedia.
 var createMu sync.Mutex
 

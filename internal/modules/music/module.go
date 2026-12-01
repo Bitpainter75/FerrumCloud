@@ -45,6 +45,9 @@ type Library interface {
 	ReplaceMedia(ctx context.Context, u auth.User, areaID int64, p string, fn func(in, out *os.File) error) (os.FileInfo, error)
 	CreateMedia(ctx context.Context, u auth.User, areaID int64, dir, name string, fn func(out *os.File) error) (string, error)
 	PutMediaFile(ctx context.Context, u auth.User, areaID int64, dir, name string, data []byte) (string, error)
+	// Dateiname nach Muster (Tags) und Rückfrage vor dem Überschreiben (Umwandeln).
+	RenameMedia(ctx context.Context, u auth.User, areaID int64, p, name string) (string, error)
+	MediaExists(ctx context.Context, u auth.User, areaID int64, p string) bool
 }
 
 // Notifier legt Hinweise an (Glocke und Push), hier für fertige Umwandlungen.
@@ -176,6 +179,10 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("GET /roots", m.handleRootsGet)
 	mux.HandleFunc("GET /meta-status", m.handleMetaStatus)
 	mux.HandleFunc("PUT /roots", m.handleRootsPut)
+	mux.HandleFunc("GET /tagprefs", m.handleTagPrefsGet)
+	mux.HandleFunc("PUT /tagprefs", m.handleTagPrefsPut)
+	mux.HandleFunc("POST /tagcover/url", m.handleTagCoverURL)
+	mux.HandleFunc("POST /convert/check", m.handleConvertCheck)
 	mux.HandleFunc("GET /tags", m.handleTags)
 	mux.HandleFunc("POST /tags/preview", m.handleTagsPreview)
 	mux.HandleFunc("POST /tags/apply", m.handleTagsApply)

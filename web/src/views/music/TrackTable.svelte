@@ -2,13 +2,69 @@
   // Titel als Tabelle für die Kategorien der Musik-Seite: Titel, Interpret, Album, Jahr, Dauer,
   // Wiedergaben, Bewertung. Ein Klick auf einen Spaltenkopf sortiert (onsort; der Server sortiert),
   // ein Klick auf den Titel spielt die Liste ab dieser Zeile.
+  // Wie in FerrumKix: Strg und Umschalt wählen mehrere Titel, Strg+A alle; das Kontextmenü
+  // (Rechtsklick, langes Drücken) gilt der Auswahl.
   import Icon from '../Icon.svelte'
   import Rating from './Rating.svelte'
+  import ContextMenu from '../files/ContextMenu.svelte'
+  import { longpress } from '../files/press.js'
+  import { trackMenuItems } from '../../lib/musicmenu.js'
+  import { selectClick, contextTargets } from '../../lib/musickix.js'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { albumDirOf } from '../../lib/music.js'
   import { t } from '../../lib/i18n.js'
   import { formatTime, trackKey } from '../../lib/music.js'
   import { tracks } from '../../lib/player.svelte.js'
 
-  let { items = [], total = 0, sort = '', order = 'asc', onsort = null, onplay, onqueue, onrate, onmore = null, compact = false } = $props()
+  let { items = [], total = 0, sort = '', order = 'asc', onsort = null, onplay, onqueue, onrate, onmore = null, compact = false, addToList = null } = $props()
+
+  let sel = $state(new Set())
+  let anchor = -1
+  let ctx = $state(null)
+  const keyOf = (x) => x.area + ':' + x.path
+  // Neue Liste: Auswahl weg.
+  $effect(() => {
+    items
+    sel = new Set()
+    anchor = -1
+  })
+
+  function click(e, i) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      const r = selectClick(sel, items.map(keyOf), i, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }, anchor)
+      sel = r.sel
+      anchor = r.anchor
+      return
+    }
+    onplay?.(i)
+  }
+
+  function menu(e, i) {
+    e?.preventDefault?.()
+    const keys = items.map(keyOf)
+    const chosen = contextTargets(sel, keys, i)
+    const list = items.filter((x) => chosen.includes(keyOf(x)))
+    const one = list.length === 1 ? list[0] : null
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: one ? one.title || one.name : t('music.tracksCount', { n: list.length }),
+      items: trackMenuItems(list, {
+        play: one ? () => onplay?.(i) : null,
+        addToList,
+        album: one ? () => navigate('/music?' + new URLSearchParams({ area: String(one.area), dir: albumDirOf(one.path).dir })) : null,
+      }),
+    }
+  }
+
+  function onkey(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !/^(INPUT|TEXTAREA)$/.test(e.target?.tagName || '')) {
+      e.preventDefault()
+      sel = new Set(items.map(keyOf))
+    } else if (e.key === 'Escape' && sel.size) {
+      sel = new Set()
+    }
+  }
 
   const cols = [
     { key: 'title', label: 'music.col.title' },
@@ -24,7 +80,8 @@
   const live = (tr) => tracks[trackKey(tr)] || tr
 </script>
 
-<div class="table" class:compact>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="table" class:compact onkeydown={onkey}>
   <div class="head">
     {#each cols as c (c.key)}
       <button class={'c ' + c.key} class:on={sort === c.key} disabled={!onsort} onclick={() => onsort?.(c.key)}>
@@ -36,8 +93,8 @@
   </div>
   {#each items as raw, i (raw.area + ':' + raw.path)}
     {@const tr = live(raw)}
-    <div class="row">
-      <button class="c title" onclick={() => onplay?.(i)} title={tr.path}>{tr.title || tr.name}</button>
+    <div class="row" class:sel={sel.has(keyOf(raw))} oncontextmenu={(e) => menu(e, i)} use:longpress={() => menu(null, i)}>
+      <button class="c title" onclick={(e) => click(e, i)} title={tr.path}>{tr.title || tr.name}</button>
       <span class="c artist">{tr.artist || ''}</span>
       <span class="c album">{tr.album || ''}</span>
       <span class="c year dim">{tr.year || ''}</span>
@@ -54,7 +111,15 @@
   {/if}
 </div>
 
+{#if ctx}
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />
+{/if}
+
 <style>
+  .row.sel {
+    background: var(--accent-soft);
+  }
+
   .table {
     display: flex;
     flex-direction: column;

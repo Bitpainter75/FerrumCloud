@@ -54,8 +54,9 @@ var convFormats = map[string]convFormat{
 		"cbr320": {"-c:a", "libmp3lame", "-b:a", "320k"},
 		"v0":     {"-c:a", "libmp3lame", "-q:a", "0"},
 		"v2":     {"-c:a", "libmp3lame", "-q:a", "2"},
+		"v4":     {"-c:a", "libmp3lame", "-q:a", "4"},
 	}},
-	"flac": {ext: ".flac", muxer: "flac", tags: tagFormats[".flac"], def: "5", cover: true, quality: levels("flac", "-compression_level", 0, 8)},
+	"flac": {ext: ".flac", muxer: "flac", tags: tagFormats[".flac"], def: "8", cover: true, quality: levels("flac", "-compression_level", 0, 8)},
 	"ogg":  {ext: ".ogg", muxer: "ogg", tags: tagFormats[".ogg"], def: "6", quality: levels("libvorbis", "-q:a", 0, 10)},
 	"opus": {ext: ".opus", muxer: "ogg", tags: tagFormats[".opus"], def: "160", quality: map[string][]string{
 		"96":  {"-c:a", "libopus", "-b:a", "96k"},
@@ -87,18 +88,23 @@ type convItem struct {
 
 // convJob ist ein Auftrag.
 type convJob struct {
-	ID       int64      `json:"id"`
-	Status   string     `json:"status"` // queued, running, done, failed, canceled
-	Format   string     `json:"format"`
-	Quality  string     `json:"quality"`
-	Area     int64      `json:"area"`
-	Dir      string     `json:"dir"`
-	Pattern  string     `json:"pattern"`
-	Items    []convItem `json:"items"`
-	Created  int64      `json:"created"`
-	Finished int64      `json:"finished,omitempty"`
-	user     auth.User
-	cancel   context.CancelFunc
+	ID      int64  `json:"id"`
+	Status  string `json:"status"` // queued, running, done, failed, canceled
+	Format  string `json:"format"`
+	Quality string `json:"quality"`
+	Area    int64  `json:"area"`
+	Dir     string `json:"dir"`
+	Pattern string `json:"pattern"`
+	// Mode: single (ein Ergebnis je Titel), all (alles zu einer Datei), folder (je Ordner eine
+	// Datei), wie die Modi in FerrumKix.
+	Mode      string     `json:"mode"`
+	Overwrite bool       `json:"overwrite"`
+	PadTrack  bool       `json:"padTrack"`
+	Items     []convItem `json:"items"`
+	Created   int64      `json:"created"`
+	Finished  int64      `json:"finished,omitempty"`
+	user      auth.User
+	cancel    context.CancelFunc
 }
 
 // convQueue hält alle Aufträge der Installation.
@@ -131,6 +137,11 @@ type convReq struct {
 	Area    int64  `json:"area"`
 	Dir     string `json:"dir"`
 	Pattern string `json:"pattern"`
+	Mode    string `json:"mode"`
+	// Overwrite: vorhandene Zieldateien ersetzen (alte Fassung in den Papierkorb); sonst
+	// bekommen sie wie bisher "Name (2)".
+	Overwrite bool  `json:"overwrite"`
+	PadTrack  *bool `json:"padTrack"`
 }
 
 // validPattern prüft ein Namensmuster: nur bekannte Platzhalter, höchstens drei Ordnerebenen,
@@ -151,7 +162,7 @@ func validPattern(p string) bool {
 			return false
 		}
 		switch rest[i+1 : i+j] {
-		case "artist", "albumartist", "album", "track", "title", "year", "disc", "genre", "name":
+		case "artist", "albumartist", "album", "track", "totaltracks", "title", "year", "disc", "genre", "name":
 		default:
 			return false
 		}
@@ -176,6 +187,12 @@ func validPattern(p string) bool {
 // outputName setzt den Dateinamen aus Muster und Tags zusammen. Jeder Teil wird zu einem
 // gültigen Namen; fehlende Angaben werden leer, doppelte Trenner fallen weg.
 func outputName(pattern string, ts tagSet, srcName, ext string) string {
+	return outputNameOpts(pattern, ts, srcName, ext, true, 0)
+}
+
+// outputNameOpts wie outputName; pad füllt die Tracknummer auf (mindestens zwei Stellen, sonst so
+// viele wie total, die Titelzahl des Ordners), total ergibt auch {totaltracks}.
+func outputNameOpts(pattern string, ts tagSet, srcName, ext string, pad bool, total int) string {
 	artist := ts.Artist
 	if artist == "" {
 		artist = ts.AlbumArtist
@@ -184,9 +201,11 @@ func outputName(pattern string, ts tagSet, srcName, ext string) string {
 	if albumArtist == "" {
 		albumArtist = ts.Artist
 	}
-	track := ts.Track
-	if len(track) == 1 {
-		track = "0" + track
+	n, _ := strconv.Atoi(ts.Track)
+	track := formatTrackNumber(n, total, pad)
+	totalText := ""
+	if total > 0 {
+		totalText = strconv.Itoa(total)
 	}
 	title := ts.Title
 	if title == "" {
@@ -197,7 +216,7 @@ func outputName(pattern string, ts tagSet, srcName, ext string) string {
 		year = strconv.Itoa(y)
 	}
 	r := strings.NewReplacer("{artist}", artist, "{albumartist}", albumArtist, "{album}", ts.Album,
-		"{track}", track, "{title}", title, "{year}", year, "{disc}", ts.Disc, "{genre}", ts.Genre,
+		"{track}", track, "{totaltracks}", totalText, "{title}", title, "{year}", year, "{disc}", ts.Disc, "{genre}", ts.Genre,
 		"{name}", strings.TrimSuffix(srcName, path.Ext(srcName)))
 	var parts []string
 	segs := strings.Split(strings.TrimSpace(pattern), "/")
@@ -259,6 +278,8 @@ func (m *Module) handleConvertCreate(w http.ResponseWriter, r *http.Request) {
 	if req.Pattern == "" {
 		req.Pattern = defaultPattern
 	}
+	// Muster im Stil von FerrumKix (%artist%) gehen ebenso.
+	req.Pattern = kixToBraces(req.Pattern)
 	if !validPattern(req.Pattern) {
 		m.fail(w, apiError{http.StatusBadRequest, "invalid_pattern"})
 		return
@@ -267,13 +288,30 @@ func (m *Module) handleConvertCreate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errBadRequest)
 		return
 	}
+	switch req.Mode {
+	case "":
+		req.Mode = "single"
+	case "single", "all", "folder":
+	default:
+		m.fail(w, apiError{http.StatusBadRequest, "invalid_mode"})
+		return
+	}
 	u := userOf(r)
 	if err := m.lib.CheckWritable(r.Context(), u, req.Area, req.Dir); err != nil {
 		m.fail(w, err)
 		return
 	}
+	pad := true
+	if req.PadTrack != nil {
+		pad = *req.PadTrack
+	}
+	if err := convSameFolderCheck(req); err != nil {
+		m.fail(w, err)
+		return
+	}
 	job := &convJob{Status: "queued", Format: req.Format, Quality: req.Quality, Area: req.Area, Dir: req.Dir,
-		Pattern: strings.TrimSpace(req.Pattern), Created: m.now().Unix(), user: u}
+		Pattern: strings.TrimSpace(req.Pattern), Mode: req.Mode, Overwrite: req.Overwrite, PadTrack: pad,
+		Created: m.now().Unix(), user: u}
 	seen := map[string]bool{}
 	for _, it := range req.Items {
 		key := metaKey(it.Area, it.Path)
@@ -367,38 +405,52 @@ func (m *Module) setItem(j *convJob, i int, fn func(*convItem)) {
 func (m *Module) runJob(ctx context.Context, j *convJob) {
 	defer m.conv.wg.Done()
 	defer j.cancel()
-	for i := range j.Items {
+	for _, group := range convGroups(j) {
 		if ctx.Err() != nil {
 			break
 		}
-		select {
-		case m.conv.sem <- struct{}{}:
-		case <-ctx.Done():
+		if len(group) == 1 && j.Mode == "single" {
+			m.runItem(ctx, j, group[0])
+			continue
 		}
-		if ctx.Err() != nil {
-			break
-		}
-		m.conv.mu.Lock()
-		j.Status = "running"
-		j.Items[i].Status = "running"
-		m.conv.mu.Unlock()
-		out, err := m.convertOne(ctx, j, i)
-		<-m.conv.sem
-		m.setItem(j, i, func(it *convItem) {
-			switch {
-			case err == nil:
-				it.Status, it.Progress, it.Output = "done", 1, out
-			case ctx.Err() != nil:
-				it.Status = "canceled"
-			default:
-				it.Status = "failed"
-				it.Error = convErrorCode(err)
-			}
-		})
-		if err != nil && ctx.Err() == nil {
-			m.log.Warn("music convert", "job", j.ID, "error", err)
-		}
+		m.runMerged(ctx, j, group)
 	}
+	m.finishJob(ctx, j)
+}
+
+// runItem wandelt einen Titel um (ein Platz der gemeinsamen Grenze von zwei).
+func (m *Module) runItem(ctx context.Context, j *convJob, i int) {
+	select {
+	case m.conv.sem <- struct{}{}:
+	case <-ctx.Done():
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	m.conv.mu.Lock()
+	j.Status = "running"
+	j.Items[i].Status = "running"
+	m.conv.mu.Unlock()
+	out, err := m.convertOne(ctx, j, i)
+	<-m.conv.sem
+	m.setItem(j, i, func(it *convItem) {
+		switch {
+		case err == nil:
+			it.Status, it.Progress, it.Output = "done", 1, out
+		case ctx.Err() != nil:
+			it.Status = "canceled"
+		default:
+			it.Status = "failed"
+			it.Error = convErrorCode(err)
+		}
+	})
+	if err != nil && ctx.Err() == nil {
+		m.log.Warn("music convert", "job", j.ID, "error", err)
+	}
+}
+
+// finishJob setzt den Endstand und meldet ihn (Glocke und Push).
+func (m *Module) finishJob(ctx context.Context, j *convJob) {
 	m.conv.mu.Lock()
 	done, failed := 0, 0
 	for i := range j.Items {
@@ -483,12 +535,32 @@ func (m *Module) convertOne(ctx context.Context, j *convJob, i int) (string, err
 			cover = data
 		}
 	}
-	name := outputName(j.Pattern, ts, mf.Name, f.ext)
-	return m.lib.CreateMedia(ctx, j.user, j.Area, j.Dir, name, func(out *os.File) error {
+	total := j.folderCount(it.Path)
+	name := outputNameOpts(j.Pattern, ts, mf.Name, f.ext, j.PadTrack, total)
+	if j.PadTrack {
+		ts.trackDigits = len(formatTrackNumber(max(1, total), total, true))
+	}
+	write := func(out *os.File) error {
 		return m.runConvert(ctx, in, out, f, j.Quality, ts, cover, duration, func(p float64) {
 			m.setItem(j, i, func(it *convItem) { it.Progress = p })
 		})
-	})
+	}
+	return m.writeOutput(ctx, j, name, write)
+}
+
+// writeOutput legt die Zieldatei an; mit Overwrite ersetzt sie eine vorhandene (die alte
+// Fassung kommt in den Papierkorb), sonst bekommt sie einen freien Namen.
+func (m *Module) writeOutput(ctx context.Context, j *convJob, name string, write func(out *os.File) error) (string, error) {
+	if j.Overwrite {
+		p := path.Join(j.Dir, name)
+		if m.lib.MediaExists(ctx, j.user, j.Area, p) {
+			if _, err := m.lib.ReplaceMedia(ctx, j.user, j.Area, p, func(_, out *os.File) error { return write(out) }); err != nil {
+				return "", err
+			}
+			return p, nil
+		}
+	}
+	return m.lib.CreateMedia(ctx, j.user, j.Area, j.Dir, name, write)
 }
 
 // runConvert ruft ffmpeg auf und meldet den Fortschritt aus -progress (out_time_us gegen die
@@ -643,7 +715,7 @@ func (m *Module) handleConvertFormats(w http.ResponseWriter, r *http.Request) {
 		Default string   `json:"default"`
 	}
 	order := map[string][]string{
-		"mp3":  {"v0", "v2", "cbr320", "cbr256", "cbr192", "cbr128"},
+		"mp3":  {"v0", "v2", "v4", "cbr320", "cbr256", "cbr192", "cbr128"},
 		"flac": {"0", "1", "2", "3", "4", "5", "6", "7", "8"},
 		"ogg":  {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"},
 		"opus": {"96", "128", "160", "192", "256"},
@@ -652,5 +724,5 @@ func (m *Module) handleConvertFormats(w http.ResponseWriter, r *http.Request) {
 	for _, id := range []string{"mp3", "flac", "ogg", "opus"} {
 		out = append(out, fmtView{ID: id, Quality: order[id], Default: convFormats[id].def})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"formats": out, "pattern": defaultPattern})
+	writeJSON(w, http.StatusOK, map[string]any{"formats": out, "pattern": defaultConvNamePattern})
 }

@@ -1,8 +1,14 @@
 <script>
   // Warteschlange, nach Album gruppiert (Kopf mit Cover, Zahl, Dauer, einklappbar). Der laufende
   // Titel ist hervorgehoben und bleibt im Blick. Umsortieren per Ziehen (Maus) oder Pfeilknöpfen,
-  // abwählen statt entfernen, entfernen, leeren, als Liste speichern.
+  // abwählen statt entfernen, entfernen, leeren, als Liste speichern. Wie in FerrumKix: Strg und
+  // Umschalt wählen mehrere Titel, Strg+A alle, Entf nimmt die Auswahl heraus; Kontextmenü an
+  // Album (Abspielen, Konvertieren, Tags, Auf- oder zuklappen, Entfernen) und Titel.
   import Icon from '../Icon.svelte'
+  import ContextMenu from '../files/ContextMenu.svelte'
+  import { longpress } from '../files/press.js'
+  import { trackMenuItems, albumMenuItems } from '../../lib/musicmenu.js'
+  import { selectClick, contextTargets } from '../../lib/musickix.js'
   import CoverArt from './CoverArt.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { askText, askConfirm } from '../../lib/ask.svelte.js'
@@ -16,6 +22,9 @@
   let dropAt = $state(-1)
   let message = $state('')
   let listEl = $state(null)
+  let sel = $state(new Set()) // gewählte Stellen der Warteschlange (als Zahlen)
+  let anchor = -1
+  let ctx = $state(null)
 
   let groups = $derived(groupQueue(player.queue, infoOf))
 
@@ -47,6 +56,75 @@
     if (await askConfirm(t('music.clearQueueConfirm'))) clearQueue()
   }
 
+  // Auswahl gilt Stellen; nach jeder Änderung der Warteschlange fällt sie weg.
+  let qlen = $derived(player.queue.length)
+  $effect(() => {
+    qlen
+    sel = new Set()
+    anchor = -1
+  })
+
+  const allIdx = () => player.queue.map((_, i) => i)
+
+  function rowClick(e, i) {
+    if (!(e.ctrlKey || e.metaKey || e.shiftKey)) return false
+    const r = selectClick(sel, allIdx(), i, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }, anchor)
+    sel = r.sel
+    anchor = r.anchor
+    return true
+  }
+
+  function removeIdx(list) {
+    for (const i of [...list].sort((a, b) => b - a)) removeAt(i)
+  }
+
+  function onkey(e) {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault()
+      sel = new Set(allIdx())
+    } else if (e.key === 'Delete' && sel.size) {
+      e.preventDefault()
+      removeIdx(sel)
+    } else if (e.key === 'Escape' && sel.size) {
+      e.stopPropagation()
+      sel = new Set()
+    }
+  }
+
+  function rowMenu(e, i) {
+    e?.preventDefault?.()
+    const idx = contextTargets(sel, allIdx(), i)
+    const list = idx.map((x) => ({ ...(infoOf(player.queue[x]) || {}), ...player.queue[x] }))
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: idx.length > 1 ? t('music.tracksCount', { n: idx.length }) : list[0].title || list[0].name,
+      items: trackMenuItems(list, {
+        inQueue: true,
+        play: () => playIndex(idx[0]),
+        remove: () => removeIdx(idx),
+        removeLabel: idx.length > 1 ? t('music.menu.removeSelection') : t('music.menu.removeFromQueue'),
+      }),
+    }
+  }
+
+  function groupMenu(e, g) {
+    e?.preventDefault?.()
+    const list = () => g.items.map((x) => ({ ...(infoOf(player.queue[x]) || {}), ...player.queue[x] }))
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: g.title,
+      items: albumMenuItems({ area: g.area, dir: g.dir, title: g.title, source: player.queue[g.items[0]]?.source }, async () => list(), {
+        queued: true,
+        play: () => playIndex(g.items.find((x) => player.queue[x].enabled !== false) ?? g.items[0]),
+        toggle: () => toggleGroup(g.key),
+        remove: () => removeIdx(g.items),
+      }),
+    }
+  }
+
   function drop(i) {
     if (dragFrom >= 0 && dragFrom !== i) moveQueue(dragFrom, dragFrom < i ? i - 1 : i)
     dragFrom = -1
@@ -54,7 +132,8 @@
   }
 </script>
 
-<div class="queue" class:compact>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="queue" class:compact onkeydown={onkey}>
   <div class="qhead">
     <strong>{t('music.queue')}</strong>
     <span class="dim small">{t('music.tracksCount', { n: player.queue.length })}</span>
@@ -66,7 +145,7 @@
   <div class="qlist" bind:this={listEl}>
     {#each groups as g (g.key)}
       <div class="group">
-        <button class="ghead" onclick={() => toggleGroup(g.key)} aria-expanded={!collapsed[g.key]}>
+        <button class="ghead" onclick={() => toggleGroup(g.key)} oncontextmenu={(e) => groupMenu(e, g)} use:longpress={() => groupMenu(null, g)} aria-expanded={!collapsed[g.key]}>
           <span class="gcover"><CoverArt area={g.area} dir={g.dir} track={g.cover} size={128} /></span>
           <span class="gtext">
             <strong>{g.title}</strong>
@@ -84,7 +163,10 @@
               class:current={i === player.index}
               class:off={q.enabled === false}
               class:drop={dropAt === i}
+              class:sel={sel.has(i)}
               data-qi={i}
+              oncontextmenu={(e) => rowMenu(e, i)}
+              use:longpress={() => rowMenu(null, i)}
               role="listitem"
               draggable="true"
               ondragstart={(e) => {
@@ -104,7 +186,7 @@
               ondragend={() => ((dragFrom = -1), (dropAt = -1))}
             >
               <input type="checkbox" checked={q.enabled !== false} onchange={() => toggleEnabled(i)} aria-label={t('music.enabled')} title={t('music.enabledHint')} />
-              <button class="title" ondblclick={() => playIndex(i)} onclick={() => compact && playIndex(i)} title={info.path}>
+              <button class="title" ondblclick={() => playIndex(i)} onclick={(e) => !rowClick(e, i) && compact && playIndex(i)} title={info.path}>
                 {#if i === player.index}<Icon name={player.playing ? 'play' : 'pause'} size={12} />{/if}
                 <span class="tt">{info.track ? info.track + '. ' : ''}{info.title || info.name}</span>
                 {#if info.artist && info.artist !== g.artist}<span class="dim small"> {info.artist}</span>{/if}
@@ -126,7 +208,15 @@
   </div>
 </div>
 
+{#if ctx}
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />
+{/if}
+
 <style>
+  .row.sel {
+    background: var(--accent-soft);
+  }
+
   .queue {
     display: flex;
     flex-direction: column;

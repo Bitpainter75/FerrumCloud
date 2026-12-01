@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0
+
+- Desktop: the top bar and the bar above the content are one row that stays in place; a selection takes the whole row. All tool buttons share one look.
+- Overview: the search field sits in the top bar instead of a search tile.
+- Documents: share a document by link and send it by mail, also without folder rights; view, sort and details tools in the top bar.
+- Files: trash and areas are pages of their own; shares, trash, areas and the backup status sit in the files part of the sidebar.
+- Transfer to server: copy a folder of your files to a web server over SFTP, with preview, optional deleting and a schedule.
+- Backup: defaults per repository for new plans (pruning, exclusions, compression), common exclusions out of the box, switches per plan for catching up when a source returns, prune, compact, check after every backup and a test restore; plan sources can be picked from the files; the self backup leaves out caches and temporary files; clear ssh errors.
+- Music: tag editing, settings, conversion and context menus for albums and tracks as in FerrumKix, including cover drag and drop from the desktop or another browser tab; albums of an artist are sorted by year; the player bar on the phone only shows when music played in this session.
+- Mail: the action bar above the list stays in place.
+- All single-line fields have the same height; action bars under long lists stay reachable at the bottom.
+- Clear messages when the server cannot be reached or something is not stored offline.
+- Docker: the container gets a user entry for PUID so ssh works; the Synology template sets DNS.
+
 ## 0.2.0
 
 - Documents: document types such as invoice, offer or information, set on the document, suggested by rules and usable in storage paths.

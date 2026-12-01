@@ -1,12 +1,17 @@
 <script>
   // Umwandlungen des Kontos: je Auftrag Format, Ziel und Fortschritt je Titel, Abbrechen und
-  // Entfernen. Solange etwas läuft, fragt die Liste jede Sekunde nach.
+  // Entfernen. Solange etwas läuft, fragt die Liste jede Sekunde nach. Fertige Dateien lassen sich
+  // wie in FerrumKix gleich in die Warteschlange nehmen.
   import { onMount, onDestroy } from 'svelte'
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { routeFor, parentPath } from '../../lib/files.js'
-  import { getConversions, cancelConversion, clearConversions, jobProgress } from '../../lib/music.js'
+  import { getConversions, cancelConversion, clearConversions, jobProgress, trackFromFile } from '../../lib/music.js'
+  import { enqueue } from '../../lib/player.svelte.js'
+
+  // Fertige Dateien eines Auftrags (zusammengeführte nur einmal).
+  const outputs = (j) => [...new Set(j.items.filter((it) => it.status === 'done' && it.output).map((it) => it.output))]
 
   let jobs = $state([])
   let error = $state('')
@@ -76,10 +81,14 @@
         </button>
         <div class="grow">
           <strong>{t('convert.fmt.' + j.format)}</strong>
+          {#if j.mode && j.mode !== 'single'}<span class="dim small">{t('convert.mode.' + j.mode)}</span>{/if}
           <span class="dim small">{t('convert.jobInfo', { n: j.items.length, done: c.done })}{c.failed ? ', ' + t('convert.failedCount', { n: c.failed }) : ''}</span>
           <div class="bar"><span style="width: {Math.round(jobProgress(j) * 100)}%"></span></div>
         </div>
         <span class="status small" class:err={j.status === 'failed'}>{t('convert.status.' + j.status)}</span>
+        {#if outputs(j).length}
+          <button onclick={() => enqueue(outputs(j).map((o) => trackFromFile(j.area, o)))} title={t('music.addQueue')} aria-label={t('music.addQueue')}><Icon name="queue-music" size={14} /></button>
+        {/if}
         <button onclick={() => navigate(routeFor(j.area, j.dir))} title={t('files.showInFolder')} aria-label={t('files.showInFolder')}><Icon name="folder" size={14} /></button>
         {#if running}
           <button onclick={() => cancel(j)}><Icon name="stop" size={14} /> {t('convert.cancel')}</button>

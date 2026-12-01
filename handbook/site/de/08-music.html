@@ -46,7 +46,7 @@
 <li><strong>Alben</strong>, <strong>Interpreten</strong>, <strong>Titel</strong>, <strong>Genres</strong> und <strong>Jahre</strong></li>
 <li>unter <strong>Entdecken</strong>: <strong>Zuletzt hinzugefügt</strong>, <strong>Zuletzt gespielt</strong>, <strong>Meist gespielt</strong>, <strong>Top bewertet</strong> und <strong>Favoriten</strong></li>
 <li>deine <strong>Wiedergabelisten</strong></li>
-<li>unter <strong>Werkzeuge</strong>: <strong>Musikordner</strong> und <strong>Umwandlungen</strong></li>
+<li>unter <strong>Werkzeuge</strong>: <strong>Musikordner</strong>, <strong>Tag-Einstellungen</strong> und <strong>Umwandlungen</strong></li>
 <li>deine Lyrion-Server, falls eingerichtet</li>
 </ul>
 <p><strong>Alben</strong> zeigt ein Raster mit Covern, sortierbar nach zuletzt hinzugefügt, Interpret, Album, Jahr, Meist gespielt, Bewertung oder Zuletzt gespielt. <strong>Zufällige Alben</strong> oben würfelt eine Auswahl. <strong>Interpreten</strong> zeigt Kacheln mit einem Cover je Interpret; ein Klick zeigt dessen Alben, nach Jahr sortiert (älteste zuerst), bis du selbst eine andere Sortierung wählst. Wie groß die Kacheln bei Alben und Interpreten sind, wählst du in der Leiste unter <strong>Kachelgröße</strong> (klein, mittel, groß, sehr groß); der Browser merkt sich die Wahl. <strong>Titel</strong> ist eine Tabelle, die du über die Spaltenköpfe sortierst.</p>
@@ -54,6 +54,27 @@
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-album.png" alt="Ein Album mit Titelliste">
 
 <p>Über <strong>Offline verfügbar</strong> im Kopf eines Albums hältst du es auf diesem Gerät auch ohne Netz bereit, siehe <a href="11-mobile.html#offline-lesen">Unterwegs</a>.</p>
+<h3 id="kontextmenüs-und-auswahl">Kontextmenüs und Auswahl</h3>
+<p>Ein Rechtsklick (auf dem Handy langes Drücken) auf eine Albumkachel, das Cover im Kopf eines Albums, einen Titel oder einen Eintrag der Warteschlange öffnet ein Menü mit den passenden Aktionen:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Wo</th>
+<th>Aktionen</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Album (Kachel, Cover, Album in der Warteschlange)</td>
+<td><strong>Album abspielen</strong>, <strong>Zufällig</strong>, <strong>Zur Warteschlange</strong>, <strong>Zu Liste</strong>, <strong>Album umwandeln</strong>, <strong>Tags bearbeiten</strong>, <strong>Im Ordner zeigen</strong>, <strong>Cover speichern unter</strong>; in der Warteschlange zusätzlich <strong>Auf- oder zuklappen</strong> und <strong>Album aus der Warteschlange entfernen</strong></td>
+</tr>
+<tr>
+<td>Titel (Album, Titeltabelle, Wiedergabeliste, Warteschlange)</td>
+<td><strong>Abspielen</strong>, <strong>Zur Warteschlange</strong>, <strong>Zu Liste</strong>, <strong>Umwandeln</strong>, <strong>Tags bearbeiten</strong>, <strong>Album öffnen</strong>, <strong>Im Ordner zeigen</strong>; in Warteschlange und Wiedergabeliste zusätzlich <strong>Entfernen</strong></td>
+</tr>
+</tbody></table></div>
+<p>Mit <kbd>Strg</kbd> und Klick wählst du mehrere Titel, mit <kbd>Umschalt</kbd> und Klick einen Bereich, mit <kbd>Strg</kbd>+<kbd>A</kbd> alle; <kbd>Esc</kbd> hebt die Auswahl auf. Das Menü gilt dann für die ganze Auswahl, und auch <strong>Tags bearbeiten</strong> und <strong>Umwandeln</strong> im Kopf eines Albums nehmen nur die gewählten Titel. In der Warteschlange nimmt <kbd>Entf</kbd> die gewählten Titel heraus. Auf der Musik-Seite startet und hält die <kbd>Leertaste</kbd> die Wiedergabe.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-menu.png" alt="Kontextmenü an zwei gewählten Titeln">
+
 <p>Alben mit mehreren CDs erkennt FerrumCloud an Unterordnern wie &quot;CD1&quot;, &quot;CD 2&quot; oder &quot;Disc 3&quot;: sie gehören zum Album darüber, und die Titelliste zeigt Zwischenüberschriften je CD.</p>
 <h2 id="der-player">Der Player</h2>
 <p>Sobald Musik läuft, steht unten auf jeder Seite die Player-Leiste. Sie spielt weiter, während du in FerrumCloud zu Dateien, Mail oder Kalender wechselst. Medientasten deiner Tastatur, der Sperrbildschirm des Handys und die Bedienung im Betriebssystem funktionieren ebenfalls.</p>
@@ -99,18 +120,93 @@
 <h2 id="wiedergabelisten">Wiedergabelisten</h2>
 <p>Unter <strong>Wiedergabelisten</strong> legst du mit <strong>Neue Liste</strong> eine Liste an. Titel und Alben fügst du über <strong>Zu Liste</strong> hinzu, oder du speicherst die Warteschlange. Eine Liste lässt sich umbenennen, <strong>Als M3U exportieren</strong> und löschen; <strong>M3U importieren</strong> liest eine vorhandene Liste ein. Löschst du eine Liste, bleiben die Musikdateien natürlich erhalten.</p>
 <h2 id="tags-bearbeiten">Tags bearbeiten</h2>
-<p>Mit <strong>Tags bearbeiten</strong> im Kopf eines Albums oder im Kontextmenü der Ablage öffnest du den Tag-Editor für ein ganzes Album oder eine einzelne Datei. Dafür brauchst du Schreibrecht im Ordner. Bearbeiten lassen sich MP3, FLAC, Ogg, Opus und M4A.</p>
+<p>Mit <strong>Tags bearbeiten</strong> im Kopf eines Albums, in den Kontextmenüs der Musik oder im Kontextmenü der Ablage öffnest du den Tag-Editor für ein ganzes Album, eine Auswahl von Titeln oder eine einzelne Datei. Dafür brauchst du Schreibrecht im Ordner. Bearbeiten lassen sich MP3, FLAC, Ogg, Opus und M4A. Der Editor arbeitet wie der in FerrumKix und mit denselben Vorgaben.</p>
 <ul>
-<li>Oben stehen die Angaben des Albums (Album, Albumkünstler, Jahr, Genre, CD), darunter die Tabelle der Titel mit Nummer, Titel und Künstler. Felder, die bei den Titeln verschieden sind, zeigen <strong>(verschieden)</strong>.</li>
-<li><strong>Vorschläge übernehmen</strong> füllt leere Felder aus Ordner- und Dateinamen, etwa aus einem Ordner &quot;Künstler - Album (2001)&quot; oder Dateien wie &quot;03 - Titel&quot;.</li>
-<li>Links tauschst du das <strong>Cover</strong>: Bild hineinziehen, <strong>Bild hochladen</strong>, <strong>Aus der Ablage</strong> oder <strong>Bei MusicBrainz suchen</strong>. Auf Wunsch legt FerrumCloud es zusätzlich als <code>cover.jpg</code> in den Ordner.</li>
-<li>Unter <strong>Aufräumen</strong> entfernst du überflüssige Tags, etwa Kommentare oder Angaben von Programmen.</li>
+<li>Oben stehen die Angaben des Albums (Künstler, Albumkünstler, Album, Jahr, Album-Sortierung, Genre, CDs und Titel gesamt), darunter die Tabelle der Titel mit CD, Nummer, Titel und Künstler. Felder, die bei den Titeln verschieden sind, zeigen <strong>(verschieden)</strong>.</li>
+<li>Was in den Dateien fehlt, ist beim Öffnen schon aus Ordner- und Dateinamen vorbelegt, etwa aus einem Ordner &quot;Künstler - Album (2001)&quot; oder Dateien wie &quot;03 - Titel&quot;. Geschrieben wird es erst mit <strong>Änderungen anwenden</strong>. <strong>Vorschläge übernehmen</strong> füllt leere Felder später noch einmal.</li>
+<li><strong>Albumkünstler</strong> folgt dem Künstler und <strong>Album-Sortierung</strong> dem Jahr, solange das in den Tag-Einstellungen eingeschaltet ist (Vorgabe). Tracknummern stehen mit führenden Nullen da (01 bei bis zu 99 Titeln, 001 ab 100).</li>
+<li>Das <strong>Genre</strong> ergänzt sich beim Tippen aus deinen Genre-Vorgaben; ein eigener Wert geht trotzdem.</li>
+<li>Links tauschst du das <strong>Cover</strong>: ein Bild vom Rechner auf die Spalte ziehen, ein Bild aus einem anderen Browser-Tab herüberziehen, mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen, <strong>Bild hochladen</strong>, <strong>Aus der Ablage</strong> oder <strong>Bei MusicBrainz suchen</strong>. Ein Rechtsklick auf das Cover bietet dieselben Wege und <strong>Cover speichern unter</strong>. Unter dem Bild stehen seine Größe und ein Hinweis, wenn es kleiner als die eingestellte Kantenlänge ist. Beim Speichern wird ein neues Cover auf diese Kantenlänge gebracht (Vorgabe 800 Punkte, nie vergrößert) und als JPEG geschrieben. Auf Wunsch legt FerrumCloud es zusätzlich als <code>cover.jpg</code> in den Ordner. Bilder aus anderen Tabs holt der Server, nur von öffentlichen Adressen und nur echte Bilder.</li>
+<li><strong>Dateien nach Muster umbenennen</strong> gibt den Dateien nach dem Schreiben den Namen aus dem Muster, Vorgabe <code>%artist% - %track% - %title%</code>. Ist ein Name schon belegt, bleibt die Datei, wie sie heißt, und die Meldung sagt es.</li>
+<li>Unter <strong>Aufräumen</strong> entfernst du überflüssige Tags. Ist <strong>Übrige Tags beim Speichern entfernen</strong> eingeschaltet (Vorgabe), sind alle Tags außer den Feldern des Editors vorgemerkt; was bleiben soll, wählst du ab.</li>
 <li><strong>Bewertungen in die Tags schreiben</strong> speichert deine Sterne auch in den Dateien.</li>
 </ul>
-<p>Die <strong>Vorschau</strong> zeigt dir vorher genau, was sich ändert. <strong>Änderungen anwenden</strong> schreibt die Dateien; die alten Fassungen kommen in den Papierkorb.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-tags.png" alt="Der Tag-Editor">
+
+<p>Die <strong>Vorschau</strong> zeigt dir vorher genau, was sich ändert, auch neue Dateinamen. <strong>Änderungen anwenden</strong> schreibt die Dateien; die alten Fassungen kommen in den Papierkorb.</p>
+<h3 id="tag-einstellungen">Tag-Einstellungen</h3>
+<p>Unter <strong>Werkzeuge</strong> und <strong>Tag-Einstellungen</strong> (oder über das Zahnrad im Tag-Editor und im Dialog Umwandeln) stellst du für dein Konto ein, was FerrumKix in seinem Einstellungsdialog hat:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Einstellung</th>
+<th>Vorgabe</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Titelbild: Kantenlänge</td>
+<td>800 Punkte (64 bis 3000)</td>
+</tr>
+<tr>
+<td>Titelbild: JPEG-Güte</td>
+<td>95</td>
+</tr>
+<tr>
+<td>Album Artist an Artist angleichen</td>
+<td>an</td>
+</tr>
+<tr>
+<td>Album-Sortierung an Jahr angleichen</td>
+<td>an</td>
+</tr>
+<tr>
+<td>Übrige Tags beim Speichern entfernen</td>
+<td>an</td>
+</tr>
+<tr>
+<td>Tracknummer mit Nullen auffüllen</td>
+<td>an</td>
+</tr>
+<tr>
+<td>Dateien beim Speichern umbenennen</td>
+<td>an</td>
+</tr>
+<tr>
+<td>Dateiname beim Taggen</td>
+<td><code>%artist% - %track% - %title%</code></td>
+</tr>
+<tr>
+<td>Genre-Vorgaben</td>
+<td>leer, ein Genre je Zeile</td>
+</tr>
+<tr>
+<td>Umwandeln: Standardformat, Bitrate, VBR, Modus</td>
+<td>MP3, 192 kbit/s, aus, ein Ergebnis je Titel</td>
+</tr>
+<tr>
+<td>Dateiname beim Umwandeln</td>
+<td><code>%track% - %artist% - %title%</code></td>
+</tr>
+<tr>
+<td>Umwandeln: Tracknummer auffüllen</td>
+<td>an</td>
+</tr>
+</tbody></table></div>
+<p>Platzhalter für Dateinamen sind <code>%artist%</code>, <code>%albumartist%</code>, <code>%album%</code>, <code>%title%</code>, <code>%track%</code>, <code>%totaltracks%</code>, <code>%disc%</code>, <code>%year%</code> und <code>%genre%</code>. Ein <strong>Beispiel</strong> zeigt, wie eine Datei heißen wird.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-tagprefs.png" alt="Die Tag-Einstellungen">
+
 <h2 id="umwandeln">Umwandeln</h2>
-<p><strong>Umwandeln</strong> im Kopf eines Albums oder im Kontextmenü macht aus Titeln Dateien in einem anderen Format, etwa für ein Auto-Radio, das kein FLAC kann. Du wählst <strong>Format</strong> (MP3, FLAC, Ogg Vorbis oder Opus), <strong>Qualität</strong>, <strong>Zielordner</strong> und das Muster für den <strong>Dateinamen</strong> mit Platzhaltern wie <code>{artist}</code>, <code>{album}</code>, <code>{track}</code> und <code>{title}</code>. Ein <strong>Beispiel</strong> zeigt, wie die Dateien heißen werden.</p>
-<p>Tags und Cover wandern mit. Vorhandene Dateien werden nie überschrieben; bei gleichem Namen entsteht &quot;Name (2)&quot;. Den Fortschritt siehst du unter <strong>Werkzeuge</strong> und <strong>Umwandlungen</strong>, und wenn alles fertig ist, meldet sich die Glocke.</p>
+<p><strong>Umwandeln</strong> im Kopf eines Albums oder in den Kontextmenüs (Album, ein Titel oder eine Auswahl) macht aus Titeln Dateien in einem anderen Format, etwa für ein Auto-Radio, das kein FLAC kann. Der Dialog zeigt die Titel nach Ordner gruppiert; ohne Haken bleibt ein Titel außen vor. Du wählst:</p>
+<ul>
+<li><strong>Format</strong>: MP3, FLAC, Ogg Vorbis oder Opus.</li>
+<li>Bei MP3 <strong>CBR</strong> oder <strong>VBR</strong> und die Bitrate 128, 192, 256 oder 320. VBR wird zu V0 (ab 256), V2 (ab 192) oder V4; Ogg Vorbis und Opus richten sich ebenfalls nach der Bitrate, FLAC packt mit Stufe 8.</li>
+<li><strong>Zielordner</strong>: vorgeschlagen ist der Ordner der Titel.</li>
+<li><strong>Ergebnis</strong>: <strong>Ein Ergebnis je Titel</strong>, <strong>Gesamtauswahl zusammenführen</strong> (eine Datei aus allen Titeln) oder <strong>Je Ordner zusammenführen</strong>. Zusammengeführte Dateien heißen wie das Album.</li>
+<li><strong>Dateiname</strong> mit den Platzhaltern der Tag-Einstellungen, etwa <code>%track% - %artist% - %title%</code>; mit <code>/</code> entstehen Unterordner.</li>
+</ul>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-convert.png" alt="Umwandeln mit Titelliste">
+
+<p>Die Vorgaben kommen aus den Tag-Einstellungen. Tags und Cover wandern mit. Gibt es eine Zieldatei schon, fragt FerrumCloud vor dem Start einmal, ob alle überschrieben werden sollen; die alten Fassungen kommen dann in den Papierkorb, sonst entsteht &quot;Name (2)&quot;. Dasselbe Format in denselben Ordner wie die Quelle geht nicht, weil es die Quelle träfe. Den Fortschritt siehst du unter <strong>Werkzeuge</strong> und <strong>Umwandlungen</strong>; dort nimmst du fertige Dateien auch gleich in die Warteschlange, und wenn alles fertig ist, meldet sich die Glocke.</p>
 <h2 id="lyrion">Lyrion</h2>
 <p>Hast du einen Lyrion Media Server im Haus, bindest du ihn in der linken Leiste der Musik ein: über das Zahnrad im Abschnitt <strong>Lyrion</strong> mit <strong>Lyrion-Server hinzufügen</strong>. Du gibst einen <strong>Namen</strong> und die <strong>Adresse</strong> mit Port an, etwa <code>http://nas:9002</code>, dazu Benutzer und Kennwort, falls der Server eines verlangt. <strong>Verbindung testen</strong> zeigt, wie viele Alben und Geräte der Server hat.</p>
 <p>Danach erscheint der Server als eigener Eintrag. Du durchsuchst seine Alben, filterst nach <strong>Favoriten</strong> oder Interpret und spielst Alben im Browser ab. Mit dem Stern setzt oder entfernst du Favoriten auf dem Server. <strong>Bibliothek auffrischen</strong> lässt den Server nach neuen Dateien suchen.</p>
@@ -122,7 +218,7 @@
 <div class="pager"><a class="pn prev" href="07-contacts-calendar.html"><span>Zurück</span><b>Kontakte und Kalender</b></a><a class="pn next" href="09-books.html"><span>Weiter</span><b>Bücher</b></a></div>
 <footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#musikordner-wählen">Musikordner wählen</a></li><li><a href="#die-bibliothek">Die Bibliothek</a></li><li><a href="#der-player">Der Player</a></li><li class="sub"><a href="#formate">Formate</a></li><li><a href="#bewertungen-und-favoriten">Bewertungen und Favoriten</a></li><li><a href="#wiedergabelisten">Wiedergabelisten</a></li><li><a href="#tags-bearbeiten">Tags bearbeiten</a></li><li><a href="#umwandeln">Umwandeln</a></li><li><a href="#lyrion">Lyrion</a></li><li class="sub"><a href="#wiedergabe-auf-einem-lyrion-gerät">Wiedergabe auf einem Lyrion-Gerät</a></li><li class="sub"><a href="#favoriten-spiegeln">Favoriten spiegeln</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#musikordner-wählen">Musikordner wählen</a></li><li><a href="#die-bibliothek">Die Bibliothek</a></li><li class="sub"><a href="#kontextmenüs-und-auswahl">Kontextmenüs und Auswahl</a></li><li><a href="#der-player">Der Player</a></li><li class="sub"><a href="#formate">Formate</a></li><li><a href="#bewertungen-und-favoriten">Bewertungen und Favoriten</a></li><li><a href="#wiedergabelisten">Wiedergabelisten</a></li><li><a href="#tags-bearbeiten">Tags bearbeiten</a></li><li class="sub"><a href="#tag-einstellungen">Tag-Einstellungen</a></li><li><a href="#umwandeln">Umwandeln</a></li><li><a href="#lyrion">Lyrion</a></li><li class="sub"><a href="#wiedergabe-auf-einem-lyrion-gerät">Wiedergabe auf einem Lyrion-Gerät</a></li><li class="sub"><a href="#favoriten-spiegeln">Favoriten spiegeln</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script src="../assets/docs.js"></script>

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"image"
 	"io"
 	"net/http"
 	"os"
@@ -55,6 +56,34 @@ func (m *Module) handleCover(w http.ResponseWriter, r *http.Request) {
 	}
 	if ref.path == "" {
 		m.fail(w, errNotFound)
+		return
+	}
+	if q.Get("size") == "orig" {
+		// Unverändert zum Speichern (Cover speichern unter).
+		data, ext, err := m.coverOriginal(r.Context(), r, ref)
+		if err != nil {
+			m.fail(w, err)
+			return
+		}
+		mime := sniffImage(data)
+		if mime == "" {
+			if _, format, err := image.DecodeConfig(bytes.NewReader(data)); err == nil && format != "svg" {
+				mime = "image/" + format
+			} else {
+				m.fail(w, errNotFound)
+				return
+			}
+		}
+		if ext == "" || ext == ".jpeg" {
+			ext = ".jpg"
+		}
+		h := w.Header()
+		h.Set("Content-Type", mime)
+		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Cache-Control", "private, no-cache")
+		h.Set("Content-Disposition", "attachment; filename=\"cover"+ext+"\"")
+		w.Write(data)
 		return
 	}
 	if !ref.embedded {

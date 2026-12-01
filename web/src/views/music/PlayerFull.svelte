@@ -6,6 +6,10 @@
   import Icon from '../Icon.svelte'
   import Resizer from '../Resizer.svelte'
   import CoverArt from './CoverArt.svelte'
+  import ContextMenu from '../files/ContextMenu.svelte'
+  import { longpress } from '../files/press.js'
+  import { trackMenuItems } from '../../lib/musicmenu.js'
+  import { coverOriginalUrl } from '../../lib/musickix.js'
   import Progress from './Progress.svelte'
   import PlayerControls from './PlayerControls.svelte'
   import QueueList from './QueueList.svelte'
@@ -59,6 +63,16 @@
     return parts.join(' · ')
   }
 
+  // Kontextmenü am Cover des laufenden Titels (FerrumKix: Cover speichern unter), dazu die
+  // Aktionen eines Titels ohne Abspielen (er läuft ja schon).
+  let ctx = $state(null)
+  function coverMenu(e) {
+    e?.preventDefault?.()
+    if (!cur) return
+    const items = lyr ? [] : [{ icon: 'download', label: t('tags.coverSaveAs'), href: coverOriginalUrl(cur.area, albumDirOf(cur.path).dir) }, { divider: true }]
+    ctx = { x: e ? e.clientX : null, y: e ? e.clientY : null, title: cur.title || cur.name, items: [...items, ...trackMenuItems([cur], { inQueue: true, album: toAlbum }).slice(1)] }
+  }
+
   function toAlbum() {
     if (!cur) return
     closeFull()
@@ -68,6 +82,10 @@
 </script>
 
 <svelte:window onkeydown={onkey} />
+
+{#if ctx}
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />
+{/if}
 
 <div class="full" role="dialog" aria-modal="true" aria-label={t('music.player')}>
   <!-- Wischen nach unten schließt; Knopf und Esc tun dasselbe für Maus und Tastatur. -->
@@ -96,7 +114,8 @@
 
   <div class="body" style="--cover-w: {panelWidth('player-cover')}px">
     <section class="coverside" class:hide={tab !== 'now'}>
-      <span class="bigcover">{#if cur}<CoverArt area={cur.area} dir={lyr ? '' : albumDirOf(cur.path).dir} track={cur} size={512} />{/if}</span>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <span class="bigcover" oncontextmenu={coverMenu} use:longpress={() => coverMenu(null)}>{#if cur}<CoverArt area={cur.area} dir={lyr ? '' : albumDirOf(cur.path).dir} track={cur} size={512} />{/if}</span>
       {#if cur}
         <h2 class="title">{cur.title || cur.name}</h2>
         <p class="artist">{cur.artist || ''}</p>

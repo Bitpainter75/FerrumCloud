@@ -135,6 +135,12 @@ Die Funktionstasten wirken nur ohne <kbd>Strg</kbd> und <kbd>Alt</kbd>; mit ihne
 | <kbd>0</kbd> | Bewertung entfernen | Volldarstellung |
 | <kbd>Esc</kbd> | Volldarstellung schließen | Volldarstellung |
 | Medientasten | Abspielen, Pause, voriger und nächster Titel | überall, auch bei gesperrtem Handy |
+| <kbd>Leertaste</kbd> | Abspielen oder Pause | Musik-Seite |
+| <kbd>Strg</kbd>+Klick, <kbd>Umschalt</kbd>+Klick | Titel auswählen, Bereich auswählen | Album, Titeltabelle, Warteschlange |
+| <kbd>Strg</kbd>+<kbd>A</kbd> | Alle Titel auswählen | Album, Titeltabelle, Warteschlange |
+| <kbd>Entf</kbd> | Ausgewählte Titel entfernen | Warteschlange |
+| <kbd>Esc</kbd> | Auswahl aufheben | Album, Titeltabelle, Warteschlange |
+| <kbd>Strg</kbd>+<kbd>V</kbd> | Bild als Cover einfügen | Tag-Editor |
 
 ## Bücher
 
