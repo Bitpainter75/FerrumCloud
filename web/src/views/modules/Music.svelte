@@ -1175,6 +1175,20 @@
     gap: 6px;
   }
 
+  /* Knöpfe des Album-Kopfs: bei wenig Platz in die nächste Zeile statt die Beschriftung umbrechen. */
+  .abtns {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .abtns button,
+  .lhead button,
+  .lhead .button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
   .abtns button.on {
     color: var(--accent);
     border-color: var(--accent);

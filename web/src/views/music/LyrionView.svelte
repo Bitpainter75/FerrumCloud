@@ -402,6 +402,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   .tracks {
