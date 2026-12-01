@@ -107,6 +107,11 @@
 
   let sort = $state('added')
   let order = $state('desc')
+  // Mit gewähltem Interpreten Alben nach Jahr (älteste zuerst), bis man selbst eine Sortierung
+  // wählt (Patrick, 2026-12-01).
+  let pickedSort = $state(false)
+  let albumSort = $derived(artist && !pickedSort ? 'year' : sort)
+  let albumOrder = $derived(artist && !pickedSort ? 'asc' : order)
   let loading = $state(true)
   let error = $state('')
   let message = $state('')
@@ -147,7 +152,7 @@
     }
     loading = true
     try {
-      const res = await getAlbums({ ...sp.albums, q, sort: tab === 'albums' ? sort : sp.albums.sort, order: tab === 'albums' ? order : sp.albums.order })
+      const res = await getAlbums({ ...sp.albums, q, sort: tab === 'albums' ? albumSort : sp.albums.sort, order: tab === 'albums' ? albumOrder : sp.albums.order })
       if (n !== run) return
       albums = res.items || []
       total = res.total || albums.length
@@ -480,6 +485,11 @@
 
   // Sortierung der Alben: gleiches Feld kehrt die Richtung um.
   function pickAlbumSort(id) {
+    if (!pickedSort) {
+      sort = albumSort
+      order = albumOrder
+      pickedSort = true
+    }
     if (sort === id) order = order === 'desc' ? 'asc' : 'desc'
     else sort = id
     loadAlbums()
@@ -533,7 +543,7 @@
     <PageBar icon={tab === 'tracks' ? 'music' : tab === 'artists' ? 'users' : 'disc'} title={t('music.cat.' + tab)}>
       {#snippet tools()}
         {#if tab === 'albums'}
-          <SortMenu fields={['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'].map((id) => ({ id, label: t('music.sort.' + id) }))} key={sort} desc={order === 'desc'} onpick={pickAlbumSort} />
+          <SortMenu fields={['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'].map((id) => ({ id, label: t('music.sort.' + id) }))} key={albumSort} desc={albumOrder === 'desc'} onpick={pickAlbumSort} />
         {/if}
         {#if tab !== 'tracks'}<ToolMenu icon="grid" label={t('docs.tileSize')} items={tileItems} />{/if}
       {/snippet}

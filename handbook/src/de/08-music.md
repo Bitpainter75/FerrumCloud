@@ -35,7 +35,7 @@ Die linke Leiste der Musik bietet:
 - unter **Werkzeuge**: **Musikordner** und **Umwandlungen**
 - deine Lyrion-Server, falls eingerichtet
 
-**Alben** zeigt ein Raster mit Covern, sortierbar nach zuletzt hinzugefügt, Interpret, Album, Jahr, Meist gespielt, Bewertung oder Zuletzt gespielt. **Zufällige Alben** oben würfelt eine Auswahl. **Interpreten** zeigt Kacheln mit einem Cover je Interpret. Wie groß die Kacheln bei Alben und Interpreten sind, wählst du in der Leiste unter **Kachelgröße** (klein, mittel, groß, sehr groß); der Browser merkt sich die Wahl. **Titel** ist eine Tabelle, die du über die Spaltenköpfe sortierst.
+**Alben** zeigt ein Raster mit Covern, sortierbar nach zuletzt hinzugefügt, Interpret, Album, Jahr, Meist gespielt, Bewertung oder Zuletzt gespielt. **Zufällige Alben** oben würfelt eine Auswahl. **Interpreten** zeigt Kacheln mit einem Cover je Interpret; ein Klick zeigt dessen Alben, nach Jahr sortiert (älteste zuerst), bis du selbst eine andere Sortierung wählst. Wie groß die Kacheln bei Alben und Interpreten sind, wählst du in der Leiste unter **Kachelgröße** (klein, mittel, groß, sehr groß); der Browser merkt sich die Wahl. **Titel** ist eine Tabelle, die du über die Spaltenköpfe sortierst.
 
 Ein Album öffnest du mit einem Klick. Oben stehen Cover, Titel, Interpret, Jahr, Zahl der Titel und Gesamtdauer, darunter die Titel. **Abspielen** startet das Album, **Zufällig** in zufälliger Reihenfolge, **Zur Warteschlange** hängt es hinten an, **Zu Liste** fügt es einer Wiedergabeliste hinzu.
 

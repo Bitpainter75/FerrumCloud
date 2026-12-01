@@ -35,7 +35,7 @@ The side bar of Music offers:
 - under **Tools**: **Music folders** and **Conversions**
 - your Lyrion servers, if you have set any up
 
-**Albums** shows a grid of covers that you can sort by recently added, artist, album, year, most played, rating or recently played. **Random albums** at the top rolls the dice for you. **Artists** shows tiles with a cover for each artist. Choose how large the album and artist tiles are under **Tile size** in the bar (small, medium, large, extra large); the browser remembers your choice. **Tracks** is a table you sort by clicking the column headers.
+**Albums** shows a grid of covers that you can sort by recently added, artist, album, year, most played, rating or recently played. **Random albums** at the top rolls the dice for you. **Artists** shows tiles with a cover for each artist; a click shows their albums sorted by year (oldest first), until you pick another sort order. Choose how large the album and artist tiles are under **Tile size** in the bar (small, medium, large, extra large); the browser remembers your choice. **Tracks** is a table you sort by clicking the column headers.
 
 Click an album to open it. At the top are the cover, title, artist, year, number of tracks and total length, and below them the tracks. **Play** starts the album, **Shuffle** plays it in random order, **Add to queue** adds it to the end, **Add to playlist** puts it on a playlist.
 
