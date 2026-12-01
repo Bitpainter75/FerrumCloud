@@ -404,8 +404,20 @@ func TestManualDocumentAndPrivateTags(t *testing.T) {
 	if d.Status != "filed" || len(d.TagIDs) != 2 {
 		t.Fatalf("anna's document: %+v", d)
 	}
+	// Das Ordnerrecht allein zeigt Ben das Dokument nicht (Sicht Dokumente: nur Kategorien).
+	if r, _ := e.doc(e.ben, shared.ID, "vertrag.pdf"); r.code != 404 {
+		t.Fatalf("ben sees the document by folder rights: %d", r.code)
+	}
+	// Recht über eine Gruppe am Dokumententyp.
+	typ := e.createDocType(e.admin, "Vertrag")
+	if r := e.do(e.anna, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "docTypeId": typ.ID}); r.code != 200 {
+		t.Fatalf("set type: %d %s", r.code, r.body)
+	}
+	g, _ := e.groups.Create(context.Background(), "Familie")
+	e.groups.SetMember(context.Background(), g.ID, e.ben.ID, true)
+	e.grant("doc_type", typ.ID, DocGrant{GroupID: g.ID, Level: Write})
 	// Ben sieht nur das gemeinsame Schlagwort; Annas privates bleibt, wenn er Schlagworte setzt.
-	if _, d := e.doc(e.ben, shared.ID, "vertrag.pdf"); len(d.TagIDs) != 1 || d.TagIDs[0] != common.ID {
+	if _, d := e.doc(e.ben, shared.ID, "vertrag.pdf"); len(d.TagIDs) != 1 || d.TagIDs[0] != common.ID || d.Level != Write {
 		t.Fatalf("ben's view: %+v", d)
 	}
 	if r := e.do(e.ben, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "vertrag.pdf", "tagIds": []int64{benTag.ID}}); r.code != 200 {
@@ -422,8 +434,8 @@ func TestManualDocumentAndPrivateTags(t *testing.T) {
 	if _, d := e.doc(e.anna, shared.ID, "Mietvertrag.pdf"); d.Title != "Mietvertrag" || len(d.TagIDs) != 1 {
 		t.Fatalf("partial update: %+v", d)
 	}
-	// Ohne Schreibrecht keine Angaben.
-	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.ben.ID, Level: Read})
+	// Mit Stufe Lesen keine Angaben.
+	e.grant("doc_type", typ.ID, DocGrant{GroupID: g.ID, Level: Read})
 	if r := e.do(e.ben, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "Mietvertrag.pdf", "title": "x"}); r.code != 403 {
 		t.Fatalf("ben without write: %d", r.code)
 	}

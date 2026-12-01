@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { fileURLToPath } from 'node:url'
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, cpSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { shellAssets, shellVersion } from './src/lib/offlinecore.js'
 
@@ -34,15 +34,40 @@ function offlineShell() {
   }
 }
 
-// Beim Entwickeln läuft Vite auf 5173 und reicht /api an den Go-Server auf 8080 weiter.
+// handbook kopiert das fertige Benutzerhandbuch (handbook/site, im Repository fertig gebaut) nach
+// dist/help; so steckt es mit dem übrigen Frontend in der Programmdatei und der Server liefert es
+// unter /help/ aus. Fehlt der Ordner (etwa in einem Bau ohne ihn), gibt es nur einen Hinweis.
+function handbook() {
+  let outDir = 'dist'
+  let root = '.'
+  return {
+    name: 'ferrumcloud-handbook',
+    apply: 'build',
+    configResolved(cfg) {
+      root = cfg.root
+      outDir = resolve(cfg.root, cfg.build.outDir)
+    },
+    closeBundle() {
+      const from = resolve(root, '../handbook/site')
+      if (!existsSync(resolve(from, 'de/index.html'))) {
+        console.warn('handbook/site fehlt: die Hilfe unter /help/ bleibt leer')
+        return
+      }
+      cpSync(from, resolve(outDir, 'help'), { recursive: true })
+    },
+  }
+}
+
+// Beim Entwickeln läuft Vite auf 5173 und reicht /api und /help an den Go-Server auf 8080 weiter.
 // Gebaut wird nach dist; von dort bindet web/embed.go die Dateien in das Programm ein.
 // Zwei Einstiege: index.html ist die App, site.html das schlanke Leselayout für veröffentlichte
 // Seiten unter /p/<slug> (der Server liefert es dort statt index.html aus).
 export default defineConfig({
-  plugins: [svelte(), offlineShell()],
+  plugins: [svelte(), offlineShell(), handbook()],
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:8080',
+      '/help': 'http://127.0.0.1:8080',
     },
   },
   build: {

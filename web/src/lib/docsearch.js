@@ -100,7 +100,7 @@ export function validDate(s) {
 }
 
 // hasDocFilters: ist in der Tabelle "Alle Dokumente" irgendein Filter gesetzt (Zustand, Korrespondent,
-// Schlagworte, Suchwort, Zeitraum, nur Dubletten)? Sortierung und Darstellung zählen nicht.
+// Dokumententyp, Schlagworte, Suchwort, Zeitraum, nur Dubletten)? Sortierung und Darstellung zählen nicht.
 export function hasDocFilters(f) {
-  return !!(f && (f.status || f.correspondent || f.tags?.length || f.query?.trim() || f.range || f.from || f.to || f.duplicates))
+  return !!(f && (f.status || f.correspondent || f.type || f.tags?.length || f.query?.trim() || f.range || f.from || f.to || f.duplicates))
 }

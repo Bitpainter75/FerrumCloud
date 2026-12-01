@@ -2,19 +2,23 @@
   // Regeln verwalten. Eine Regel prüft Inhalt und Dateiname eines neuen Dokuments und schlägt
   // dann Korrespondent, Schlagworte, Titel und Zielordner vor; abgelegt wird erst nach
   // Bestätigung. Eigene Regeln gelten nur für mich, gemeinsame (nur Administratoren) für alle.
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import Icon from '../Icon.svelte'
   import TagPicker from './TagPicker.svelte'
   import CorrespondentPicker from './CorrespondentPicker.svelte'
+  import DocTypePicker from './DocTypePicker.svelte'
   import TagChips from './TagChips.svelte'
   import { listRules, createRule, saveRule, deleteRule, testRule, emptyRule, listDocs, docTitle, fillTemplate, formatDocDate } from '../../lib/docs.js'
   import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
-  let { me, areas, onclose } = $props()
+  // initial: gesetzt (eine Regel oder null für neu), öffnet der Dialog gleich das Formular und
+  // schließt nach Speichern oder Abbrechen (Seite "Regeln" unter Verwalten); onsaved danach.
+  let { me, areas, onclose, initial = undefined, onsaved = null } = $props()
+  const direct = untrack(() => initial !== undefined)
 
   let rules = $state([])
   let editing = $state(null)
@@ -34,7 +38,7 @@
 
   onMount(async () => {
     await ensureDocData()
-    await load()
+    if (!direct) await load()
     const res = await listDocs({ limit: 50, sort: 'added', desc: true }).catch(() => ({ items: [] }))
     samples = res.items
   })
@@ -50,8 +54,12 @@
     editing.contentMode ||= 'words'
     editing.filenameMode ||= 'words'
     editing.senderIs ??= ''
+    editing.docTypeId ??= 0
     result = null
   }
+
+  // Direkt zum Formular, ohne dass vorher die Liste aufblitzt.
+  if (direct) untrack(() => edit(initial))
 
   async function save(e) {
     e.preventDefault()
@@ -60,6 +68,11 @@
       if (editing.id) await saveRule(editing)
       else await createRule(editing)
       editing = null
+      if (direct) {
+        onsaved?.()
+        onclose?.()
+        return
+      }
       await load()
     } catch (err) {
       error = errorText(err)
@@ -98,6 +111,7 @@
 
   let targetArea = $derived(editing ? areas.find((a) => a.id === editing.targetAreaId) : null)
   let correspondentName = $derived(Object.fromEntries(docData.correspondents.map((c) => [c.id, c.name])))
+  let typeName = $derived(Object.fromEntries(docData.types.map((x) => [x.id, x.name])))
   // Beispiel, wie die Vorlage für den Zielordner aussehen wird.
   let preview = $derived(
     editing?.targetPathTemplate
@@ -111,7 +125,7 @@
   )
 </script>
 
-<Dialog title={t('docs.manageRules')} {onclose} large>
+<Dialog title={direct ? (initial?.id ? t('docs.editRule') : t('docs.newRule')) : t('docs.manageRules')} {onclose} large>
   {#if error}<p class="error">{error}</p>{/if}
 
   {#if !editing}
@@ -166,6 +180,11 @@
         <div class="field"><span class="lbl">{t('docs.correspondent')}</span>
           <CorrespondentPicker value={editing.correspondentId} onchange={(id) => (editing.correspondentId = id)} />
         </div>
+        {#if docData.types.length}
+          <div class="field"><span class="lbl">{t('doctypes.type')}</span>
+            <DocTypePicker value={editing.docTypeId} onchange={(id) => (editing.docTypeId = id)} />
+          </div>
+        {/if}
         <div class="field"><span class="lbl">{t('docs.tags')}</span>
           <TagPicker value={editing.tagIds} onchange={(ids) => (editing.tagIds = ids)} />
         </div>
@@ -210,7 +229,7 @@
             <strong>{result.matches ? t('docs.testMatches') : t('docs.testNoMatch')}</strong>
             {#if result.matches && result.suggestion}
               <div class="dim small">
-                {[result.suggestion.title, correspondentName[result.suggestion.correspondentId], formatDocDate(result.suggestion.date), result.suggestion.targetPath].filter(Boolean).join(', ')}
+                {[result.suggestion.title, correspondentName[result.suggestion.correspondentId], typeName[result.suggestion.docTypeId], formatDocDate(result.suggestion.date), result.suggestion.targetPath].filter(Boolean).join(', ')}
               </div>
               <div><TagChips ids={result.suggestion.tagIds || []} small /></div>
             {/if}
@@ -222,7 +241,7 @@
 
   {#snippet actions()}
     {#if editing}
-      <button onclick={() => (editing = null)}>{t('files.cancel')}</button>
+      <button onclick={() => (direct ? onclose?.() : (editing = null))}>{t('files.cancel')}</button>
       <button class="accent" form="rule-form">{t('editor.save')}</button>
     {:else}
       <button onclick={onclose}>{t('files.close')}</button>

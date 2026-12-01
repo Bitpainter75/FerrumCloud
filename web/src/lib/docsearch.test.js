@@ -62,6 +62,7 @@ describe('hasDocFilters', () => {
     expect(hasDocFilters({ status: '', tags: [], query: '  ', sort: 'title' })).toBe(false)
     expect(hasDocFilters({ tags: [3] })).toBe(true)
     expect(hasDocFilters({ correspondent: 2 })).toBe(true)
+    expect(hasDocFilters({ type: 4 })).toBe(true)
     expect(hasDocFilters({ range: 'thisYear' })).toBe(true)
     expect(hasDocFilters({ duplicates: true })).toBe(true)
     expect(hasDocFilters(null)).toBe(false)

@@ -13,7 +13,12 @@
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
-  let { me, areas = [], onclose } = $props()
+  // inline: als Inhalt der Seite "Postfächer" unter Verwalten; "Neu" kommt dann über add().
+  let { me, areas = [], onclose, inline = false } = $props()
+
+  export function add() {
+    edit(null)
+  }
 
   let list = $state([])
   let error = $state('')
@@ -133,7 +138,7 @@
   }
 </script>
 
-<Dialog title={t('mail.title')} {onclose} wide>
+<Dialog title={t('mail.title')} {onclose} wide {inline}>
   {#if error}<p class="error">{error}</p>{/if}
   {#if info}<p class="info">{info}</p>{/if}
 
@@ -238,9 +243,11 @@
     {:else}
       <p class="dim">{t('mail.none')}</p>
     {/each}
-    <div class="actions">
-      <button class="accent" onclick={() => edit(null)}><Icon name="plus" size={16} /> {t('mail.add')}</button>
-    </div>
+    {#if !inline}
+      <div class="actions">
+        <button class="accent" onclick={() => edit(null)}><Icon name="plus" size={16} /> {t('mail.add')}</button>
+      </div>
+    {/if}
   {/if}
 </Dialog>
 

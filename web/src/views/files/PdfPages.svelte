@@ -6,9 +6,14 @@
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
+  import { get } from '../../lib/api.js'
   import { pdfInfo, pdfPageUrl } from '../../lib/pdf.js'
 
-  let { area, path, mtime = 0, src } = $props()
+  // Ohne Bereich und Pfad (Dokumente über ihre Nummer) kommen Seiten und Angaben über
+  // pageUrl(seite, kante) und loadInfo() (Adresse der Angaben).
+  let { area = 0, path = '', mtime = 0, src, pageUrl = null, loadInfo = null } = $props()
+
+  const urlOf = (n) => (pageUrl ? pageUrl(n, 1600) : pdfPageUrl(area, path, n, 1600, mtime))
 
   let pages = $state(0)
   let sizes = $state([])
@@ -16,7 +21,7 @@
 
   onMount(async () => {
     try {
-      const info = await pdfInfo(area, path)
+      const info = loadInfo ? await get(loadInfo().replace(/^\/api/, '')) : await pdfInfo(area, path)
       pages = info.pages || 0
       sizes = info.sizes || []
     } catch {
@@ -41,7 +46,7 @@
     <p class="dim">{t('files.previewFailed')}</p>
   {:else}
     {#each Array.from({ length: pages }, (_, i) => i + 1) as n (n)}
-      <img src={pdfPageUrl(area, path, n, 1600, mtime)} alt={t('pdf.pageN', { n })} loading="lazy" style:aspect-ratio={ratio(n - 1)} />
+      <img src={urlOf(n)} alt={t('pdf.pageN', { n })} loading="lazy" style:aspect-ratio={ratio(n - 1)} />
     {/each}
   {/if}
 </div>

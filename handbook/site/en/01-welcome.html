@@ -13,11 +13,12 @@
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="Chapters"><span></span><span></span><span></span></button>
   <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Manual</em></a>
-  <div class="links"><a href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
+  <div class="links"><a class="appback" href="/" hidden>Back to FerrumCloud</a><a class="repo" href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
   <div class="lang"><a href="../de/01-welcome.html" hreflang="de" lang="de">DE</a><a class="on" href="../en/01-welcome.html" hreflang="en" lang="en">EN</a></div>
 </div></nav>
 <div class="layout">
 <aside class="side"><div class="sidein">
+  <a class="appback" href="/" hidden>Back to FerrumCloud</a>
   <p class="kicker">Contents</p>
   <ol class="chap"><li><a href="index.html">Start page</a></li><li><a class="on" href="01-welcome.html"><span class="num">01</span>Welcome</a></li><li><a href="02-overview.html"><span class="num">02</span>The overview</a></li><li><a href="03-files.html"><span class="num">03</span>Files</a></li><li><a href="04-documents.html"><span class="num">04</span>Documents</a></li><li><a href="05-wiki.html"><span class="num">05</span>Wiki and publishing</a></li><li><a href="06-mail.html"><span class="num">06</span>Mail</a></li><li><a href="07-contacts-calendar.html"><span class="num">07</span>Contacts and calendar</a></li><li><a href="08-music.html"><span class="num">08</span>Music</a></li><li><a href="09-books.html"><span class="num">09</span>Books</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Bookmarks and watch</a></li><li><a href="11-mobile.html"><span class="num">11</span>On the go</a></li><li><a href="12-administration.html"><span class="num">12</span>Administration</a></li><li><a href="13-shortcuts.html"><span class="num">13</span>Keyboard shortcuts</a></li></ol>
 </div></aside>
@@ -138,6 +139,7 @@ docker compose up -d
 <p>To <strong>Sign in</strong>, enter your username and password. If you have a second factor, FerrumCloud then asks for the <strong>Code from your authenticator app</strong>.</p>
 <p>If your phone isn&#39;t at hand, click <strong>Phone not at hand? Use a recovery code</strong> and enter one of your recovery codes. Hyphens, spaces and upper or lower case don&#39;t matter. After a sign-in like this you get a notification in the bell, so you notice if it wasn&#39;t you.</p>
 <p>The account menu at the top right shows under <strong>Recovery codes</strong> how many codes you have left. <strong>Create new codes</strong> makes a fresh set and invalidates all previous ones. When codes run low, a notice at the top of every page reminds you.</p>
+<p>Below the <strong>Sign in</strong> button, the <strong>Help</strong> link leads to this manual, even before you sign in.</p>
 <blockquote>
 <p><strong>Tip:</strong> After ten wrong attempts FerrumCloud blocks signing in for a few minutes. If you are locked out and have no code left, the <a href="12-administration.html#emergency-access">emergency access</a> on the server helps.</p>
 </blockquote>
@@ -159,6 +161,7 @@ docker compose up -d
 <li><strong>Available offline</strong>: what this device can read without a connection</li>
 <li><strong>Recovery codes</strong> (only with a second factor)</li>
 <li><strong>Devices and app passwords</strong>: for your phone, Thunderbird and Floccus</li>
+<li><strong>Help</strong>: this manual, see <a href="#help">Help</a></li>
 <li><strong>About FerrumCloud</strong>: version, license and all projects FerrumCloud builds on</li>
 <li><strong>Language</strong>: German, English or <strong>Like the browser</strong></li>
 <li><strong>Sign out</strong></li>
@@ -174,11 +177,14 @@ docker compose up -d
 <h3 id="context-menus-and-selection">Context menus and selection</h3>
 <p>Almost everywhere, a click selects and a double-click opens. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects a whole range. A right-click opens the context menu. On the phone a tap opens, and a long press brings up the context menu.</p>
 <p>Questions appear as dialogs inside FerrumCloud. <kbd>Esc</kbd> closes the topmost dialog; if several are stacked, the one below stays open.</p>
+<h3 id="help">Help</h3>
+<p>This manual is also built into FerrumCloud itself. <strong>Help</strong> in the account menu opens it in a new tab, right at the chapter for the page you are on: from your files the chapter <a href="03-files.html">Files</a>, from mail the chapter <a href="06-mail.html">Mail</a>, and so on. On a computer the quickest way is <kbd>F1</kbd>; on the phone use <strong>More</strong> and <strong>Help</strong>.</p>
+<p>The manual appears in the language you chose for FerrumCloud. At the top of the manual, <strong>Back to FerrumCloud</strong> takes you back to the app.</p>
 </article>
 <div class="pager"><a class="pn prev" href="index.html"><span>Previous</span><b>Start page</b></a><a class="pn next" href="02-overview.html"><span>Next</span><b>The overview</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#what-ferrumcloud-does">What FerrumCloud does</a></li><li><a href="#installation">Installation</a></li><li class="sub"><a href="#with-docker-compose">With Docker Compose</a></li><li class="sub"><a href="#on-a-synology">On a Synology</a></li><li class="sub"><a href="#updates">Updates</a></li><li><a href="#first-time-setup">First-time setup</a></li><li class="sub"><a href="#setting-up-a-second-factor">Setting up a second factor</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#a-tour-of-the-interface">A tour of the interface</a></li><li class="sub"><a href="#the-rail">The rail</a></li><li class="sub"><a href="#the-side-bar">The side bar</a></li><li class="sub"><a href="#the-header-and-the-bar-above-the-content">The header and the bar above the content</a></li><li class="sub"><a href="#the-status-bar">The status bar</a></li><li class="sub"><a href="#on-the-phone">On the phone</a></li><li class="sub"><a href="#context-menus-and-selection">Context menus and selection</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#what-ferrumcloud-does">What FerrumCloud does</a></li><li><a href="#installation">Installation</a></li><li class="sub"><a href="#with-docker-compose">With Docker Compose</a></li><li class="sub"><a href="#on-a-synology">On a Synology</a></li><li class="sub"><a href="#updates">Updates</a></li><li><a href="#first-time-setup">First-time setup</a></li><li class="sub"><a href="#setting-up-a-second-factor">Setting up a second factor</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#a-tour-of-the-interface">A tour of the interface</a></li><li class="sub"><a href="#the-rail">The rail</a></li><li class="sub"><a href="#the-side-bar">The side bar</a></li><li class="sub"><a href="#the-header-and-the-bar-above-the-content">The header and the bar above the content</a></li><li class="sub"><a href="#the-status-bar">The status bar</a></li><li class="sub"><a href="#on-the-phone">On the phone</a></li><li class="sub"><a href="#context-menus-and-selection">Context menus and selection</a></li><li class="sub"><a href="#help">Help</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

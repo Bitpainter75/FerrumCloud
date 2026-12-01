@@ -81,11 +81,13 @@ function de(now, daysAgo) {
         tax: ['Steuer', 'Dokumente/Steuer/{{ created_year }}/{{ title }}'],
       },
       correspondents: { utility: 'Stadtwerke Musterstadt', insurer: 'Versicherung Beispiel AG', dentist: 'Zahnarztpraxis Dr. Muster', garage: 'Autohaus Muster', employer: 'Beispiel GmbH' },
+      // Dokumententypen: [Name, Speicherpfad als Vorgabe]
+      types: { invoice: ['Rechnung', 'invoices'], quote: ['Angebot', ''], info: ['Information', ''], contract: ['Vertrag', 'insurance'], mail: ['E-Mail', ''] },
       rules: [
-        { name: 'Stadtwerke Strom', contentContains: 'Stadtwerke Musterstadt', corr: 'utility', tags: ['invoice', 'power'], titleTemplate: 'Stromrechnung {month}-{year}', sp: 'invoices' },
-        { name: 'Versicherung', contentContains: 'Versicherung Beispiel AG', corr: 'insurer', tags: ['insurance'], titleTemplate: '', sp: 'insurance' },
-        { name: 'Zahnarzt', contentMode: 'words', contentContains: 'Zahnarztpraxis, Prophylaxe', corr: 'dentist', tags: ['invoice', 'health'], titleTemplate: '', sp: 'invoices' },
-        { name: 'Autohaus', contentContains: 'Autohaus Muster', corr: 'garage', tags: ['invoice', 'car'], titleTemplate: '', sp: 'invoices' },
+        { name: 'Stadtwerke Strom', contentContains: 'Stadtwerke Musterstadt', corr: 'utility', type: 'invoice', tags: ['invoice', 'power'], titleTemplate: 'Stromrechnung {month}-{year}', sp: 'invoices' },
+        { name: 'Versicherung', contentContains: 'Versicherung Beispiel AG', corr: 'insurer', type: 'contract', tags: ['insurance'], titleTemplate: '', sp: 'insurance' },
+        { name: 'Zahnarzt', contentMode: 'words', contentContains: 'Zahnarztpraxis, Prophylaxe', corr: 'dentist', type: 'invoice', tags: ['invoice', 'health'], titleTemplate: '', sp: 'invoices' },
+        { name: 'Autohaus', contentContains: 'Autohaus Muster', corr: 'garage', type: 'invoice', tags: ['invoice', 'car'], titleTemplate: '', sp: 'invoices' },
       ],
       defs: [
         { file: 'Flyer Gemeindefest.pdf', sender: 'Gemeinde Musterstadt', address: 'Rathausplatz 1, 12345 Musterstadt', title: 'Einladung zum Gemeindefest', date: daysAgo(2),
@@ -414,11 +416,13 @@ function en(now, daysAgo) {
         tax: ['Taxes', 'Documents/Taxes/{{ created_year }}/{{ title }}'],
       },
       correspondents: { utility: 'Maplewood Utilities', insurer: 'Example Insurance Inc.', dentist: 'Bright Smile Dental', garage: 'Maplewood Motors', employer: 'Example Corp.' },
+      // Dokumententypen: [Name, Speicherpfad als Vorgabe]
+      types: { invoice: ['Invoice', 'invoices'], quote: ['Quote', ''], info: ['Information', ''], contract: ['Contract', 'insurance'], mail: ['Email', ''] },
       rules: [
-        { name: 'Utilities electricity', contentContains: 'Maplewood Utilities', corr: 'utility', tags: ['invoice', 'power'], titleTemplate: 'Electricity bill {month}-{year}', sp: 'invoices' },
-        { name: 'Insurance', contentContains: 'Example Insurance Inc.', corr: 'insurer', tags: ['insurance'], titleTemplate: '', sp: 'insurance' },
-        { name: 'Dentist', contentMode: 'words', contentContains: 'Bright Smile, cleaning', corr: 'dentist', tags: ['invoice', 'health'], titleTemplate: '', sp: 'invoices' },
-        { name: 'Garage', contentContains: 'Maplewood Motors', corr: 'garage', tags: ['invoice', 'car'], titleTemplate: '', sp: 'invoices' },
+        { name: 'Utilities electricity', contentContains: 'Maplewood Utilities', corr: 'utility', type: 'invoice', tags: ['invoice', 'power'], titleTemplate: 'Electricity bill {month}-{year}', sp: 'invoices' },
+        { name: 'Insurance', contentContains: 'Example Insurance Inc.', corr: 'insurer', type: 'contract', tags: ['insurance'], titleTemplate: '', sp: 'insurance' },
+        { name: 'Dentist', contentMode: 'words', contentContains: 'Bright Smile, cleaning', corr: 'dentist', type: 'invoice', tags: ['invoice', 'health'], titleTemplate: '', sp: 'invoices' },
+        { name: 'Garage', contentContains: 'Maplewood Motors', corr: 'garage', type: 'invoice', tags: ['invoice', 'car'], titleTemplate: '', sp: 'invoices' },
       ],
       defs: [
         { file: 'Town Fair Flyer.pdf', sender: 'Town of Maplewood', address: '1 Town Hall Square, Maplewood 12345', title: 'Invitation to the town fair', date: daysAgo(2),

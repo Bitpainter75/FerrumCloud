@@ -15,6 +15,7 @@ export function viewBody(state) {
   const filter = {}
   if (state.status) filter.status = state.status
   if (state.correspondent) filter.correspondent = Number(state.correspondent)
+  if (state.type) filter.type = Number(state.type)
   if (state.tags?.length) filter.tags = [...state.tags]
   const q = (state.query || '').trim()
   if (q) filter.q = q
@@ -37,6 +38,7 @@ export function stateOf(view) {
   return {
     status: f.status || '',
     correspondent: f.correspondent || 0,
+    type: f.type || 0,
     tags: [...(f.tags || [])],
     query: f.q || '',
     range: f.range || (f.from || f.to ? 'custom' : ''),

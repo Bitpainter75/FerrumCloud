@@ -91,6 +91,8 @@ Ist dein Handy nicht zur Hand, klickst du auf **Telefon nicht zur Hand? Wiederhe
 
 Wie viele Codes noch offen sind, siehst du im Kontomenü oben rechts unter **Wiederherstellungscodes**. Dort erzeugst du mit **Neue Codes erzeugen** einen frischen Satz; alle bisherigen werden damit ungültig. Werden die Codes knapp, erinnert dich ein Hinweis oben auf jeder Seite daran.
 
+Unter dem Knopf **Anmelden** führt der Link **Hilfe** zu diesem Handbuch, auch ohne Anmeldung.
+
 > **Tipp:** Nach zehn falschen Versuchen sperrt FerrumCloud die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der [Notfallzugang](12-administration.html#notfallzugang) auf dem Server.
 
 ## Die Oberfläche im Überblick
@@ -120,6 +122,7 @@ Oben rechts sitzen die **Glocke** mit deinen Hinweisen und das **Kontomenü** mi
 - **Offline verfügbar**: was dieses Gerät ohne Netz lesen kann
 - **Wiederherstellungscodes** (nur mit zweitem Faktor)
 - **Geräte und App-Kennwörter**: für Handy, Thunderbird und Floccus
+- **Hilfe**: dieses Handbuch, siehe [Die Hilfe](#die-hilfe)
 - **Über FerrumCloud**: Version, Lizenz und alle verwendeten Projekte
 - **Sprache**: Deutsch, Englisch oder **Wie der Browser**
 - **Abmelden**
@@ -145,3 +148,9 @@ Die Kopfleiste ist auf dem Handy aufgeräumt: Menü, Name des Abschnitts, Glocke
 Fast überall gilt: ein Klick wählt aus, ein Doppelklick öffnet. Mit <kbd>Strg</kbd> ergänzt du die Auswahl, mit <kbd>Umschalt</kbd> wählst du einen ganzen Bereich. Ein Rechtsklick öffnet das Kontextmenü. Auf dem Handy öffnet ein Tipp, und ein langes Drücken bringt das Kontextmenü.
 
 Rückfragen erscheinen als Dialog in FerrumCloud selbst. Mit <kbd>Esc</kbd> schließt du den obersten Dialog; liegen mehrere übereinander, bleibt der darunter offen.
+
+### Die Hilfe
+
+Dieses Handbuch steckt auch in FerrumCloud selbst. **Hilfe** im Kontomenü öffnet es in einem neuen Tab, und zwar gleich beim Kapitel zur Seite, auf der du gerade bist: aus der Ablage das Kapitel [Die Ablage](03-files.html), aus Mail das Kapitel [Mail](06-mail.html) und so weiter. Am Rechner geht das am schnellsten mit <kbd>F1</kbd>, auf dem Handy über **Mehr** und **Hilfe**.
+
+Das Handbuch erscheint in der Sprache, die du für FerrumCloud gewählt hast. Oben im Handbuch führt **Zurück zu FerrumCloud** wieder in die App.

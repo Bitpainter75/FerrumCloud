@@ -10,23 +10,16 @@
   import TagChips from './TagChips.svelte'
   import TagPicker from './TagPicker.svelte'
   import InboxCard from './InboxCard.svelte'
-  import TagsDialog from './TagsDialog.svelte'
-  import CorrespondentsDialog from './CorrespondentsDialog.svelte'
-  import RulesDialog from './RulesDialog.svelte'
-  import InboxesDialog from './InboxesDialog.svelte'
-  import MailboxesDialog from './MailboxesDialog.svelte'
-  import ViewsDialog from './ViewsDialog.svelte'
   import BulkDialog from './BulkDialog.svelte'
-  import StoragePathsDialog from './StoragePathsDialog.svelte'
   import { layoutOf, docsPrefKey, tileSizes, tileWidth } from '../../lib/storagepaths.js'
   import { loadPrefs, cachedPrefs, rememberPref } from '../../lib/viewprefs.js'
   import { dateRanges, rangeDates, hasDocFilters } from '../../lib/docsearch.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { createView, updateView, deleteView, viewBody, stateOf, sameState } from '../../lib/docviews.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
-  import { listDocs, docTitle, formatDocDate, bulkDocs } from '../../lib/docs.js'
+  import { listDocs, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset } from '../../lib/docs.js'
   import { docData, ensureDocData, reloadInboxes, reloadViews, reloadFacets } from '../../lib/docstore.svelte.js'
-  import { parentPath, thumbUrl, thumbSrcset, hasThumb } from '../../lib/files.js'
+  import { parentPath, thumbUrl, thumbSrcset, hasThumb, manageRoute } from '../../lib/files.js'
   import { sizesOf, edgeMax } from '../../lib/srcset.js'
   import { iconFor } from '../files/icons.js'
   import { t, errorText } from '../../lib/i18n.js'
@@ -35,15 +28,16 @@
   import { coarsePointer } from '../files/press.js'
 
   // view: Nummer einer gespeicherten Ansicht; onview(id) öffnet eine (null: alle Dokumente).
-  // presetTag und presetCorrespondent kommen aus der linken Leiste (Adresse mit tag= bzw.
-  // correspondent=) und setzen beim Öffnen genau diesen Filter.
-  let { me, areas, inbox = null, view = null, presetTag = null, presetCorrespondent = null, onopen, ongoto, onview } = $props()
+  // presetTag, presetCorrespondent und presetType kommen aus der linken Leiste (Adresse mit tag=,
+  // correspondent= bzw. type=) und setzen beim Öffnen genau diesen Filter.
+  let { me, areas, inbox = null, view = null, presetTag = null, presetCorrespondent = null, presetType = null, onopen, ongoto, onview } = $props()
 
   const pageSize = 50
 
   let status = $state('')
   let tagFilter = $state([])
   let correspondent = $state(0)
+  let docType = $state(0)
   let query = $state('')
   // Zeitraum: '' (alle), thisYear, lastYear, last30 oder custom mit from und to.
   let range = $state('')
@@ -68,13 +62,15 @@
   let loading = $state(false)
   let error = $state('')
   let later = $state(new Set())
-  let dialog = $state(null)
   let searchTimer
 
   let prefKey = $derived(docsPrefKey(inbox))
   let inboxInfo = $derived(inbox ? docData.inboxes.find((i) => i.id === inbox) : null)
   let visible = $derived(inbox ? items.filter((d) => !later.has(d.areaId + ':' + d.path)) : items)
   let correspondentName = $derived(Object.fromEntries(docData.correspondents.map((c) => [c.id, c.name])))
+  let typeName = $derived(Object.fromEntries(docData.types.map((x) => [x.id, x.name])))
+  // Kurzangabe unter dem Titel (Handy, Kacheln): Korrespondent, Typ, Datum.
+  const metaLine = (d) => [correspondentName[d.correspondentId], typeName[d.docTypeId], formatDocDate(d.date)].filter(Boolean).join(', ')
 
   onMount(() => {
     ensureDocData()
@@ -124,6 +120,7 @@
     const st = stateOf(v)
     status = st.status
     correspondent = st.correspondent
+    docType = st.type
     tagFilter = st.tags
     query = st.query
     range = st.range
@@ -152,10 +149,10 @@
   // damit der Klick genau dieses Schlagwort bzw. diesen Korrespondenten zeigt.
   let appliedPreset = ''
   $effect(() => {
-    const key = view || inbox ? '' : `${presetTag || ''}:${presetCorrespondent || ''}`
+    const key = view || inbox ? '' : `${presetTag || ''}:${presetCorrespondent || ''}:${presetType || ''}`
     if (key === appliedPreset) return
     appliedPreset = key
-    if (!key || key === ':') return
+    if (!key || key === '::') return
     status = ''
     query = ''
     range = ''
@@ -164,25 +161,27 @@
     duplicates = false
     tagFilter = presetTag ? [presetTag] : []
     correspondent = presetCorrespondent || 0
+    docType = presetType || 0
   })
 
-  let filtersSet = $derived(hasDocFilters({ status, correspondent, tags: tagFilter, query, range, from, to, duplicates }))
+  let filtersSet = $derived(hasDocFilters({ status, correspondent, type: docType, tags: tagFilter, query, range, from, to, duplicates }))
 
   // clearFilters setzt alle Filter auf einmal zurück. Kam der Filter aus der linken Leiste
-  // (Adresse mit tag= oder correspondent=), geht es zurück auf die schlichte Adresse.
+  // (Adresse mit tag=, correspondent= oder type=), geht es zurück auf die schlichte Adresse.
   function clearFilters() {
     status = ''
     correspondent = 0
+    docType = 0
     tagFilter = []
     query = ''
     range = ''
     from = ''
     to = ''
     duplicates = false
-    if (!view && (presetTag || presetCorrespondent)) navigate('/m/files/docs')
+    if (!view && (presetTag || presetCorrespondent || presetType)) navigate('/m/files/docs')
   }
 
-  let tableState = $derived({ status, correspondent, tags: tagFilter, query, range, from, to, sort, desc, duplicates, layout })
+  let tableState = $derived({ status, correspondent, type: docType, tags: tagFilter, query, range, from, to, sort, desc, duplicates, layout })
   let dirty = $derived(!!currentView && !sameState(currentView, tableState))
 
   async function saveAsView() {
@@ -240,7 +239,7 @@
         ]
       : []),
     { icon: 'plus', label: currentView ? t('docviews.saveAsNew') : t('docviews.save'), action: saveAsView },
-    ...(docData.views.length ? [{ icon: 'sort', label: t('docviews.manage'), action: () => (dialog = 'views') }] : []),
+    ...(docData.views.length ? [{ icon: 'sort', label: t('docviews.manage'), action: () => navigate(manageRoute('views')) }] : []),
     ...(currentView && offline.supported
       ? [{ icon: 'download', label: offlineMarked(viewOffline(currentView)) ? t('offline.unmark') : t('offline.markView'), action: toggleViewOffline }]
       : []),
@@ -257,7 +256,7 @@
   // Ausgewählte Dokumente offline verfügbar machen.
   async function bulkOffline() {
     for (const d of items.filter((x) => selected.has(x.id))) {
-      await offlineMark({ kind: 'doc', area: d.areaId, path: d.path, name: d.title || d.path.split('/').pop() })
+      await offlineMark({ kind: 'doc', area: d.areaId, path: d.path, docId: d.id, mtime: d.mtime, size: d.size, name: d.title || d.path.split('/').pop() })
     }
     selected = new Set()
   }
@@ -268,6 +267,7 @@
     status
     tagFilter
     correspondent
+    docType
     range
     from
     to
@@ -286,6 +286,7 @@
         inbox: inbox || undefined,
         tag: tagFilter,
         correspondent: correspondent || undefined,
+        type: docType || undefined,
         q: query.trim(),
         range: range && range !== 'custom' ? range : undefined,
         from: range === 'custom' && from ? from : undefined,
@@ -419,15 +420,6 @@
 
   let anyInbox = $derived(items.some((d) => selected.has(d.id) && d.status === 'inbox'))
 
-  let adminItems = $derived([
-    { icon: 'tag', label: t('docs.manageTags'), action: () => (dialog = 'tags') },
-    { icon: 'users', label: t('docs.manageCorrespondents'), action: () => (dialog = 'correspondents') },
-    { icon: 'sort', label: t('docs.manageRules'), action: () => (dialog = 'rules') },
-    { icon: 'folder', label: t('docs.manageInboxes'), action: () => (dialog = 'inboxes') },
-    { icon: 'folder', label: t('storage.title'), action: () => (dialog = 'storagepaths') },
-    { icon: 'download', label: t('docs.manageMailboxes'), action: () => (dialog = 'mailboxes') },
-  ])
-
   // Kacheln: ein Klick öffnet, das Kästchen wählt aus (wie in der Tabelle).
   function thumbFailed(d) {
     failedThumbs = new Set(failedThumbs).add(d.areaId + ':' + d.path)
@@ -449,6 +441,12 @@
           <option value={0}>{t('docs.allCorrespondents')}</option>
           {#each docData.correspondents as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
         </select>
+        {#if docData.types.length}
+          <select bind:value={docType} aria-label={t('doctypes.type')}>
+            <option value={0}>{t('doctypes.all')}</option>
+            {#each docData.types as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
+          </select>
+        {/if}
         <div class="tagfilter"><TagPicker value={tagFilter} onchange={(ids) => (tagFilter = ids)} /></div>
         <select bind:value={range} aria-label={t('docs.range')} title={range && range !== 'custom' ? Object.values(rangeDates(range)).join(' - ') : ''}>
           <option value="">{t('docs.rangeAll')}</option>
@@ -484,9 +482,6 @@
         {#snippet trigger()}<span class="gear views-btn" class:dirty title={dirty ? t('docviews.changed') : t('docviews.title')}><Icon name="filter" size={18} />{#if dirty}<span class="dot"></span>{/if}</span>{/snippet}
       </Menu>
     {/if}
-    <Menu items={adminItems} align="right" label={t('docs.manage')}>
-      {#snippet trigger()}<span class="gear" title={t('docs.manage')}><Icon name="settings" size={18} /></span>{/snippet}
-    </Menu>
   </div>
 
   {#if error}<p class="error">{error}</p>{/if}
@@ -541,6 +536,7 @@
                 </button>
               </th>
             {/each}
+            {#if docData.types.length}<th class="doctype">{t('doctypes.type')}</th>{/if}
             <th>{t('docs.tags')}</th>
             <th class="where">{t('files.location')}</th>
             <th></th>
@@ -556,10 +552,11 @@
                 <span class="t">{docTitle(d)}</span>
                 {#if d.status === 'inbox'}<span class="badge">{t('docs.statusInbox')}</span>{/if}
                 {#if d.duplicateOf}<span class="badge dup" title={t('docs.duplicateOf', { name: d.duplicateOf.title || d.duplicateOf.path })}>{t('docs.duplicate')}</span>{/if}
-                <span class="m dim">{[correspondentName[d.correspondentId], formatDocDate(d.date)].filter(Boolean).join(', ')}</span>
+                <span class="m dim">{metaLine(d)}</span>
               </td>
               <td class="correspondent">{correspondentName[d.correspondentId] ?? ''}</td>
               <td class="date">{formatDocDate(d.date)}</td>
+              {#if docData.types.length}<td class="doctype">{typeName[d.docTypeId] ?? ''}</td>{/if}
               <td class="tags"><div class="chips"><TagChips ids={d.tagIds} small /></div></td>
               <td class="where dim">{place(d)}</td>
               <td class="go">
@@ -586,6 +583,7 @@
     <button data-prio="2" title={t('docbulk.addTags')} onclick={() => (bulkMode = 'addTags')}><Icon name="tag" size={16} /><span class="lbl">{t('docbulk.addTags')}</span></button>
     <button data-prio="4" title={t('docbulk.removeTags')} onclick={() => (bulkMode = 'removeTags')}><Icon name="broom" size={16} /><span class="lbl">{t('docbulk.removeTags')}</span></button>
     <button data-prio="2" title={t('docbulk.correspondent')} onclick={() => (bulkMode = 'setCorrespondent')}><Icon name="users" size={16} /><span class="lbl">{t('docbulk.correspondent')}</span></button>
+    {#if docData.types.length}<button data-prio="3" title={t('docbulk.docType')} onclick={() => (bulkMode = 'setDocType')}><Icon name="file" size={16} /><span class="lbl">{t('docbulk.docType')}</span></button>{/if}
     <button data-prio="3" title={t('docbulk.date')} onclick={() => (bulkMode = 'setDate')}><Icon name="calendar" size={16} /><span class="lbl">{t('docbulk.date')}</span></button>
     {#if docData.storagePaths.length}<button data-prio="4" title={t('docbulk.storagePath')} onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /><span class="lbl">{t('docbulk.storagePath')}</span></button>{/if}
     {#if anyInbox}<button data-prio="1" title={t('docbulk.file')} onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /><span class="lbl">{t('docbulk.file')}</span></button>{/if}
@@ -603,7 +601,11 @@
       <div class="tile card" class:picked={selected.has(d.id)}>
         <button class="thumb" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)} title={docTitle(d)}>
           {#if hasThumb(d.path) && !failedThumbs.has(d.areaId + ':' + d.path)}
-            <img src={thumbUrl(d.areaId, d.path, 512)} srcset={thumbSrcset(d.areaId, d.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
+            {#if d.id}
+              <img src={docThumbUrl(d.id, 512, d.mtime)} srcset={docThumbSrcset(d.id, d.mtime, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
+            {:else}
+              <img src={thumbUrl(d.areaId, d.path, 512)} srcset={thumbSrcset(d.areaId, d.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
+            {/if}
           {:else}
             <Icon name={iconFor(d.path.split('/').pop())} size={48} />
           {/if}
@@ -617,29 +619,13 @@
         {/if}
         <button class="info" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)}>
           <span class="t">{docTitle(d)}</span>
-          <span class="m dim">{[correspondentName[d.correspondentId], formatDocDate(d.date)].filter(Boolean).join(', ')}</span>
+          <span class="m dim">{metaLine(d)}</span>
         </button>
         {#if d.tagIds?.length}<div class="chips"><TagChips ids={d.tagIds} small /></div>{/if}
       </div>
     {/each}
   </div>
 {/snippet}
-
-{#if dialog === 'tags'}
-  <TagsDialog {me} onclose={() => (dialog = null)} />
-{:else if dialog === 'correspondents'}
-  <CorrespondentsDialog {me} onclose={() => (dialog = null)} />
-{:else if dialog === 'rules'}
-  <RulesDialog {me} {areas} onclose={() => (dialog = null)} />
-{:else if dialog === 'inboxes'}
-  <InboxesDialog {areas} onclose={() => (dialog = null)} />
-{:else if dialog === 'views'}
-  <ViewsDialog onclose={() => (dialog = null)} />
-{:else if dialog === 'storagepaths'}
-  <StoragePathsDialog {me} {areas} onclose={() => (dialog = null)} />
-{:else if dialog === 'mailboxes'}
-  <MailboxesDialog {me} {areas} onclose={() => (dialog = null)} />
-{/if}
 
 {#if bulkMode}
   <BulkDialog mode={bulkMode} count={selected.size} {areas} onclose={() => (bulkMode = null)} onapply={(fields) => runBulk(bulkMode, fields)} />
@@ -799,7 +785,8 @@
   }
 
   td.date,
-  td.correspondent {
+  td.correspondent,
+  td.doctype {
     white-space: nowrap;
   }
 
@@ -863,6 +850,7 @@
     thead,
     td.correspondent,
     td.date,
+    td.doctype,
     td.where {
       display: none;
     }

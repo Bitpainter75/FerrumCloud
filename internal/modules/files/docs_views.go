@@ -20,11 +20,13 @@ const maxDocViews = 100
 
 // DocViewFilter ist der gespeicherte Filter. Unbekannte Felder weist das Lesen ab.
 type DocViewFilter struct {
-	Status        string  `json:"status,omitempty"`
-	Inbox         int64   `json:"inbox,omitempty"`
-	Correspondent int64   `json:"correspondent,omitempty"`
-	Tags          []int64 `json:"tags,omitempty"`
-	Q             string  `json:"q,omitempty"`
+	Status        string `json:"status,omitempty"`
+	Inbox         int64  `json:"inbox,omitempty"`
+	Correspondent int64  `json:"correspondent,omitempty"`
+	// Type: Dokumententyp.
+	Type int64   `json:"type,omitempty"`
+	Tags []int64 `json:"tags,omitempty"`
+	Q    string  `json:"q,omitempty"`
 	// Zeitraum: from und to (YYYY-MM-DD) oder ein mitwandernder range (thisYear, lastYear,
 	// last30); range geht vor.
 	From  string `json:"from,omitempty"`
@@ -117,6 +119,9 @@ func (m *Module) checkViewFilter(ctx context.Context, v *Viewer, f *DocViewFilte
 		if n == 0 {
 			return errViewFilter
 		}
+	}
+	if f.Type != 0 && !m.docTypeExists(ctx, f.Type) {
+		return errViewFilter
 	}
 	if f.Inbox != 0 {
 		ok, err := m.inboxVisible(ctx, v, f.Inbox)
@@ -217,7 +222,7 @@ func (m *Module) loadView(ctx context.Context, userID, id int64) (DocView, error
 // inzwischen nicht mehr sieht, ergeben 0.
 func (m *Module) viewCount(ctx context.Context, v *Viewer, dv DocView) (int, error) {
 	f := docFilter{Status: dv.Filter.Status, Inbox: dv.Filter.Inbox, Correspondent: dv.Filter.Correspondent,
-		Tags: dv.Filter.Tags, Q: dv.Filter.Q, From: dv.Filter.From, To: dv.Filter.To, Range: dv.Filter.Range,
+		Type: dv.Filter.Type, Tags: dv.Filter.Tags, Q: dv.Filter.Q, From: dv.Filter.From, To: dv.Filter.To, Range: dv.Filter.Range,
 		Sort: dv.Sort.Key, Duplicates: dv.Filter.Duplicates}
 	res, err := m.findDocs(ctx, v, f)
 	if err != nil {

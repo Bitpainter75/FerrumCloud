@@ -122,13 +122,23 @@ export const filterKinds = ['image', 'video', 'audio', 'document']
 
 // docsRoute ist die Adresse der Ansicht Dokumente, mit Eingang der Eingangs-Modus.
 // Mit view eine gespeicherte Ansicht.
-// filter: { tag, correspondent } aus der linken Leiste (nur ohne Eingang und Ansicht).
+// filter: { tag, correspondent, type } aus der linken Leiste (nur ohne Eingang und Ansicht).
 export function docsRoute(inbox = null, view = null, filter = null) {
   if (view) return `/m/files/docs?view=${view}`
   if (inbox) return `/m/files/docs?inbox=${inbox}`
   if (filter?.tag) return `/m/files/docs?tag=${filter.tag}`
   if (filter?.correspondent) return `/m/files/docs?correspondent=${filter.correspondent}`
+  if (filter?.type) return `/m/files/docs?type=${filter.type}`
   return '/m/files/docs'
+}
+
+// Seiten unter "Verwalten" in der Sicht Dokumente, in der Reihenfolge der linken Leiste.
+export const manageKinds = ['correspondents', 'tags', 'types', 'storagepaths', 'rules', 'inboxes', 'mailboxes', 'views']
+
+// manageRoute ist die Adresse einer Seite unter "Verwalten"; mit grant öffnet die Seite gleich
+// den Dialog "Zugriff" dieses Eintrags.
+export function manageRoute(kind, grant = 0) {
+  return `/m/files/docs/manage/${kind}` + (grant ? `?grant=${grant}` : '')
 }
 
 export function kindRoute(kind) {
@@ -143,6 +153,13 @@ export function parseRest(rest) {
   const parts = pathPart.split('/').filter(Boolean)
   if (parts.length === 0) return { area: null, path: '' }
   if (parts[0] === 'shares') return { area: null, path: '', shares: true }
+  if (parts[0] === 'docs' && parts[1] === 'manage') {
+    const kind = manageKinds.includes(parts[2]) ? parts[2] : manageKinds[0]
+    const out = { area: null, path: '', docs: true, manage: kind, inbox: null, view: null }
+    const grant = Number(new URLSearchParams(query || '').get('grant'))
+    if (Number.isInteger(grant) && grant > 0) out.grant = grant
+    return out
+  }
   if (parts[0] === 'docs') {
     const params = new URLSearchParams(query || '')
     const inbox = Number(params.get('inbox'))
@@ -157,8 +174,10 @@ export function parseRest(rest) {
     // Filter aus der linken Leiste: nur dabei, wenn gesetzt.
     const tag = Number(params.get('tag'))
     const corr = Number(params.get('correspondent'))
+    const type = Number(params.get('type'))
     if (Number.isInteger(tag) && tag > 0) out.tag = tag
     if (Number.isInteger(corr) && corr > 0) out.correspondent = corr
+    if (Number.isInteger(type) && type > 0) out.type = type
     return out
   }
   if (parts[0] === 'kind') {

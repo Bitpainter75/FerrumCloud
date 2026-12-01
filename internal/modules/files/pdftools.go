@@ -109,6 +109,15 @@ func (m *Module) handlePDFInfo(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	m.servePDFInfo(w, r, t)
+}
+
+// servePDFInfo liefert Seitenzahl, Seitengrößen und Metadaten einer geprüften PDF.
+func (m *Module) servePDFInfo(w http.ResponseWriter, r *http.Request, t target) {
+	if !m.pdfAvailable() && !m.pdfkitOK {
+		m.fail(w, errPDFToolsMissing)
+		return
+	}
 	if !isPDFPath(t.path) {
 		m.fail(w, errNotPDF)
 		return
@@ -169,12 +178,17 @@ func (m *Module) handlePDFPage(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	q := r.URL.Query()
-	t, err := m.resolve(r.Context(), v, queryArea(r), q.Get("path"), Read)
+	t, err := m.resolve(r.Context(), v, queryArea(r), r.URL.Query().Get("path"), Read)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
+	m.servePDFPage(w, r, t)
+}
+
+// servePDFPage liefert das Bild einer Seite einer geprüften PDF (page, size aus der Anfrage).
+func (m *Module) servePDFPage(w http.ResponseWriter, r *http.Request, t target) {
+	q := r.URL.Query()
 	page, err := strconv.Atoi(q.Get("page"))
 	if err != nil || page < 1 || page > maxPDFPages {
 		m.fail(w, errBadRequest)

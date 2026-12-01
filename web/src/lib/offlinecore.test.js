@@ -44,6 +44,8 @@ describe('what may be stored', () => {
   it('never stores public paths', () => {
     expect(isPublicPath('/api/p/files/s/abc/list')).toBe(true)
     expect(isPublicPath('/s/abc')).toBe(true)
+    expect(isPublicPath('/help/de/03-files.html')).toBe(true)
+    expect(isPublicPath('/helpdesk')).toBe(false)
     expect(isPublicPath('/p/blog/post')).toBe(true)
     expect(isPublicPath('/api/m/files/list')).toBe(false)
     expect(isStorableApi('GET', '/api/p/files/site/x')).toBe(false)
@@ -257,5 +259,22 @@ describe('mail offline', () => {
     const merged = mergeMailFlags(stored.items, page.items)
     expect(merged[1].seen).toBe(true)
     expect(merged[0].seen).toBe(false)
+  })
+})
+
+describe('document files offline', () => {
+  it('stores file, preview, pages and info of a document, never as download', () => {
+    const ok = (u) => isStorableUrl('GET', O + u, O)
+    expect(ok('/api/m/files/docs/12/file')).toBe(true)
+    expect(ok('/api/m/files/docs/12/thumb?size=512&v=99')).toBe(true)
+    expect(ok('/api/m/files/docs/12/pdfpage?page=2&size=1600')).toBe(true)
+    expect(ok('/api/m/files/docs/12/info')).toBe(true)
+    expect(ok('/api/m/files/docs/12/file?download=1')).toBe(false)
+    expect(ok('/api/m/files/docs/12/thumb?size=256&path=x')).toBe(false)
+    expect(ok('/api/m/files/docs/12/unknown')).toBe(false)
+    expect(isStorableUrl('POST', O + '/api/m/files/docs/12/file', O)).toBe(false)
+    // übrige Wege der Sicht Dokumente wie bisher
+    expect(ok('/api/m/files/docs/item?area=1&path=a.pdf')).toBe(true)
+    expect(ok('/api/m/files/docs?type=3')).toBe(true)
   })
 })

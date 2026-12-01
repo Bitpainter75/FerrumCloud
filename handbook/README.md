@@ -3,6 +3,15 @@
 Das Benutzerhandbuch von FerrumCloud in Deutsch und Englisch. Veröffentlicht unter
 https://ferrumpix.app/cloud/ (Inhalt von `site/`).
 
+Dasselbe `site/` steckt auch in der App: der Bau des Frontends (`npm run build` in `web/`, also
+`make build` und das Container-Abbild) kopiert es nach `web/dist/help`, das Programm liefert es
+öffentlich unter `/help/` aus (`/help/` leitet nach der Sprache des Browsers weiter). Nach jeder
+Änderung am Handbuch also auch `make build` bzw. das Abbild neu bauen. Die App öffnet die Hilfe
+über das Kontomenü, "Mehr" auf dem Handy und <kbd>F1</kbd>, jeweils beim Kapitel der offenen
+Seite (`web/src/lib/help.js`). Unter `/help/` zeigt `docs.js` zusätzlich "Zurück zu
+FerrumCloud", auf der Website nicht; es gibt nur eine Fassung. Weil die App keine Inline-Skripte
+erlaubt, stehen alle Skripte in Dateien (`docs.js`, `lang.js`).
+
 ## Aufbau
 
 - `src/de/*.md` und `src/en/*.md`: die Kapitel in Markdown, je Kapitel eine Datei mit
@@ -22,7 +31,9 @@ https://ferrumpix.app/cloud/ (Inhalt von `site/`).
   Generator die Inhaltstabelle für `{{chapters}}` und die Version aus der Datei `VERSION` für
   `{{version}}` ein.
 - `src/docs.css`, `src/docs.js`: Stil und das kleine Skript der Seiten (Kapitelliste auf dem
-  Handy, Bild groß, Hervorhebung in "Auf dieser Seite").
+  Handy, Bild groß, Hervorhebung in "Auf dieser Seite", "Zurück zu FerrumCloud" nur unter
+  `/help/`); `src/lang.js` leitet die Startseite ganz oben nach der Sprache des Browsers weiter.
+  Keine Inline-Skripte (Inhaltsrichtlinie der App).
 - `build.mjs`: der Generator.
 - `site/`: das Ergebnis. Bilder liegen je Sprache unter `site/de/images/<name>.png` und
   `site/en/images/<name>.png`; im Markdown stehen sie als `images/<name>.png`.
@@ -66,7 +77,8 @@ außerhalb des Repositorys wird gebraucht.
 4. **Bilder erzeugen:** `ONLY=<name>,<name> handbook/screenshots/run.sh` für einzelne Bilder,
    `make handbook-shots` für alle (etwa 5 Minuten, je Sprache ein eigener Server mit Demodaten in dieser Sprache). Danach einige Bilder ansehen: keine
    Ladekreisel, keine Fehlermeldungen.
-5. **Bauen:** `make handbook`. Die Ausgabe nennt fehlende Bilder; tote Links brechen ab.
+5. **Bauen:** `make handbook`. Die Ausgabe nennt fehlende Bilder; tote Links brechen ab. Danach
+   `make build` (bzw. das Abbild), damit die Hilfe in der App den neuen Stand hat.
 6. **Prüfen vor dem Commit:** keine Gedankenstriche, Pfeile, Symbole oder Emoji im Text; keine
    fremden Produkte als Vorbild nennen (erlaubt sind Programme, mit denen FerrumCloud
    zusammenarbeitet, etwa Floccus, DAVx5, Thunderbird, Lyrion, Borg); keine echten Namen,

@@ -36,7 +36,9 @@ type Rule struct {
 	TitleTemplate      string  `json:"titleTemplate"`
 	// StoragePathID: Speicherpfad, den die Regel vorschlägt (0: keiner).
 	StoragePathID int64 `json:"storagePathId"`
-	ownerID       int64
+	// DocTypeID: Dokumententyp, den die Regel vorschlägt (0: keiner).
+	DocTypeID int64 `json:"docTypeId"`
+	ownerID   int64
 }
 
 // Suggestion ist der Vorschlag für ein Dokument im Eingang.
@@ -50,6 +52,8 @@ type Suggestion struct {
 	RuleIDs         []int64 `json:"ruleIds"`
 	// StoragePathID: vorgeschlagener Speicherpfad aus der Regel (0: keiner).
 	StoragePathID int64 `json:"storagePathId"`
+	// DocTypeID: vorgeschlagener Dokumententyp aus der Regel (0: keiner).
+	DocTypeID int64 `json:"docTypeId"`
 }
 
 // splitWords zerlegt eine Liste wie "Stadtwerke, Strom" in kleingeschriebene Wörter.
@@ -284,6 +288,7 @@ func suggest(rules []Rule, text, filename, sender, date string, added time.Time,
 		s.CorrespondentID = r.CorrespondentID
 		s.TagIDs = append(s.TagIDs, r.TagIDs...)
 		s.StoragePathID = r.StoragePathID
+		s.DocTypeID = r.DocTypeID
 		vals := templateValues{Date: date, Added: added, Title: s.Title, Filename: baseTitle(filename)}
 		if r.CorrespondentID != 0 && corrName != nil {
 			vals.Correspondent = corrName(r.CorrespondentID)

@@ -10,7 +10,7 @@
 //       { kind: 'file', area, path, name }      eine Datei (Inhalt, Text, Vorschau, Angaben)
 //       { kind: 'folder', area, path, name }    ein Ordner mit Unterordnern (mit Obergrenzen)
 //       { kind: 'wiki', wikiId, name }          ein ganzes Wiki samt Bildern
-//       { kind: 'doc', area, path, name }       ein Dokument (Datei und Angaben)
+//       { kind: 'doc', area, path, name, docId } ein Dokument (Datei über die Nummer, Angaben)
 //       { kind: 'view', viewId, name }          eine gespeicherte Ansicht der Dokumente
 //       { kind: 'bookmarks' }                   die Lesezeichen (durchsuchbar)
 //       { kind: 'mail', accountId, name, folders } gewählte Ordner eines Postfachs (je Ordner die
@@ -57,6 +57,7 @@ import {
 import { fileUrl, thumbUrl, hasThumb, fileKind, joinPath } from './files.js'
 import { attachedMedia, flattenTree } from './wiki.js'
 import { stateOf } from './docviews.js'
+import { docFileUrl, docThumbUrl, docInfoUrl } from './docs.js'
 import { streamUrl, opusSupported, coverUrl } from './music.js'
 import { messagesPath, messagePath, attachmentUrl } from './mailclient.js'
 
@@ -165,6 +166,17 @@ function fileUrls(area, path, name) {
   return urls
 }
 
+// docUrlsOf: was ein Dokument offline braucht. Die Sicht Dokumente holt Datei und Vorschau über
+// die Nummer des Dokuments (Konten mit Recht nur an einer Kategorie haben keins am Ordner);
+// ohne Nummer wie eine Datei der Ablage.
+function docUrlsOf(docId, area, path, name) {
+  if (!docId) return fileUrls(area, path, name)
+  const urls = [docFileUrl(docId)]
+  if (fileKind(name || path) === 'pdf') urls.push(docInfoUrl(docId))
+  if (hasThumb(name || path)) urls.push(docThumbUrl(docId, 256), docThumbUrl(docId, 512))
+  return urls
+}
+
 async function walkFolder(area, path, out, depth = 0) {
   if (depth > 20 || out.length > LIMITS.folderFiles * 2) return []
   const listUrl = `/api/m/files/list?${new URLSearchParams({ area: String(area), path })}`
@@ -190,7 +202,7 @@ export async function plan(item) {
       break
     }
     case 'doc': {
-      out.files.push({ urls: fileUrls(item.area, item.path, item.name), mtime: item.mtime || 0, size: item.size || 0 })
+      out.files.push({ urls: docUrlsOf(item.docId, item.area, item.path, item.name), mtime: item.mtime || 0, size: item.size || 0 })
       out.lists.push(`/api/m/files/docs/item?${new URLSearchParams({ area: String(item.area), path: item.path })}`)
       break
     }
@@ -235,6 +247,7 @@ export async function plan(item) {
       if (st.status) p.set('status', st.status)
       for (const tg of st.tags) p.append('tag', String(tg))
       if (st.correspondent) p.set('correspondent', String(st.correspondent))
+      if (st.type) p.set('type', String(st.type))
       if (st.query) p.set('q', st.query)
       if (st.range && st.range !== 'custom') p.set('range', st.range)
       if (st.range === 'custom' && st.from) p.set('from', st.from)
@@ -245,7 +258,7 @@ export async function plan(item) {
       const list = await fetchJson('/api/m/files/docs?' + p)
       out.json[VIEW_KEY_PREFIX + item.viewId] = { view, items: list.items || [], total: list.total || 0 }
       for (const d of list.items || []) {
-        out.files.push({ urls: fileUrls(d.areaId, d.path, d.name || d.path), mtime: d.mtime || 0, size: d.size || 0 })
+        out.files.push({ urls: docUrlsOf(d.id, d.areaId, d.path, d.name || d.path), mtime: d.mtime || 0, size: d.size || 0 })
         out.lists.push(`/api/m/files/docs/item?${new URLSearchParams({ area: String(d.areaId), path: d.path })}`)
       }
       break
@@ -392,6 +405,7 @@ async function makeOfflineNow(item, onProgress, opts) {
     path: item.path,
     wikiId: item.wikiId,
     viewId: item.viewId,
+    docId: item.docId,
     accountId: item.accountId,
     folders: item.folders,
     mail: res.mail,

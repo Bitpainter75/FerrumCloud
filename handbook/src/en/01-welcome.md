@@ -91,6 +91,8 @@ If your phone isn't at hand, click **Phone not at hand? Use a recovery code** an
 
 The account menu at the top right shows under **Recovery codes** how many codes you have left. **Create new codes** makes a fresh set and invalidates all previous ones. When codes run low, a notice at the top of every page reminds you.
 
+Below the **Sign in** button, the **Help** link leads to this manual, even before you sign in.
+
 > **Tip:** After ten wrong attempts FerrumCloud blocks signing in for a few minutes. If you are locked out and have no code left, the [emergency access](12-administration.html#emergency-access) on the server helps.
 
 ## A tour of the interface
@@ -120,6 +122,7 @@ At the top right are the **bell** with your notifications and the **account menu
 - **Available offline**: what this device can read without a connection
 - **Recovery codes** (only with a second factor)
 - **Devices and app passwords**: for your phone, Thunderbird and Floccus
+- **Help**: this manual, see [Help](#help)
 - **About FerrumCloud**: version, license and all projects FerrumCloud builds on
 - **Language**: German, English or **Like the browser**
 - **Sign out**
@@ -145,3 +148,9 @@ The header on the phone is kept tidy: menu, section name, bell and account. Filt
 Almost everywhere, a click selects and a double-click opens. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects a whole range. A right-click opens the context menu. On the phone a tap opens, and a long press brings up the context menu.
 
 Questions appear as dialogs inside FerrumCloud. <kbd>Esc</kbd> closes the topmost dialog; if several are stacked, the one below stays open.
+
+### Help
+
+This manual is also built into FerrumCloud itself. **Help** in the account menu opens it in a new tab, right at the chapter for the page you are on: from your files the chapter [Files](03-files.html), from mail the chapter [Mail](06-mail.html), and so on. On a computer the quickest way is <kbd>F1</kbd>; on the phone use **More** and **Help**.
+
+The manual appears in the language you chose for FerrumCloud. At the top of the manual, **Back to FerrumCloud** takes you back to the app.

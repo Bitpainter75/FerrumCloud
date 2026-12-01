@@ -3,13 +3,19 @@
   // Datei. Mit Schreibrecht änderbar; jede Änderung wird sofort gespeichert. Eine Datei ohne
   // Dokumenteintrag wird beim ersten Speichern zum Dokument.
   import { untrack } from 'svelte'
+  import Icon from '../Icon.svelte'
   import TagPicker from './TagPicker.svelte'
   import CorrespondentPicker from './CorrespondentPicker.svelte'
+  import DocTypePicker from './DocTypePicker.svelte'
+  import { manageRoute } from '../../lib/files.js'
+  import { navigate } from '../../lib/router.svelte.js'
   import { getDoc, updateDoc } from '../../lib/docs.js'
   import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
-  let { area, path } = $props()
+  // isAdmin: Administratoren sehen, über welche Kategorien sie Zugriff auf das Dokument vergeben
+  // können (Rechte gibt es in der Sicht Dokumente nur an Kategorien, nicht am Dokument).
+  let { area, path, isAdmin = false } = $props()
 
   let doc = $state(null)
   let title = $state('')
@@ -52,6 +58,22 @@
     }
   }
 
+  // Kategorien des Dokuments, an denen Rechte vergeben werden (private Schlagworte nicht).
+  let grantLinks = $derived.by(() => {
+    if (!doc || !isAdmin) return []
+    const out = []
+    const corr = docData.correspondents.find((c) => c.id === doc.correspondentId)
+    if (corr) out.push({ kind: 'correspondents', id: corr.id, label: corr.name, icon: 'users' })
+    const type = docData.types.find((x) => x.id === doc.docTypeId)
+    if (type) out.push({ kind: 'types', id: type.id, label: type.name, icon: 'file' })
+    for (const tag of docData.tags.filter((x) => !x.private && (doc.tagIds || []).includes(x.id))) {
+      out.push({ kind: 'tags', id: tag.id, label: tag.name, icon: 'tag' })
+    }
+    const sp = docData.storagePaths.find((x) => x.id === doc.storagePathId && !x.private)
+    if (sp) out.push({ kind: 'storagepaths', id: sp.id, label: sp.name, icon: 'folder' })
+    return out
+  })
+
   function saveTitle() {
     if (doc && title !== (doc.title || '')) save({ title })
   }
@@ -72,6 +94,12 @@
       <span class="lbl">{t('docs.correspondent')}</span>
       <CorrespondentPicker value={doc.correspondentId} disabled={!canWrite} onchange={(id) => save({ correspondentId: id })} />
     </div>
+    {#if docData.types.length}
+      <div class="field">
+        <span class="lbl">{t('doctypes.type')}</span>
+        <DocTypePicker value={doc.docTypeId} disabled={!canWrite} onchange={(id) => save({ docTypeId: id })} />
+      </div>
+    {/if}
     <label>{t('docs.date')}
       <input type="date" value={doc.date} disabled={!canWrite} onchange={(e) => save({ date: e.currentTarget.value })} />
     </label>
@@ -86,6 +114,21 @@
           {#each docData.storagePaths as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
         </select>
       </label>
+    {/if}
+    {#if isAdmin && doc.id}
+      <div class="field">
+        <span class="lbl">{t('docgrants.access')}</span>
+        {#if grantLinks.length}
+          <p class="small">{t('docgrants.docHint')}</p>
+          <div class="links">
+            {#each grantLinks as g (g.kind + g.id)}
+              <button class="link" onclick={() => navigate(manageRoute(g.kind, g.id))} title={t('docgrants.button')}><Icon name={g.icon} size={14} />{g.label}</button>
+            {/each}
+          </div>
+        {:else}
+          <p class="small">{t('docgrants.docNone')}</p>
+        {/if}
+      </div>
     {/if}
     {#if moved}<p class="dim small">{t('storage.movedTo', { path: doc.path })}</p>{/if}
     {#each doc.warnings || [] as w (w)}<p class="error small">{t('error.' + w)}</p>{/each}
@@ -157,5 +200,24 @@
   .small {
     font-size: 0.8rem;
     margin: 0;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.8rem;
   }
 </style>

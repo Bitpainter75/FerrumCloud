@@ -37,7 +37,9 @@ nav.top .bar { display: flex; align-items: center; gap: 22px; height: 68px; padd
 .logo img { height: 34px; width: 34px; }
 .logo b { color: var(--accent); font-weight: 700; }
 .logo .kicker { margin: 0 0 0 6px; font-style: normal; }
-.links { margin-left: auto; }
+.links { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+.appback[hidden] { display: none !important; }
+.side .appback { display: none; }
 .links a { color: var(--muted); font-size: 14.5px; font-weight: 500; }
 .links a:hover { color: var(--text); text-decoration: none; }
 .lang { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 100px; padding: 3px; }
@@ -129,6 +131,7 @@ body.chooser h1 b { color: var(--accent); }
   .layout { grid-template-columns: 1fr; padding: 68px 16px 0; }
   .burger { display: flex; }
   .links, .logo .kicker { display: none; }
+  .side .appback { display: block; margin: 0 0 18px; font-weight: 600; }
   nav.top .bar { padding: 0 16px; gap: 14px; }
   .lang { margin-left: auto; }
   .side { position: fixed; z-index: 40; top: 68px; left: 0; width: min(320px, 86vw); background: var(--bg-2); border-right: 1px solid var(--line); padding: 20px 16px; transform: translateX(-102%); transition: transform .25s; }

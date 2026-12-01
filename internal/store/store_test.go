@@ -233,3 +233,86 @@ func TestConcurrentReadersAndWriters(t *testing.T) {
 		}
 	}
 }
+
+// TestDocGrantsMigrationDerivesOwner: Migration 34 leitet den Besitzer vorhandener Dokumente ab
+// (persönlicher Eingang, sonst persönlicher Bereich, sonst keiner); Rechte an Kategorien fallen
+// mit der Kategorie, dem Konto oder der Gruppe weg.
+func TestDocGrantsMigrationDerivesOwner(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "m.db")+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	for i := 0; i < 32; i++ {
+		if _, err := db.Exec(migrations[i]); err != nil {
+			t.Fatalf("migration %d: %v", i+1, err)
+		}
+	}
+	if _, err := db.Exec("PRAGMA user_version = 32"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`
+INSERT INTO users(id, username, password_hash, created_at) VALUES(1, 'anna', 'x', 1), (2, 'ben', 'x', 1);
+INSERT INTO groups(id, name, created_at) VALUES(5, 'Familie', 1);
+INSERT INTO areas(id, name, kind, root, owner_id, created_at) VALUES
+	(10, 'anna', 'personal', 'users/1-a', 1, 1), (11, 'ben', 'personal', 'users/2-b', 2, 1),
+	(12, 'Haushalt', 'shared', 'shared/12', NULL, 1);
+INSERT INTO inboxes(id, area_id, path, name, owner_id, created_at) VALUES
+	(20, 10, 'Eingang', 'Eingang', 1, 1), (21, 12, 'Post', 'Post', NULL, 1);
+INSERT INTO documents(id, area_id, path, status, inbox_id, added_at) VALUES
+	(100, 12, 'Archiv/a.pdf', 'filed', 20, 1),
+	(101, 11, 'Ablage/b.pdf', 'filed', NULL, 1),
+	(102, 12, 'Post/c.pdf', 'inbox', 21, 1),
+	(103, 12, 'Archiv/d.pdf', 'filed', NULL, 1);
+INSERT INTO tags(id, name, created_at) VALUES(30, 'Rechnung', 1);
+INSERT INTO correspondents(id, name, created_at) VALUES(31, 'Stadtwerke', 1);
+`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	want := map[int64]int64{100: 1, 101: 2, 102: 0, 103: 0}
+	for id, owner := range want {
+		var got sql.NullInt64
+		db.QueryRow("SELECT owner_id FROM documents WHERE id = ?", id).Scan(&got)
+		if got.Int64 != owner {
+			t.Errorf("document %d: owner %v, want %d", id, got, owner)
+		}
+	}
+	// Rechte: genau eines von Konto und Gruppe, Stufe 1 oder 2.
+	if _, err := db.Exec("INSERT INTO doc_grants(kind, target_id, user_id, group_id, level) VALUES('tag', 30, 1, 5, 1)"); err == nil {
+		t.Fatal("grant with user and group accepted")
+	}
+	if _, err := db.Exec("INSERT INTO doc_grants(kind, target_id, user_id, level) VALUES('tag', 30, 1, 3)"); err == nil {
+		t.Fatal("grant with level 3 accepted")
+	}
+	if _, err := db.Exec(`INSERT INTO doc_grants(kind, target_id, user_id, level) VALUES('tag', 30, 1, 1), ('correspondent', 31, 2, 2);
+		INSERT INTO doc_grants(kind, target_id, group_id, level) VALUES('correspondent', 31, 5, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	count := func() int {
+		var n int
+		db.QueryRow("SELECT COUNT(*) FROM doc_grants").Scan(&n)
+		return n
+	}
+	db.Exec("DELETE FROM tags WHERE id = 30")
+	if n := count(); n != 2 {
+		t.Fatalf("after deleting the tag: %d grants", n)
+	}
+	db.Exec("DELETE FROM groups WHERE id = 5")
+	db.Exec("DELETE FROM users WHERE id = 2")
+	if n := count(); n != 0 {
+		t.Fatalf("after deleting group and account: %d grants", n)
+	}
+	// Ein gelöschter Dokumententyp fällt am Dokument weg.
+	db.Exec("INSERT INTO doc_types(id, name, created_at) VALUES(40, 'Vertrag', 1)")
+	db.Exec("UPDATE documents SET doc_type_id = 40, sug_doc_type_id = 40 WHERE id = 103")
+	db.Exec("DELETE FROM doc_types WHERE id = 40")
+	var typ, sug sql.NullInt64
+	db.QueryRow("SELECT doc_type_id, sug_doc_type_id FROM documents WHERE id = 103").Scan(&typ, &sug)
+	if typ.Valid || sug.Valid {
+		t.Fatalf("type refs after delete: %v %v", typ, sug)
+	}
+}

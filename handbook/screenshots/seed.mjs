@@ -183,14 +183,22 @@ async function docs() {
   const corr = {}
   for (const [key, name] of Object.entries(Dd.correspondents)) corr[key] = (await anna.post(DO + '/correspondents', { name })).id
   const corrByName = Object.fromEntries(Object.entries(Dd.correspondents).map(([k, n]) => [n, corr[k]]))
+  // Dokumententypen mit Speicherpfad als Vorgabe; die Gruppe darf Rechnungen lesen (Zugriff über
+  // Kategorien).
+  const types = {}
+  for (const [key, [name, spKey]] of Object.entries(Dd.types || {})) types[key] = (await anna.post(DO + '/types', { name, storagePathId: spKey ? sp[spKey] : 0 })).id
+  if (types.invoice) {
+    await anna.put(DO + '/grants' + q({ kind: 'doc_type', id: types.invoice }), { grants: [{ groupId: state.ids.group, level: 1 }] }).catch((e) => log('Zugriff', e.message))
+  }
   const rule = (r) => anna.post(DO + '/rules', { enabled: true, shared: true, position: 0, match: 'any', contentMode: 'phrase', filenameMode: 'words', filenameContains: '', senderIs: '', targetAreaId: 0, targetPathTemplate: '', ...r })
   for (const r of Dd.rules) {
-    const { corr: ck, tags: tk, sp: sk, ...rest } = r
-    await rule({ ...rest, correspondentId: corr[ck], tagIds: tk.map((k) => tags[k]), storagePathId: sp[sk] })
+    const { corr: ck, tags: tk, sp: sk, type: tyk, ...rest } = r
+    await rule({ ...rest, correspondentId: corr[ck], docTypeId: types[tyk] || 0, tagIds: tk.map((k) => tags[k]), storagePathId: sp[sk] })
   }
   state.ids.tags = tags
   state.ids.storagePaths = sp
   state.ids.correspondents = corr
+  state.ids.types = types
 
   const dir = path.join(work, 'docs')
   fs.mkdirSync(dir, { recursive: true })
@@ -215,7 +223,8 @@ async function docs() {
     const correspondentId = s.correspondentId || corrByName[d.sender] || 0
     const tagIds = s.tagIds?.length ? s.tagIds : d.tax ? [tags.tax] : [tags.invoice]
     const storagePathId = s.storagePathId || (d.tax ? sp.tax : sp.invoices)
-    await anna.post(DO + '/file', { area: it.areaId, path: it.path, title: d.title, correspondentId, date: s.date || it.date || '', tagIds, storagePathId }).catch((e) => log('ablegen', d.file, e.message))
+    const docTypeId = s.docTypeId || (d.tax ? types.info : types.invoice) || 0
+    await anna.post(DO + '/file', { area: it.areaId, path: it.path, title: d.title, correspondentId, docTypeId, date: s.date || it.date || '', tagIds, storagePathId }).catch((e) => log('ablegen', d.file, e.message))
   }
   // Gespeicherte Ansichten
   for (const [name, tag, thisYear] of Dd.views) {

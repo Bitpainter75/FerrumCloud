@@ -14,7 +14,10 @@
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
 
-  let { title, onclose, children, actions, head, wide = false, large = false } = $props()
+  // inline: kein Dialog, sondern eine Karte im Fluss der Seite (ohne Kopf, Fuß, Hintergrund und
+  // ESC), damit ein Dialog auch als Inhalt einer Seite dienen kann (Verwalten in der Sicht
+  // Dokumente); die Knöpfe des Fußes übernimmt dann die Leiste der Seite.
+  let { title, onclose, children, actions, head, wide = false, large = false, inline = false } = $props()
 
   // Der Dialog hängt am Ende der Seite (portal) wie die Aufklappmenüs: so liegt er über
   // Player-Leiste, unterer Leiste und Volldarstellung des Players, auch wenn er aus einem Teil
@@ -33,7 +36,7 @@
   let vv = $state(null)
   onMount(() => {
     const v = window.visualViewport
-    if (!v) return
+    if (!v || inline) return
     const update = () => {
       // Nur bei merklicher Abweichung setzen (Tastatur, Zoom); sonst gilt das CSS.
       const off = document.documentElement.clientHeight - v.height > 40 || v.offsetTop > 0
@@ -50,6 +53,7 @@
 
   const token = {}
   onMount(() => {
+    if (inline) return
     stack.push(token)
     return () => {
       const i = stack.indexOf(token)
@@ -78,6 +82,11 @@
 
 <svelte:window onkeydown={onkey} />
 
+{#if inline}
+  <div class="inline card" aria-label={title}>
+    <div class="ibody">{@render children?.()}</div>
+  </div>
+{:else}
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
   class="backdrop"
@@ -99,6 +108,7 @@
     {#if actions}<footer>{@render actions()}</footer>{/if}
   </div>
 </div>
+{/if}
 
 <style>
   .backdrop {
@@ -151,6 +161,14 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+
+  .inline {
+    padding: 0;
+  }
+
+  .ibody {
+    padding: 12px 16px;
   }
 
   .body {

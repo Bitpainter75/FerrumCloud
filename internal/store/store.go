@@ -1350,4 +1350,62 @@ CREATE TABLE trash_library_root_targets (
 );
 CREATE INDEX trash_library_root_targets_trash ON trash_library_root_targets(trash_id);
 `,
+	// 33: Dokumententypen der Sicht Dokumente (etwa "Rechnung", "Vertrag"), gemeinsam und von
+	// Administratoren verwaltet wie Korrespondenten, mit Speicherpfad als Vorgabe. Ein Dokument
+	// trägt seinen Typ und den Vorschlag einer Regel; Regeln können einen Typ vorschlagen. Wird
+	// ein Typ gelöscht, fallen die Verweise weg (ON DELETE SET NULL).
+	`
+CREATE TABLE doc_types (
+	id              INTEGER PRIMARY KEY,
+	name            TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+	storage_path_id INTEGER REFERENCES storage_paths(id) ON DELETE SET NULL,
+	created_at      INTEGER NOT NULL
+);
+ALTER TABLE documents ADD COLUMN doc_type_id INTEGER REFERENCES doc_types(id) ON DELETE SET NULL;
+ALTER TABLE documents ADD COLUMN sug_doc_type_id INTEGER REFERENCES doc_types(id) ON DELETE SET NULL;
+CREATE INDEX documents_doc_type ON documents(doc_type_id);
+ALTER TABLE rules ADD COLUMN doc_type_id INTEGER REFERENCES doc_types(id) ON DELETE SET NULL;
+`,
+	// 34: Rechte der Sicht Dokumente an Kategorien statt an Ordnern. doc_grants gibt einem Konto
+	// oder einer Gruppe auf ein gemeinsames Schlagwort, einen Korrespondenten, einen Speicherpfad
+	// oder einen Dokumententyp die Stufe Lesen (1) oder Bearbeiten (2). Konto oder Gruppe
+	// gelöscht räumt über Fremdschlüssel ab, die Kategorie gelöscht über Trigger (target_id ist
+	// je Art eine andere Tabelle). documents.owner_id ist, wer das Dokument hereingebracht hat;
+	// bestehende Dokumente bekommen den Besitzer ihres persönlichen Eingangs, sonst den ihres
+	// persönlichen Bereichs, sonst keinen. doc_origins merkt sich zusätzlich das Konto, das eine
+	// Datei in einen gemeinsamen Eingang gebracht hat.
+	`
+CREATE TABLE doc_grants (
+	id        INTEGER PRIMARY KEY,
+	kind      TEXT    NOT NULL CHECK (kind IN ('tag', 'correspondent', 'storage_path', 'doc_type')),
+	target_id INTEGER NOT NULL,
+	user_id   INTEGER REFERENCES users(id) ON DELETE CASCADE,
+	group_id  INTEGER REFERENCES groups(id) ON DELETE CASCADE,
+	level     INTEGER NOT NULL CHECK (level IN (1, 2)),
+	CHECK ((user_id IS NULL) <> (group_id IS NULL))
+);
+CREATE UNIQUE INDEX doc_grants_user ON doc_grants(kind, target_id, user_id) WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX doc_grants_group ON doc_grants(kind, target_id, group_id) WHERE group_id IS NOT NULL;
+CREATE INDEX doc_grants_u ON doc_grants(user_id);
+CREATE INDEX doc_grants_g ON doc_grants(group_id);
+CREATE TRIGGER doc_grants_tag_gone AFTER DELETE ON tags BEGIN
+	DELETE FROM doc_grants WHERE kind = 'tag' AND target_id = OLD.id;
+END;
+CREATE TRIGGER doc_grants_correspondent_gone AFTER DELETE ON correspondents BEGIN
+	DELETE FROM doc_grants WHERE kind = 'correspondent' AND target_id = OLD.id;
+END;
+CREATE TRIGGER doc_grants_storage_path_gone AFTER DELETE ON storage_paths BEGIN
+	DELETE FROM doc_grants WHERE kind = 'storage_path' AND target_id = OLD.id;
+END;
+CREATE TRIGGER doc_grants_doc_type_gone AFTER DELETE ON doc_types BEGIN
+	DELETE FROM doc_grants WHERE kind = 'doc_type' AND target_id = OLD.id;
+END;
+ALTER TABLE documents ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+UPDATE documents SET owner_id = (SELECT i.owner_id FROM inboxes i WHERE i.id = documents.inbox_id)
+	WHERE inbox_id IS NOT NULL;
+UPDATE documents SET owner_id = (SELECT a.owner_id FROM areas a WHERE a.id = documents.area_id AND a.kind = 'personal')
+	WHERE owner_id IS NULL;
+CREATE INDEX documents_owner ON documents(owner_id);
+ALTER TABLE doc_origins ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+`,
 }

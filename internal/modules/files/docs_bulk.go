@@ -29,10 +29,14 @@ func (m *Module) handleDocFacets(w http.ResponseWriter, r *http.Request) {
 	}
 	readable := make(map[int64]bool, len(res.hits))
 	corr := map[int64]int{}
+	types := map[int64]int{}
 	for _, h := range res.hits {
 		readable[h.d.ID] = true
 		if c := effectiveCorrespondent(h.d); c != 0 {
 			corr[c]++
+		}
+		if t := effectiveDocType(h.d); t != 0 {
+			types[t]++
 		}
 	}
 	// Erst alle Zeilen lesen, dann zählen: SQLite hat nur eine Verbindung.
@@ -77,7 +81,19 @@ func (m *Module) handleDocFacets(w http.ResponseWriter, r *http.Request) {
 		"total":          len(res.hits),
 		"tags":           facetList(tags),
 		"correspondents": facetList(corr),
+		"types":          facetList(types),
 	})
+}
+
+// effectiveDocType: der gesetzte Dokumententyp, im Eingang ohne gesetzten der vorgeschlagene.
+func effectiveDocType(d docRow) int64 {
+	if d.DocTypeID != 0 {
+		return d.DocTypeID
+	}
+	if d.Status == "inbox" {
+		return d.Sug.DocTypeID
+	}
+	return 0
 }
 
 // effectiveCorrespondent: der gesetzte Korrespondent, im Eingang ohne gesetzten der
@@ -109,6 +125,8 @@ type docBulkReq struct {
 	TagIDs          []int64 `json:"tagIds"`
 	CorrespondentID int64   `json:"correspondentId"`
 	Date            string  `json:"date"`
+	// DocTypeID für "setDocType" (0 entfernt ihn).
+	DocTypeID int64 `json:"docTypeId"`
 	// Ablegen: immer über einen Speicherpfad (StoragePathID, sonst der des Dokuments bzw. die
 	// Vorgabe); mit UseSuggestion füllt der Vorschlag leere Angaben. TargetAreaID und TargetPath
 	// zählen nicht mehr.
@@ -142,7 +160,7 @@ func (m *Module) handleDocBulk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch req.Action {
-	case "addTags", "removeTags", "setCorrespondent", "setDate", "setStoragePath", "file", "delete", "reprocess":
+	case "addTags", "removeTags", "setCorrespondent", "setDocType", "setDate", "setStoragePath", "file", "delete", "reprocess":
 	default:
 		m.fail(w, errBadRequest)
 		return
@@ -171,6 +189,11 @@ func (m *Module) handleDocBulk(w http.ResponseWriter, r *http.Request) {
 			m.fail(w, errInvalidCorr)
 			return
 		}
+	case "setDocType":
+		if req.DocTypeID != 0 && !m.docTypeExists(ctx, req.DocTypeID) {
+			m.fail(w, errInvalidType)
+			return
+		}
 	case "setDate":
 		if !validDocDate(req.Date) {
 			m.fail(w, errInvalidDate)
@@ -191,9 +214,10 @@ func (m *Module) handleDocBulk(w http.ResponseWriter, r *http.Request) {
 	done := 0
 	errs := []bulkError{}
 	warnings := []bulkError{}
+	acc := m.docAccessor(v)
 	for _, id := range dedupIDs(req.IDs) {
 		warn := ""
-		err := m.bulkOne(ctx, v, id, req, visible, &warn)
+		err := m.bulkOne(ctx, v, acc, id, req, visible, &warn)
 		if warn != "" {
 			warnings = append(warnings, bulkError{ID: id, Error: warn})
 		}
@@ -212,9 +236,10 @@ func (m *Module) handleDocBulk(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"done": done, "errors": errs, "warnings": warnings})
 }
 
-// bulkOne führt die Aktion an einem Dokument aus.
+// bulkOne führt die Aktion an einem Dokument aus. Rechte nach der Zugriffsregel der Sicht
+// Dokumente: ohne Stufe not_found, Ändern, Ablegen und Löschen mit Stufe Bearbeiten.
 // warn bekommt, was beim Nachziehen nicht ging (das Dokument ist trotzdem geändert).
-func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkReq, visible map[int64]bool, warn *string) error {
+func (m *Module) bulkOne(ctx context.Context, v *Viewer, acc *docAcc, id int64, req docBulkReq, visible map[int64]bool, warn *string) error {
 	d, err := m.docByID(ctx, id)
 	if err != nil {
 		return errNotFound
@@ -223,7 +248,7 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 	if err != nil {
 		return errNotFound
 	}
-	lvl := v.Level(a, d.Path)
+	lvl := acc.level(ctx, d)
 	if lvl < Read {
 		return errNotFound
 	}
@@ -239,7 +264,7 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 		_, err := m.db.ExecContext(ctx, "UPDATE documents SET ocr_state = 'pending' WHERE id = ?", d.ID)
 		return err
 	case "delete":
-		if v.Level(a, parentOf(d.Path)) < Write {
+		if lvl < Write {
 			return errForbidden
 		}
 		root, err := m.areas.Open(a)
@@ -252,7 +277,7 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 		if d.Status != "inbox" {
 			return errNotInInbox
 		}
-		fr := docFileReq{Area: a.ID, Path: d.Path, Title: d.Title, CorrespondentID: d.CorrespondentID, Date: d.Date}
+		fr := docFileReq{ID: d.ID, Title: d.Title, CorrespondentID: d.CorrespondentID, Date: d.Date}
 		if req.StoragePathID != 0 {
 			sp := req.StoragePathID
 			fr.StoragePathID = &sp
@@ -276,6 +301,10 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 			if len(fr.TagIDs) == 0 {
 				fr.TagIDs = filterIDs(d.Sug.TagIDs, visible)
 			}
+			if d.DocTypeID == 0 && d.Sug.DocTypeID != 0 && m.docTypeExists(ctx, d.Sug.DocTypeID) {
+				t := d.Sug.DocTypeID
+				fr.DocTypeID = &t
+			}
 		}
 		_, _, err = m.fileDoc(ctx, v, fr)
 		return err
@@ -296,6 +325,8 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 		meta.TagIDs = &next
 	case "setCorrespondent":
 		meta.CorrespondentID = &req.CorrespondentID
+	case "setDocType":
+		meta.DocTypeID = &req.DocTypeID
 	case "setDate":
 		meta.Date = &req.Date
 	case "setStoragePath":
@@ -305,7 +336,7 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, id int64, req docBulkRe
 	if err != nil {
 		return err
 	}
-	if _, err := m.applyMeta(ctx, tx, a, d.Path, meta, visible); err != nil {
+	if _, err := m.applyMeta(ctx, tx, a, d.Path, meta, visible, v.User.ID); err != nil {
 		tx.Rollback()
 		return err
 	}

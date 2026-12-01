@@ -512,11 +512,10 @@ func (m *Module) storeMail(ctx context.Context, raw []byte, mb Mailbox, inbox In
 			return written, err
 		}
 		written = append(written, p)
-		if sender != "" {
-			if _, err := m.db.ExecContext(ctx, `INSERT OR REPLACE INTO doc_origins(area_id, path, sender, created_at)
-				VALUES(?, ?, ?, ?)`, area.ID, p, sender, m.now().Unix()); err != nil {
-				return written, err
-			}
+		// Absender für die Regel "Absender ist", Besitzer des Postfachs als Besitzer des Dokuments.
+		if _, err := m.db.ExecContext(ctx, `INSERT OR REPLACE INTO doc_origins(area_id, path, sender, created_at, owner_id)
+			VALUES(?, ?, ?, ?, ?)`, area.ID, p, sender, m.now().Unix(), nullID(mb.ownerID)); err != nil {
+			return written, err
 		}
 	}
 	return written, nil

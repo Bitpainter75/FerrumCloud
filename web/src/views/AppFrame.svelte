@@ -17,7 +17,7 @@
   import AppPasswordsDialog from './AppPasswordsDialog.svelte'
   import { offline, forgetAll, pendingWrites } from '../lib/offlinestore.svelte.js'
   import { askConfirm } from '../lib/ask.svelte.js'
-  import { t, languages, setLanguage } from '../lib/i18n.js'
+  import { t, languages, setLanguage, currentLanguage } from '../lib/i18n.js'
   import { post } from '../lib/api.js'
   import { navigate, route } from '../lib/router.svelte.js'
   import { untrack } from 'svelte'
@@ -28,6 +28,7 @@
   import { nav } from '../lib/navstate.svelte.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
   import { docData } from '../lib/docstore.svelte.js'
+  import { helpUrlForRoute, isHelpKey } from '../lib/help.js'
 
   // navPanel: Name der Leistenbreite (panels.svelte.js); die Wiki-Ansicht hat eine eigene.
   // fitDesk: am Rechner füllt die Seite genau die Höhe des Fensters und rollt nur innen (Zwei-Fenster-
@@ -83,12 +84,25 @@
   // Untere Leiste auf dem Handy: die ersten Abschnitte, dazu "Mehr" (Schublade mit allen).
   let tabs = $derived(rail.filter((e) => ['overview', 'files', 'docs', 'mail'].includes(e.id)))
 
+  // Hilfe: das eingebaute Handbuch in der Sprache der Oberfläche, beim Kapitel der offenen Seite,
+  // in einem neuen Tab. F1 öffnet es von überall (die Zwei-Fenster-Ansicht belegt F1 nicht).
+  let helpHref = $derived(helpUrlForRoute(currentLanguage(), route.current))
+  function openHelp() {
+    window.open(helpHref, '_blank', 'noopener')
+  }
+  function onKey(e) {
+    if (e.defaultPrevented || !isHelpKey(e)) return
+    e.preventDefault()
+    openHelp()
+  }
+
   let userItems = $derived([
     { icon: 'palette', label: t('appearance.title'), action: () => (dialog = 'appearance') },
     { icon: 'bell', label: t('push.title'), action: () => (dialog = 'push') },
     { icon: 'download', label: t('offline.title'), action: () => (dialog = 'offline') },
     ...(me.totpEnabled ? [{ icon: 'key', label: t('recovery.title'), action: () => (dialog = 'recovery') }] : []),
     { icon: 'devices', label: t('apppw.title'), action: () => (dialog = 'apppw') },
+    { icon: 'help', label: t('help.title'), action: openHelp },
     { icon: 'info', label: t('about.title'), action: () => (dialog = 'about') },
     { section: t('frame.language') },
     { icon: 'globe', label: t('frame.languageBrowser'), active: !me.language, action: () => chooseLanguage('') },
@@ -98,12 +112,14 @@
   ])
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 <div class="frame" class:fit-desk={fitDesk} class:fit-phone={fitPhone} style="--nav-width: {panelWidth(navPanel)}px">
   <aside class="rail-col"><WorkbenchRail /></aside>
   <aside class="side" class:open={drawer} class:empty={!sidebar}>
     <Resizer name={navPanel} side="left" label={t('panel.resize')} />
     <div class="side-head"><SearchField onsubmit={() => (drawer = false)} /></div>
-    <div class="drawer-grid"><WorkbenchRail grid onpick={() => (drawer = false)} /></div>
+    <div class="drawer-grid"><WorkbenchRail grid {helpHref} onpick={() => (drawer = false)} /></div>
     {#if sectionLabel}<div class="section-label">{t(sectionLabel)}</div>{/if}
     <div class="side-body">{@render sidebar?.()}</div>
   </aside>

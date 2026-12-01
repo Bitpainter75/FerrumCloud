@@ -71,6 +71,7 @@ export const iconMap = {
   heading: 'text-h',
   heart: 'heart',
   'heart-fill': 'heart:fill',
+  help: 'question',
   history: 'clock-counter-clockwise',
   home: 'house',
   image: 'image',

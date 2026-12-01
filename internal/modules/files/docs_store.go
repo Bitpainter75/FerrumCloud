@@ -27,6 +27,8 @@ var (
 	errInvalidRule   = apiError{400, "invalid_rule"}
 	errInvalidRegex  = apiError{400, "invalid_regex"}
 	errNotInInbox    = apiError{409, "not_in_inbox"}
+	errInvalidType   = apiError{400, "invalid_doc_type"}
+	errTypeNameTaken = apiError{409, "doc_type_name_taken"}
 )
 
 var colorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -39,7 +41,9 @@ type Tag struct {
 	Private bool   `json:"private"`
 	// StoragePathID: Speicherpfad als Vorgabe für Dokumente mit diesem Schlagwort (0: keiner).
 	StoragePathID int64 `json:"storagePathId"`
-	ownerID       int64
+	// GrantCount: Zahl der Rechte an diesem Schlagwort (nur gemeinsame können welche haben).
+	GrantCount int `json:"grantCount"`
+	ownerID    int64
 }
 
 // Correspondent ist ein Absender oder Partner eines Dokuments.
@@ -49,6 +53,8 @@ type Correspondent struct {
 	Documents int    `json:"documents"`
 	// StoragePathID: Speicherpfad als Vorgabe für Dokumente dieses Korrespondenten (0: keiner).
 	StoragePathID int64 `json:"storagePathId"`
+	// GrantCount: Zahl der Rechte an diesem Korrespondenten.
+	GrantCount int `json:"grantCount"`
 }
 
 // Inbox ist ein als Eingang markierter Ordner.
@@ -89,6 +95,10 @@ type docRow struct {
 	OriginalName  string
 	Checksum      string
 	DuplicateOf   int64
+	// DocTypeID: Dokumententyp (0: keiner). OwnerID: wer das Dokument hereingebracht hat (0:
+	// unbekannt); hat immer Stufe Bearbeiten (docAccess).
+	DocTypeID int64
+	OwnerID   int64
 }
 
 // validLabel prüft Namen von Schlagworten, Korrespondenten, Eingängen und Regeln.
@@ -257,15 +267,18 @@ func personalInboxKey(userID int64) string {
 const docColumns = `d.id, d.area_id, d.path, d.title, ifnull(d.correspondent_id, 0), d.doc_date, d.status,
 	ifnull(d.inbox_id, 0), d.ocr_state, d.added_at, d.filed_at, d.sug_title, d.sug_correspondent_id, d.sug_tag_ids,
 	d.sug_date, d.sug_target_area_id, d.sug_target_path, d.sug_rule_ids, d.sender, ifnull(d.storage_path_id, 0),
-	d.path_managed, d.original_name, d.checksum, ifnull(d.duplicate_of, 0), d.sug_storage_path_id`
+	d.path_managed, d.original_name, d.checksum, ifnull(d.duplicate_of, 0), d.sug_storage_path_id,
+	ifnull(d.doc_type_id, 0), ifnull(d.sug_doc_type_id, 0), ifnull(d.owner_id, 0)`
 
-func scanDoc(row interface{ Scan(...any) error }) (docRow, error) {
+// scanDoc liest eine Zeile mit docColumns; extra sind weitere Spalten dahinter.
+func scanDoc(row interface{ Scan(...any) error }, extra ...any) (docRow, error) {
 	var d docRow
 	var sugTags, sugRules string
-	err := row.Scan(&d.ID, &d.AreaID, &d.Path, &d.Title, &d.CorrespondentID, &d.Date, &d.Status, &d.InboxID, &d.OCR,
+	dest := []any{&d.ID, &d.AreaID, &d.Path, &d.Title, &d.CorrespondentID, &d.Date, &d.Status, &d.InboxID, &d.OCR,
 		&d.AddedAt, &d.FiledAt, &d.Sug.Title, &d.Sug.CorrespondentID, &sugTags, &d.Sug.Date, &d.Sug.TargetAreaID,
 		&d.Sug.TargetPath, &sugRules, &d.Sender, &d.StoragePathID, &d.PathManaged, &d.OriginalName, &d.Checksum,
-		&d.DuplicateOf, &d.Sug.StoragePathID)
+		&d.DuplicateOf, &d.Sug.StoragePathID, &d.DocTypeID, &d.Sug.DocTypeID, &d.OwnerID}
+	err := row.Scan(append(dest, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return docRow{}, errNotADocument
 	}
@@ -342,14 +355,14 @@ func setDocTags(ctx context.Context, tx *sql.Tx, docID int64, ids []int64, visib
 
 const ruleColumns = `id, name, ifnull(owner_id, 0), enabled, position, match_mode, content_contains, filename_contains,
 	ifnull(correspondent_id, 0), tag_ids, target_area_id, target_path_template, title_template, content_mode,
-	filename_mode, sender_is, ifnull(storage_path_id, 0)`
+	filename_mode, sender_is, ifnull(storage_path_id, 0), ifnull(doc_type_id, 0)`
 
 func scanRule(row interface{ Scan(...any) error }) (Rule, error) {
 	var r Rule
 	var tagIDs string
 	err := row.Scan(&r.ID, &r.Name, &r.ownerID, &r.Enabled, &r.Position, &r.Match, &r.ContentContains, &r.FilenameContains,
 		&r.CorrespondentID, &tagIDs, &r.TargetAreaID, &r.TargetPathTemplate, &r.TitleTemplate, &r.ContentMode,
-		&r.FilenameMode, &r.SenderIs, &r.StoragePathID)
+		&r.FilenameMode, &r.SenderIs, &r.StoragePathID, &r.DocTypeID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Rule{}, errNotFound
 	}

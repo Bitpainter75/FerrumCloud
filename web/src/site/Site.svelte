@@ -5,13 +5,14 @@
   // rechts, Zurück und Weiter unten. Angemeldet mit Schreibrecht führt "Bearbeiten" zur selben
   // Seite in der Wiki-Ansicht. Navigiert wird über die History-API ohne Neuladen; Adresse
   // /p/<slug>/<seitenpfad ohne .md>.
-  import { onMount, tick } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
   import Icon from '../views/Icon.svelte'
   import WikiTreeNode from '../views/wiki/WikiTreeNode.svelte'
   import Toc from './Toc.svelte'
   import Resizer from '../views/Resizer.svelte'
   import { panelStyle } from '../lib/panels.svelte.js'
   import { createScrollSpy } from '../lib/scrollspy.js'
+  import { expandTrail, loadOpenChapters, saveOpenChapters } from '../lib/wiki.js'
   import { t } from '../lib/i18n.js'
   import { renderMarkdown, enhanceMarkdown } from '../lib/markdown.js'
   import { snippetParts } from '../lib/files.js'
@@ -52,7 +53,9 @@
   let activeId = $state('')
   let drawer = $state(false)
   let contentEl = $state()
-  let open = $state(new Set())
+  // Aufgeklappte Kapitel, je veröffentlichter Seite im Browser gemerkt.
+  const openKey = 'site-' + slug
+  let open = $state(loadOpenChapters(openKey))
 
   let query = $state('')
   let hits = $state(null)
@@ -65,18 +68,21 @@
   let currentPath = $derived(page?.path ?? '')
   let trail = $derived(page && currentPath ? treeTrail(tree, currentPath) : [])
 
-  // Aufklappen bis zur aktuellen Seite, wie in der Wiki-Ansicht.
+  function setOpen(next) {
+    open = next
+    saveOpenChapters(openKey, next)
+  }
+
+  // Aufklappen bis zur aktuellen Seite, wie in der Wiki-Ansicht einmal je Seite, damit sich auch
+  // die Kapitel auf dem Weg zuklappen lassen.
+  let expandedFor = null
   $effect(() => {
-    if (!trail.length) return
-    const next = new Set(open)
-    let changed = false
-    for (const n of trail) {
-      if (n.isDir && !next.has(n.path)) {
-        next.add(n.path)
-        changed = true
-      }
-    }
-    if (changed) open = next
+    const p = currentPath
+    const tr = trail
+    if (!tr.length || p === expandedFor) return
+    expandedFor = p
+    const next = untrack(() => expandTrail(open, tr))
+    if (next) setOpen(next)
   })
 
   // --- Aussehen ---
@@ -183,7 +189,7 @@
   function toggle(key) {
     const next = new Set(open)
     next.has(key) ? next.delete(key) : next.add(key)
-    open = next
+    setOpen(next)
   }
 
   // Ziele in Markdown wie in der Wiki-Ansicht: relative Pfade, Seiten des Wikis ("/kapitel/seite")

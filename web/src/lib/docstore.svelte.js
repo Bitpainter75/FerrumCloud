@@ -1,11 +1,20 @@
-// Gemeinsamer Stand der Schlagworte, Korrespondenten und Eingänge für alle Teile der Oberfläche
+// Gemeinsamer Stand der Schlagworte, Korrespondenten, Dokumententypen und Eingänge für alle Teile der Oberfläche
 // (Ansicht Dokumente, Detailleiste, linke Leiste). Einmal geladen, nach Änderungen neu geholt.
-import { listTags, listCorrespondents, listInboxes, createTag, createCorrespondent, nextTagColor, docFacets, listStoragePaths } from './docs.js'
+import { listTags, listCorrespondents, listInboxes, createTag, createCorrespondent, nextTagColor, docFacets, listStoragePaths, listDocTypes, createDocType } from './docs.js'
 import { listViews } from './docviews.js'
 
-// facets: Zahl der lesbaren Dokumente je Schlagwort und Korrespondent ({tags: {id: n},
-// correspondents: {id: n}}) für die linke Leiste.
-export const docData = $state({ tags: [], correspondents: [], inboxes: [], views: [], storagePaths: [], facets: { tags: {}, correspondents: {} }, loaded: false })
+// facets: Zahl der lesbaren Dokumente je Schlagwort, Korrespondent und Dokumententyp ({tags:
+// {id: n}, correspondents: {id: n}, types: {id: n}}) für die linke Leiste.
+export const docData = $state({
+  tags: [],
+  correspondents: [],
+  types: [],
+  inboxes: [],
+  views: [],
+  storagePaths: [],
+  facets: { tags: {}, correspondents: {}, types: {} },
+  loaded: false,
+})
 
 // byName sortiert alphabetisch nach der Sprache des Browsers: Umlaute an ihren Platz (Ä bei A),
 // Groß und Klein egal, Zahlen natürlich ("Rechnung 2" vor "Rechnung 10"). Der Server sortiert
@@ -14,6 +23,7 @@ export const byName = (list) =>
   [...(list || [])].sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base', numeric: true }))
 
 const toMap = (list) => Object.fromEntries((list || []).map((f) => [f.id, f.count]))
+const facetsOf = (f) => ({ tags: toMap(f.tags), correspondents: toMap(f.correspondents), types: toMap(f.types) })
 
 let pending = null
 
@@ -28,13 +38,15 @@ export function loadDocData() {
     listViews(true).catch(() => []),
     docFacets().catch(() => null),
     listStoragePaths().catch(() => []),
-  ]).then(([tags, correspondents, inboxes, views, facets, storagePaths]) => {
+    listDocTypes().catch(() => []),
+  ]).then(([tags, correspondents, inboxes, views, facets, storagePaths, types]) => {
     docData.storagePaths = byName(storagePaths)
+    docData.types = byName(types)
     docData.tags = byName(tags)
     docData.correspondents = byName(correspondents)
     docData.inboxes = inboxes
     docData.views = views
-    if (facets) docData.facets = { tags: toMap(facets.tags), correspondents: toMap(facets.correspondents) }
+    if (facets) docData.facets = facetsOf(facets)
     docData.loaded = true
     pending = null
   })
@@ -52,7 +64,7 @@ export async function reloadInboxes() {
 // reloadFacets holt die Zahlen für die linke Leiste neu (nach Änderungen an Dokumenten).
 export async function reloadFacets() {
   const f = await docFacets().catch(() => null)
-  if (f) docData.facets = { tags: toMap(f.tags), correspondents: toMap(f.correspondents) }
+  if (f) docData.facets = facetsOf(f)
 }
 
 // reloadStoragePaths holt die Speicherpfade neu.
@@ -60,11 +72,17 @@ export async function reloadStoragePaths() {
   docData.storagePaths = byName(await listStoragePaths().catch(() => docData.storagePaths))
 }
 
-// reloadLists holt Schlagworte und Korrespondenten neu (etwa nach Änderung eines Speicherpfads).
+// reloadLists holt Schlagworte, Korrespondenten und Dokumententypen neu (etwa nach Änderung eines
+// Speicherpfads).
 export async function reloadLists() {
-  const [tags, correspondents] = await Promise.all([listTags().catch(() => null), listCorrespondents().catch(() => null)])
+  const [tags, correspondents, types] = await Promise.all([
+    listTags().catch(() => null),
+    listCorrespondents().catch(() => null),
+    listDocTypes().catch(() => null),
+  ])
   if (tags) docData.tags = byName(tags)
   if (correspondents) docData.correspondents = byName(correspondents)
+  if (types) docData.types = byName(types)
 }
 
 // reloadViews holt die gespeicherten Ansichten samt Trefferzahl neu.
@@ -83,4 +101,10 @@ export async function addCorrespondent(name) {
   const c = await createCorrespondent(name.trim())
   docData.correspondents = byName([...docData.correspondents, c])
   return c
+}
+
+export async function addDocType(name) {
+  const x = await createDocType(name.trim())
+  docData.types = byName([...docData.types, x])
+  return x
 }

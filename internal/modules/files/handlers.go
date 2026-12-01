@@ -60,6 +60,10 @@ func (m *Module) fail(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
 	default:
 		m.log.Error("files", "error", err)
+		if status, code, ok := fsErrorCode(err); ok {
+			writeJSON(w, status, map[string]string{"error": code})
+			return
+		}
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal"})
 	}
 }
@@ -513,6 +517,7 @@ func (m *Module) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.reindex(t.area, written)
+	m.noteInboxOrigin(r.Context(), t.area.ID, written, v.User.ID)
 	m.kickIfInbox(r.Context(), t.area.ID, parentOf(written))
 	writeJSON(w, http.StatusCreated, map[string]string{"path": written})
 }
@@ -691,6 +696,9 @@ func errorCode(err error) string {
 	case errors.Is(err, errBadPath), errors.Is(err, errBadName):
 		return "invalid_name"
 	}
+	if _, code, ok := fsErrorCode(err); ok {
+		return code
+	}
 	return "internal"
 }
 
@@ -793,7 +801,7 @@ func (m *Module) handleMove(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if err != nil {
-			if errorCode(err) == "internal" {
+			if _, _, fsErr := fsErrorCode(err); fsErr || errorCode(err) == "internal" {
 				m.log.Error("move", "path", p, "error", err)
 			}
 			errs = append(errs, itemError{Path: p, Error: errorCode(err)})
@@ -860,7 +868,7 @@ func (m *Module) handleDelete(w http.ResponseWriter, r *http.Request) {
 			return m.moveToTrash(r.Context(), root, a, clean, v.User.ID)
 		}()
 		if err != nil {
-			if errorCode(err) == "internal" {
+			if _, _, fsErr := fsErrorCode(err); fsErr || errorCode(err) == "internal" {
 				m.log.Error("delete", "path", p, "error", err)
 			}
 			errs = append(errs, itemError{Path: p, Error: errorCode(err)})
@@ -1191,10 +1199,23 @@ func (m *Module) handleSearch(w http.ResponseWriter, r *http.Request) {
 			sf.Tags = append(sf.Tags, id)
 		}
 	}
-	hits, err := m.index.Search(r.Context(), v, q.Get("q"), queryArea(r), limit, sf)
+	// Dateien nach dem Ordnerrecht der Ablage, dazu Dokumente, die das Konto nach der
+	// Zugriffsregel der Sicht Dokumente lesen darf (mit docId).
+	readable, err := m.readableDocs(r.Context(), v)
 	if err != nil {
 		m.fail(w, err)
 		return
+	}
+	allow := func(a Area, p string) bool {
+		return readable[docKey{a.ID, p}] != 0 || v.Level(a, p) >= Read
+	}
+	hits, err := m.index.SearchAllow(r.Context(), allow, q.Get("q"), queryArea(r), limit, sf)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	for i := range hits {
+		hits[i].DocID = readable[docKey{hits[i].AreaID, hits[i].Path}]
 	}
 	writeJSON(w, http.StatusOK, hits)
 }

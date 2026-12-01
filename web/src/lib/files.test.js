@@ -14,6 +14,7 @@ import {
   snippetParts,
   kindRoute,
   docsRoute,
+  manageRoute,
   sortEntries,
   hasThumb,
   thumbUrl,
@@ -110,6 +111,12 @@ describe('filters and sorting', () => {
     expect(parseRest('docs?tag=5').tag).toBe(5)
     expect(parseRest('docs?correspondent=9').correspondent).toBe(9)
     expect(parseRest('docs?tag=x').tag).toBeUndefined()
+    expect(docsRoute(null, null, { type: 2 })).toBe('/m/files/docs?type=2')
+    expect(parseRest('docs?type=2').type).toBe(2)
+    expect(parseRest(manageRoute('types').slice('/m/files/'.length))).toEqual({ area: null, path: '', docs: true, manage: 'types', inbox: null, view: null })
+    expect(parseRest('docs/manage/unbekannt').manage).toBe('correspondents')
+    expect(manageRoute('tags', 4)).toBe('/m/files/docs/manage/tags?grant=4')
+    expect(parseRest('docs/manage/tags?grant=4').grant).toBe(4)
     expect(parseRest('3/a?x=1')).toEqual({ area: 3, path: 'a' })
     expect(parseRest(kindRoute('audio').slice('/m/files/'.length)).kind).toBe('audio')
   })

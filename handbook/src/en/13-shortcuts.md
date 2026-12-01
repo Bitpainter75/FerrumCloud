@@ -11,6 +11,7 @@ Here are all of FerrumCloud's keyboard shortcuts to look up. On a Mac, use the C
 
 | Key | Action |
 |---|---|
+| <kbd>F1</kbd> | Open the help for the current page in a new tab |
 | <kbd>Esc</kbd> | Close the topmost dialog, menu or viewer |
 | Double-click on the edge of a panel | Reset the width of the panel |
 | <kbd>Left arrow</kbd> and <kbd>Right arrow</kbd> on the edge of a panel | Make the panel narrower or wider |

@@ -42,6 +42,7 @@ const ui = {
     menu: 'Kapitel',
     close: 'Schließen',
     repo: 'Quelltext auf GitHub',
+    app: 'Zurück zu FerrumCloud',
     footer: 'FerrumCloud ist freie Software unter AGPL-3.0.',
     missing: 'Bild folgt',
     tableChapter: 'Kapitel',
@@ -59,6 +60,7 @@ const ui = {
     menu: 'Chapters',
     close: 'Close',
     repo: 'Source code on GitHub',
+    app: 'Back to FerrumCloud',
     footer: 'FerrumCloud is free software under the AGPL-3.0.',
     missing: 'Screenshot to come',
     tableChapter: 'Chapter',
@@ -237,11 +239,12 @@ ${chapter.description ? `<meta name="description" content="${esc(chapter.descrip
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="${esc(t.menu)}"><span></span><span></span><span></span></button>
   <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">${esc(t.manual)}</em></a>
-  <div class="links"><a href="${repoUrl}">${esc(t.repo)}</a></div>
+  <div class="links"><a class="appback" href="/" hidden>${esc(t.app)}</a><a class="repo" href="${repoUrl}">${esc(t.repo)}</a></div>
   <div class="lang">${langSwitch}</div>
 </div></nav>
 <div class="layout">
 <aside class="side"><div class="sidein">
+  <a class="appback" href="/" hidden>${esc(t.app)}</a>
   <p class="kicker">${esc(t.contents)}</p>
   <ol class="chap">${side}</ol>
 </div></aside>
@@ -260,7 +263,8 @@ ${rendered.html}</article>
 `
 }
 
-// Startseite ganz oben: leitet nach der Sprache des Browsers weiter.
+// Startseite ganz oben: leitet nach der Sprache des Browsers weiter (assets/lang.js, kein
+// Inline-Skript, damit die Seite auch unter der Inhaltsrichtlinie der App unter /help/ läuft).
 function rootIndex() {
   return `<!doctype html>
 <html lang="en">
@@ -271,12 +275,7 @@ function rootIndex() {
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="stylesheet" href="assets/docs.css">
-<script>
-(function () {
-  var l = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
-  location.replace((/^de\\b/i.test(l) ? 'de' : 'en') + '/index.html');
-})();
-</script>
+<script src="assets/lang.js"></script>
 </head>
 <body class="chooser">
 <main>
@@ -321,6 +320,7 @@ function checkLinks(lang, built) {
 fs.mkdirSync(path.join(outDir, 'assets', 'fonts'), { recursive: true })
 fs.copyFileSync(path.join(here, 'src', 'docs.css'), path.join(outDir, 'assets', 'docs.css'))
 fs.copyFileSync(path.join(here, 'src', 'docs.js'), path.join(outDir, 'assets', 'docs.js'))
+fs.copyFileSync(path.join(here, 'src', 'lang.js'), path.join(outDir, 'assets', 'lang.js'))
 fs.copyFileSync(path.join(root, 'branding', 'FerrumCloud_Icon.png'), path.join(outDir, 'assets', 'icon.png'))
 const fontDir = path.join(root, 'web/node_modules/@fontsource')
 for (const [pkg, weights] of [

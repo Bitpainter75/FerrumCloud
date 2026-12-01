@@ -154,6 +154,39 @@ export function trailTo(nodes, page) {
   return []
 }
 
+// expandTrail gibt die aufgeklappten Kapitel samt allen Kapiteln auf dem Weg zur Seite zurück,
+// oder null, wenn schon alle offen sind.
+export function expandTrail(open, trail) {
+  const next = new Set(open)
+  let changed = false
+  for (const n of trail || []) {
+    if (n.isDir && !next.has(n.path)) {
+      next.add(n.path)
+      changed = true
+    }
+  }
+  return changed ? next : null
+}
+
+// Aufgeklappte Kapitel je Wiki bzw. veröffentlichter Seite, im Browser gemerkt.
+export function loadOpenChapters(key) {
+  try {
+    const list = JSON.parse(localStorage.getItem('fnx-wiki-open-' + key) || '[]')
+    return new Set(Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+export function saveOpenChapters(key, open) {
+  try {
+    // Begrenzt, damit ein großes Wiki den Speicher nicht füllt.
+    localStorage.setItem('fnx-wiki-open-' + key, JSON.stringify([...open].slice(-500)))
+  } catch {
+    // nicht gemerkt
+  }
+}
+
 // moveName verschiebt name in der Liste names an die Stelle von target (davor oder danach).
 export function moveName(names, name, target, after = false) {
   const list = names.filter((n) => n !== name)

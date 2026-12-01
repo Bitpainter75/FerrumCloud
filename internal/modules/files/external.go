@@ -76,6 +76,7 @@ func (m *Module) WriteFileAs(ctx context.Context, u auth.User, areaID int64, dir
 		return "", err
 	}
 	m.reindex(t.area, parentOf(written))
+	m.noteInboxOrigin(ctx, t.area.ID, written, u.ID)
 	m.kickIfInbox(ctx, t.area.ID, parentOf(written))
 	return written, nil
 }
@@ -168,15 +169,29 @@ type DocumentRef struct {
 }
 
 // DocumentAt liefert die Datei an areaID/p, wenn das Konto sie lesen darf, samt Angaben des
-// Dokuments, falls es eines ist. Ordner ergeben not_found.
+// Dokuments, falls es eines ist. Ein Dokument darf es lesen, wenn die Zugriffsregel der Sicht
+// Dokumente es erlaubt (docAccess) oder das Ordnerrecht der Ablage; eine gewöhnliche Datei nur
+// nach dem Ordnerrecht. Ordner ergeben not_found.
 func (m *Module) DocumentAt(ctx context.Context, u auth.User, areaID int64, p string) (DocumentRef, error) {
 	v, err := m.access.ViewerFor(ctx, u)
 	if err != nil {
 		return DocumentRef{}, err
 	}
-	t, err := m.resolve(ctx, v, areaID, p, Read)
-	if err != nil {
-		return DocumentRef{}, err
+	var t target
+	if clean, cerr := cleanRel(p); cerr == nil && clean != "" {
+		if d, derr := m.docAt(ctx, areaID, clean); derr == nil && m.docAccess(ctx, v, d) >= Read {
+			if a, aerr := m.areas.Get(ctx, areaID); aerr == nil {
+				t = target{area: a, path: clean, level: Read}
+				if err := m.noSymlink(a, clean); err != nil {
+					return DocumentRef{}, err
+				}
+			}
+		}
+	}
+	if t.path == "" {
+		if t, err = m.resolve(ctx, v, areaID, p, Read); err != nil {
+			return DocumentRef{}, err
+		}
 	}
 	if t.path == "" {
 		return DocumentRef{}, errNotFound
@@ -203,7 +218,8 @@ func (m *Module) DocumentAt(ctx context.Context, u auth.User, areaID int64, p st
 }
 
 // DocumentByID liefert das Dokument mit der Nummer id an seinem heutigen Ort (Dokumente ziehen
-// beim Umbenennen und Verschieben mit), wenn das Konto die Datei lesen darf; sonst not_found.
+// beim Umbenennen und Verschieben mit), wenn das Konto es lesen darf (wie DocumentAt); sonst
+// not_found.
 func (m *Module) DocumentByID(ctx context.Context, u auth.User, id int64) (DocumentRef, error) {
 	d, err := m.docByID(ctx, id)
 	if err != nil {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveRelative, relativeLink, parseFileUrl, isMarkdown } from './wiki.js'
+import { resolveRelative, relativeLink, parseFileUrl, isMarkdown, expandTrail, loadOpenChapters, saveOpenChapters } from './wiki.js'
 
 describe('resolveRelative', () => {
   it('resolves against the folder of the page', () => {
@@ -111,5 +111,37 @@ describe('wiki view helpers', () => {
   it('makes file names from titles', () => {
     expect(slugify('Über Größe & Maß')).toBe('ueber-groesse-mass')
     expect(slugify('  ')).toBe('seite')
+  })
+})
+
+describe('expandTrail', () => {
+  const trail = [{ path: 'W/a', isDir: true }, { path: 'W/a/b', isDir: true }, { path: 'W/a/b/c.md', isDir: false }]
+  it('opens every chapter on the way to the page', () => {
+    expect([...expandTrail(new Set(), trail)]).toEqual(['W/a', 'W/a/b'])
+  })
+  it('keeps other open chapters', () => {
+    expect([...expandTrail(new Set(['W/x']), trail)].sort()).toEqual(['W/a', 'W/a/b', 'W/x'])
+  })
+  it('returns null when nothing changes', () => {
+    expect(expandTrail(new Set(['W/a', 'W/a/b']), trail)).toBeNull()
+    expect(expandTrail(new Set(), [])).toBeNull()
+  })
+})
+
+describe('open chapters storage', () => {
+  it('round-trips and ignores garbage', () => {
+    const store = {}
+    globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = String(v)) }
+    try {
+      saveOpenChapters('7', new Set(['W/a', 'W/b']))
+      expect([...loadOpenChapters('7')]).toEqual(['W/a', 'W/b'])
+      expect(loadOpenChapters('8').size).toBe(0)
+      store['fnx-wiki-open-9'] = '{"x":1}'
+      expect(loadOpenChapters('9').size).toBe(0)
+      store['fnx-wiki-open-10'] = 'kaputt'
+      expect(loadOpenChapters('10').size).toBe(0)
+    } finally {
+      delete globalThis.localStorage
+    }
   })
 })

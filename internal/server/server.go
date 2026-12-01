@@ -146,6 +146,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found")
 	})
+	mux.Handle("/help/", helpHandler(s.o.Static))
 	mux.Handle("/", spaHandler(s.o.Static))
 
 	h := securityHeaders(csrf(mux))

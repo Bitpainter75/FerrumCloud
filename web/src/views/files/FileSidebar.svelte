@@ -8,21 +8,23 @@
   import { get } from '../../lib/api.js'
   import { t } from '../../lib/i18n.js'
   import { formatBytes } from '../../lib/format.js'
-  import { baseName } from '../../lib/files.js'
+  import { baseName, manageKinds } from '../../lib/files.js'
   import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { getOverview, worstState, dotClass, backupPath } from '../../lib/backup.js'
 
   // dropTarget: Ablageziel für gezogene Einträge, an jeden Knoten des Ordnerbaums weitergereicht.
   let { areas, current, kind, version, onnavigate, ontrash, onareas, onshares, sharesActive = false, isAdmin, dropTarget = null,
-    docs = null, ondocs } = $props()
-  // docs: { inbox, view, tag, correspondent } wenn die Ansicht Dokumente offen ist, sonst null;
-  // ondocs(inbox, view, filter) öffnet sie, mit view eine gespeicherte Ansicht, mit filter
-  // ({tag} oder {correspondent}) gefiltert.
+    docs = null, ondocs, onmanage } = $props()
+  // docs: { inbox, view, tag, correspondent, type, manage } wenn die Ansicht Dokumente offen ist,
+  // sonst null; ondocs(inbox, view, filter) öffnet sie, mit view eine gespeicherte Ansicht, mit
+  // filter ({tag}, {correspondent} oder {type}) gefiltert. onmanage(art) öffnet eine Seite unter
+  // "Verwalten" (Korrespondenten, Schlagworte, Dokumententypen, ...).
 
   let usage = $state(null)
 
-  // Aufgeklappte Gruppen "Schlagworte" und "Korrespondenten" unter Dokumente, je Browser gemerkt.
+  // Aufgeklappte Gruppen "Schlagworte", "Korrespondenten", "Dokumententypen" und "Verwalten" unter
+  // Dokumente, je Browser gemerkt.
   // Einmal beim Laden gelesen, nie beim Zeichnen geschrieben.
   function loadOpen(key) {
     try {
@@ -31,7 +33,7 @@
       return false
     }
   }
-  let openGroups = $state({ tags: loadOpen('tags'), correspondents: loadOpen('correspondents') })
+  let openGroups = $state({ tags: loadOpen('tags'), correspondents: loadOpen('correspondents'), types: loadOpen('types'), manage: loadOpen('manage') })
 
   function toggleGroup(key) {
     openGroups[key] = !openGroups[key]
@@ -42,13 +44,21 @@
     }
   }
 
-  // Nur Schlagworte und Korrespondenten mit lesbaren Dokumenten, nach Namen.
+  // Symbole der Seiten unter "Verwalten".
+  const manageIcons = { correspondents: 'users', tags: 'tag', types: 'file', storagepaths: 'folder', rules: 'wand', inboxes: 'inbox', mailboxes: 'mail', views: 'filter' }
+
+  // Nur Schlagworte, Korrespondenten und Dokumententypen mit lesbaren Dokumenten, nach Namen.
   let tagFacets = $derived(
     docData.tags.filter((x) => docData.facets.tags[x.id] > 0).sort((a, b) => a.name.localeCompare(b.name)),
   )
   let corrFacets = $derived(
     docData.correspondents.filter((x) => docData.facets.correspondents[x.id] > 0).sort((a, b) => a.name.localeCompare(b.name)),
   )
+  let typeFacets = $derived(
+    docData.types.filter((x) => docData.facets.types?.[x.id] > 0).sort((a, b) => a.name.localeCompare(b.name)),
+  )
+  // Ist eine Seite unter "Verwalten" offen, bleibt die Gruppe aufgeklappt.
+  let manageOpen = $derived(openGroups.manage || !!docs?.manage)
 
   onMount(async () => {
     usage = await get('/m/files/usage').catch(() => null)
@@ -94,7 +104,7 @@
   {/each}
 
   <div class="section">{t('docs.section')}</div>
-  <button class="item" class:here={docs && !docs.inbox && !docs.view && !docs.tag && !docs.correspondent} onclick={() => ondocs?.(null)}>
+  <button class="item" class:here={docs && !docs.inbox && !docs.view && !docs.tag && !docs.correspondent && !docs.type && !docs.manage} onclick={() => ondocs?.(null)}>
     <Icon name="file-text" size={18} /><span>{t('docs.all')}</span>
   </button>
   {#each docData.views.filter((v) => v.showInSidebar) as view (view.id)}
@@ -134,6 +144,29 @@
         </button>
       {/each}
     {/if}
+  {/if}
+  {#if typeFacets.length}
+    <button class="item group" aria-expanded={openGroups.types} onclick={() => toggleGroup('types')}>
+      <Icon name={openGroups.types ? 'chevron-down' : 'chevron-right'} size={16} /><span class="grow">{t('doctypes.title')}</span>
+    </button>
+    {#if openGroups.types}
+      {#each typeFacets as x (x.id)}
+        <button class="item sub" class:here={docs?.type === x.id} onclick={() => ondocs?.(null, null, { type: x.id })}>
+          <Icon name="file" size={14} /><span class="grow">{x.name}</span>
+          <span class="count-dim">{docData.facets.types[x.id]}</span>
+        </button>
+      {/each}
+    {/if}
+  {/if}
+  <button class="item group" aria-expanded={manageOpen} onclick={() => toggleGroup('manage')}>
+    <Icon name={manageOpen ? 'chevron-down' : 'chevron-right'} size={16} /><span class="grow">{t('docs.manage')}</span>
+  </button>
+  {#if manageOpen}
+    {#each manageKinds as k (k)}
+      <button class="item sub" class:here={docs?.manage === k} onclick={() => onmanage?.(k)}>
+        <Icon name={manageIcons[k]} size={14} /><span class="grow">{t('docmanage.' + k)}</span>
+      </button>
+    {/each}
   {/if}
 
 

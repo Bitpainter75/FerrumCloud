@@ -4,6 +4,8 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+# Das fertige Handbuch (im Repository gebaut) kopiert der Bau nach dist/help, siehe vite.config.js.
+COPY handbook/site/ /src/handbook/site/
 RUN npm run build
 
 FROM docker.io/library/golang:1.27-alpine AS build

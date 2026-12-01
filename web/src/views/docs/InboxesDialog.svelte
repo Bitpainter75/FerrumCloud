@@ -10,7 +10,12 @@
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
-  let { areas, onclose } = $props()
+  // inline: als Inhalt der Seite "Eingänge" unter Verwalten; "Neu" kommt dann über add().
+  let { areas, onclose, inline = false } = $props()
+
+  export function add() {
+    choosing = true
+  }
 
   let error = $state('')
   let choosing = $state(false)
@@ -43,7 +48,7 @@
   }
 </script>
 
-<Dialog title={t('docs.manageInboxes')} {onclose}>
+<Dialog title={t('docs.manageInboxes')} {onclose} {inline}>
   <p class="dim">{t('docs.inboxesHint')}</p>
   {#if error}<p class="error">{error}</p>{/if}
   {#each docData.inboxes as inbox (inbox.id)}
@@ -55,6 +60,8 @@
       </div>
       {#if inbox.canManage}<button class="plain" title={t('files.remove')} onclick={() => remove(inbox)}><Icon name="close" size={16} /></button>{/if}
     </div>
+  {:else}
+    <p class="dim">{t('docmanage.empty')}</p>
   {/each}
   {#snippet actions()}
     <button onclick={onclose}>{t('files.close')}</button>

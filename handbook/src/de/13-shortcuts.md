@@ -11,6 +11,7 @@ Hier stehen alle Tastenkürzel von FerrumCloud zum Nachschlagen. Auf einem Mac n
 
 | Taste | Wirkung |
 |---|---|
+| <kbd>F1</kbd> | Hilfe zur aktuellen Seite in einem neuen Tab öffnen |
 | <kbd>Esc</kbd> | Obersten Dialog, Menü oder Betrachter schließen |
 | Doppelklick auf die Kante einer Leiste | Breite der Leiste zurücksetzen |
 | <kbd>Pfeil links</kbd> und <kbd>Pfeil rechts</kbd> auf der Kante einer Leiste | Leiste schmaler oder breiter |

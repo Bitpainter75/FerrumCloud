@@ -3,6 +3,7 @@
   // "Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}". Gemeinsame ändern nur
   // Administratoren, private nur ihr Besitzer. Ändert sich eine Vorlage, ziehen abgelegte
   // Dokumente nach; vorher zeigt die Vorschau, wie viele es betrifft.
+  import { untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { docData, reloadStoragePaths, reloadLists } from '../../lib/docstore.svelte.js'
@@ -11,7 +12,10 @@
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
-  let { me, areas = [], onclose } = $props()
+  // initial: gesetzt (ein Speicherpfad oder null für neu), öffnet der Dialog gleich das Formular
+  // und schließt nach Speichern oder Abbrechen (Seite "Speicherpfade" unter Verwalten).
+  let { me, areas = [], onclose, initial = undefined } = $props()
+  const direct = untrack(() => initial !== undefined)
 
   // edit: der bearbeitete Eintrag ({id: 0} für neu) oder null für die Liste.
   let edit = $state(null)
@@ -35,6 +39,8 @@
     edit = { ...sp }
     schedulePreview()
   }
+
+  if (direct) untrack(() => (initial ? startEdit(initial) : startNew()))
 
   function schedulePreview() {
     clearTimeout(timer)
@@ -80,6 +86,7 @@
       }
       await reloadStoragePaths()
       edit = null
+      if (direct) onclose?.()
     } catch (err) {
       error = errorText(err)
     } finally {
@@ -99,7 +106,7 @@
   }
 </script>
 
-<Dialog title={t('storage.title')} {onclose} wide>
+<Dialog title={direct ? (initial?.id ? t('storage.edit') : t('storage.add')) : t('storage.title')} {onclose} wide>
   {#if error}<p class="error">{error}</p>{/if}
   {#if edit}
     <form class="edit" onsubmit={save}>
@@ -130,7 +137,7 @@
         <label class="check"><input type="checkbox" bind:checked={edit.private} disabled={!me.isAdmin} />{t('docs.private')}</label>
       {/if}
       <div class="actions">
-        <button type="button" onclick={() => (edit = null)}>{t('files.cancel')}</button>
+        <button type="button" onclick={() => (direct ? onclose?.() : (edit = null))}>{t('files.cancel')}</button>
         <button class="accent" disabled={busy}>{t('storage.save')}</button>
       </div>
     </form>

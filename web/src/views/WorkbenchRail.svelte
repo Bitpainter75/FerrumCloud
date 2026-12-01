@@ -1,7 +1,7 @@
 <script>
   // Symbolleiste ganz links der Gestaltung "Werkbank": je Abschnitt ein Symbol, der aktive mit
   // Akzentfläche, Zahlen als kleines Abzeichen. grid: dieselben Einträge als Raster mit Text
-  // (Schublade auf dem Handy, "Mehr").
+  // (Schublade auf dem Handy, "Mehr"); helpHref hängt dort zusätzlich die Hilfe an.
   import { onMount, onDestroy } from 'svelte'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
@@ -13,7 +13,7 @@
   import { docData, ensureDocData, reloadInboxes } from '../lib/docstore.svelte.js'
   import { logoUrl } from '../lib/instance.svelte.js'
 
-  let { grid = false, onpick = null } = $props()
+  let { grid = false, onpick = null, helpHref = '' } = $props()
 
   let timer
   onMount(() => {
@@ -55,6 +55,12 @@
         <span class="lbl">{t(e.label)}</span>
       </button>
     {/each}
+    {#if helpHref}
+      <a class="cell" href={helpHref} target="_blank" rel="noopener" onclick={() => onpick?.()}>
+        <span class="ico"><Icon name="help" size={22} /></span>
+        <span class="lbl">{t('help.title')}</span>
+      </a>
+    {/if}
   </div>
 {:else}
   <nav class="rail" aria-label={t('nav.all')}>
@@ -190,6 +196,7 @@
     background: var(--surface);
     color: var(--text);
     font-size: 0.78rem;
+    text-decoration: none;
   }
 
   .cell.here {

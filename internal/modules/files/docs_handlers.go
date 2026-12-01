@@ -24,6 +24,7 @@ type Document struct {
 	Mtime           int64      `json:"mtime"`
 	Title           string     `json:"title"`
 	CorrespondentID int64      `json:"correspondentId"`
+	DocTypeID       int64      `json:"docTypeId"`
 	Date            string     `json:"date"`
 	TagIDs          []int64    `json:"tagIds"`
 	Status          string     `json:"status"`
@@ -32,7 +33,9 @@ type Document struct {
 	AddedAt         int64      `json:"addedAt"`
 	FiledAt         int64      `json:"filedAt"`
 	Suggestion      Suggestion `json:"suggestion"`
-	Level           Level      `json:"level"`
+	// Level: bei Dokumenten die Stufe nach der Zugriffsregel der Sicht Dokumente (1 Lesen,
+	// 2 Bearbeiten), bei gewöhnlichen Dateien ohne Eintrag das Ordnerrecht der Ablage.
+	Level Level `json:"level"`
 	// StoragePathID: am Dokument gewählter Speicherpfad; PathManaged: der Ort stammt aus einer
 	// Vorlage und zieht bei Änderungen nach.
 	StoragePathID int64 `json:"storagePathId"`
@@ -58,7 +61,7 @@ func pathID(r *http.Request) int64 {
 
 // toDocument baut die Antwort für ein Dokument. visible sind die Schlagworte, die das Konto
 // sehen darf; nur sie erscheinen, auch im Vorschlag.
-func (m *Module) toDocument(ctx context.Context, v *Viewer, a Area, d docRow, size, mtime int64, visible map[int64]bool) (Document, error) {
+func (m *Module) toDocument(ctx context.Context, acc *docAcc, a Area, d docRow, size, mtime int64, visible map[int64]bool) (Document, error) {
 	tags, err := m.docTags(ctx, d.ID, visible)
 	if err != nil {
 		return Document{}, err
@@ -70,13 +73,13 @@ func (m *Module) toDocument(ctx context.Context, v *Viewer, a Area, d docRow, si
 	}
 	doc := Document{
 		ID: d.ID, AreaID: a.ID, AreaName: a.Name, Path: d.Path, Name: lastSegment(d.Path), Size: size, Mtime: mtime,
-		Title: d.Title, CorrespondentID: d.CorrespondentID, Date: d.Date, TagIDs: tags, Status: d.Status,
-		InboxID: d.InboxID, OCR: d.OCR, AddedAt: d.AddedAt, FiledAt: d.FiledAt, Suggestion: sug,
-		Level: v.Level(a, d.Path), StoragePathID: d.StoragePathID, PathManaged: d.PathManaged,
+		Title: d.Title, CorrespondentID: d.CorrespondentID, DocTypeID: d.DocTypeID, Date: d.Date, TagIDs: tags,
+		Status: d.Status, InboxID: d.InboxID, OCR: d.OCR, AddedAt: d.AddedAt, FiledAt: d.FiledAt, Suggestion: sug,
+		Level: acc.level(ctx, d), StoragePathID: d.StoragePathID, PathManaged: d.PathManaged,
 	}
 	if d.DuplicateOf != 0 {
-		if o, err := m.docByID(ctx, d.DuplicateOf); err == nil {
-			if oa, err := m.areas.Get(ctx, o.AreaID); err == nil && v.Level(oa, o.Path) >= Read {
+		if o, err := m.docByID(ctx, d.DuplicateOf); err == nil && acc.level(ctx, o) >= Read {
+			if oa, err := m.areas.Get(ctx, o.AreaID); err == nil {
 				title := o.Title
 				if title == "" {
 					title = baseTitle(lastSegment(o.Path))
@@ -123,7 +126,7 @@ func (m *Module) docResponse(ctx context.Context, v *Viewer, a Area, p string) (
 	if err != nil {
 		return Document{}, err
 	}
-	return m.toDocument(ctx, v, a, d, size, mtime, visible)
+	return m.toDocument(ctx, m.docAccessor(v), a, d, size, mtime, visible)
 }
 
 // --- Eingänge ---
@@ -164,44 +167,34 @@ func (m *Module) handleInboxes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// inboxCounts zählt je Eingang die wartenden Dokumente, die das Konto sehen darf.
+// inboxCounts zählt je Eingang die wartenden Dokumente, die das Konto sehen darf (Zugriffsregel
+// der Sicht Dokumente).
 func (m *Module) inboxCounts(ctx context.Context, v *Viewer) (map[int64]int, error) {
-	rows, err := m.db.QueryContext(ctx, `SELECT inbox_id, area_id, path FROM documents
-		WHERE trash_id IS NULL AND status = 'inbox' AND inbox_id IS NOT NULL`)
+	rows, err := m.db.QueryContext(ctx, "SELECT "+docColumns+` FROM documents d
+		WHERE d.trash_id IS NULL AND d.status = 'inbox' AND d.inbox_id IS NOT NULL`)
 	if err != nil {
 		return nil, err
 	}
-	// Erst alle Zeilen lesen, dann Bereiche laden: SQLite hat nur eine Verbindung, eine Abfrage
-	// bei offener Ergebnismenge wartete ewig.
-	type row struct {
-		inbox, areaID int64
-		path          string
-	}
-	var list []row
+	// Erst alle Zeilen lesen, dann prüfen: innerhalb einer offenen Ergebnismenge nie weiter
+	// fragen.
+	var list []docRow
 	for rows.Next() {
-		var x row
-		if err := rows.Scan(&x.inbox, &x.areaID, &x.path); err != nil {
+		d, err := scanDoc(rows)
+		if err != nil {
 			rows.Close()
 			return nil, err
 		}
-		list = append(list, x)
+		list = append(list, d)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	areas := map[int64]Area{}
+	acc := m.docAccessor(v)
 	out := map[int64]int{}
-	for _, x := range list {
-		a, ok := areas[x.areaID]
-		if !ok {
-			if a, err = m.areas.Get(ctx, x.areaID); err != nil {
-				continue
-			}
-			areas[x.areaID] = a
-		}
-		if v.Level(a, x.path) >= Read {
-			out[x.inbox]++
+	for _, d := range list {
+		if acc.level(ctx, d) >= Read {
+			out[d.InboxID]++
 		}
 	}
 	return out, nil
@@ -307,6 +300,7 @@ func (m *Module) handleDocs(w http.ResponseWriter, r *http.Request) {
 		From: q.Get("from"), To: q.Get("to"), Range: q.Get("range")}
 	f.Inbox, _ = strconv.ParseInt(q.Get("inbox"), 10, 64)
 	f.Correspondent, _ = strconv.ParseInt(q.Get("correspondent"), 10, 64)
+	f.Type, _ = strconv.ParseInt(q.Get("type"), 10, 64)
 	f.Duplicates = q.Get("duplicates") == "1"
 	for _, t := range q["tag"] {
 		id, _ := strconv.ParseInt(t, 10, 64)
@@ -332,7 +326,7 @@ func (m *Module) handleDocs(w http.ResponseWriter, r *http.Request) {
 	end := min(offset+limit, len(res.hits))
 	items := make([]Document, 0, end-offset)
 	for _, h := range res.hits[offset:end] {
-		doc, err := m.toDocument(r.Context(), v, res.areas[h.d.AreaID], h.d, h.size, h.mtime, res.visible)
+		doc, err := m.toDocument(r.Context(), res.acc, res.areas[h.d.AreaID], h.d, h.size, h.mtime, res.visible)
 		if err != nil {
 			m.fail(w, err)
 			return
@@ -348,8 +342,10 @@ type docFilter struct {
 	Status        string
 	Inbox         int64
 	Correspondent int64
-	Tags          []int64
-	Q             string
+	// Type: Dokumententyp; im Eingang zählt wie beim Korrespondenten der Vorschlag.
+	Type int64
+	Tags []int64
+	Q    string
 	// From und To: Dokumentdatum (sonst Eingangsdatum) von bis, YYYY-MM-DD, je einschließlich.
 	// Range ist ein mitwandernder Zeitraum (thisYear, lastYear, last30) und geht From/To vor.
 	From  string
@@ -398,12 +394,14 @@ type docResult struct {
 	hits    []docHit
 	areas   map[int64]Area
 	visible map[int64]bool
+	acc     *docAcc
 }
 
-// findDocs sucht die Dokumente zu einem Filter, gefiltert durch die Rechte des Kontos. Ein
-// Schlagwort, das das Konto nicht sieht, ergibt eine leere Liste.
+// findDocs sucht die Dokumente zu einem Filter, gefiltert durch die Zugriffsregel der Sicht
+// Dokumente (docAcc.level, nie die Ordnerrechte). Ein Schlagwort, das das Konto nicht sieht,
+// ergibt eine leere Liste.
 func (m *Module) findDocs(ctx context.Context, v *Viewer, f docFilter) (docResult, error) {
-	res := docResult{areas: map[int64]Area{}}
+	res := docResult{areas: map[int64]Area{}, acc: m.docAccessor(v)}
 	visible, err := m.visibleTagSet(ctx, v.User.ID)
 	if err != nil {
 		return res, err
@@ -425,6 +423,10 @@ func (m *Module) findDocs(ctx context.Context, v *Viewer, f docFilter) (docResul
 		// sonst fände der Filter Dokumente erst nach dem Ablegen.
 		where = append(where, "(d.correspondent_id = ? OR (d.status = 'inbox' AND ifnull(d.correspondent_id, 0) = 0 AND d.sug_correspondent_id = ?))")
 		args = append(args, f.Correspondent, f.Correspondent)
+	}
+	if f.Type > 0 {
+		where = append(where, "(d.doc_type_id = ? OR (d.status = 'inbox' AND ifnull(d.doc_type_id, 0) = 0 AND d.sug_doc_type_id = ?))")
+		args = append(args, f.Type, f.Type)
 	}
 	for _, id := range f.Tags {
 		if !visible[id] {
@@ -487,17 +489,12 @@ func (m *Module) findDocs(ctx context.Context, v *Viewer, f docFilter) (docResul
 	var all []docHit
 	for rows.Next() {
 		var h docHit
-		var sugTags, sugRules string
-		err := rows.Scan(&h.d.ID, &h.d.AreaID, &h.d.Path, &h.d.Title, &h.d.CorrespondentID, &h.d.Date, &h.d.Status,
-			&h.d.InboxID, &h.d.OCR, &h.d.AddedAt, &h.d.FiledAt, &h.d.Sug.Title, &h.d.Sug.CorrespondentID, &sugTags,
-			&h.d.Sug.Date, &h.d.Sug.TargetAreaID, &h.d.Sug.TargetPath, &sugRules, &h.d.Sender, &h.d.StoragePathID,
-			&h.d.PathManaged, &h.d.OriginalName, &h.d.Checksum, &h.d.DuplicateOf, &h.d.Sug.StoragePathID, &h.size, &h.mtime)
+		d, err := scanDoc(rows, &h.size, &h.mtime)
 		if err != nil {
 			rows.Close()
 			return res, err
 		}
-		h.d.Sug.TagIDs = splitIDs(sugTags)
-		h.d.Sug.RuleIDs = splitIDs(sugRules)
+		h.d = d
 		all = append(all, h)
 	}
 	if err := rows.Err(); err != nil {
@@ -505,8 +502,14 @@ func (m *Module) findDocs(ctx context.Context, v *Viewer, f docFilter) (docResul
 		return res, err
 	}
 	rows.Close()
-	// Rechte erst nach dem Lesen: SQLite hat nur eine Verbindung.
+	// Rechte erst nach dem Lesen: innerhalb einer offenen Ergebnismenge nie weiter fragen.
+	if len(all) > 20 {
+		res.acc.preloadTags(ctx)
+	}
 	for _, h := range all {
+		if res.acc.level(ctx, h.d) < Read {
+			continue
+		}
 		a, ok := res.areas[h.d.AreaID]
 		if !ok {
 			if a, err = m.areas.Get(ctx, h.d.AreaID); err != nil {
@@ -514,9 +517,7 @@ func (m *Module) findDocs(ctx context.Context, v *Viewer, f docFilter) (docResul
 			}
 			res.areas[h.d.AreaID] = a
 		}
-		if v.Level(a, h.d.Path) >= Read {
-			res.hits = append(res.hits, h)
-		}
+		res.hits = append(res.hits, h)
 	}
 	return res, nil
 }
@@ -548,18 +549,18 @@ func (m *Module) docFile(t target) error {
 	return nil
 }
 
+// handleDocGet liefert ein Dokument über ?id= oder ?area=&path=. Dokumente nach der
+// Zugriffsregel der Sicht Dokumente; eine gewöhnliche Datei ohne Eintrag (leere Angaben) nach
+// dem Ordnerrecht der Ablage.
 func (m *Module) handleDocGet(w http.ResponseWriter, r *http.Request) {
 	v, err := m.viewer(r)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	t, err := m.resolve(r.Context(), v, queryArea(r), r.URL.Query().Get("path"), Read)
+	id, _ := strconv.ParseInt(r.URL.Query().Get("id"), 10, 64)
+	t, _, err := m.docTarget(r.Context(), v, id, queryArea(r), r.URL.Query().Get("path"), Read)
 	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	if err := m.docFile(t); err != nil {
 		m.fail(w, err)
 		return
 	}
@@ -572,20 +573,25 @@ func (m *Module) handleDocGet(w http.ResponseWriter, r *http.Request) {
 }
 
 type docMetaReq struct {
-	Area            int64    `json:"area"`
-	Path            string   `json:"path"`
-	Title           *string  `json:"title"`
-	CorrespondentID *int64   `json:"correspondentId"`
-	Date            *string  `json:"date"`
-	TagIDs          *[]int64 `json:"tagIds"`
+	// ID: Nummer des Dokuments; sonst Area und Path.
+	ID              int64   `json:"id"`
+	Area            int64   `json:"area"`
+	Path            string  `json:"path"`
+	Title           *string `json:"title"`
+	CorrespondentID *int64  `json:"correspondentId"`
+	// DocTypeID: Dokumententyp (0 entfernt ihn).
+	DocTypeID *int64   `json:"docTypeId"`
+	Date      *string  `json:"date"`
+	TagIDs    *[]int64 `json:"tagIds"`
 	// StoragePathID: Speicherpfad am Dokument; > 0 legt ein abgelegtes Dokument dort ab und lässt
 	// es nachziehen, 0 entfernt ihn und beendet das Nachziehen.
 	StoragePathID *int64 `json:"storagePathId"`
 }
 
 // applyMeta setzt die übergebenen Angaben eines Dokuments; fehlt der Eintrag, entsteht er als
-// abgelegtes Dokument. Gibt die Nummer des Dokuments zurück.
-func (m *Module) applyMeta(ctx context.Context, tx *sql.Tx, a Area, p string, req docMetaReq, visible map[int64]bool) (int64, error) {
+// abgelegtes Dokument mit owner als Besitzer (wer es hereingebracht hat). Gibt die Nummer des
+// Dokuments zurück.
+func (m *Module) applyMeta(ctx context.Context, tx *sql.Tx, a Area, p string, req docMetaReq, visible map[int64]bool, owner int64) (int64, error) {
 	if req.Title != nil {
 		t := safeTitle(*req.Title)
 		req.Title = &t
@@ -600,12 +606,18 @@ func (m *Module) applyMeta(ctx context.Context, tx *sql.Tx, a Area, p string, re
 			return 0, errInvalidCorr
 		}
 	}
+	if req.DocTypeID != nil && *req.DocTypeID != 0 {
+		var one int
+		if tx.QueryRowContext(ctx, "SELECT 1 FROM doc_types WHERE id = ?", *req.DocTypeID).Scan(&one) != nil {
+			return 0, errInvalidType
+		}
+	}
 	var id int64
 	err := tx.QueryRowContext(ctx, "SELECT id FROM documents WHERE trash_id IS NULL AND area_id = ? AND path = ?", a.ID, p).Scan(&id)
 	if err == sql.ErrNoRows {
 		now := m.now().Unix()
-		res, err := tx.ExecContext(ctx, `INSERT INTO documents(area_id, path, status, ocr_state, added_at, filed_at)
-			VALUES(?, ?, 'filed', 'none', ?, ?)`, a.ID, p, now, now)
+		res, err := tx.ExecContext(ctx, `INSERT INTO documents(area_id, path, status, ocr_state, added_at, filed_at, owner_id)
+			VALUES(?, ?, 'filed', 'none', ?, ?, ?)`, a.ID, p, now, now, nullID(owner))
 		if err != nil {
 			return 0, err
 		}
@@ -625,6 +637,11 @@ func (m *Module) applyMeta(ctx context.Context, tx *sql.Tx, a Area, p string, re
 	}
 	if req.Date != nil {
 		if _, err := tx.ExecContext(ctx, "UPDATE documents SET doc_date = ? WHERE id = ?", *req.Date, id); err != nil {
+			return 0, err
+		}
+	}
+	if req.DocTypeID != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE documents SET doc_type_id = ? WHERE id = ?", nullID(*req.DocTypeID), id); err != nil {
 			return 0, err
 		}
 	}
@@ -657,12 +674,10 @@ func (m *Module) handleDocSet(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Write)
+	// Dokumente nach der Zugriffsregel (Stufe Bearbeiten), gewöhnliche Dateien nach dem
+	// Schreibrecht der Ablage (sie werden damit zum Dokument).
+	t, _, err := m.docTarget(r.Context(), v, req.ID, req.Area, req.Path, Write)
 	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	if err := m.docFile(t); err != nil {
 		m.fail(w, err)
 		return
 	}
@@ -684,7 +699,7 @@ func (m *Module) handleDocSet(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	docID, err := m.applyMeta(r.Context(), tx, t.area, t.path, req, visible)
+	docID, err := m.applyMeta(r.Context(), tx, t.area, t.path, req, visible, v.User.ID)
 	if err != nil {
 		tx.Rollback()
 		m.fail(w, err)
@@ -728,14 +743,18 @@ func (m *Module) handleDocSet(w http.ResponseWriter, r *http.Request) {
 }
 
 type docFileReq struct {
-	Area            int64   `json:"area"`
-	Path            string  `json:"path"`
-	Title           string  `json:"title"`
-	CorrespondentID int64   `json:"correspondentId"`
-	Date            string  `json:"date"`
-	TagIDs          []int64 `json:"tagIds"`
-	TargetAreaID    int64   `json:"targetAreaId"`
-	TargetPath      string  `json:"targetPath"`
+	// ID: Nummer des Dokuments; sonst Area und Path.
+	ID              int64  `json:"id"`
+	Area            int64  `json:"area"`
+	Path            string `json:"path"`
+	Title           string `json:"title"`
+	CorrespondentID int64  `json:"correspondentId"`
+	// DocTypeID: Dokumententyp; fehlt die Angabe, bleibt der des Dokuments.
+	DocTypeID    *int64  `json:"docTypeId"`
+	Date         string  `json:"date"`
+	TagIDs       []int64 `json:"tagIds"`
+	TargetAreaID int64   `json:"targetAreaId"`
+	TargetPath   string  `json:"targetPath"`
 	// StoragePathID: fehlt die Angabe, gilt der Speicherpfad des Dokuments, sonst der aus dem
 	// Vorschlag, sonst die Vorgabe an Korrespondent oder Schlagwort. Abgelegt wird nur noch über
 	// einen Speicherpfad (Patrick, 2026-11-30): seine Vorlage bestimmt Ordner und Dateiname; ohne
@@ -775,11 +794,8 @@ func (m *Module) handleDocFile(w http.ResponseWriter, r *http.Request) {
 // fileDoc legt ein Dokument ab (Angaben setzen, verschieben, Status "filed") und gibt Bereich
 // und Pfad danach zurück. Gemeinsam für den Einzelweg und die Massenbearbeitung.
 func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, string, error) {
-	src, err := m.resolve(ctx, v, req.Area, req.Path, Write)
+	src, _, err := m.docTarget(ctx, v, req.ID, req.Area, req.Path, Write)
 	if err != nil {
-		return Area{}, "", err
-	}
-	if err := m.docFile(src); err != nil {
 		return Area{}, "", err
 	}
 
@@ -800,7 +816,13 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 			spID = d0.Sug.StoragePathID
 		}
 	}
-	if spID == 0 && !m.inheritsStoragePath(ctx, req.CorrespondentID, req.TagIDs) {
+	typeID := int64(0)
+	if req.DocTypeID != nil {
+		typeID = *req.DocTypeID
+	} else if d0, err := m.docAt(ctx, src.area.ID, src.path); err == nil {
+		typeID = d0.DocTypeID
+	}
+	if spID == 0 && !m.inheritsStoragePath(ctx, req.CorrespondentID, typeID, req.TagIDs) {
 		// Letzte Stufe: gibt es für das Konto genau einen Speicherpfad, gilt er (Patrick,
 		// 2026-11-30). Er wird am Dokument hinterlegt wie ein gewählter.
 		spID = m.soleStoragePath(ctx, v.User.ID)
@@ -817,12 +839,13 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 	if tags == nil {
 		tags = []int64{}
 	}
-	meta := docMetaReq{Title: &req.Title, CorrespondentID: &req.CorrespondentID, Date: &req.Date, TagIDs: &tags}
+	meta := docMetaReq{Title: &req.Title, CorrespondentID: &req.CorrespondentID, Date: &req.Date, TagIDs: &tags,
+		DocTypeID: req.DocTypeID}
 	tx, err := m.db.BeginTx(ctx, nil)
 	if err != nil {
 		return Area{}, "", err
 	}
-	docID, err := m.applyMeta(ctx, tx, src.area, src.path, meta, visible)
+	docID, err := m.applyMeta(ctx, tx, src.area, src.path, meta, visible, v.User.ID)
 	if err != nil {
 		tx.Rollback()
 		return Area{}, "", err
@@ -849,7 +872,7 @@ func (m *Module) fileDoc(ctx context.Context, v *Viewer, req docFileReq) (Area, 
 	if !ok {
 		return Area{}, "", errStoragePathRequired
 	}
-	finalPath, err := m.placeDoc(ctx, v, d, src.area, dstArea, want)
+	finalPath, err := m.placeDoc(ctx, v, d, src.area, dstArea, want, !info.storage.Private)
 	if err != nil {
 		return Area{}, "", err
 	}
@@ -871,16 +894,16 @@ func (m *Module) handleDocReprocess(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Write)
+	t, dp, err := m.docTarget(r.Context(), v, 0, req.Area, req.Path, Write)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	d, err := m.docAt(r.Context(), t.area.ID, t.path)
-	if err != nil {
-		m.fail(w, err)
+	if dp == nil {
+		m.fail(w, errNotADocument)
 		return
 	}
+	d := *dp
 	if d.Status != "inbox" {
 		m.fail(w, errNotInInbox)
 		return
@@ -910,6 +933,10 @@ func (m *Module) handleTags(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		m.fail(w, err)
 		return
+	}
+	grants := m.grantCounts(r.Context(), grantTag)
+	for i := range tags {
+		tags[i].GrantCount = grants[tags[i].ID]
 	}
 	writeJSON(w, http.StatusOK, tags)
 }
@@ -1064,50 +1091,27 @@ func (m *Module) handleCorrespondents(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	counts := map[int64]int{}
-	rows, err := m.db.QueryContext(r.Context(), `SELECT correspondent_id, area_id, path FROM documents
-		WHERE trash_id IS NULL AND correspondent_id IS NOT NULL`)
+	// Gezählt werden die Dokumente, die das Konto nach der Zugriffsregel lesen darf.
+	res, err := m.findDocs(r.Context(), v, docFilter{})
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	type row struct {
-		cid, areaID int64
-		path        string
-	}
-	var all []row
-	for rows.Next() {
-		var x row
-		if err := rows.Scan(&x.cid, &x.areaID, &x.path); err != nil {
-			rows.Close()
-			m.fail(w, err)
-			return
-		}
-		all = append(all, x)
-	}
-	rows.Close()
-	// Rechte erst nach dem Lesen: SQLite hat nur eine Verbindung.
-	areas := map[int64]Area{}
-	for _, x := range all {
-		a, ok := areas[x.areaID]
-		if !ok {
-			if a, err = m.areas.Get(r.Context(), x.areaID); err != nil {
-				continue
-			}
-			areas[x.areaID] = a
-		}
-		if v.Level(a, x.path) >= Read {
-			counts[x.cid]++
+	counts := map[int64]int{}
+	for _, h := range res.hits {
+		if h.d.CorrespondentID != 0 {
+			counts[h.d.CorrespondentID]++
 		}
 	}
-
 	list, err := m.allCorrespondents(r.Context())
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
+	grants := m.grantCounts(r.Context(), grantCorrespondent)
 	for i := range list {
 		list[i].Documents = counts[list[i].ID]
+		list[i].GrantCount = grants[list[i].ID]
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -1280,6 +1284,9 @@ func (m *Module) validateRule(ctx context.Context, v *Viewer, rl *Rule, shared b
 	if rl.CorrespondentID != 0 && !m.correspondentExists(ctx, rl.CorrespondentID) {
 		return errInvalidCorr
 	}
+	if rl.DocTypeID != 0 && !m.docTypeExists(ctx, rl.DocTypeID) {
+		return errInvalidType
+	}
 	visible, err := m.visibleTagSet(ctx, v.User.ID)
 	if err != nil {
 		return err
@@ -1362,11 +1369,11 @@ func (m *Module) handleRuleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := m.db.ExecContext(r.Context(), `INSERT INTO rules(name, owner_id, enabled, position, match_mode, content_contains,
 		filename_contains, correspondent_id, tag_ids, target_area_id, target_path_template, title_template, created_at,
-		content_mode, filename_mode, sender_is, storage_path_id)
-		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		content_mode, filename_mode, sender_is, storage_path_id, doc_type_id)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		rl.Name, owner, rl.Enabled, rl.Position, rl.Match, rl.ContentContains, rl.FilenameContains, nullID(rl.CorrespondentID),
 		joinIDs(rl.TagIDs), rl.TargetAreaID, rl.TargetPathTemplate, rl.TitleTemplate, m.now().Unix(),
-		rl.ContentMode, rl.FilenameMode, rl.SenderIs, nullID(rl.StoragePathID))
+		rl.ContentMode, rl.FilenameMode, rl.SenderIs, nullID(rl.StoragePathID), nullID(rl.DocTypeID))
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -1419,11 +1426,12 @@ func (m *Module) handleRuleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := m.db.ExecContext(r.Context(), `UPDATE rules SET name = ?, enabled = ?, position = ?, match_mode = ?,
 		content_contains = ?, filename_contains = ?, correspondent_id = ?, tag_ids = ?, target_area_id = ?,
-		target_path_template = ?, title_template = ?, content_mode = ?, filename_mode = ?, sender_is = ?, storage_path_id = ?
+		target_path_template = ?, title_template = ?, content_mode = ?, filename_mode = ?, sender_is = ?, storage_path_id = ?,
+		doc_type_id = ?
 		WHERE id = ?`,
 		req.Name, req.Enabled, req.Position, req.Match, req.ContentContains, req.FilenameContains, nullID(req.CorrespondentID),
 		joinIDs(req.TagIDs), req.TargetAreaID, req.TargetPathTemplate, req.TitleTemplate, req.ContentMode, req.FilenameMode,
-		req.SenderIs, nullID(req.StoragePathID), cur.ID); err != nil {
+		req.SenderIs, nullID(req.StoragePathID), nullID(req.DocTypeID), cur.ID); err != nil {
 		m.fail(w, err)
 		return
 	}
@@ -1472,12 +1480,8 @@ func (m *Module) handleRuleTest(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	t, err := m.resolve(r.Context(), v, req.Area, req.Path, Read)
+	t, _, err := m.docTarget(r.Context(), v, 0, req.Area, req.Path, Read)
 	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	if err := m.docFile(t); err != nil {
 		m.fail(w, err)
 		return
 	}
@@ -1518,12 +1522,19 @@ func (m *Module) indexedText(ctx context.Context, a Area, p string) string {
 
 var errStoragePathRequired = apiError{http.StatusBadRequest, "storage_path_required"}
 
-// inheritsStoragePath sagt, ob ein Dokument mit diesem Korrespondenten oder diesen Schlagworten
-// einen Speicherpfad als Vorgabe bekommt (wie loadDocInfo ihn bestimmt).
-func (m *Module) inheritsStoragePath(ctx context.Context, corrID int64, tagIDs []int64) bool {
+// inheritsStoragePath sagt, ob ein Dokument mit diesem Korrespondenten, Dokumententyp oder
+// diesen Schlagworten einen Speicherpfad als Vorgabe bekommt (wie loadDocInfo ihn bestimmt).
+func (m *Module) inheritsStoragePath(ctx context.Context, corrID, typeID int64, tagIDs []int64) bool {
 	var n int64
 	if corrID != 0 {
 		m.db.QueryRowContext(ctx, "SELECT ifnull(storage_path_id, 0) FROM correspondents WHERE id = ?", corrID).Scan(&n)
+		if n != 0 {
+			return true
+		}
+	}
+	if typeID != 0 {
+		n = 0
+		m.db.QueryRowContext(ctx, "SELECT ifnull(storage_path_id, 0) FROM doc_types WHERE id = ?", typeID).Scan(&n)
 		if n != 0 {
 			return true
 		}
@@ -1568,7 +1579,7 @@ func (m *Module) renameToTitle(ctx context.Context, v *Viewer, d docRow) (Area, 
 	if err != nil {
 		return Area{}, "", "", err
 	}
-	final, err := m.placeDoc(ctx, v, d, a, a, join(parentOf(d.Path), name))
+	final, err := m.placeDoc(ctx, v, d, a, a, join(parentOf(d.Path), name), false)
 	if err != nil {
 		if errorCode(err) == "internal" {
 			return Area{}, "", "", err

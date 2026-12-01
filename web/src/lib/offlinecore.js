@@ -54,10 +54,10 @@ export function normalizeUrl(input, origin = 'http://localhost') {
   return u.origin + u.pathname + (q ? '?' + q : '')
 }
 
-// isPublicPath: Wege ohne Anmeldung (Freigabelinks, veröffentlichte Seiten). Sie werden nie
-// gespeichert und nie aus dem Speicher beantwortet.
+// isPublicPath: Wege ohne Anmeldung (Freigabelinks, veröffentlichte Seiten, Hilfe). Sie werden nie
+// gespeichert und nie aus dem Speicher beantwortet; die Hilfe bekommt also nie das Gerüst der App.
 export function isPublicPath(pathname) {
-  return pathname.startsWith('/api/p/') || pathname === '/s' || pathname.startsWith('/s/') || pathname === '/p' || pathname.startsWith('/p/')
+  return pathname.startsWith('/api/p/') || pathname === '/help' || pathname.startsWith('/help/') || pathname === '/s' || pathname.startsWith('/s/') || pathname === '/p' || pathname.startsWith('/p/')
 }
 
 // isStorableApi: darf diese Antwort überhaupt in den Offline-Speicher? Nur lesende Wege des
@@ -92,7 +92,28 @@ const MAIL_STORABLE = [
 // mailStorable prüft einen Weg unter /api/m/mail samt Parametern (leere und flüchtige zählen
 // wie bei normalizeUrl nicht).
 export function mailStorable(u) {
-  const rule = MAIL_STORABLE.find(([re]) => re.test(u.pathname))
+  return paramsAllowed(MAIL_STORABLE, u)
+}
+
+// --- Dateien eines Dokuments ---
+
+// Wege für Datei, Vorschau, Seiten und Angaben eines Dokuments über seine Nummer, mit den
+// erlaubten Parametern. Die Datei nur zum Ansehen, nie als Download (download=1).
+const DOC_FILE_STORABLE = [
+  [/^\/api\/m\/files\/docs\/\d+\/file$/, []],
+  [/^\/api\/m\/files\/docs\/\d+\/thumb$/, ['size']],
+  [/^\/api\/m\/files\/docs\/\d+\/pdfpage$/, ['page', 'size']],
+  [/^\/api\/m\/files\/docs\/\d+\/info$/, []],
+]
+const DOC_FILE_RE = /^\/api\/m\/files\/docs\/\d+\//
+
+// docFileStorable prüft einen Weg unter /api/m/files/docs/<nummer>/ samt Parametern.
+export function docFileStorable(u) {
+  return paramsAllowed(DOC_FILE_STORABLE, u)
+}
+
+function paramsAllowed(rules, u) {
+  const rule = rules.find(([re]) => re.test(u.pathname))
   if (!rule) return false
   for (const [k, v] of u.searchParams) {
     if (VOLATILE_PARAMS.includes(k) || v === '') continue
@@ -101,12 +122,14 @@ export function mailStorable(u) {
   return true
 }
 
-// isStorableUrl: wie isStorableApi, aber mit Blick auf die Parameter (Mail-Wege).
+// isStorableUrl: wie isStorableApi, aber mit Blick auf die Parameter (Mail-Wege, Dateien eines
+// Dokuments).
 export function isStorableUrl(method, url, origin = 'http://localhost') {
   const u = new URL(String(url), origin)
   if (u.origin !== new URL(origin).origin) return false
   if (!isStorableApi(method, u.pathname)) return false
   if (u.pathname.startsWith(MAIL_BASE) || u.pathname === '/api/m/mail') return mailStorable(u)
+  if (DOC_FILE_RE.test(u.pathname)) return docFileStorable(u)
   return true
 }
 

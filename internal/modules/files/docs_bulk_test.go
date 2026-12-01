@@ -51,6 +51,12 @@ func TestDocFacetsHidePrivateTags(t *testing.T) {
 	if tags[common.ID] != 2 || tags[private.ID] != 2 || corrs[corr.ID] != 2 {
 		t.Fatalf("anna facets: %v %v", tags, corrs)
 	}
+	// Ben sieht die Dokumente erst über ein Recht am gemeinsamen Schlagwort (Ordnerrechte zählen
+	// in der Sicht Dokumente nicht), Annas privates Schlagwort nie.
+	if tags, _ = facets("ben"); len(tags) != 0 {
+		t.Fatalf("ben sees documents by folder rights: %v", tags)
+	}
+	e.grant("tag", common.ID, DocGrant{UserID: e.ben.ID, Level: Read})
 	tags, _ = facets("ben")
 	if tags[common.ID] != 2 || tags[private.ID] != 0 {
 		t.Fatalf("ben sees private tag: %v", tags)
@@ -140,7 +146,10 @@ func TestDocBulk(t *testing.T) {
 	shared, _ := e.m.areas.CreateShared(context.Background(), "Haushalt")
 	e.do(e.admin, "POST", "/acl", aclReq{Area: shared.ID, PrincipalType: PrincipalUser, PrincipalID: e.anna.ID, Level: Read})
 	e.upload(e.admin, shared.ID, "", "fremd.pdf", "%PDF-1.4")
-	e.do(e.admin, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "fremd.pdf", "title": "fremd"})
+	fremdCorr := e.createCorr(e.admin, "Fremd")
+	e.do(e.admin, "POST", "/docs/item", map[string]any{"area": shared.ID, "path": "fremd.pdf", "title": "fremd", "correspondentId": fremdCorr.ID})
+	// Lesen über den Korrespondenten: Anna sieht das Dokument, ändern darf sie es nicht.
+	e.grant("correspondent", fremdCorr.ID, DocGrant{UserID: e.anna.ID, Level: Read})
 	e.upload(e.anna, a.ID, personalInboxName, "eins.pdf", "%PDF-1.4 eins")
 	e.upload(e.anna, a.ID, personalInboxName, "zwei.pdf", "%PDF-1.4 zwei")
 	e.intake()

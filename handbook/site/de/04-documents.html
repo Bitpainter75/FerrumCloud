@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dokumente: FerrumCloud Handbuch</title>
-<meta name="description" content="Eingänge, Texterkennung, Regeln, Korrespondenten, Schlagworte, Speicherpfade, Ablegen, Dubletten, Massenbearbeitung, Ansichten und Mailabruf">
+<meta name="description" content="Eingänge, Texterkennung, Regeln, Korrespondenten, Dokumententypen, Schlagworte, Speicherpfade, Zugriff über Kategorien, Ablegen, Dubletten, Massenbearbeitung, Ansichten und Mailabruf">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="stylesheet" href="../assets/docs.css">
@@ -13,11 +13,12 @@
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="Kapitel"><span></span><span></span><span></span></button>
   <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Handbuch</em></a>
-  <div class="links"><a href="https://github.com/Bitpainter75/FerrumCloud">Quelltext auf GitHub</a></div>
+  <div class="links"><a class="appback" href="/" hidden>Zurück zu FerrumCloud</a><a class="repo" href="https://github.com/Bitpainter75/FerrumCloud">Quelltext auf GitHub</a></div>
   <div class="lang"><a class="on" href="../de/04-documents.html" hreflang="de" lang="de">DE</a><a href="../en/04-documents.html" hreflang="en" lang="en">EN</a></div>
 </div></nav>
 <div class="layout">
 <aside class="side"><div class="sidein">
+  <a class="appback" href="/" hidden>Zurück zu FerrumCloud</a>
   <p class="kicker">Inhalt</p>
   <ol class="chap"><li><a href="index.html">Startseite</a></li><li><a href="01-welcome.html"><span class="num">01</span>Willkommen</a></li><li><a href="02-overview.html"><span class="num">02</span>Die Übersicht</a></li><li><a href="03-files.html"><span class="num">03</span>Die Ablage</a></li><li><a class="on" href="04-documents.html"><span class="num">04</span>Dokumente</a></li><li><a href="05-wiki.html"><span class="num">05</span>Wiki und Veröffentlichen</a></li><li><a href="06-mail.html"><span class="num">06</span>Mail</a></li><li><a href="07-contacts-calendar.html"><span class="num">07</span>Kontakte und Kalender</a></li><li><a href="08-music.html"><span class="num">08</span>Musik</a></li><li><a href="09-books.html"><span class="num">09</span>Bücher</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Lesezeichen und Beobachten</a></li><li><a href="11-mobile.html"><span class="num">11</span>Unterwegs</a></li><li><a href="12-administration.html"><span class="num">12</span>Verwaltung</a></li><li><a href="13-shortcuts.html"><span class="num">13</span>Tastenkürzel</a></li></ol>
 </div></aside>
@@ -26,7 +27,7 @@
 <p class="kicker chapnum">Kapitel 04</p>
 <h1 id="dokumente">Dokumente</h1>
 <p>Papier sortiert sich in FerrumCloud fast von selbst. Du legst einen Scan in deinen Eingang, oder FerrumCloud holt Mails aus einem Ordner deines Postfachs und macht daraus ein PDF. Die Texterkennung macht alles durchsuchbar, und deine Regeln schlagen vor, von wem es kommt, welche Schlagworte passen, welches Datum es trägt und wohin es gehört. Du bestätigst mit einem Klick, und das Dokument landet in einem Ordner wie <code>Versicherung/2026/Auto</code>.</p>
-<p>Ein Dokument ist dabei immer eine gewöhnliche Datei in einem gewöhnlichen Ordner der Ablage. Schlagworte, Korrespondent und Datum sind zusätzliche Angaben, die an der Datei hängen und beim Umbenennen und Verschieben mitwandern.</p>
+<p>Ein Dokument ist dabei immer eine gewöhnliche Datei in einem gewöhnlichen Ordner der Ablage. Schlagworte, Korrespondent, Dokumententyp und Datum sind zusätzliche Angaben, die an der Datei hängen und beim Umbenennen und Verschieben mitwandern.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs.png" alt="Die Sicht Dokumente als Tabelle mit Filtern">
 
 <h2 id="was-ein-dokument-ist">Was ein Dokument ist</h2>
@@ -36,22 +37,23 @@
 <li><strong>Alle Dokumente</strong>, die Tabelle über alle Ordner hinweg</li>
 <li>deine gespeicherten Ansichten</li>
 <li>deine <strong>Eingänge</strong> mit der Zahl neuer Dokumente</li>
-<li>aufklappbar <strong>Schlagworte</strong> und <strong>Korrespondenten</strong> mit der Zahl ihrer Dokumente; ein Klick zeigt genau diese Dokumente</li>
+<li>aufklappbar <strong>Schlagworte</strong>, <strong>Korrespondenten</strong> und <strong>Dokumententypen</strong> mit der Zahl ihrer Dokumente; ein Klick zeigt genau diese Dokumente</li>
+<li>aufklappbar <strong>Verwalten</strong> mit je einer Seite für Korrespondenten, Schlagworte, Dokumententypen, Speicherpfade, Regeln, Eingänge, Postfächer und Ansichten (siehe <a href="#verwalten">Verwalten</a>)</li>
 </ul>
 <h2 id="eingänge">Eingänge</h2>
 <p>Ein Eingang ist ein gewöhnlicher Ordner. Alles, was dort ankommt, wird durchsuchbar gemacht und bekommt einen Vorschlag für Schlagworte, Korrespondent und Ablageort.</p>
-<p>Jede Person hat einen eigenen Eingang: den Ordner <strong>Eingang</strong> in <strong>Meine Dateien</strong>. Er entsteht von selbst und bleibt privat, bis du ein Dokument ablegst. Zusätzlich kann es gemeinsame Eingänge geben, etwa für die Haushaltspost in einem gemeinsamen Bereich. Einen weiteren Eingang legst du über das Zahnrad der Sicht Dokumente unter <strong>Eingänge</strong> mit <strong>Eingang hinzufügen</strong> an; dafür brauchst du auf dem Ordner das Recht <strong>Rechte vergeben</strong>.</p>
+<p>Jede Person hat einen eigenen Eingang: den Ordner <strong>Eingang</strong> in <strong>Meine Dateien</strong>. Er entsteht von selbst und bleibt privat, bis du ein Dokument ablegst. Zusätzlich kann es gemeinsame Eingänge geben, etwa für die Haushaltspost in einem gemeinsamen Bereich. Einen weiteren Eingang legst du unter <strong>Verwalten</strong>, <strong>Eingänge</strong> mit <strong>Eingang hinzufügen</strong> an; dafür brauchst du auf dem Ordner das Recht <strong>Rechte vergeben</strong>.</p>
 <p>Neue Dateien landen auf jedem Weg im Eingang: hochgeladen, hineingezogen, aus dem Mailabruf, aus dem Mail-Client oder direkt auf dem NAS abgelegt. FerrumCloud nimmt PDF, JPG, PNG und TIFF an.</p>
 <h3 id="was-mit-einer-neuen-datei-passiert">Was mit einer neuen Datei passiert</h3>
 <ol>
 <li><strong>Texterkennung</strong>: Gescannte PDF bekommen eine unsichtbare Textebene, damit du sie durchsuchen und Text daraus kopieren kannst. Aus Bildern entsteht ein durchsuchbares PDF. Erkannt werden in der Vorgabe Deutsch und Englisch.</li>
 <li><strong>Datum</strong>: FerrumCloud sucht im Text das erste plausible Datum, etwa <code>31.12.2026</code>, <code>2026-12-31</code> oder <code>31. Dezember 2026</code>, und schlägt es als Dokumentdatum vor.</li>
-<li><strong>Regeln</strong>: Die erste passende Regel schlägt Korrespondent, Schlagworte, Titel und Speicherpfad vor.</li>
+<li><strong>Regeln</strong>: Die erste passende Regel schlägt Korrespondent, Dokumententyp, Schlagworte, Titel und Speicherpfad vor.</li>
 <li><strong>Hinweis</strong>: Alle, die den Eingang lesen dürfen, bekommen einen Hinweis in der Glocke und, wenn eingeschaltet, auf dem Handy.</li>
 </ol>
 <p>Solange die Erkennung läuft, steht am Dokument <strong>Text wird erkannt...</strong>. Schlägt sie fehl, versuchst du es mit <strong>Erneut versuchen</strong> noch einmal.</p>
 <h3 id="sortieren-im-eingang">Sortieren im Eingang</h3>
-<p>Ein Klick auf einen Eingang zeigt seine neuen Dokumente als Karten. Jede Karte hat links eine Vorschau und rechts die Angaben: Titel, Korrespondent, Datum, Schlagworte und Speicherpfad, jeweils vorbelegt mit dem <strong>Vorschlag</strong>.</p>
+<p>Ein Klick auf einen Eingang zeigt seine neuen Dokumente als Karten. Jede Karte hat links eine Vorschau und rechts die Angaben: Titel, Korrespondent, Datum, Dokumententyp, Schlagworte und Speicherpfad, jeweils vorbelegt mit dem <strong>Vorschlag</strong>.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-inbox.png" alt="Ein Eingang mit Karten und Vorschlägen">
 
 <p>Prüfe die Angaben, korrigiere, was nicht stimmt, und klicke auf <strong>Ablegen</strong>. Erst dann wird das Dokument verschoben; vorher bleibt es im Eingang, auch wenn eine Regel gepasst hat. <strong>Später</strong> lässt es für den Moment liegen.</p>
@@ -68,9 +70,9 @@
 <pre><code>Anna/{{ correspondent }}/{{ created_year }}/{{ title }}
 </code></pre>
 <p>Schrägstriche trennen Ordner, das letzte Glied ist der Dateiname, die Endung der Datei bleibt. Leere Angaben werden zu <code>none</code>. Ist ein Name im Ziel schon vergeben, bekommt das neue Dokument &quot;(2)&quot; angehängt; überschrieben wird nie etwas.</p>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-storagepaths.png" alt="Der Dialog Speicherpfade mit Vorlage und Vorschau">
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-storagepaths.png" alt="Ein Speicherpfad mit Vorlage und Vorschau">
 
-<p>Speicherpfade legst du über das Zahnrad unter <strong>Speicherpfade</strong> mit <strong>Speicherpfad anlegen</strong> an. Im Dialog fügst du Platzhalter mit einem Klick ein und siehst unter <strong>Vorschau</strong> sofort, wo ein Beispieldokument landen würde. Unter <strong>Bereich</strong> wählst du einen festen Bereich oder <strong>Bereich des Dokuments</strong>.</p>
+<p>Speicherpfade legst du unter <strong>Verwalten</strong>, <strong>Speicherpfade</strong> mit <strong>Speicherpfad anlegen</strong> an. Im Dialog fügst du Platzhalter mit einem Klick ein und siehst unter <strong>Vorschau</strong> sofort, wo ein Beispieldokument landen würde. Unter <strong>Bereich</strong> wählst du einen festen Bereich oder <strong>Bereich des Dokuments</strong>.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -114,14 +116,18 @@
 <td><code>{{ original_name }}</code> oder <code>{filename}</code></td>
 <td>Ursprünglicher Dateiname</td>
 </tr>
+<tr>
+<td><code>{{ document_type }}</code></td>
+<td>Dokumententyp</td>
+</tr>
 </tbody></table></div>
-<p>Welcher Speicherpfad gilt, ergibt sich in dieser Reihenfolge: der am Dokument gewählte, der Vorschlag einer Regel, der am Korrespondenten hinterlegte, der am ersten Schlagwort hinterlegte. Steht im Feld <strong>Automatisch: ...</strong>, siehst du, welcher es geworden ist. Darfst du überhaupt nur einen einzigen Speicherpfad verwenden, nimmt FerrumCloud ihn ohne Nachfrage.</p>
+<p>Welcher Speicherpfad gilt, ergibt sich in dieser Reihenfolge: der am Dokument gewählte, der Vorschlag einer Regel, der am Korrespondenten hinterlegte, der am Dokumententyp hinterlegte, der am ersten Schlagwort hinterlegte. Steht im Feld <strong>Automatisch: ...</strong>, siehst du, welcher es geworden ist. Darfst du überhaupt nur einen einzigen Speicherpfad verwenden, nimmt FerrumCloud ihn ohne Nachfrage.</p>
 <h3 id="dokumente-ziehen-mit">Dokumente ziehen mit</h3>
-<p>Das Schöne an Speicherpfaden: ein abgelegtes Dokument bleibt an dem Ort, den seine Angaben ergeben. Änderst du später den Korrespondenten, den Titel, das Datum, die Schlagworte oder den Speicherpfad eines Dokuments, wird es sofort verschoben oder umbenannt. Änderst du die Vorlage eines Speicherpfads oder den Namen eines Korrespondenten, zeigt dir FerrumCloud vorher, wie viele Dokumente betroffen sind, mit einem Beispiel, und verschiebt sie dann im Hintergrund.</p>
+<p>Das Schöne an Speicherpfaden: ein abgelegtes Dokument bleibt an dem Ort, den seine Angaben ergeben. Änderst du später den Korrespondenten, den Dokumententyp, den Titel, das Datum, die Schlagworte oder den Speicherpfad eines Dokuments, wird es sofort verschoben oder umbenannt. Änderst du die Vorlage eines Speicherpfads oder den Namen eines Korrespondenten oder Dokumententyps, zeigt dir FerrumCloud vorher, wie viele Dokumente betroffen sind, mit einem Beispiel, und verschiebt sie dann im Hintergrund.</p>
 <p>Verschiebst du ein Dokument dagegen von Hand an einen anderen Ort, bleibt es dort.</p>
 <h2 id="regeln">Regeln</h2>
-<p>Regeln schauen sich neue Dokumente an und machen Vorschläge. Abgelegt wird nichts ohne deine Bestätigung. Du verwaltest sie über das Zahnrad unter <strong>Regeln</strong>.</p>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-rules.png" alt="Der Dialog Regeln mit Bedingungen und Vorschlag">
+<p>Regeln schauen sich neue Dokumente an und machen Vorschläge. Abgelegt wird nichts ohne deine Bestätigung. Du verwaltest sie unter <strong>Verwalten</strong>, <strong>Regeln</strong>: die Tabelle zeigt je Regel, ob sie <strong>Aktiv</strong> ist, ihre Bedingungen und was sie vorschlägt. <strong>Neue Regel</strong> oder der Stift öffnen das Formular.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-rules.png" alt="Eine Regel mit Bedingungen und Vorschlag">
 
 <p>Eine Regel hat zwei Teile. Unter <strong>Wenn</strong> stehen die Bedingungen:</p>
 <ul>
@@ -129,13 +135,51 @@
 <li><strong>Absender ist (nur Mails)</strong>: eine Adresse oder Domain wie <code>stadtwerke.de</code>; gilt nur für Dokumente aus dem Mailabruf</li>
 </ul>
 <p>Dazu wählst du, ob <strong>Eine Bedingung genügt</strong> oder <strong>Alle Bedingungen müssen passen</strong>.</p>
-<p>Unter <strong>Dann vorschlagen</strong> legst du Korrespondent, Schlagworte, Titel und Speicherpfad fest. Mit <strong>Regel testen</strong> probierst du die Regel an einem vorhandenen Dokument aus und siehst sofort, ob sie passt.</p>
+<p>Unter <strong>Dann vorschlagen</strong> legst du Korrespondent, Dokumententyp, Schlagworte, Titel und Speicherpfad fest. Mit <strong>Regel testen</strong> probierst du die Regel an einem vorhandenen Dokument aus und siehst sofort, ob sie passt.</p>
 <p>Regeln gehören dir. Administratoren können zusätzlich gemeinsame Regeln anlegen, die für alle gelten.</p>
-<h2 id="korrespondenten-und-schlagworte">Korrespondenten und Schlagworte</h2>
-<p>Über das Zahnrad verwaltest du <strong>Schlagworte</strong> und <strong>Korrespondenten</strong>. Schlagworte gibt es in zwei Sorten: <strong>Gemeinsame Schlagworte</strong> für alle, und <strong>Meine privaten Schlagworte</strong>, die nur du siehst. Jedes Schlagwort hat eine Farbe. Korrespondenten und Schlagworten kannst du einen Speicherpfad als Vorgabe mitgeben.</p>
-<p>Neue Schlagworte und Korrespondenten darf jeder anlegen. Gemeinsame umbenennen oder löschen dürfen nur Administratoren. Löschst du einen Korrespondenten, bleiben die Dokumente, nur die Zuordnung geht.</p>
+<h2 id="verwalten">Verwalten</h2>
+<p>Alles, was die Dokumente ordnet, hat in der linken Leiste unter <strong>Verwalten</strong> eine eigene Seite: <strong>Korrespondenten</strong>, <strong>Schlagworte</strong>, <strong>Dokumententypen</strong>, <strong>Speicherpfade</strong>, <strong>Regeln</strong>, <strong>Eingänge</strong>, <strong>Postfächer</strong> und <strong>Ansichten</strong>. Jede Seite hat oben die gewohnte Leiste mit <strong>Neu</strong>, dem Namen der Seite, <strong>Sortieren</strong> und <strong>Aktualisieren</strong>. Das Suchfeld oben in der Leiste sucht auf der offenen Seite.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-manage.png" alt="Die Seite Korrespondenten unter Verwalten">
+
+<p>Die Tabelle zeigt je Eintrag den Namen, die Zahl der <strong>Dokumente</strong>, den <strong>Speicherpfad als Vorgabe</strong> und für Administratoren, wie viele Konten und Gruppen <strong>Zugriff</strong> haben. Den Namen änderst du direkt in der Zeile, ebenso die Vorgabe für den Speicherpfad. Am Ende jeder Zeile stehen:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Knopf</th>
+<th>Was er tut</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dokumente zeigen</strong></td>
+<td>Öffnet die Tabelle, gefiltert auf diesen Eintrag</td>
+</tr>
+<tr>
+<td><strong>Zugriff vergeben</strong></td>
+<td>Wer die Dokumente dieses Eintrags sehen und bearbeiten darf (nur Administratoren)</td>
+</tr>
+<tr>
+<td><strong>Löschen</strong></td>
+<td>Nach Rückfrage; die Dokumente bleiben, nur die Zuordnung geht</td>
+</tr>
+</tbody></table></div>
+<p>Auf dem Handy werden die Tabellen zu Listen.</p>
+<h3 id="korrespondenten-schlagworte-und-dokumententypen">Korrespondenten, Schlagworte und Dokumententypen</h3>
+<p>Ein <strong>Korrespondent</strong> sagt, von wem ein Dokument kommt, ein <strong>Dokumententyp</strong>, was es ist: etwa Rechnung, Angebot, Information oder E-Mail. Schlagworte ergänzen beides frei. Allen dreien kannst du einen Speicherpfad als Vorgabe mitgeben, damit etwa alle Rechnungen von selbst im richtigen Ordner landen.</p>
+<p>Schlagworte gibt es in zwei Sorten: gemeinsame für alle und private, die nur du siehst. <strong>Neu</strong> fragt deshalb bei Schlagworten nach <strong>Gemeinsames Schlagwort</strong> oder <strong>Privates Schlagwort</strong>. Jedes Schlagwort hat eine Farbe, die du in der Zeile änderst.</p>
+<p>Neue Korrespondenten, Schlagworte und Dokumententypen darf jeder anlegen. Gemeinsame umbenennen oder löschen dürfen nur Administratoren.</p>
+<h3 id="zugriff-über-kategorien">Zugriff über Kategorien</h3>
+<p>Wer welche Dokumente sieht, regelt in der Sicht Dokumente nicht der Ordner, sondern die Kategorie: Korrespondent, Dokumententyp, gemeinsames Schlagwort oder gemeinsamer Speicherpfad. Ein Administrator klickt dazu in der Zeile auf <strong>Zugriff vergeben</strong> und trägt Konten oder Gruppen ein, jeweils mit <strong>Lesen</strong> oder <strong>Bearbeiten</strong>.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-grants.png" alt="Der Dialog Zugriff mit Konten, Gruppen und Stufen">
+
+<ul>
+<li><strong>Lesen</strong> zeigt alle Dokumente dieser Kategorie in der Tabelle, auch wenn ihr Ordner für das Konto gar nicht sichtbar ist.</li>
+<li><strong>Bearbeiten</strong> erlaubt zusätzlich, Angaben zu ändern und Dokumente abzulegen.</li>
+<li>Administratoren sehen immer alle Dokumente.</li>
+<li>Private Schlagworte und private Speicherpfade haben keine Rechte.</li>
+</ul>
+<p>So gibst du etwa der Gruppe &quot;Familie&quot; Zugriff auf den Dokumententyp <strong>Rechnung</strong>, ohne ihr deinen ganzen Ordner zu öffnen. In der Detailleiste eines Dokuments sehen Administratoren unter <strong>Zugriff</strong>, über welche Kategorien sie es freigeben können; ein Klick führt zur passenden Seite.</p>
 <h2 id="die-tabelle">Die Tabelle</h2>
-<p>Unter <strong>Alle Dokumente</strong> stehen alle Dokumente, die du lesen darfst, gleich in welchem Ordner. Oben filterst du nach <strong>Status</strong> (<strong>Im Eingang</strong> oder <strong>Abgelegt</strong>), Korrespondent, Schlagworten und <strong>Zeitraum</strong> (<strong>Dieses Jahr</strong>, <strong>Letztes Jahr</strong>, <strong>Letzte 30 Tage</strong> oder <strong>Eigener Zeitraum</strong>). <strong>Nur Dubletten</strong> zeigt Dokumente, deren Inhalt es schon gibt. <strong>Filter zurücksetzen</strong> räumt alles wieder ab.</p>
+<p>Unter <strong>Alle Dokumente</strong> stehen alle Dokumente, auf die du über ihre Kategorien Zugriff hast, gleich in welchem Ordner. Oben filterst du nach <strong>Status</strong> (<strong>Im Eingang</strong> oder <strong>Abgelegt</strong>), Korrespondent, Dokumententyp, Schlagworten und <strong>Zeitraum</strong> (<strong>Dieses Jahr</strong>, <strong>Letztes Jahr</strong>, <strong>Letzte 30 Tage</strong> oder <strong>Eigener Zeitraum</strong>). <strong>Nur Dubletten</strong> zeigt Dokumente, deren Inhalt es schon gibt. <strong>Filter zurücksetzen</strong> räumt alles wieder ab.</p>
 <p>Unter <strong>Darstellung</strong> wechselst du zwischen <strong>Tabelle</strong> und <strong>Kacheln</strong> mit großem Vorschaubild; die <strong>Kachelgröße</strong> ist <strong>Klein</strong>, <strong>Mittel</strong>, <strong>Groß</strong> oder <strong>Sehr groß</strong>. Die Vorschaubilder laden in der Schärfe, die zur Kachel und zum Bildschirm passt, auf dem Handy und auf hochauflösenden Bildschirmen also schärfer. Ein Klick auf einen Spaltenkopf sortiert. Die Detailleiste rechts zeigt alle Angaben des gewählten Dokuments und lässt dich sie ändern.</p>
 <p>Wie in der Ablage wählt ein Klick aus, ein Doppelklick oder <strong>Öffnen</strong> öffnet das Dokument.</p>
 <h3 id="mehrere-dokumente-auf-einmal">Mehrere Dokumente auf einmal</h3>
@@ -160,6 +204,10 @@
 <td>Korrespondent setzen oder entfernen</td>
 </tr>
 <tr>
+<td><strong>Dokumententyp</strong></td>
+<td>Dokumententyp setzen oder entfernen</td>
+</tr>
+<tr>
 <td><strong>Datum</strong></td>
 <td>Dokumentdatum setzen oder entfernen</td>
 </tr>
@@ -181,12 +229,12 @@
 </tr>
 </tbody></table></div>
 <h3 id="gespeicherte-ansichten">Gespeicherte Ansichten</h3>
-<p>Eine Kombination aus Filtern, Sortierung und Darstellung, die du oft brauchst, speicherst du über <strong>Ansichten</strong> mit <strong>Ansicht speichern</strong>. Sie erscheint dann auf Wunsch in der linken Leiste mit der Zahl ihrer Treffer. Änderst du später die Filter, fragt FerrumCloud <strong>Filter geändert: Ansicht aktualisieren?</strong>. Unter <strong>Ansichten verwalten</strong> benennst du Ansichten um, sortierst sie und legst fest, welche <strong>In der Leiste</strong> stehen. Gespeicherte Ansichten sind privat.</p>
+<p>Eine Kombination aus Filtern, Sortierung und Darstellung, die du oft brauchst, speicherst du über <strong>Ansichten</strong> mit <strong>Ansicht speichern</strong>. Sie erscheint dann auf Wunsch in der linken Leiste mit der Zahl ihrer Treffer. Änderst du später die Filter, fragt FerrumCloud <strong>Filter geändert: Ansicht aktualisieren?</strong>. Unter <strong>Verwalten</strong>, <strong>Ansichten</strong> (oder <strong>Ansichten verwalten</strong> im Menü <strong>Ansichten</strong>) benennst du Ansichten um, sortierst sie und legst fest, welche <strong>In der Leiste</strong> stehen. Gespeicherte Ansichten sind privat.</p>
 <h2 id="dubletten">Dubletten</h2>
 <p>Bevor die Texterkennung beginnt, vergleicht FerrumCloud den Inhalt einer neuen Datei mit den vorhandenen Dokumenten. Gibt es denselben Inhalt schon, trägt die Karte das Kennzeichen <strong>Dublette</strong> mit <strong>Vorhandenes öffnen</strong> und <strong>Dublette löschen</strong>. Legst du sie trotzdem ab, fragt FerrumCloud noch einmal nach.</p>
 <h2 id="mails-in-den-eingang">Mails in den Eingang</h2>
 <p>FerrumCloud kann Mails aus einem Ordner deines Postfachs abholen und daraus PDF machen, die dem Original so nah wie möglich kommen: mit Kopf (Von, An, Cc, Datum, Betreff), Tabellen, Farben und eingebetteten Bildern. Alle Anhänge landen als eigene Dateien daneben im Eingang.</p>
-<p>Postfächer verwaltest du über das Zahnrad unter <strong>Postfächer</strong> (oder in Mail unter <strong>Postfächer verwalten</strong>, es ist derselbe Dialog). Für den Abruf wichtig sind:</p>
+<p>Postfächer verwaltest du unter <strong>Verwalten</strong>, <strong>Postfächer</strong> (oder in Mail unter <strong>Postfächer verwalten</strong>, es ist derselbe Inhalt). Für den Abruf wichtig sind:</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -228,7 +276,7 @@
 <div class="pager"><a class="pn prev" href="03-files.html"><span>Zurück</span><b>Die Ablage</b></a><a class="pn next" href="05-wiki.html"><span>Weiter</span><b>Wiki und Veröffentlichen</b></a></div>
 <footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#was-ein-dokument-ist">Was ein Dokument ist</a></li><li><a href="#eingänge">Eingänge</a></li><li class="sub"><a href="#was-mit-einer-neuen-datei-passiert">Was mit einer neuen Datei passiert</a></li><li class="sub"><a href="#sortieren-im-eingang">Sortieren im Eingang</a></li><li><a href="#speicherpfade">Speicherpfade</a></li><li class="sub"><a href="#dokumente-ziehen-mit">Dokumente ziehen mit</a></li><li><a href="#regeln">Regeln</a></li><li><a href="#korrespondenten-und-schlagworte">Korrespondenten und Schlagworte</a></li><li><a href="#die-tabelle">Die Tabelle</a></li><li class="sub"><a href="#mehrere-dokumente-auf-einmal">Mehrere Dokumente auf einmal</a></li><li class="sub"><a href="#gespeicherte-ansichten">Gespeicherte Ansichten</a></li><li><a href="#dubletten">Dubletten</a></li><li><a href="#mails-in-den-eingang">Mails in den Eingang</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#was-ein-dokument-ist">Was ein Dokument ist</a></li><li><a href="#eingänge">Eingänge</a></li><li class="sub"><a href="#was-mit-einer-neuen-datei-passiert">Was mit einer neuen Datei passiert</a></li><li class="sub"><a href="#sortieren-im-eingang">Sortieren im Eingang</a></li><li><a href="#speicherpfade">Speicherpfade</a></li><li class="sub"><a href="#dokumente-ziehen-mit">Dokumente ziehen mit</a></li><li><a href="#regeln">Regeln</a></li><li><a href="#verwalten">Verwalten</a></li><li class="sub"><a href="#korrespondenten-schlagworte-und-dokumententypen">Korrespondenten, Schlagworte und Dokumententypen</a></li><li class="sub"><a href="#zugriff-über-kategorien">Zugriff über Kategorien</a></li><li><a href="#die-tabelle">Die Tabelle</a></li><li class="sub"><a href="#mehrere-dokumente-auf-einmal">Mehrere Dokumente auf einmal</a></li><li class="sub"><a href="#gespeicherte-ansichten">Gespeicherte Ansichten</a></li><li><a href="#dubletten">Dubletten</a></li><li><a href="#mails-in-den-eingang">Mails in den Eingang</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script src="../assets/docs.js"></script>

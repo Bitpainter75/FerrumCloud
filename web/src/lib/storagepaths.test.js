@@ -51,6 +51,23 @@ describe('autoStoragePath', () => {
     expect(autoStoragePath({}, 1, [5, 6, 7], data)).toBe(16)
   })
 
+  it('puts the document type between correspondent and tags', () => {
+    const withTypes = { ...data, types: [{ id: 3, storagePathId: 13 }, { id: 4, storagePathId: 0 }] }
+    // Korrespondent geht vor
+    expect(autoStoragePath({}, 2, [5], withTypes, 3)).toBe(12)
+    // Typ vor Schlagwort
+    expect(autoStoragePath({}, 1, [5], withTypes, 3)).toBe(13)
+    // Typ ohne Speicherpfad: weiter zum Schlagwort
+    expect(autoStoragePath({}, 1, [5], withTypes, 4)).toBe(15)
+    // ohne Angabe gilt der Typ am Dokument, sonst der aus dem Vorschlag
+    expect(autoStoragePath({ docTypeId: 3 }, 1, [5], withTypes)).toBe(13)
+    expect(autoStoragePath({ suggestion: { docTypeId: 3 } }, 1, [], withTypes)).toBe(13)
+    // ausdrücklich kein Typ (0) übersteuert den am Dokument
+    expect(autoStoragePath({ docTypeId: 3 }, 1, [5], withTypes, 0)).toBe(15)
+    // Dokument und Regel gehen weiter vor
+    expect(autoStoragePath({ suggestion: { storagePathId: 8 } }, 1, [], withTypes, 3)).toBe(8)
+  })
+
   it('is none with several storage paths and nothing else', () => {
     expect(autoStoragePath({}, 1, [7], data)).toBe(0)
     expect(autoStoragePath({}, 0, [], { ...data, storagePaths: [] })).toBe(0)

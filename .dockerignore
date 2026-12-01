@@ -6,3 +6,4 @@ web/node_modules
 web/dist
 ferrumcloud
 docker/__pycache__
+handbook/screenshots/node_modules

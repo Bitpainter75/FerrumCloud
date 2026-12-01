@@ -3,7 +3,7 @@
   // in der Mitte die Seite im Leselayout, rechts am Rand das Inhaltsverzeichnis mit den
   // angehängten Medien. Bearbeiten öffnet den Editor an derselben Stelle. Die Seiten sind
   // gewöhnliche Markdown-Dateien in der Ablage; Rechte gelten wie dort.
-  import { tick, onDestroy } from 'svelte'
+  import { tick, onDestroy, untrack } from 'svelte'
   import { offline, isMarked as offlineMarked, mark as offlineMark, unmark as offlineUnmark } from '../../lib/offlinestore.svelte.js'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -33,6 +33,7 @@
   import {
     getText, putText, backlinks, listWikis, wikiTree, saveOrder, brokenLinks, wikiPages, renameWiki, deleteWiki,
     wikiRoute, flattenTree, trailTo, moveName, resolveWikiTarget, attachedMedia, relativeLink, slugify, isMarkdown,
+    expandTrail, loadOpenChapters, saveOpenChapters,
   } from '../../lib/wiki.js'
 
   let { me, onLogout, id, page = '' } = $props()
@@ -47,7 +48,8 @@
   let loading = $state(true)
   let drawer = $state(false)
 
-  let open = $state(new Set())
+  // Aufgeklappte Kapitel, je Wiki im Browser gemerkt (die Seite wird je Wiki neu angelegt).
+  let open = $state(loadOpenChapters(String(id)))
   let tab = $state('explorer')
   let search = $state('')
   let hits = $state([])
@@ -110,18 +112,21 @@
 
   load()
 
-  // Aufklappen bis zur aktuellen Seite.
+  function setOpen(next) {
+    open = next
+    saveOpenChapters(String(id), next)
+  }
+
+  // Aufklappen bis zur aktuellen Seite, einmal je Seite: danach lassen sich auch die Kapitel auf
+  // dem Weg zuklappen (früher klappte jede Änderung an open sie sofort wieder auf).
+  let expandedFor = ''
   $effect(() => {
-    if (!trail.length) return
-    const next = new Set(open)
-    let changed = false
-    for (const n of trail) {
-      if (n.isDir && !next.has(n.path)) {
-        next.add(n.path)
-        changed = true
-      }
-    }
-    if (changed) open = next
+    const p = current
+    const tr = trail
+    if (!tr.length || p === expandedFor) return
+    expandedFor = p
+    const next = untrack(() => expandTrail(open, tr))
+    if (next) setOpen(next)
   })
 
   // Inhalt der Seite laden.
@@ -211,7 +216,7 @@
   function toggle(p) {
     const next = new Set(open)
     next.has(p) ? next.delete(p) : next.add(p)
-    open = next
+    setOpen(next)
   }
 
   function setTocHidden(v) {
@@ -408,22 +413,29 @@
       dragNode = null
       if (!n || !drag.allowedFor(n, target)) return
       error = ''
+      let failed = ''
       try {
         const destDir = where === 'into' ? target.path : parentPath(target.path)
-        let name = n.name
+        const name = n.name
         if (destDir !== parentPath(n.path)) {
-          const res = await post('/m/files/move', { area: wiki.areaId, paths: [n.path], toArea: wiki.areaId, toPath: destDir, resolutions: {} })
-          if (res?.errors?.length) throw new Error(errorText({ code: res.errors[0].error }))
+          // Gleicher Name im Ziel: lieber sagen als still "Name (2)" anlegen, das die
+          // Reihenfolge und Links überraschend ändert.
+          if (childrenOf(destDir).some((c) => c.name.toLowerCase() === name.toLowerCase())) throw { code: 'exists' }
+          const res = await post('/m/files/move', { area: wiki.areaId, paths: [n.path], toArea: wiki.areaId, toPath: destDir, resolutions: { [n.path]: { action: 'skip' } } })
+          if (res?.errors?.length) throw { code: res.errors[0].error }
+          if (res?.skipped) throw { code: 'exists' }
         }
         if (where !== 'into') {
           const names = childrenOf(destDir).map((c) => c.name)
           if (!names.includes(name)) names.push(name)
           await saveOrder(id, destDir, moveName(names, name, target.name, where === 'after'))
         }
-        await load()
       } catch (err) {
-        error = err.message || errorText(err)
+        // Immer als Satz in der Sprache der Oberfläche, nie der rohe Code ("internal").
+        failed = errorText(err)
       }
+      await load()
+      if (failed) error = failed
     },
     allowedFor(n, target) {
       return target.path !== n.path && !target.path.startsWith(n.path + '/')
@@ -431,7 +443,7 @@
   }
 
   function collapseAll() {
-    open = new Set()
+    setOpen(new Set())
   }
 
   // --- Einstellungen des Wikis ---

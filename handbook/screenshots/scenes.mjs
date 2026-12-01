@@ -108,18 +108,18 @@ export async function defineMain(env) {
     const inboxes = await lookup('/api/m/files/docs/inboxes')
     return '/m/files/docs?inbox=' + inboxes[0].id
   })
-  const docsDialog = (name, label) =>
-    scene(name, '/m/files/docs', async (page) => {
-      await page.locator(`button[aria-label="${T('docs.manage')}"]`).click()
-      await page.getByText(label, { exact: true }).last().click()
-      await sleep(800)
-    })
-  docsDialog('docs-storagepaths', T('storage.title'))
-  scene('docs-rules', '/m/files/docs', async (page) => {
-    await page.locator(`button[aria-label="${T('docs.manage')}"]`).click()
-    await page.getByText(T('docs.manageRules'), { exact: true }).last().click()
-    await sleep(600)
-    await page.locator(`button[title="${T('files.rename')}"]`).first().click()
+  // Seiten unter "Verwalten" in der linken Leiste der Dokumente.
+  scene('docs-manage', '/m/files/docs/manage/correspondents')
+  scene('docs-grants', '/m/files/docs/manage/correspondents', async (page) => {
+    await page.locator(`button[title="${T('docgrants.button')}"]`).first().click()
+    await sleep(800)
+  })
+  scene('docs-storagepaths', '/m/files/docs/manage/storagepaths', async (page) => {
+    await page.locator(`button[title="${T('storage.edit')}"]`).first().click()
+    await sleep(800)
+  })
+  scene('docs-rules', '/m/files/docs/manage/rules', async (page) => {
+    await page.locator(`button[title="${T('docs.editRule')}"]`).first().click()
     await sleep(800)
   })
 

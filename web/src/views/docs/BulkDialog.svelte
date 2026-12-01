@@ -1,20 +1,22 @@
 <script>
   // Angabe für eine Massenbearbeitung der Dokumententabelle wählen: Schlagworte, Korrespondent,
-  // Datum oder Ablegen (immer über einen Speicherpfad: gewählt oder der des Dokuments bzw. die
+  // Dokumententyp, Datum oder Ablegen (immer über einen Speicherpfad: gewählt oder der des Dokuments bzw. die
   // Vorgabe). Ausgeführt wird erst mit dem Knopf; onapply bekommt die Felder für POST /docs/bulk.
   import Dialog from '../files/Dialog.svelte'
   import TagPicker from './TagPicker.svelte'
   import CorrespondentPicker from './CorrespondentPicker.svelte'
+  import DocTypePicker from './DocTypePicker.svelte'
   import { t } from '../../lib/i18n.js'
   import { validDate } from '../../lib/docsearch.js'
   import { docData } from '../../lib/docstore.svelte.js'
   import { soleStoragePath, storagePathName } from '../../lib/storagepaths.js'
 
-  // mode: addTags, removeTags, setCorrespondent, setDate, setStoragePath, file
+  // mode: addTags, removeTags, setCorrespondent, setDocType, setDate, setStoragePath, file
   let { mode, count, areas, onapply, onclose } = $props()
 
   let tagIds = $state([])
   let correspondentId = $state(0)
+  let docTypeId = $state(0)
   let date = $state('')
   let storagePathId = $state(0)
   let useSuggestion = $state(true)
@@ -29,6 +31,7 @@
   function apply() {
     if (mode === 'addTags' || mode === 'removeTags') onapply({ tagIds })
     else if (mode === 'setCorrespondent') onapply({ correspondentId })
+    else if (mode === 'setDocType') onapply({ docTypeId })
     else if (mode === 'setDate') onapply({ date })
     else if (mode === 'setStoragePath') onapply({ storagePathId: Number(storagePathId) || 0 })
     else if (mode === 'file') onapply({ useSuggestion, storagePathId: Number(storagePathId) || 0 })
@@ -42,6 +45,9 @@
     {:else if mode === 'setCorrespondent'}
       <p class="dim">{t('docbulk.correspondentHint')}</p>
       <CorrespondentPicker value={correspondentId} onchange={(id) => (correspondentId = id)} />
+    {:else if mode === 'setDocType'}
+      <p class="dim">{t('docbulk.docTypeHint')}</p>
+      <DocTypePicker value={docTypeId} onchange={(id) => (docTypeId = id)} />
     {:else if mode === 'setDate'}
       <label>{t('docbulk.date')}<input type="date" bind:value={date} /></label>
       <p class="dim small">{t('docbulk.dateHint')}</p>

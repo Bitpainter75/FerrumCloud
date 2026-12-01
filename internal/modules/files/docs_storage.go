@@ -14,8 +14,6 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 )
 
 // Speicherpfade der Sicht Dokumente: benannte Vorlagen für den ganzen Ablagepfad samt Dateiname.
@@ -38,7 +36,9 @@ type StoragePath struct {
 	// AreaID: Bereich, in dem abgelegt wird; 0 heißt der Bereich des Dokuments.
 	AreaID  int64 `json:"areaId"`
 	Private bool  `json:"private"`
-	ownerID int64
+	// GrantCount: Zahl der Rechte an diesem Speicherpfad (nur gemeinsame können welche haben).
+	GrantCount int `json:"grantCount"`
+	ownerID    int64
 }
 
 // leerer Wert in einer Vorlage, fest und nicht übersetzt (wie in paperless).
@@ -97,6 +97,7 @@ type docValues struct {
 	Owner         string
 	OriginalName  string // ohne Endung
 	Filename      string // aktueller Name ohne Endung
+	DocType       string // Name des Dokumententyps
 }
 
 var englishMonths = []string{"January", "February", "March", "April", "May", "June", "July", "August",
@@ -127,7 +128,7 @@ func (v docValues) valueMap() map[string]string {
 		"created_month_name": name, "created_month_name_short": short, "created_day": d,
 		"added": v.Added.Format("2006-01-02"), "added_year": v.Added.Format("2006"),
 		"added_month": v.Added.Format("01"), "added_day": v.Added.Format("02"),
-		"document_type": "", "tag_list": strings.Join(tags, ","), "owner_username": v.Owner,
+		"document_type": v.DocType, "tag_list": strings.Join(tags, ","), "owner_username": v.Owner,
 		"original_name": v.OriginalName,
 	}
 }
@@ -278,6 +279,8 @@ type docInfo struct {
 	tagSP      map[int64]int64
 	corrName   string
 	corrSP     int64
+	typeName   string
+	typeSP     int64
 	owner      string
 	storage    StoragePath
 	hasStorage bool
@@ -291,6 +294,8 @@ type overrides struct {
 	tagNames  map[int64]string
 	corrSP    map[int64]int64 // Korrespondent: neuer Speicherpfad
 	tagSP     map[int64]int64 // Schlagwort: neuer Speicherpfad
+	typeNames map[int64]string
+	typeSP    map[int64]int64 // Dokumententyp: neuer Speicherpfad
 }
 
 // loadDocInfo lädt alles, was die Vorlage eines Dokuments braucht. Schlagwort-Namen nur von
@@ -343,13 +348,30 @@ func (m *Module) loadDocInfo(ctx context.Context, d docRow, ov *overrides) (docI
 			}
 		}
 	}
+	if d.DocTypeID != 0 {
+		m.db.QueryRowContext(ctx, "SELECT name, ifnull(storage_path_id, 0) FROM doc_types WHERE id = ?", d.DocTypeID).
+			Scan(&info.typeName, &info.typeSP)
+		if ov != nil {
+			if n, ok := ov.typeNames[d.DocTypeID]; ok {
+				info.typeName = n
+			}
+			if n, ok := ov.typeSP[d.DocTypeID]; ok {
+				info.typeSP = n
+			}
+		}
+	}
 	if a.Kind == KindPersonal && a.OwnerID != 0 {
 		m.db.QueryRowContext(ctx, "SELECT username FROM users WHERE id = ?", a.OwnerID).Scan(&info.owner)
 	}
-	// Vorrang: Dokument, Korrespondent, erstes Schlagwort (nach Namen) mit Speicherpfad.
+	// Vorrang: Dokument, Korrespondent, Dokumententyp, erstes Schlagwort (nach Namen) mit
+	// Speicherpfad. Der Vorschlag der Regel und der einzige Speicherpfad gelten nur beim Ablegen
+	// (fileDoc) und stehen danach am Dokument.
 	spID := d.StoragePathID
 	if spID == 0 {
 		spID = info.corrSP
+	}
+	if spID == 0 {
+		spID = info.typeSP
 	}
 	if spID == 0 {
 		for _, id := range info.tagIDs {
@@ -393,7 +415,8 @@ func (info docInfo) values() docValues {
 		}
 	}
 	return docValues{Correspondent: info.corrName, Title: title, Created: d.Date, Added: time.Unix(d.AddedAt, 0),
-		Tags: tags, Owner: info.owner, OriginalName: baseTitle(orig), Filename: baseTitle(lastSegment(d.Path))}
+		Tags: tags, Owner: info.owner, OriginalName: baseTitle(orig), Filename: baseTitle(lastSegment(d.Path)),
+		DocType: info.typeName}
 }
 
 // target berechnet Bereich und Pfad eines Dokuments nach seinem Speicherpfad (ohne freien Namen).
@@ -421,16 +444,20 @@ func (m *Module) storageTarget(ctx context.Context, info docInfo) (Area, string,
 // Datei den Namen, gilt "Name (2)"; der eigene Pfad gilt dabei als frei, damit ein Dokument, das
 // schon "Name (2)" heißt, nicht bei jedem Nachziehen weiterwandert. Danach ist path_managed
 // gesetzt. Gibt den neuen Pfad zurück (gleich dem alten, wenn sich nichts ändert).
-func (m *Module) placeDoc(ctx context.Context, v *Viewer, d docRow, src Area, dst Area, want string) (string, error) {
-	if lvl := v.Level(src, parentOf(d.Path)); lvl < Write {
-		return "", errRefileForbidden
-	}
-	if v.Level(src, d.Path) < Write {
-		return "", errRefileForbidden
-	}
+//
+// Rechte: entweder Schreibrecht der Ablage auf Quellordner, Datei und Zielordner (wie bisher),
+// oder Stufe Bearbeiten nach der Zugriffsregel der Sicht Dokumente und ein Ziel, das ein
+// Administrator vorgegeben hat: ein gemeinsamer Speicherpfad (shared) oder derselbe Ordner
+// (Umbenennen nach dem Titel). Dann verschiebt das System; ein privater Speicherpfad bringt ein
+// Dokument nie an einen Ort, an dem das Konto selbst nicht schreiben darf.
+func (m *Module) placeDoc(ctx context.Context, v *Viewer, d docRow, src Area, dst Area, want string, shared bool) (string, error) {
 	dir, name := parentOf(want), lastSegment(want)
-	if v.Level(dst, dir) < Write {
-		return "", errRefileForbidden
+	byFolder := v.Level(src, parentOf(d.Path)) >= Write && v.Level(src, d.Path) >= Write && v.Level(dst, dir) >= Write
+	if !byFolder {
+		sameDir := dst.ID == src.ID && dir == parentOf(d.Path)
+		if !(shared || sameDir) || m.docAccess(ctx, v, d) < Write {
+			return "", errRefileForbidden
+		}
 	}
 	srcRoot, err := m.areas.Open(src)
 	if err != nil {
@@ -503,7 +530,7 @@ func (m *Module) refileDoc(ctx context.Context, v *Viewer, docID int64) (moved b
 	if !ok || (dst.ID == src.ID && want == d.Path) {
 		return false, src, d.Path, nil
 	}
-	final, err := m.placeDoc(ctx, v, d, src, dst, want)
+	final, err := m.placeDoc(ctx, v, d, src, dst, want, !info.storage.Private)
 	if err != nil {
 		return false, src, d.Path, err
 	}
@@ -567,12 +594,13 @@ func (m *Module) affectedBy(ctx context.Context, v *Viewer, ov *overrides) (Affe
 	}
 	out := Affected{Examples: []AffectedChange{}}
 	var ids []int64
+	acc := m.docAccessor(v)
 	for _, d := range docs {
-		info, err := m.loadDocInfo(ctx, d, ov)
-		if err != nil {
+		if acc.level(ctx, d) < Read {
 			continue
 		}
-		if v.Level(info.area, d.Path) < Read {
+		info, err := m.loadDocInfo(ctx, d, ov)
+		if err != nil {
 			continue
 		}
 		dst, want, ok := m.storageTarget(ctx, info)
@@ -645,7 +673,7 @@ func fileChecksum(root *os.Root, p string) (string, error) {
 }
 
 // findDuplicate sucht ein anderes Dokument mit derselben Prüfsumme, das lesen darf, wer den
-// Eingang besitzt (persönlich); bei gemeinsamen Eingängen nur im selben Bereich, damit niemand
+// Eingang besitzt (persönlich, nach der Zugriffsregel der Sicht Dokumente); bei gemeinsamen Eingängen nur im selben Bereich, damit niemand
 // über Dubletten von fremden Dateien erfährt.
 func (m *Module) findDuplicate(ctx context.Context, d docRow, sum string, ownerID int64) int64 {
 	if sum == "" {
@@ -671,17 +699,15 @@ func (m *Module) findDuplicate(ctx context.Context, d docRow, sum string, ownerI
 	if len(list) == 0 {
 		return 0
 	}
-	var v *Viewer
+	var acc *docAcc
 	if ownerID != 0 {
-		var u auth.User
-		if m.db.QueryRowContext(ctx, "SELECT id, username, is_admin FROM users WHERE id = ?", ownerID).Scan(&u.ID, &u.Username, &u.IsAdmin) == nil {
-			v, _ = m.access.ViewerFor(ctx, u)
+		if v, err := m.viewerForUser(ctx, ownerID); err == nil {
+			acc = m.docAccessor(v)
 		}
 	}
 	for _, c := range list {
-		if v != nil {
-			a, err := m.areas.Get(ctx, c.area)
-			if err == nil && v.Level(a, c.path) >= Read {
+		if acc != nil {
+			if o, err := m.docByID(ctx, c.id); err == nil && acc.level(ctx, o) >= Read {
 				return c.id
 			}
 			continue

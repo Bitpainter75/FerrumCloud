@@ -25,16 +25,19 @@
   // onopenpath: Link auf eine andere Markdown-Seite angeklickt.
   // urls: andere Adressen als die der Ablage, etwa für eine öffentliche Freigabe:
   //   { file(path), download(path) oder null, wenn Herunterladen nicht erlaubt ist }.
+  //   Ein Eintrag kann eigene urls mitbringen (Dokumente über ihre Nummer), dazu wahlweise
+  //   pdfPage(seite, kante) und pdfInfo() für die Seitenbilder auf dem Handy.
   let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, onextracted = null } = $props()
 
   let file = $derived(items[index])
+  let fileUrls = $derived(file?.urls || urls)
   let kind = $derived(file ? fileKind(file.name) : 'other')
   // Archive, die der Server lesen kann, zeigt der Betrachter als Inhaltsverzeichnis (nur in der
   // Ablage, nicht über Freigabelinks).
-  let isArchive = $derived(!!file && !urls && archiveSupported(file.name))
+  let isArchive = $derived(!!file && !fileUrls && archiveSupported(file.name))
   // E-Books öffnet der eigene Leser, nur in der Ablage (über Freigabelinks bleiben sie Downloads).
   // Er wird erst beim ersten Buch geladen und bringt seine eigene Kopfleiste mit.
-  let isBook = $derived(!!file && !urls && kind === 'book')
+  let isBook = $derived(!!file && !fileUrls && kind === 'book')
   let readerModule = $derived(isBook ? import('./BookReader.svelte') : null)
   let path = $derived(file ? file.path : '')
   // PDF im Rahmen zeigen nur Browser auf dem Rechner; auf dem Handy (Chrome gar nicht, Safari nur
@@ -46,9 +49,9 @@
   let text = $state('')
   let textError = $state(false)
 
-  const srcOf = (p) => (urls ? urls.file(p) : fileUrl(area, p))
+  const srcOf = (p) => (fileUrls ? fileUrls.file(p) : fileUrl(area, p))
   let src = $derived(file ? srcOf(path) : '')
-  let downloadHref = $derived(!file ? null : urls ? (urls.download ? urls.download(path) : null) : fileUrl(area, path, true))
+  let downloadHref = $derived(!file ? null : fileUrls ? (fileUrls.download ? fileUrls.download(path) : null) : fileUrl(area, path, true))
 
   // Text und Markdown werden geholt und hier dargestellt; alles andere lädt der Browser selbst.
   $effect(() => {
@@ -192,8 +195,10 @@
       {:else if kind === 'audio'}
         <audio src={src} controls></audio>
       {:else if kind === 'pdf'}
-        {#if pdfAsImages && !urls}
+        {#if pdfAsImages && !fileUrls}
           <PdfPages {area} {path} mtime={file.mtime} {src} />
+        {:else if pdfAsImages && fileUrls.pdfPage}
+          <PdfPages {src} pageUrl={fileUrls.pdfPage} loadInfo={fileUrls.pdfInfo} />
         {:else if pdfAsImages}
           <!-- Freigabelinks und Mail-Anhänge: keine Seitenbilder, also an das PDF-Programm geben. -->
           <div class="pdfopen">

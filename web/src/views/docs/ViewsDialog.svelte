@@ -8,9 +8,14 @@
   import { docData, reloadViews } from '../../lib/docstore.svelte.js'
   import { orderViews, updateView, deleteView, moveView } from '../../lib/docviews.js'
 
-  let { onclose } = $props()
+  // inline: als Inhalt der Seite "Ansichten" unter Verwalten.
+  let { onclose, inline = false } = $props()
 
-  let list = $state(docData.views.map((v) => ({ ...v })))
+  // Eigene Kopie der Liste, nachgeführt, sobald die Ansichten (neu) geladen sind.
+  let list = $state([])
+  $effect(() => {
+    list = docData.views.map((v) => ({ ...v }))
+  })
   let error = $state('')
   let dragIndex = $state(-1)
 
@@ -67,7 +72,7 @@
   }
 </script>
 
-<Dialog title={t('docviews.manage')} {onclose}>
+<Dialog title={t('docviews.manage')} {onclose} {inline}>
   {#if error}<p class="error">{error}</p>{/if}
   {#if list.length === 0}<p class="dim">{t('docviews.none')}</p>{/if}
   <ul class="views">

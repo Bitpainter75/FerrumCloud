@@ -3,6 +3,7 @@
 import { api } from './api.js'
 import { currentLanguage, errorText } from './i18n.js'
 import { formatDateTime } from './format.js'
+import { srcsetOf } from './srcset.js'
 
 const q = (o) => {
   const p = new URLSearchParams()
@@ -21,17 +22,18 @@ export const createInbox = (area, path, name) => api('POST', '/m/files/docs/inbo
 export const deleteInbox = (id) => api('DELETE', `/m/files/docs/inboxes/${id}`)
 
 // --- Dokumente ---
-// filter: { status, inbox, tag: [ids], correspondent, q, sort, desc, limit, offset }
+// filter: { status, inbox, tag: [ids], correspondent, type, q, sort, desc, limit, offset }
 export const listDocs = (filter = {}) =>
   api('GET', '/m/files/docs' + q({ ...filter, desc: filter.desc ? 1 : undefined }))
 export const getDoc = (area, path) => api('GET', '/m/files/docs/item' + q({ area, path }))
-// fields: nur die Angaben, die sich ändern sollen (title, correspondentId, date, tagIds)
+// fields: nur die Angaben, die sich ändern sollen (title, correspondentId, docTypeId, date, tagIds)
 export const updateDoc = (area, path, fields) => api('POST', '/m/files/docs/item', { area, path, ...fields })
 export const fileDoc = (body) => api('POST', '/m/files/docs/file', body)
 export const reprocessDoc = (area, path) => api('POST', '/m/files/docs/reprocess', { area, path })
-// Zahlen je Schlagwort und Korrespondent für die linke Leiste.
+// Zahlen je Schlagwort, Korrespondent und Dokumententyp für die linke Leiste.
 export const docFacets = () => api('GET', '/m/files/docs/facets')
-// bulkDocs: action addTags, removeTags (tagIds), setCorrespondent (correspondentId), setDate
+// bulkDocs: action addTags, removeTags (tagIds), setCorrespondent (correspondentId), setDocType
+// (docTypeId), setDate
 // (date), file (useSuggestion oder targetAreaId und targetPath), delete. Antwort {done, errors}.
 export const bulkDocs = (ids, action, fields = {}) => api('POST', '/m/files/docs/bulk', { ids, action, ...fields })
 
@@ -46,6 +48,21 @@ export const listCorrespondents = () => api('GET', '/m/files/docs/correspondents
 export const createCorrespondent = (name) => api('POST', '/m/files/docs/correspondents', { name })
 export const updateCorrespondent = (id, name, fields = {}) => api('POST', `/m/files/docs/correspondents/${id}`, { name, ...fields })
 export const deleteCorrespondent = (id) => api('DELETE', `/m/files/docs/correspondents/${id}`)
+
+// --- Dokumententypen (etwa Rechnung, Angebot); ändern und löschen nur Administratoren ---
+// Eintrag: {id, name, storagePathId, count, grantCount}
+export const listDocTypes = () => api('GET', '/m/files/docs/types')
+export const createDocType = (name, fields = {}) => api('POST', '/m/files/docs/types', { name, ...fields })
+export const updateDocType = (id, name, fields = {}) => api('PUT', `/m/files/docs/types/${id}`, { name, ...fields })
+export const deleteDocType = (id) => api('DELETE', `/m/files/docs/types/${id}`)
+export const docTypeAffected = (id, fields) => api('GET', `/m/files/docs/types/${id}/affected` + q(fields))
+
+// --- Rechte an Kategorien (nur Administratoren) ---
+// kind: tag, correspondent, storage_path, doc_type. Antwort {grants:[{userId|groupId, name,
+// level}]}; level 1 Lesen, 2 Bearbeiten. Speichern ersetzt alle Rechte der Kategorie.
+export const grantKinds = ['tag', 'correspondent', 'storage_path', 'doc_type']
+export const getGrants = (kind, id) => api('GET', '/m/files/docs/grants' + q({ kind, id }))
+export const saveGrants = (kind, id, grants) => api('PUT', '/m/files/docs/grants' + q({ kind, id }), { grants })
 
 // --- Speicherpfade ---
 export const listStoragePaths = () => api('GET', '/m/files/docs/storagepaths')
@@ -66,6 +83,57 @@ export const createRule = (rule) => api('POST', '/m/files/docs/rules', rule)
 export const saveRule = (rule) => api('PUT', `/m/files/docs/rules/${rule.id}`, rule)
 export const deleteRule = (id) => api('DELETE', `/m/files/docs/rules/${id}`)
 export const testRule = (rule, area, path) => api('POST', '/m/files/docs/rules/test', { rule, area, path })
+
+// --- Dateien eines Dokuments ---
+// Die Sicht Dokumente holt Datei, Vorschau und Seiten über die Nummer des Dokuments: Konten mit
+// einem Recht nur an einer Kategorie (Schlagwort, Korrespondent, ...) haben kein Recht am Ordner.
+const docBase = (id) => `/api/m/files/docs/${Number(id)}`
+
+export function docFileUrl(id, download = false) {
+  return docBase(id) + '/file' + (download ? '?download=1' : '')
+}
+
+// docThumbUrl: v (Änderungszeit) macht die Adresse neu, wenn sich die Datei ändert.
+export function docThumbUrl(id, size = 256, v = 0) {
+  const p = new URLSearchParams({ size: String(size) })
+  if (v) p.set('v', String(v))
+  return docBase(id) + '/thumb?' + p
+}
+
+// docThumbSrcset: alle Kanten eines Vorschaubilds für srcset (lib/srcset.js).
+export function docThumbSrcset(id, v = 0, opts = {}) {
+  return srcsetOf((e) => docThumbUrl(id, e, v), opts)
+}
+
+export function docPdfPageUrl(id, page, size = 256, v = 0) {
+  const p = new URLSearchParams({ page: String(page), size: String(size) })
+  if (v) p.set('v', String(v))
+  return docBase(id) + '/pdfpage?' + p
+}
+
+export function docInfoUrl(id) {
+  return docBase(id) + '/info'
+}
+
+// docUrls: Adressen für den Betrachter (files/Viewer.svelte, Eintrag urls). file und download
+// nehmen wie bei Freigaben einen Pfad, der hier keine Rolle spielt.
+export function docUrls(id, mtime = 0) {
+  return {
+    file: () => docFileUrl(id),
+    download: () => docFileUrl(id, true),
+    pdfPage: (page, size) => docPdfPageUrl(id, page, size, mtime),
+    pdfInfo: () => docInfoUrl(id),
+  }
+}
+
+// docViewerItem macht aus einem Dokument der Liste einen Eintrag für den Betrachter; ohne
+// Nummer (Datei ohne Dokumenteintrag) gelten die Adressen der Ablage.
+export function docViewerItem(d) {
+  const name = d.name || (d.path || '').split('/').pop()
+  const it = { key: d.areaId + ':' + d.path, name, size: d.size, mtime: d.mtime, area: d.areaId, path: d.path }
+  if (d.id) it.urls = docUrls(d.id, d.mtime || 0)
+  return it
+}
 
 // --- Hinweise (Kern) ---
 export const listNotifications = (limit = 30) => api('GET', '/notifications' + q({ limit }))
@@ -94,6 +162,8 @@ export function emptyRule() {
     titleTemplate: '',
     // Speicherpfad, den die Regel vorschlägt (0: keiner).
     storagePathId: 0,
+    // Dokumententyp, den die Regel vorschlägt (0: keiner).
+    docTypeId: 0,
   }
 }
 

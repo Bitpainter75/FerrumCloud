@@ -1,7 +1,8 @@
 <script>
   import { instance, logoUrl } from '../lib/instance.svelte.js'
   import { post } from '../lib/api.js'
-  import { t, errorText } from '../lib/i18n.js'
+  import { t, errorText, currentLanguage } from '../lib/i18n.js'
+  import { helpUrl } from '../lib/help.js'
 
   let { onDone } = $props()
   let username = $state('')
@@ -52,10 +53,21 @@
       <p><button type="button" class="link" onclick={() => { useRecovery = !useRecovery; code = '' }}>{useRecovery ? t('login.useApp') : t('login.useRecovery')}</button></p>
     {/if}
     <button class="accent" disabled={busy}>{t('login.submit')}</button>
+    <p class="help"><a href={helpUrl(currentLanguage(), '01-welcome.html')} target="_blank" rel="noopener">{t('help.title')}</a></p>
   </form>
 </div>
 
 <style>
+  .help {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  .help a {
+    color: var(--text-dim);
+  }
+
   .link {
     border: none;
     background: none;

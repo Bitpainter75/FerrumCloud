@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Documents: FerrumCloud Manual</title>
-<meta name="description" content="Inboxes, text recognition, rules, correspondents, tags, storage paths, filing, duplicates, bulk editing, views and fetching mail">
+<meta name="description" content="Inboxes, text recognition, rules, correspondents, document types, tags, storage paths, access through categories, filing, duplicates, bulk editing, views and fetching mail">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="stylesheet" href="../assets/docs.css">
@@ -13,11 +13,12 @@
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="Chapters"><span></span><span></span><span></span></button>
   <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Manual</em></a>
-  <div class="links"><a href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
+  <div class="links"><a class="appback" href="/" hidden>Back to FerrumCloud</a><a class="repo" href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
   <div class="lang"><a href="../de/04-documents.html" hreflang="de" lang="de">DE</a><a class="on" href="../en/04-documents.html" hreflang="en" lang="en">EN</a></div>
 </div></nav>
 <div class="layout">
 <aside class="side"><div class="sidein">
+  <a class="appback" href="/" hidden>Back to FerrumCloud</a>
   <p class="kicker">Contents</p>
   <ol class="chap"><li><a href="index.html">Start page</a></li><li><a href="01-welcome.html"><span class="num">01</span>Welcome</a></li><li><a href="02-overview.html"><span class="num">02</span>The overview</a></li><li><a href="03-files.html"><span class="num">03</span>Files</a></li><li><a class="on" href="04-documents.html"><span class="num">04</span>Documents</a></li><li><a href="05-wiki.html"><span class="num">05</span>Wiki and publishing</a></li><li><a href="06-mail.html"><span class="num">06</span>Mail</a></li><li><a href="07-contacts-calendar.html"><span class="num">07</span>Contacts and calendar</a></li><li><a href="08-music.html"><span class="num">08</span>Music</a></li><li><a href="09-books.html"><span class="num">09</span>Books</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Bookmarks and watch</a></li><li><a href="11-mobile.html"><span class="num">11</span>On the go</a></li><li><a href="12-administration.html"><span class="num">12</span>Administration</a></li><li><a href="13-shortcuts.html"><span class="num">13</span>Keyboard shortcuts</a></li></ol>
 </div></aside>
@@ -26,7 +27,7 @@
 <p class="kicker chapnum">Chapter 04</p>
 <h1 id="documents">Documents</h1>
 <p>Paperwork in FerrumCloud almost sorts itself. You drop a scan into your inbox, or FerrumCloud picks up mail from a folder of your mailbox and turns it into a PDF. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, which date it carries and where it belongs. You confirm with one click, and the document lands in a folder like <code>Insurance/2026/Car</code>.</p>
-<p>A document is always an ordinary file in an ordinary folder of your files. Tags, correspondent and date are extra details attached to the file that travel with it when you rename or move it.</p>
+<p>A document is always an ordinary file in an ordinary folder of your files. Tags, correspondent, document type and date are extra details attached to the file that travel with it when you rename or move it.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs.png" alt="The documents view as a table with filters">
 
 <h2 id="what-counts-as-a-document">What counts as a document</h2>
@@ -36,22 +37,23 @@
 <li><strong>All documents</strong>, the table across all folders</li>
 <li>your saved views</li>
 <li>your <strong>Inboxes</strong> with the number of new documents</li>
-<li>collapsible <strong>Tags</strong> and <strong>Correspondents</strong> with the number of their documents; a click shows exactly those documents</li>
+<li>collapsible <strong>Tags</strong>, <strong>Correspondents</strong> and <strong>Document types</strong> with the number of their documents; a click shows exactly those documents</li>
+<li>collapsible <strong>Manage</strong> with one page each for correspondents, tags, document types, storage paths, rules, inboxes, mailboxes and views (see <a href="#manage">Manage</a>)</li>
 </ul>
 <h2 id="inboxes">Inboxes</h2>
 <p>An inbox is an ordinary folder. Everything that lands in it is made searchable and gets a suggestion for tags, correspondent and where to file it.</p>
-<p>Everyone has an inbox of their own: the folder <strong>Eingang</strong> in <strong>My files</strong>. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox with the gear of the documents view, under <strong>Inboxes</strong> and <strong>Add inbox</strong>; this needs the <strong>Manage permissions</strong> permission on the folder.</p>
+<p>Everyone has an inbox of their own: the folder <strong>Eingang</strong> in <strong>My files</strong>. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox under <strong>Manage</strong>, <strong>Inboxes</strong> with <strong>Add inbox</strong>; this needs the <strong>Manage permissions</strong> permission on the folder.</p>
 <p>New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts PDF, JPG, PNG and TIFF.</p>
 <h3 id="what-happens-to-a-new-file">What happens to a new file</h3>
 <ol>
 <li><strong>Text recognition</strong>: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF. By default German and English are recognized.</li>
 <li><strong>Date</strong>: FerrumCloud looks for the first plausible date in the text, such as <code>31.12.2026</code>, <code>2026-12-31</code> or <code>December 31, 2026</code>, and suggests it as the document date.</li>
-<li><strong>Rules</strong>: The first matching rule suggests correspondent, tags, title and storage path.</li>
+<li><strong>Rules</strong>: The first matching rule suggests correspondent, document type, tags, title and storage path.</li>
 <li><strong>Notification</strong>: Everyone who can read the inbox gets a notification in the bell and, if enabled, on their phone.</li>
 </ol>
 <p>While recognition is running, the document shows <strong>Recognising text...</strong>. If it fails, <strong>Try again</strong> gives it another go.</p>
 <h3 id="sorting-your-inbox">Sorting your inbox</h3>
-<p>Click an inbox to see its new documents as cards. Each card has a preview on the left and the details on the right: title, correspondent, date, tags and storage path, each filled in with the <strong>Suggested</strong> value.</p>
+<p>Click an inbox to see its new documents as cards. Each card has a preview on the left and the details on the right: title, correspondent, date, document type, tags and storage path, each filled in with the <strong>Suggested</strong> value.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-inbox.png" alt="An inbox with cards and suggestions">
 
 <p>Check the details, correct whatever is wrong, and click <strong>File</strong>. Only then is the document moved; until then it stays in the inbox, even if a rule matched. <strong>Later</strong> leaves it for now.</p>
@@ -68,9 +70,9 @@
 <pre><code>Anna/{{ correspondent }}/{{ created_year }}/{{ title }}
 </code></pre>
 <p>Slashes separate folders, the last part is the file name, and the file keeps its extension. Empty values become <code>none</code>. If a name is already taken, the new document gets &quot;(2)&quot; added; nothing is ever overwritten.</p>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-storagepaths.png" alt="The storage paths dialog with template and preview">
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-storagepaths.png" alt="A storage path with template and preview">
 
-<p>Create storage paths with the gear under <strong>Storage paths</strong> and <strong>Add storage path</strong>. In the dialog you insert placeholders with a click and immediately see under <strong>Preview</strong> where a sample document would end up. Under <strong>Area</strong> you choose a fixed area or <strong>Area of the document</strong>.</p>
+<p>Create storage paths under <strong>Manage</strong>, <strong>Storage paths</strong> with <strong>Add storage path</strong>. In the dialog you insert placeholders with a click and immediately see under <strong>Preview</strong> where a sample document would end up. Under <strong>Area</strong> you choose a fixed area or <strong>Area of the document</strong>.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -114,14 +116,18 @@
 <td><code>{{ original_name }}</code> or <code>{filename}</code></td>
 <td>Original file name</td>
 </tr>
+<tr>
+<td><code>{{ document_type }}</code></td>
+<td>Document type</td>
+</tr>
 </tbody></table></div>
-<p>Which storage path applies is decided in this order: the one chosen on the document, a rule&#39;s suggestion, the one set on the correspondent, the one set on the first tag. When the field says <strong>Automatic: ...</strong>, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumCloud takes it without asking.</p>
+<p>Which storage path applies is decided in this order: the one chosen on the document, a rule&#39;s suggestion, the one set on the correspondent, the one set on the document type, the one set on the first tag. When the field says <strong>Automatic: ...</strong>, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumCloud takes it without asking.</p>
 <h3 id="documents-follow-along">Documents follow along</h3>
-<p>The nice thing about storage paths is that a filed document stays where its details say it belongs. If you later change the correspondent, title, date, tags or storage path of a document, it is moved or renamed right away. If you change the template of a storage path or the name of a correspondent, FerrumCloud first shows how many documents are affected, with an example, and then moves them in the background.</p>
+<p>The nice thing about storage paths is that a filed document stays where its details say it belongs. If you later change the correspondent, document type, title, date, tags or storage path of a document, it is moved or renamed right away. If you change the template of a storage path or the name of a correspondent or document type, FerrumCloud first shows how many documents are affected, with an example, and then moves them in the background.</p>
 <p>If you move a document somewhere else by hand, though, it stays there.</p>
 <h2 id="rules">Rules</h2>
-<p>Rules look at new documents and make suggestions. Nothing is filed without your confirmation. Manage them with the gear under <strong>Rules</strong>.</p>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-rules.png" alt="The rules dialog with conditions and suggestion">
+<p>Rules look at new documents and make suggestions. Nothing is filed without your confirmation. Manage them under <strong>Manage</strong>, <strong>Rules</strong>: the table shows for each rule whether it is <strong>Active</strong>, its conditions and what it suggests. <strong>New rule</strong> or the pen opens the form.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-rules.png" alt="A rule with conditions and suggestion">
 
 <p>A rule has two parts. Under <strong>When</strong> are the conditions:</p>
 <ul>
@@ -129,13 +135,51 @@
 <li><strong>Sender is (mail only)</strong>: an address or domain such as <code>example.com</code>; only applies to documents from fetched mail</li>
 </ul>
 <p>You also choose whether <strong>One condition is enough</strong> or <strong>All conditions must match</strong>.</p>
-<p>Under <strong>Then suggest</strong> you set correspondent, tags, title and storage path. <strong>Test rule</strong> tries the rule on an existing document and tells you right away whether it matches.</p>
+<p>Under <strong>Then suggest</strong> you set correspondent, document type, tags, title and storage path. <strong>Test rule</strong> tries the rule on an existing document and tells you right away whether it matches.</p>
 <p>Rules belong to you. Administrators can also create shared rules that apply to everyone.</p>
-<h2 id="correspondents-and-tags">Correspondents and tags</h2>
-<p>Manage <strong>Tags</strong> and <strong>Correspondents</strong> with the gear. Tags come in two kinds: <strong>Shared tags</strong> for everyone, and <strong>My private tags</strong> that only you see. Every tag has a color. You can give correspondents and tags a default storage path.</p>
-<p>Anyone can create new tags and correspondents. Only administrators may rename or delete shared ones. When you delete a correspondent, the documents stay; only the assignment goes.</p>
+<h2 id="manage">Manage</h2>
+<p>Everything that organizes your documents has its own page in the side bar under <strong>Manage</strong>: <strong>Correspondents</strong>, <strong>Tags</strong>, <strong>Document types</strong>, <strong>Storage paths</strong>, <strong>Rules</strong>, <strong>Inboxes</strong>, <strong>Mailboxes</strong> and <strong>Views</strong>. Every page has the familiar bar at the top with <strong>New</strong>, the name of the page, <strong>Sort</strong> and <strong>Refresh</strong>. The search field at the top of the side bar searches the open page.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-manage.png" alt="The correspondents page under Manage">
+
+<p>For each entry the table shows the name, the number of <strong>Documents</strong>, the <strong>Default storage path</strong> and, for administrators, how many accounts and groups have <strong>Access</strong>. You change the name right in the row, and the default storage path too. At the end of each row are:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Button</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Show documents</strong></td>
+<td>Opens the table filtered to this entry</td>
+</tr>
+<tr>
+<td><strong>Grant access</strong></td>
+<td>Who may see and edit the documents of this entry (administrators only)</td>
+</tr>
+<tr>
+<td><strong>Delete</strong></td>
+<td>After asking; the documents stay, only the assignment goes</td>
+</tr>
+</tbody></table></div>
+<p>On the phone the tables turn into lists.</p>
+<h3 id="correspondents-tags-and-document-types">Correspondents, tags and document types</h3>
+<p>A <strong>correspondent</strong> says who a document comes from, a <strong>document type</strong> what it is: an invoice, a quote, information or an email, for example. Tags add to both freely. You can give all three a default storage path, so that all invoices end up in the right folder on their own.</p>
+<p>Tags come in two kinds: shared ones for everyone and private ones only you see. That is why <strong>New</strong> asks for <strong>Shared tag</strong> or <strong>Private tag</strong> on the tags page. Every tag has a color that you change in its row.</p>
+<p>Anyone can create new correspondents, tags and document types. Only administrators may rename or delete shared ones.</p>
+<h3 id="access-through-categories">Access through categories</h3>
+<p>In the documents view it is not the folder that decides who sees which documents, but the category: correspondent, document type, shared tag or shared storage path. An administrator clicks <strong>Grant access</strong> in the row and adds accounts or groups, each with <strong>Read</strong> or <strong>Edit</strong>.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/docs-grants.png" alt="The access dialog with accounts, groups and levels">
+
+<ul>
+<li><strong>Read</strong> shows all documents of this category in the table, even if their folder is not visible to the account at all.</li>
+<li><strong>Edit</strong> also allows changing details and filing documents.</li>
+<li>Administrators always see all documents.</li>
+<li>Private tags and private storage paths have no rights.</li>
+</ul>
+<p>This way you can give the group &quot;Family&quot; access to the document type <strong>Invoice</strong> without opening your whole folder to them. In the details panel of a document, administrators see under <strong>Access</strong> which categories they can share it through; a click leads to the matching page.</p>
 <h2 id="the-table">The table</h2>
-<p><strong>All documents</strong> lists every document you can read, no matter which folder it is in. At the top you filter by <strong>Status</strong> (<strong>In inbox</strong> or <strong>Filed</strong>), correspondent, tags and <strong>Date range</strong> (<strong>This year</strong>, <strong>Last year</strong>, <strong>Last 30 days</strong> or <strong>Custom range</strong>). <strong>Duplicates only</strong> shows documents whose content already exists. <strong>Clear filters</strong> resets everything.</p>
+<p><strong>All documents</strong> lists every document you have access to through its categories, no matter which folder it is in. At the top you filter by <strong>Status</strong> (<strong>In inbox</strong> or <strong>Filed</strong>), correspondent, document type, tags and <strong>Date range</strong> (<strong>This year</strong>, <strong>Last year</strong>, <strong>Last 30 days</strong> or <strong>Custom range</strong>). <strong>Duplicates only</strong> shows documents whose content already exists. <strong>Clear filters</strong> resets everything.</p>
 <p>Under <strong>Layout</strong> you switch between <strong>Table</strong> and <strong>Tiles</strong> with a large preview; the <strong>Tile size</strong> is <strong>Small</strong>, <strong>Medium</strong>, <strong>Large</strong> or <strong>Extra large</strong>. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them.</p>
 <p>As in your files, a click selects and a double-click or <strong>Open</strong> opens the document.</p>
 <h3 id="several-documents-at-once">Several documents at once</h3>
@@ -160,6 +204,10 @@
 <td>Set or remove the correspondent</td>
 </tr>
 <tr>
+<td><strong>Document type</strong></td>
+<td>Set or remove the document type</td>
+</tr>
+<tr>
 <td><strong>Date</strong></td>
 <td>Set or remove the document date</td>
 </tr>
@@ -181,12 +229,12 @@
 </tr>
 </tbody></table></div>
 <h3 id="saved-views">Saved views</h3>
-<p>A combination of filters, sorting and layout you use often can be saved under <strong>Views</strong> with <strong>Save view</strong>. If you like, it then appears in the side bar with its number of results. If you later change the filters, FerrumCloud asks <strong>Filters changed: update the view?</strong>. <strong>Manage views</strong> lets you rename views, reorder them and choose which ones appear <strong>In sidebar</strong>. Saved views are private.</p>
+<p>A combination of filters, sorting and layout you use often can be saved under <strong>Views</strong> with <strong>Save view</strong>. If you like, it then appears in the side bar with its number of results. If you later change the filters, FerrumCloud asks <strong>Filters changed: update the view?</strong>. <strong>Manage</strong>, <strong>Views</strong> (or <strong>Manage views</strong> in the <strong>Views</strong> menu) lets you rename views, reorder them and choose which ones appear <strong>In sidebar</strong>. Saved views are private.</p>
 <h2 id="duplicates">Duplicates</h2>
 <p>Before text recognition starts, FerrumCloud compares the content of a new file with the existing documents. If the same content already exists, the card is marked <strong>Duplicate</strong>, with <strong>Open existing</strong> and <strong>Delete duplicate</strong>. If you file it anyway, FerrumCloud asks once more.</p>
 <h2 id="mail-into-your-inbox">Mail into your inbox</h2>
 <p>FerrumCloud can pick up mail from a folder of your mailbox and turn it into PDF files that look as close to the original as possible: with a header (From, To, Cc, Date, Subject), tables, colors and embedded pictures. All attachments land as separate files next to it in the inbox.</p>
-<p>Manage mailboxes with the gear under <strong>Mailboxes</strong> (or in Mail under <strong>Manage mailboxes</strong>; it is the same dialog). For fetching, these fields matter:</p>
+<p>Manage mailboxes under <strong>Manage</strong>, <strong>Mailboxes</strong> (or in Mail under <strong>Manage mailboxes</strong>; it is the same content). For fetching, these fields matter:</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -228,7 +276,7 @@
 <div class="pager"><a class="pn prev" href="03-files.html"><span>Previous</span><b>Files</b></a><a class="pn next" href="05-wiki.html"><span>Next</span><b>Wiki and publishing</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#what-counts-as-a-document">What counts as a document</a></li><li><a href="#inboxes">Inboxes</a></li><li class="sub"><a href="#what-happens-to-a-new-file">What happens to a new file</a></li><li class="sub"><a href="#sorting-your-inbox">Sorting your inbox</a></li><li><a href="#storage-paths">Storage paths</a></li><li class="sub"><a href="#documents-follow-along">Documents follow along</a></li><li><a href="#rules">Rules</a></li><li><a href="#correspondents-and-tags">Correspondents and tags</a></li><li><a href="#the-table">The table</a></li><li class="sub"><a href="#several-documents-at-once">Several documents at once</a></li><li class="sub"><a href="#saved-views">Saved views</a></li><li><a href="#duplicates">Duplicates</a></li><li><a href="#mail-into-your-inbox">Mail into your inbox</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#what-counts-as-a-document">What counts as a document</a></li><li><a href="#inboxes">Inboxes</a></li><li class="sub"><a href="#what-happens-to-a-new-file">What happens to a new file</a></li><li class="sub"><a href="#sorting-your-inbox">Sorting your inbox</a></li><li><a href="#storage-paths">Storage paths</a></li><li class="sub"><a href="#documents-follow-along">Documents follow along</a></li><li><a href="#rules">Rules</a></li><li><a href="#manage">Manage</a></li><li class="sub"><a href="#correspondents-tags-and-document-types">Correspondents, tags and document types</a></li><li class="sub"><a href="#access-through-categories">Access through categories</a></li><li><a href="#the-table">The table</a></li><li class="sub"><a href="#several-documents-at-once">Several documents at once</a></li><li class="sub"><a href="#saved-views">Saved views</a></li><li><a href="#duplicates">Duplicates</a></li><li><a href="#mail-into-your-inbox">Mail into your inbox</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

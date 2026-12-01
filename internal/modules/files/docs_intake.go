@@ -60,6 +60,22 @@ func (m *Module) kickDocs() {
 	}
 }
 
+// noteInboxOrigin merkt sich, welches Konto eine Datei in einen Eingang gebracht hat; der
+// Eingangslauf macht es zum Besitzer des Dokuments (documents.owner_id). Nur wenn der Ordner
+// der Datei ein Eingang ist.
+func (m *Module) noteInboxOrigin(ctx context.Context, areaID int64, p string, userID int64) {
+	if userID == 0 {
+		return
+	}
+	if _, err := m.inboxAt(ctx, areaID, parentOf(p)); err != nil {
+		return
+	}
+	if _, err := m.db.ExecContext(ctx, `INSERT INTO doc_origins(area_id, path, sender, created_at, owner_id) VALUES(?, ?, '', ?, ?)
+		ON CONFLICT(area_id, path) DO UPDATE SET owner_id = excluded.owner_id`, areaID, p, m.now().Unix(), userID); err != nil {
+		m.log.Warn("doc origin", "error", err)
+	}
+}
+
 // kickIfInbox stößt den Eingangslauf an, wenn dir ein Eingang ist.
 func (m *Module) kickIfInbox(ctx context.Context, areaID int64, dir string) {
 	if _, err := m.inboxAt(ctx, areaID, dir); err == nil {
@@ -152,11 +168,15 @@ func (m *Module) collectInbox(ctx context.Context, in Inbox) error {
 			continue
 		}
 		p := join(in.Path, e.Name)
-		if _, err := m.db.ExecContext(ctx, `INSERT INTO documents(area_id, path, status, inbox_id, ocr_state, added_at, sender, original_name)
+		// Besitzer (wer das Dokument hereingebracht hat): beim persönlichen Eingang dessen
+		// Besitzer, sonst das Konto, das die Datei gebracht hat (doc_origins), soweit bekannt.
+		if _, err := m.db.ExecContext(ctx, `INSERT INTO documents(area_id, path, status, inbox_id, ocr_state, added_at, sender,
+				original_name, owner_id)
 			SELECT ?, ?, 'inbox', ?, 'pending', ?,
-				ifnull((SELECT sender FROM doc_origins WHERE area_id = ? AND path = ?), ''), ?
+				ifnull((SELECT sender FROM doc_origins WHERE area_id = ? AND path = ?), ''), ?,
+				ifnull(?, (SELECT owner_id FROM doc_origins WHERE area_id = ? AND path = ?))
 			WHERE NOT EXISTS (SELECT 1 FROM documents WHERE trash_id IS NULL AND area_id = ? AND path = ?)`,
-			a.ID, p, in.ID, m.now().Unix(), a.ID, p, e.Name, a.ID, p); err != nil {
+			a.ID, p, in.ID, m.now().Unix(), a.ID, p, e.Name, nullID(in.ownerID), a.ID, p, a.ID, p); err != nil {
 			return err
 		}
 	}
@@ -225,10 +245,11 @@ func (m *Module) processDoc(ctx context.Context, d docRow) error {
 	}
 
 	if _, err := m.db.ExecContext(ctx, `UPDATE documents SET path = ?, ocr_state = ?, sug_title = ?, sug_correspondent_id = ?,
-		sug_tag_ids = ?, sug_date = ?, sug_target_area_id = ?, sug_target_path = ?, sug_rule_ids = ?, sug_storage_path_id = ?
+		sug_tag_ids = ?, sug_date = ?, sug_target_area_id = ?, sug_target_path = ?, sug_rule_ids = ?, sug_storage_path_id = ?,
+		sug_doc_type_id = ?
 		WHERE id = ?`,
 		p, state, sug.Title, sug.CorrespondentID, joinIDs(sug.TagIDs), sug.Date, sug.TargetAreaID, sug.TargetPath,
-		joinIDs(sug.RuleIDs), sug.StoragePathID, d.ID); err != nil {
+		joinIDs(sug.RuleIDs), sug.StoragePathID, nullID(sug.DocTypeID), d.ID); err != nil {
 		return err
 	}
 	m.reindex(a, p)

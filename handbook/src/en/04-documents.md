@@ -1,13 +1,13 @@
 ---
 title: Documents
-description: Inboxes, text recognition, rules, correspondents, tags, storage paths, filing, duplicates, bulk editing, views and fetching mail
+description: Inboxes, text recognition, rules, correspondents, document types, tags, storage paths, access through categories, filing, duplicates, bulk editing, views and fetching mail
 ---
 
 # Documents
 
 Paperwork in FerrumCloud almost sorts itself. You drop a scan into your inbox, or FerrumCloud picks up mail from a folder of your mailbox and turns it into a PDF. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, which date it carries and where it belongs. You confirm with one click, and the document lands in a folder like `Insurance/2026/Car`.
 
-A document is always an ordinary file in an ordinary folder of your files. Tags, correspondent and date are extra details attached to the file that travel with it when you rename or move it.
+A document is always an ordinary file in an ordinary folder of your files. Tags, correspondent, document type and date are extra details attached to the file that travel with it when you rename or move it.
 
 ![The documents view as a table with filters](images/docs.png)
 
@@ -20,13 +20,14 @@ Open the **Documents** view from its icon on the rail. Its side bar contains:
 - **All documents**, the table across all folders
 - your saved views
 - your **Inboxes** with the number of new documents
-- collapsible **Tags** and **Correspondents** with the number of their documents; a click shows exactly those documents
+- collapsible **Tags**, **Correspondents** and **Document types** with the number of their documents; a click shows exactly those documents
+- collapsible **Manage** with one page each for correspondents, tags, document types, storage paths, rules, inboxes, mailboxes and views (see [Manage](#manage))
 
 ## Inboxes
 
 An inbox is an ordinary folder. Everything that lands in it is made searchable and gets a suggestion for tags, correspondent and where to file it.
 
-Everyone has an inbox of their own: the folder **Eingang** in **My files**. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox with the gear of the documents view, under **Inboxes** and **Add inbox**; this needs the **Manage permissions** permission on the folder.
+Everyone has an inbox of their own: the folder **Eingang** in **My files**. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox under **Manage**, **Inboxes** with **Add inbox**; this needs the **Manage permissions** permission on the folder.
 
 New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts PDF, JPG, PNG and TIFF.
 
@@ -34,14 +35,14 @@ New files reach an inbox any way you like: uploaded, dragged in, from fetched ma
 
 1. **Text recognition**: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF. By default German and English are recognized.
 2. **Date**: FerrumCloud looks for the first plausible date in the text, such as `31.12.2026`, `2026-12-31` or `December 31, 2026`, and suggests it as the document date.
-3. **Rules**: The first matching rule suggests correspondent, tags, title and storage path.
+3. **Rules**: The first matching rule suggests correspondent, document type, tags, title and storage path.
 4. **Notification**: Everyone who can read the inbox gets a notification in the bell and, if enabled, on their phone.
 
 While recognition is running, the document shows **Recognising text...**. If it fails, **Try again** gives it another go.
 
 ### Sorting your inbox
 
-Click an inbox to see its new documents as cards. Each card has a preview on the left and the details on the right: title, correspondent, date, tags and storage path, each filled in with the **Suggested** value.
+Click an inbox to see its new documents as cards. Each card has a preview on the left and the details on the right: title, correspondent, date, document type, tags and storage path, each filled in with the **Suggested** value.
 
 ![An inbox with cards and suggestions](images/docs-inbox.png)
 
@@ -63,9 +64,9 @@ Anna/{{ correspondent }}/{{ created_year }}/{{ title }}
 
 Slashes separate folders, the last part is the file name, and the file keeps its extension. Empty values become `none`. If a name is already taken, the new document gets "(2)" added; nothing is ever overwritten.
 
-![The storage paths dialog with template and preview](images/docs-storagepaths.png)
+![A storage path with template and preview](images/docs-storagepaths.png)
 
-Create storage paths with the gear under **Storage paths** and **Add storage path**. In the dialog you insert placeholders with a click and immediately see under **Preview** where a sample document would end up. Under **Area** you choose a fixed area or **Area of the document**.
+Create storage paths under **Manage**, **Storage paths** with **Add storage path**. In the dialog you insert placeholders with a click and immediately see under **Preview** where a sample document would end up. Under **Area** you choose a fixed area or **Area of the document**.
 
 | Placeholder | Meaning |
 |---|---|
@@ -78,20 +79,21 @@ Create storage paths with the gear under **Storage paths** and **Add storage pat
 | `{{ tag_list }}` | The shared tags, separated by commas |
 | `{{ owner_username }}` | Owner of the personal area |
 | `{{ original_name }}` or `{filename}` | Original file name |
+| `{{ document_type }}` | Document type |
 
-Which storage path applies is decided in this order: the one chosen on the document, a rule's suggestion, the one set on the correspondent, the one set on the first tag. When the field says **Automatic: ...**, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumCloud takes it without asking.
+Which storage path applies is decided in this order: the one chosen on the document, a rule's suggestion, the one set on the correspondent, the one set on the document type, the one set on the first tag. When the field says **Automatic: ...**, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumCloud takes it without asking.
 
 ### Documents follow along
 
-The nice thing about storage paths is that a filed document stays where its details say it belongs. If you later change the correspondent, title, date, tags or storage path of a document, it is moved or renamed right away. If you change the template of a storage path or the name of a correspondent, FerrumCloud first shows how many documents are affected, with an example, and then moves them in the background.
+The nice thing about storage paths is that a filed document stays where its details say it belongs. If you later change the correspondent, document type, title, date, tags or storage path of a document, it is moved or renamed right away. If you change the template of a storage path or the name of a correspondent or document type, FerrumCloud first shows how many documents are affected, with an example, and then moves them in the background.
 
 If you move a document somewhere else by hand, though, it stays there.
 
 ## Rules
 
-Rules look at new documents and make suggestions. Nothing is filed without your confirmation. Manage them with the gear under **Rules**.
+Rules look at new documents and make suggestions. Nothing is filed without your confirmation. Manage them under **Manage**, **Rules**: the table shows for each rule whether it is **Active**, its conditions and what it suggests. **New rule** or the pen opens the form.
 
-![The rules dialog with conditions and suggestion](images/docs-rules.png)
+![A rule with conditions and suggestion](images/docs-rules.png)
 
 A rule has two parts. Under **When** are the conditions:
 
@@ -100,19 +102,50 @@ A rule has two parts. Under **When** are the conditions:
 
 You also choose whether **One condition is enough** or **All conditions must match**.
 
-Under **Then suggest** you set correspondent, tags, title and storage path. **Test rule** tries the rule on an existing document and tells you right away whether it matches.
+Under **Then suggest** you set correspondent, document type, tags, title and storage path. **Test rule** tries the rule on an existing document and tells you right away whether it matches.
 
 Rules belong to you. Administrators can also create shared rules that apply to everyone.
 
-## Correspondents and tags
+## Manage
 
-Manage **Tags** and **Correspondents** with the gear. Tags come in two kinds: **Shared tags** for everyone, and **My private tags** that only you see. Every tag has a color. You can give correspondents and tags a default storage path.
+Everything that organizes your documents has its own page in the side bar under **Manage**: **Correspondents**, **Tags**, **Document types**, **Storage paths**, **Rules**, **Inboxes**, **Mailboxes** and **Views**. Every page has the familiar bar at the top with **New**, the name of the page, **Sort** and **Refresh**. The search field at the top of the side bar searches the open page.
 
-Anyone can create new tags and correspondents. Only administrators may rename or delete shared ones. When you delete a correspondent, the documents stay; only the assignment goes.
+![The correspondents page under Manage](images/docs-manage.png)
+
+For each entry the table shows the name, the number of **Documents**, the **Default storage path** and, for administrators, how many accounts and groups have **Access**. You change the name right in the row, and the default storage path too. At the end of each row are:
+
+| Button | What it does |
+|---|---|
+| **Show documents** | Opens the table filtered to this entry |
+| **Grant access** | Who may see and edit the documents of this entry (administrators only) |
+| **Delete** | After asking; the documents stay, only the assignment goes |
+
+On the phone the tables turn into lists.
+
+### Correspondents, tags and document types
+
+A **correspondent** says who a document comes from, a **document type** what it is: an invoice, a quote, information or an email, for example. Tags add to both freely. You can give all three a default storage path, so that all invoices end up in the right folder on their own.
+
+Tags come in two kinds: shared ones for everyone and private ones only you see. That is why **New** asks for **Shared tag** or **Private tag** on the tags page. Every tag has a color that you change in its row.
+
+Anyone can create new correspondents, tags and document types. Only administrators may rename or delete shared ones.
+
+### Access through categories
+
+In the documents view it is not the folder that decides who sees which documents, but the category: correspondent, document type, shared tag or shared storage path. An administrator clicks **Grant access** in the row and adds accounts or groups, each with **Read** or **Edit**.
+
+![The access dialog with accounts, groups and levels](images/docs-grants.png)
+
+- **Read** shows all documents of this category in the table, even if their folder is not visible to the account at all.
+- **Edit** also allows changing details and filing documents.
+- Administrators always see all documents.
+- Private tags and private storage paths have no rights.
+
+This way you can give the group "Family" access to the document type **Invoice** without opening your whole folder to them. In the details panel of a document, administrators see under **Access** which categories they can share it through; a click leads to the matching page.
 
 ## The table
 
-**All documents** lists every document you can read, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists. **Clear filters** resets everything.
+**All documents** lists every document you have access to through its categories, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, document type, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists. **Clear filters** resets everything.
 
 Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium**, **Large** or **Extra large**. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them.
 
@@ -127,6 +160,7 @@ With several documents selected, the action bar offers:
 | **Tags** | Add tags; existing ones stay |
 | **Remove tags** | Remove just these tags |
 | **Correspondent** | Set or remove the correspondent |
+| **Document type** | Set or remove the document type |
 | **Date** | Set or remove the document date |
 | **Storage path** | Set the storage path; filed documents move right away |
 | **File** | File documents from the inbox using their storage path |
@@ -135,7 +169,7 @@ With several documents selected, the action bar offers:
 
 ### Saved views
 
-A combination of filters, sorting and layout you use often can be saved under **Views** with **Save view**. If you like, it then appears in the side bar with its number of results. If you later change the filters, FerrumCloud asks **Filters changed: update the view?**. **Manage views** lets you rename views, reorder them and choose which ones appear **In sidebar**. Saved views are private.
+A combination of filters, sorting and layout you use often can be saved under **Views** with **Save view**. If you like, it then appears in the side bar with its number of results. If you later change the filters, FerrumCloud asks **Filters changed: update the view?**. **Manage**, **Views** (or **Manage views** in the **Views** menu) lets you rename views, reorder them and choose which ones appear **In sidebar**. Saved views are private.
 
 ## Duplicates
 
@@ -145,7 +179,7 @@ Before text recognition starts, FerrumCloud compares the content of a new file w
 
 FerrumCloud can pick up mail from a folder of your mailbox and turn it into PDF files that look as close to the original as possible: with a header (From, To, Cc, Date, Subject), tables, colors and embedded pictures. All attachments land as separate files next to it in the inbox.
 
-Manage mailboxes with the gear under **Mailboxes** (or in Mail under **Manage mailboxes**; it is the same dialog). For fetching, these fields matter:
+Manage mailboxes under **Manage**, **Mailboxes** (or in Mail under **Manage mailboxes**; it is the same content). For fetching, these fields matter:
 
 | Field | Meaning |
 |---|---|

@@ -28,6 +28,10 @@ func (m *Module) handleStoragePaths(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	grants := m.grantCounts(r.Context(), grantStoragePath)
+	for i := range list {
+		list[i].GrantCount = grants[list[i].ID]
+	}
 	writeJSON(w, http.StatusOK, list)
 }
 
@@ -184,8 +188,8 @@ func (m *Module) handleStoragePathPreview(w http.ResponseWriter, r *http.Request
 		Owner: v.User.Username, OriginalName: "scan_0042", Filename: "scan_0042"}
 	ext := ".pdf"
 	if req.DocID != 0 {
-		if d, err := m.docByID(r.Context(), req.DocID); err == nil {
-			if info, err := m.loadDocInfo(r.Context(), d, nil); err == nil && v.Level(info.area, d.Path) >= Read {
+		if d, err := m.docByID(r.Context(), req.DocID); err == nil && m.docAccess(r.Context(), v, d) >= Read {
+			if info, err := m.loadDocInfo(r.Context(), d, nil); err == nil {
 				vals = info.values()
 				ext = fileExt(lastSegment(d.Path))
 			}

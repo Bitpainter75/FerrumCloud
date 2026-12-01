@@ -7,9 +7,10 @@
   import Icon from '../Icon.svelte'
   import TagPicker from './TagPicker.svelte'
   import CorrespondentPicker from './CorrespondentPicker.svelte'
+  import DocTypePicker from './DocTypePicker.svelte'
   import PdfEditor from '../files/PdfEditor.svelte'
   import { pdfTools, isPdf } from '../../lib/pdf.js'
-  import { fileDoc, reprocessDoc, docTitle, formatDocDate, bulkDocs } from '../../lib/docs.js'
+  import { fileDoc, reprocessDoc, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset } from '../../lib/docs.js'
   import { docData } from '../../lib/docstore.svelte.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { thumbUrl, thumbSrcset, hasThumb } from '../../lib/files.js'
@@ -30,6 +31,7 @@
     return {
       title: doc.title || s.title || '',
       correspondentId: doc.correspondentId || s.correspondentId || 0,
+      docTypeId: doc.docTypeId || s.docTypeId || 0,
       date: doc.date || s.date || '',
       tagIds: doc.tagIds?.length ? doc.tagIds : s.tagIds || [],
       // Speicherpfad: auto (am Dokument, aus Regel, Korrespondent oder Schlagwort) oder eine
@@ -39,6 +41,7 @@
   })
   let title = $state(init.title)
   let correspondentId = $state(init.correspondentId)
+  let docTypeId = $state(init.docTypeId)
   let date = $state(init.date)
   let tagIds = $state(init.tagIds)
   let storage = $state(init.storage)
@@ -49,7 +52,7 @@
 
   let suggested = $derived((doc.suggestion?.ruleIds || []).length > 0)
   // Speicherpfad, der beim Ablegen gilt; ohne einen geht Ablegen nicht.
-  let autoSP = $derived(autoStoragePath(doc, correspondentId, tagIds, docData))
+  let autoSP = $derived(autoStoragePath(doc, correspondentId, tagIds, docData, docTypeId))
   let effectiveSP = $derived(storage === 'auto' ? autoSP : Number(storage) || 0)
   let canWrite = $derived(doc.level >= 2)
   // Seiten bearbeiten (drehen, löschen, teilen) bei PDF, wenn der Server qpdf hat.
@@ -67,6 +70,7 @@
         path: doc.path,
         title,
         correspondentId,
+        docTypeId,
         date,
         tagIds,
         storagePathId: storage === 'auto' ? undefined : Number(storage),
@@ -94,7 +98,7 @@
 
   function openExisting() {
     const o = doc.duplicateOf
-    onopenother?.({ areaId: o.areaId, path: o.path, name: o.path.split('/').pop(), title: o.title })
+    onopenother?.({ id: o.id, areaId: o.areaId, path: o.path, name: o.path.split('/').pop(), title: o.title })
   }
 
   async function reprocess() {
@@ -116,7 +120,11 @@
 <article class="card inbox-card">
   <button class="preview" onclick={() => onopen?.(doc)} title={t('files.open')}>
     {#if hasThumb(doc.name) && !thumbFailed}
-      <img src={thumbUrl(doc.areaId, doc.path, 256)} srcset={thumbSrcset(doc.areaId, doc.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
+      {#if doc.id}
+        <img src={docThumbUrl(doc.id, 256, doc.mtime)} srcset={docThumbSrcset(doc.id, doc.mtime, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
+      {:else}
+        <img src={thumbUrl(doc.areaId, doc.path, 256)} srcset={thumbSrcset(doc.areaId, doc.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
+      {/if}
     {:else}
       <Icon name={iconFor(doc.name)} size={44} />
     {/if}
@@ -147,6 +155,12 @@
         <span class="lbl">{t('docs.date')}</span>
         <input type="date" bind:value={date} disabled={!canWrite} />
       </label>
+      {#if docData.types.length}
+        <div>
+          <span class="lbl">{t('doctypes.type')}</span>
+          <DocTypePicker value={docTypeId} disabled={!canWrite} onchange={(id) => (docTypeId = id)} />
+        </div>
+      {/if}
     </div>
     <div>
       <span class="lbl">{t('docs.tags')}</span>

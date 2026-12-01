@@ -1,0 +1,65 @@
+import { describe, it, expect } from 'vitest'
+import { helpChapter, helpLang, helpUrl, helpUrlForRoute, isHelpKey } from './help.js'
+import { parseRoute } from './routes.js'
+
+describe('help', () => {
+  it('maps sections to chapters', () => {
+    expect(helpChapter('overview')).toBe('02-overview.html')
+    expect(helpChapter('files')).toBe('03-files.html')
+    expect(helpChapter('docs')).toBe('04-documents.html')
+    expect(helpChapter('wiki')).toBe('05-wiki.html')
+    expect(helpChapter('mail')).toBe('06-mail.html')
+    expect(helpChapter('calendar')).toBe('07-contacts-calendar.html')
+    expect(helpChapter('contacts')).toBe('07-contacts-calendar.html')
+    expect(helpChapter('music')).toBe('08-music.html')
+    expect(helpChapter('books')).toBe('09-books.html')
+    expect(helpChapter('watch')).toBe('10-bookmarks-watch.html')
+    expect(helpChapter('bookmarks')).toBe('10-bookmarks-watch.html')
+    expect(helpChapter('admin')).toBe('12-administration.html')
+    expect(helpChapter('')).toBe('')
+    expect(helpChapter('unknown')).toBe('')
+  })
+
+  it('picks a manual language', () => {
+    expect(helpLang('de')).toBe('de')
+    expect(helpLang('de-AT')).toBe('de')
+    expect(helpLang('EN')).toBe('en')
+    expect(helpLang('fr')).toBe('en')
+    expect(helpLang('')).toBe('en')
+    expect(helpLang(undefined)).toBe('en')
+  })
+
+  it('builds urls', () => {
+    expect(helpUrl('de')).toBe('/help/de/')
+    expect(helpUrl('en', '01-welcome.html')).toBe('/help/en/01-welcome.html')
+    expect(helpUrl('it', '03-files.html')).toBe('/help/en/03-files.html')
+  })
+
+  it('follows the current route', () => {
+    const at = (p) => helpUrlForRoute('de', parseRoute(p))
+    expect(at('/')).toBe('/help/de/03-files.html')
+    expect(at('/overview')).toBe('/help/de/02-overview.html')
+    expect(at('/m/files/docs?inbox=3')).toBe('/help/de/04-documents.html')
+    expect(at('/m/files/some/folder')).toBe('/help/de/03-files.html')
+    expect(at('/wiki/4/page')).toBe('/help/de/05-wiki.html')
+    expect(at('/mail')).toBe('/help/de/06-mail.html')
+    expect(at('/calendar')).toBe('/help/de/07-contacts-calendar.html')
+    expect(at('/contacts')).toBe('/help/de/07-contacts-calendar.html')
+    expect(at('/music')).toBe('/help/de/08-music.html')
+    expect(at('/books')).toBe('/help/de/09-books.html')
+    expect(at('/m/bookmarks')).toBe('/help/de/10-bookmarks-watch.html')
+    expect(at('/m/watch')).toBe('/help/de/10-bookmarks-watch.html')
+    for (const p of ['/m/settings', '/m/accounts', '/m/areas', '/m/system', '/m/backup/guide']) {
+      expect(at(p)).toBe('/help/de/12-administration.html')
+    }
+    expect(at('/nowhere/at/all')).toBe('/help/de/')
+  })
+
+  it('recognises F1 without modifiers', () => {
+    expect(isHelpKey({ key: 'F1' })).toBe(true)
+    expect(isHelpKey({ key: 'F1', ctrlKey: true })).toBe(false)
+    expect(isHelpKey({ key: 'F1', shiftKey: true })).toBe(false)
+    expect(isHelpKey({ key: 'F2' })).toBe(false)
+    expect(isHelpKey(null)).toBe(false)
+  })
+})

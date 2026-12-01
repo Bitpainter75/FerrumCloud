@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,6 +25,9 @@ func TestDocsWithRowsFromBeforeMigration29(t *testing.T) {
 		VALUES(?, 'Ablage/alt.pdf', 'filed', 'none', 1, 1, 'Alt')`, a.ID); err != nil {
 		t.Fatal(err)
 	}
+	// Besitzer wie Migration 34 ihn ableitet (persönlicher Bereich); ohne ihn sähe Anna das
+	// abgelegte Dokument nach der Zugriffsregel nicht.
+	e.db.Exec("UPDATE documents SET owner_id = ? WHERE path = 'Ablage/alt.pdf'", e.anna.ID)
 	var inbox int64
 	e.db.QueryRow("SELECT id FROM inboxes WHERE area_id = ?", a.ID).Scan(&inbox)
 	if _, err := e.db.Exec(`INSERT INTO documents(area_id, path, status, inbox_id, ocr_state, added_at)
@@ -190,7 +194,7 @@ func TestStoragePathPrecedenceAndRefile(t *testing.T) {
 	if d.Path != "Patrick/Telekom/2025/Vertrag neu.pdf" {
 		t.Fatalf("after title: %+v", d)
 	}
-	if r, _ := e.doc(e.ben, a.ID, d.Path); r.code != 200 {
+	if r := e.do(e.ben, "GET", fmt.Sprintf("/file?area=%d&path=%s", a.ID, url.QueryEscape(d.Path)), nil); r.code != 200 {
 		t.Fatalf("ben lost his right after refile: %d", r.code)
 	}
 	// Massenbearbeitung: anderer Korrespondent.

@@ -30,6 +30,7 @@
   import ShareDialog from '../files/ShareDialog.svelte'
   import SharesList from '../files/SharesList.svelte'
   import DocsView from '../docs/DocsView.svelte'
+  import ManagePage from '../docs/ManagePage.svelte'
   import { parseSearch, addToken, removeToken } from '../../lib/docsearch.js'
   import BookmarkIcon from '../bookmarks/BookmarkIcon.svelte'
   import { listBookmarks, hostOf, linkHref } from '../../lib/bookmarks.js'
@@ -41,6 +42,7 @@
   import { iconFor } from '../files/icons.js'
   import { get, post } from '../../lib/api.js'
   import { docData } from '../../lib/docstore.svelte.js'
+  import { docViewerItem } from '../../lib/docs.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -70,6 +72,7 @@
     entryPointFor,
     routeFor,
     docsRoute,
+    manageRoute,
     parseRest,
     fileUrl,
     zipUrl,
@@ -639,8 +642,10 @@
   }
 
   // Ein Dokument aus der Ansicht Dokumente im Betrachter zeigen; blättern geht durch die Liste.
+  // Dokumente mit Nummer kommen über die Wege der Sicht Dokumente (docViewerItem), weil ein Recht
+  // nur an einer Kategorie kein Recht am Ordner gibt.
   function openDoc(doc, list) {
-    const viewItems = list.map((d) => ({ key: d.areaId + ':' + d.path, name: d.name, size: d.size, mtime: d.mtime, area: d.areaId, path: d.path }))
+    const viewItems = list.map(docViewerItem)
     const i = viewItems.findIndex((x) => x.area === doc.areaId && x.path === doc.path)
     viewer = { items: viewItems, index: Math.max(0, i) }
   }
@@ -1349,8 +1354,9 @@
       isAdmin={me.isAdmin}
       onnavigate={(a, p) => (dualShown ? locatePane(dual.active, a, p) : go(a, p))}
       sharesActive={!!loc.shares}
-      docs={loc.docs ? { inbox: loc.inbox, view: loc.view, tag: loc.tag ?? null, correspondent: loc.correspondent ?? null } : null}
+      docs={loc.docs ? { inbox: loc.inbox, view: loc.view, tag: loc.tag ?? null, correspondent: loc.correspondent ?? null, type: loc.type ?? null, manage: loc.manage ?? null } : null}
       ondocs={(inbox, view, filter) => { viewer = null; hits = null; drawer = false; selected = new Set(); navigate(docsRoute(inbox, view, filter)) }}
+      onmanage={(k) => { viewer = null; hits = null; drawer = false; selected = new Set(); navigate(manageRoute(k)) }}
       onshares={() => { viewer = null; hits = null; drawer = false; navigate('/m/files/shares') }}
       ontrash={() => openTrash()}
       onareas={() => { drawer = false; dialog = { kind: 'areas' } }}
@@ -1408,6 +1414,8 @@
           {/each}
           <button onclick={() => runDual('switch')}><kbd>Tab</kbd>{t('files.dual.key.switch')}</button>
         </div>
+      {:else if loc.manage && !hits}
+        <ManagePage kind={loc.manage} grant={loc.grant ?? 0} {me} {areas} />
       {:else}
       <div class="bar">
         {#if canWrite}
@@ -1420,7 +1428,7 @@
         <div class="crumbs card">
           {#if loc.docs && !hits}
             <span class="crumb-ico"><Icon name={loc.inbox ? 'folder-up' : 'file-text'} size={18} /></span>
-            <strong>{loc.inbox ? (docData.inboxes.find((i) => i.id === loc.inbox)?.name ?? t('docs.inbox')) : loc.view ? (docData.views.find((v) => v.id === loc.view)?.name ?? t('docviews.view')) : loc.tag ? (docData.tags.find((x) => x.id === loc.tag)?.name ?? t('docs.all')) : loc.correspondent ? (docData.correspondents.find((x) => x.id === loc.correspondent)?.name ?? t('docs.all')) : t('docs.all')}</strong>
+            <strong>{loc.inbox ? (docData.inboxes.find((i) => i.id === loc.inbox)?.name ?? t('docs.inbox')) : loc.view ? (docData.views.find((v) => v.id === loc.view)?.name ?? t('docviews.view')) : loc.tag ? (docData.tags.find((x) => x.id === loc.tag)?.name ?? t('docs.all')) : loc.correspondent ? (docData.correspondents.find((x) => x.id === loc.correspondent)?.name ?? t('docs.all')) : loc.type ? (docData.types.find((x) => x.id === loc.type)?.name ?? t('docs.all')) : t('docs.all')}</strong>
           {:else if loc.shares}
             <span class="crumb-ico"><Icon name="share" size={18} /></span>
             <strong>{t('share.mine')}</strong>
@@ -1485,7 +1493,7 @@
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="pane card" class:loading role="presentation" onclick={backgroundClick}>
         {#if loc.docs && !hits}
-          <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} />
+          <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} presetType={loc.type ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} />
         {:else if loc.shares && !hits}
           <SharesList onopen={go} />
         {:else if hits}
@@ -1558,10 +1566,10 @@
 
     {#if dualShown}
       {#if dual.details}
-        <Details item={dualDetail} areaName={areaLabel(areas.find((a) => a.id === dualDetail?.area))} onclose={() => setDual({ details: false })} />
+        <Details isAdmin={me.isAdmin} item={dualDetail} areaName={areaLabel(areas.find((a) => a.id === dualDetail?.area))} onclose={() => setDual({ details: false })} />
       {/if}
     {:else if showDetails && !hits && !loc.docs}
-      <Details item={detailItem} areaName={areaLabel(areas.find((a) => a.id === detailItem?.area))} onclose={toggleDetails} />
+      <Details isAdmin={me.isAdmin} item={detailItem} areaName={areaLabel(areas.find((a) => a.id === detailItem?.area))} onclose={toggleDetails} />
     {/if}
 
     {#if dragging}<div class="drop-hint"><Icon name="upload" size={40} /><p>{t('files.dropHere')}</p></div>{/if}

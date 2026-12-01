@@ -14,7 +14,8 @@
   import Resizer from '../Resizer.svelte'
   import { panelStyle } from '../../lib/panels.svelte.js'
 
-  let { item, areaName, onclose } = $props()
+  // isAdmin: Hinweis auf die Rechte über Kategorien im Abschnitt Dokument.
+  let { item, areaName, onclose, isAdmin = false } = $props()
 
   // Offline lesen: Datei oder Ordner auf diesem Gerät speichern.
   let offlineItem = $derived(item ? { kind: item.isDir ? 'folder' : 'file', area: item.area, path: item.path, name: item.name, mtime: item.mtime, size: item.size } : null)
@@ -117,7 +118,7 @@
     </dl>
 
     {#if !item.isDir}
-      {#key item.area + ':' + item.path}<DocMeta area={item.area} path={item.path} />{/key}
+      {#key item.area + ':' + item.path}<DocMeta area={item.area} path={item.path} {isAdmin} />{/key}
     {/if}
 
     {#if !item.isDir}

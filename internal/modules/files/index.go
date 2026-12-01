@@ -454,6 +454,9 @@ type SearchHit struct {
 	Size     int64  `json:"size"`
 	Mtime    int64  `json:"mtime"`
 	Snippet  string `json:"snippet"`
+	// DocID: Nummer des Dokuments, wenn der Treffer ein Dokument ist, das das Konto nach der
+	// Zugriffsregel der Sicht Dokumente lesen darf.
+	DocID int64 `json:"docId,omitempty"`
 }
 
 // Snippet-Marken: Steuerzeichen, die in keinem Text vorkommen. Das Frontend setzt daraus
@@ -506,6 +509,11 @@ func (f SearchFilter) sql() (string, []any) {
 }
 
 func (ix *Indexer) Search(ctx context.Context, v *Viewer, query string, areaID int64, limit int, sf SearchFilter) ([]SearchHit, error) {
+	return ix.SearchAllow(ctx, func(a Area, p string) bool { return v.Level(a, p) >= Read }, query, areaID, limit, sf)
+}
+
+// SearchAllow sucht wie Search; welche Treffer das Konto sehen darf, entscheidet allow.
+func (ix *Indexer) SearchAllow(ctx context.Context, allow func(a Area, p string) bool, query string, areaID int64, limit int, sf SearchFilter) ([]SearchHit, error) {
 	q := ftsQuery(query)
 	if q == "" && !sf.active() {
 		return []SearchHit{}, nil
@@ -551,7 +559,7 @@ func (ix *Indexer) Search(ctx context.Context, v *Viewer, query string, areaID i
 	out := []SearchHit{}
 	for round := 0; round < searchRounds && len(out) < limit; round++ {
 		args := append(append([]any{}, baseArgs...), batch, round*batch)
-		got, err := ix.searchBatch(ctx, sqlq, args, v, byID, limit-len(out), &out)
+		got, err := ix.searchBatch(ctx, sqlq, args, allow, byID, limit-len(out), &out)
 		if err != nil {
 			return nil, err
 		}
@@ -567,7 +575,7 @@ const searchRounds = 10
 
 // searchBatch holt eine Runde Kandidaten, hängt die lesbaren an out an (höchstens want) und
 // gibt die Zahl der geholten Kandidaten zurück.
-func (ix *Indexer) searchBatch(ctx context.Context, sqlq string, args []any, v *Viewer, byID map[int64]Area, want int, out *[]SearchHit) (int, error) {
+func (ix *Indexer) searchBatch(ctx context.Context, sqlq string, args []any, allow func(Area, string) bool, byID map[int64]Area, want int, out *[]SearchHit) (int, error) {
 	rows, err := ix.db.QueryContext(ctx, sqlq, args...)
 	if err != nil {
 		return 0, err
@@ -581,7 +589,7 @@ func (ix *Indexer) searchBatch(ctx context.Context, sqlq string, args []any, v *
 			return got, err
 		}
 		a, ok := byID[h.AreaID]
-		if !ok || want <= 0 || v.Level(a, h.Path) < Read {
+		if !ok || want <= 0 || !allow(a, h.Path) {
 			continue
 		}
 		h.AreaName, h.AreaKind = a.Name, a.Kind
