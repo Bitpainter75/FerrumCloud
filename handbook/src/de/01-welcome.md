@@ -61,6 +61,8 @@ Die Vorlage `docker-compose.synology.yml` ist für den Container Manager gedacht
 
 Setze `PUID` und `PGID` auf das Konto, dem deine Freigaben gehören. Welche Nummern das sind, zeigt dir `id <konto>` auf dem NAS.
 
+Trage unter `dns` die LAN-Adresse deines Routers oder DNS-Servers ein. Läuft der DNS-Server auf dem NAS selbst, erreicht der Container ihn sonst nicht: Sicherungen auf eine Storage Box, Postfächer und Beobachtungen scheitern dann mit einem Verbindungsfehler.
+
 > **Tipp:** Solange du FerrumCloud ausprobierst, binde Ordner deines NAS ein, statt deine einzige Kopie hineinzuschieben, und lass deine gewohnte Sicherung noch eine Weile laufen.
 
 ### Updates

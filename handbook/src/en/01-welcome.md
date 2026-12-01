@@ -61,6 +61,8 @@ Notifications on your phone, syncing with your phone and installing FerrumCloud 
 
 Set `PUID` and `PGID` to the account that owns your shared folders. `id <account>` on the NAS shows you the numbers.
 
+Under `dns`, enter the LAN address of your router or DNS server. If the DNS server runs on the NAS itself, the container can't reach it otherwise: backups to a storage box, mailboxes and watches then fail with a connection error.
+
 > **Tip:** While you are trying FerrumCloud out, add folders from your NAS rather than moving your only copy into it, and keep your usual backup running for a while.
 
 ### Updates

@@ -120,6 +120,7 @@ docker compose up -d
 <h3 id="on-a-synology">On a Synology</h3>
 <p><code>docker-compose.synology.yml</code> is a template for the Container Manager: data under <code>/volume1/docker/ferrumcloud/data</code>, your shared folders mounted so you can add them in FerrumCloud as areas, and HTTPS through the reverse proxy of DSM.</p>
 <p>Set <code>PUID</code> and <code>PGID</code> to the account that owns your shared folders. <code>id &lt;account&gt;</code> on the NAS shows you the numbers.</p>
+<p>Under <code>dns</code>, enter the LAN address of your router or DNS server. If the DNS server runs on the NAS itself, the container can&#39;t reach it otherwise: backups to a storage box, mailboxes and watches then fail with a connection error.</p>
 <blockquote>
 <p><strong>Tip:</strong> While you are trying FerrumCloud out, add folders from your NAS rather than moving your only copy into it, and keep your usual backup running for a while.</p>
 </blockquote>

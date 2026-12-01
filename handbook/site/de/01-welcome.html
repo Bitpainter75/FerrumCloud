@@ -120,6 +120,7 @@ docker compose up -d
 <h3 id="auf-einem-synology">Auf einem Synology</h3>
 <p>Die Vorlage <code>docker-compose.synology.yml</code> ist für den Container Manager gedacht: Daten unter <code>/volume1/docker/ferrumcloud/data</code>, deine Freigaben eingehängt, damit du sie in FerrumCloud als Bereiche hinzufügen kannst, und HTTPS über den Reverse Proxy des DSM.</p>
 <p>Setze <code>PUID</code> und <code>PGID</code> auf das Konto, dem deine Freigaben gehören. Welche Nummern das sind, zeigt dir <code>id &lt;konto&gt;</code> auf dem NAS.</p>
+<p>Trage unter <code>dns</code> die LAN-Adresse deines Routers oder DNS-Servers ein. Läuft der DNS-Server auf dem NAS selbst, erreicht der Container ihn sonst nicht: Sicherungen auf eine Storage Box, Postfächer und Beobachtungen scheitern dann mit einem Verbindungsfehler.</p>
 <blockquote>
 <p><strong>Tipp:</strong> Solange du FerrumCloud ausprobierst, binde Ordner deines NAS ein, statt deine einzige Kopie hineinzuschieben, und lass deine gewohnte Sicherung noch eine Weile laufen.</p>
 </blockquote>
