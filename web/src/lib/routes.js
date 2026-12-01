@@ -8,6 +8,8 @@
 //   "/calendar"   ergibt { view: 'calendar', query } (Kalender; die Abfrage wählt Tag und Termin)
 //   "/m/<id>/..." ergibt { view: 'module', id, rest }
 //   "/wiki/<n>/<pfad>" ergibt { view: 'wiki', id: n, page: pfad } (Wiki-Ansicht)
+//   "/m/areas"    ergibt die Seite Bereiche der Ablage wie "/m/files/areas" (alte Adresse aus den
+//                 Einstellungen; legacyPath nennt die neue)
 //   alles andere  ergibt { view: 'notfound' }
 // Eine Abfrage ("?inbox=3") hängt unverändert am Ende von rest, damit das Modul sie selbst
 // auswerten kann.
@@ -30,10 +32,17 @@ export function parseRoute(pathname) {
     }
     return { view: 'wiki', id: Number(parts[1]), page }
   }
+  if (parts[0] === 'm' && parts[1] === 'areas' && parts.length === 2) return { view: 'module', id: 'files', rest: 'areas' }
   if (parts[0] === 'm' && parts.length >= 2 && /^[a-z][a-z0-9-]{0,31}$/.test(parts[1])) {
     return { view: 'module', id: parts[1], rest: parts.slice(2).join('/') + (query ? '?' + query : '') }
   }
   return { view: 'notfound' }
+}
+
+// legacyPath nennt zu einer alten Adresse die heutige (sonst ''), damit die Adresszeile sie zeigt.
+export function legacyPath(pathname) {
+  const path = (pathname || '').split('?')[0].replace(/\/+$/, '')
+  return path === '/m/areas' ? '/m/files/areas' : ''
 }
 
 export function modulePath(id) {

@@ -1,7 +1,8 @@
 <script>
-  // Linke Leiste der Ablage: oben der Weg zur Übersicht, eigene Dateien als Baum, gemeinsame Bereiche und Serverordner, was
-  // andere mit mir teilen, Dokumente mit ihren Eingängen, Lesezeichen, Beobachten, Schnellfilter, Papierkorb und unten der
-  // belegte Speicher.
+  // Linke Leiste der Ablage. Gruppe Ablage: eigene Dateien als Baum, gemeinsame Bereiche und
+  // Serverordner, was andere mit mir teilen, dann Meine Freigaben, Papierkorb und für
+  // Administratoren Bereiche und Backup (mit Punkt für den Zustand der Sicherungen). Darunter
+  // Dokumente mit ihren Eingängen und unten der belegte Speicher.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
   import FolderTree from './FolderTree.svelte'
@@ -14,7 +15,7 @@
   import { getOverview, worstState, dotClass, backupPath } from '../../lib/backup.js'
 
   // dropTarget: Ablageziel für gezogene Einträge, an jeden Knoten des Ordnerbaums weitergereicht.
-  let { areas, current, kind, version, onnavigate, ontrash, onareas, onshares, sharesActive = false, isAdmin, dropTarget = null,
+  let { areas, current, kind, version, onnavigate, ontrash, onareas, onshares, sharesActive = false, trashActive = false, areasActive = false, isAdmin, dropTarget = null,
     docs = null, ondocs, onmanage } = $props()
   // docs: { inbox, view, tag, correspondent, type, manage } wenn die Ansicht Dokumente offen ist,
   // sonst null; ondocs(inbox, view, filter) öffnet sie, mit view eine gespeicherte Ansicht, mit
@@ -83,7 +84,7 @@
   let common = $derived(areas.filter((a) => a.kind !== 'personal'))
   let sharedWithMe = $derived(areas.filter((a) => a.kind === 'personal' && !a.own))
 
-  const tree = $derived(kind || sharesActive || docs ? null : current)
+  const tree = $derived(kind || sharesActive || trashActive || areasActive || docs ? null : current)
 </script>
 
 <nav class="sidebar">
@@ -102,6 +103,17 @@
       <FolderTree area={a.id} path={ep} name={ep ? baseName(ep) : a.ownerName} icon="share" current={tree} {onnavigate} {version} {dropTarget} />
     {/each}
   {/each}
+  <button class="item" class:here={sharesActive} onclick={onshares}><Icon name="share" size={18} /><span>{t('share.mine')}</span></button>
+  <button class="item" class:here={trashActive} onclick={ontrash}><Icon name="trash" size={18} /><span>{t('files.trash')}</span></button>
+  {#if isAdmin}
+    <button class="item" class:here={areasActive} onclick={onareas}><Icon name="layers" size={18} /><span>{t('files.areas')}</span></button>
+  {/if}
+  {#if isAdmin && backup}
+    <button class="item" onclick={() => navigate(backupPath(''))}>
+      <Icon name="backup" size={18} /><span class="grow">{t('module.backup')}</span>
+      <span class="dot {dotClass(backup.state)}" title={t('backup.state.' + (backup.state || 'none'))}></span>
+    </button>
+  {/if}
 
   <div class="section">{t('docs.section')}</div>
   <button class="item" class:here={docs && !docs.inbox && !docs.view && !docs.tag && !docs.correspondent && !docs.type && !docs.manage} onclick={() => ondocs?.(null)}>
@@ -169,20 +181,6 @@
     {/each}
   {/if}
 
-
-  <div class="divider"></div>
-  <button class="item" class:here={sharesActive} onclick={onshares}><Icon name="share" size={18} /><span>{t('share.mine')}</span></button>
-  <button class="item" onclick={ontrash}><Icon name="trash" size={18} /><span>{t('files.trash')}</span></button>
-  {#if isAdmin}
-    <button class="item" onclick={onareas}><Icon name="layers" size={18} /><span>{t('files.areas')}</span></button>
-  {/if}
-
-  {#if isAdmin && backup}
-    <button class="item" onclick={() => navigate(backupPath(''))}>
-      <Icon name="backup" size={18} /><span class="grow">{t('module.backup')}</span>
-      <span class="dot {dotClass(backup.state)}" title={t('backup.state.' + (backup.state || 'none'))}></span>
-    </button>
-  {/if}
 
   <div class="spacer"></div>
   {#if usage && usage.total > 0}
@@ -281,12 +279,6 @@
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
-  }
-
-  .divider {
-    height: 1px;
-    margin: 10px 8px;
-    background: var(--border);
   }
 
   .spacer {

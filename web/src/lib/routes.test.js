@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseRoute, modulePath } from './routes.js'
+import { parseRoute, modulePath, legacyPath } from './routes.js'
 
 describe('parseRoute', () => {
   it('recognises the home page', () => {
@@ -51,5 +51,16 @@ describe('parseRoute', () => {
     expect(parseRoute('/wiki/4')).toEqual({ view: 'wiki', id: 4, page: '' })
     expect(parseRoute('/wiki/4/kap/a%20b.md')).toEqual({ view: 'wiki', id: 4, page: 'kap/a b.md' })
     expect(parseRoute('/wiki/x')).toEqual({ view: 'notfound' })
+  })
+})
+
+describe('legacy addresses', () => {
+  it('maps the old areas page to the files page', () => {
+    expect(parseRoute('/m/areas')).toEqual({ view: 'module', id: 'files', rest: 'areas' })
+    expect(parseRoute('/m/files/areas')).toEqual({ view: 'module', id: 'files', rest: 'areas' })
+    expect(legacyPath('/m/areas')).toBe('/m/files/areas')
+    expect(legacyPath('/m/areas/')).toBe('/m/files/areas')
+    expect(legacyPath('/m/files/areas')).toBe('')
+    expect(legacyPath('/m/settings')).toBe('')
   })
 })

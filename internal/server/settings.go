@@ -65,7 +65,7 @@ func (s *Server) passwordLongEnough(ctx context.Context, pw string) bool {
 func (s *Server) handleInstance(w http.ResponseWriter, r *http.Request) {
 	st := s.o.Settings
 	if st == nil {
-		writeJSON(w, http.StatusOK, map[string]any{"name": "FerrumCloud", "publicUrl": "", "defaultLanguage": "", "defaultTheme": "dark", "defaultAccent": "#F08A1A", "sharesEnabled": true, "shareMaxDays": 0, "watchDefaultMinutes": 360, "logo": ""})
+		writeJSON(w, http.StatusOK, map[string]any{"name": "FerrumCloud", "publicUrl": "", "defaultLanguage": "", "defaultTheme": "dark", "defaultAccent": "#F08A1A", "sharesEnabled": true, "shareMaxDays": 0, "watchDefaultMinutes": 360, "trashDays": 30, "logo": ""})
 		return
 	}
 	ctx := r.Context()
@@ -79,6 +79,8 @@ func (s *Server) handleInstance(w http.ResponseWriter, r *http.Request) {
 		"shareMaxDays":    st.IntValue(ctx, settings.ShareMaxDays),
 		// Vorgabe für neue Beobachtungen (Modul watch), damit der Dialog sie vorbelegt.
 		"watchDefaultMinutes": st.IntValue(ctx, settings.WatchMinutes),
+		// Tage im Papierkorb, für den Hinweis auf der Seite Papierkorb.
+		"trashDays": st.IntValue(ctx, settings.TrashDays),
 		// Version des eigenen Logos (leer: FerrumCloud-Logo); die Oberfläche hängt sie an die Adresse.
 		"logo": s.logoVersion(ctx),
 	})

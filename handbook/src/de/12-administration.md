@@ -5,7 +5,7 @@ description: Für Administratoren: Einstellungen, Konten und Gruppen, Bereiche u
 
 # Verwaltung
 
-Dieses Kapitel richtet sich an Administratoren, also an die Personen, die FerrumCloud eingerichtet haben und betreuen. Alles hier erreichst du über den letzten Eintrag der Symbolleiste, **Einstellungen**. Seine Leiste nennt **Einstellungen**, **Konten**, **Bereiche**, **Auf Server übertragen** und **System**, darunter die Seiten des **Backup**.
+Dieses Kapitel richtet sich an Administratoren, also an die Personen, die FerrumCloud eingerichtet haben und betreuen. Alles hier erreichst du über den letzten Eintrag der Symbolleiste, **Einstellungen**. Seine Leiste nennt **Einstellungen**, **Konten**, **Auf Server übertragen** und **System**, darunter die Seiten des **Backup**. Die Seite **Bereiche** findest du in der linken Leiste der Ablage.
 
 Administratoren müssen immer einen zweiten Faktor haben. Und auch als Administrator siehst du die persönlichen Bereiche, Mails, Lesezeichen und Kalender anderer nicht, solange sie sie nicht mit dir teilen.
 
@@ -51,7 +51,7 @@ Unter **Gruppen** fasst du Konten zusammen, etwa "Familie". Rechte und Freigaben
 
 ![Die Seite Bereiche](images/areas.png)
 
-Die Seite **Bereiche** zeigt alle gemeinsamen Bereiche und Serverordner. Persönliche Bereiche verwaltet ihr Besitzer selbst.
+Die Seite **Bereiche** öffnest du in der Ablage über den Eintrag **Bereiche** in der linken Leiste, unter dem Papierkorb. Sie zeigt alle gemeinsamen Bereiche und Serverordner. Persönliche Bereiche verwaltet ihr Besitzer selbst. **Aktualisieren** und **Alles neu einlesen** stehen oben in der Leiste.
 
 **Neuer Bereich** legt an:
 

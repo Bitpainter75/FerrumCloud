@@ -19,7 +19,7 @@ Die Ablage ist in Bereiche gegliedert. Du siehst sie in der linken Leiste:
 - **Serverordner** sind vorhandene Ordner des Servers, etwa Freigaben des NAS, die ein Administrator eingebunden hat. Die Dateien bleiben dort, wo sie sind.
 - Ordner, die dir jemand anderes freigegeben hat, erscheinen ebenfalls in der Leiste.
 
-Darunter folgen **Dokumente** mit Eingängen, Schlagworten und Korrespondenten, **Meine Freigaben**, der **Papierkorb** und ganz unten der **Speicher**: wie viel Platz belegt ist und wie viel davon deine eigenen Dateien brauchen. Administratoren sehen zusätzlich **Bereiche** und den Zustand des **Backup**.
+Unter den Ordnern folgen **Meine Freigaben** und der **Papierkorb**. Administratoren sehen dort zusätzlich **Bereiche** (siehe [Verwaltung](12-administration.html#bereiche-und-zugriff)) und **Backup** mit einem farbigen Punkt für den Zustand der Sicherungen. Danach kommen **Dokumente** mit Eingängen, Schlagworten und Korrespondenten und ganz unten der **Speicher**: wie viel Platz belegt ist und wie viel davon deine eigenen Dateien brauchen.
 
 ## Ordner und Dateien
 
@@ -184,11 +184,13 @@ Rechte gelten für den Ordner und alles darunter. Der Dialog zeigt getrennt, was
 
 ## Der Papierkorb
 
-Gelöschtes landet zuerst im **Papierkorb**. In der Vorgabe bleibt es dort 30 Tage, dann räumt FerrumCloud es endgültig weg. Im Papierkorb wählst du **Wiederherstellen** oder **Endgültig löschen**.
+Gelöschtes landet zuerst im **Papierkorb**. In der Vorgabe bleibt es dort 30 Tage, dann räumt FerrumCloud es endgültig weg. Der Papierkorb ist eine eigene Seite der Ablage, du öffnest ihn in der linken Leiste. Er zeigt den Papierkorb des Bereichs, in dem du gerade warst; gibt es mehrere Bereiche, wechselst du oben in der Leiste zu einem anderen.
+
+Die Liste nennt je Eintrag Name, **Ursprünglicher Ort**, wann und von wem er gelöscht wurde und die **Größe**. Ein Klick auf den Ort öffnet den Ordner. Je Zeile gibt es **Wiederherstellen** und **Endgültig löschen**. Wählst du mehrere Einträge mit den Kästchen aus, stehen dieselben Aktionen oben für alle zusammen bereit. **Papierkorb leeren** löscht nach einer Rückfrage alles im Papierkorb dieses Bereichs endgültig.
 
 ![Der Papierkorb](images/files-trash.png)
 
-Beim Wiederherstellen kommt alles zurück, was an dem Eintrag hing: Rechte, Freigabelinks mit ihrem alten Link, Versionen und Angaben von Dokumenten. Eine veröffentlichte Seite kommt nur zurück, wenn ihre Adresse inzwischen nicht anderweitig vergeben ist; sonst sagt dir FerrumCloud das.
+Ist der Name am alten Ort inzwischen belegt, kommt der Eintrag als "Name (2)" zurück. Beim Wiederherstellen kommt alles zurück, was an dem Eintrag hing: Rechte, Freigabelinks mit ihrem alten Link, Versionen und Angaben von Dokumenten. Eine veröffentlichte Seite kommt nur zurück, wenn ihre Adresse inzwischen nicht anderweitig vergeben ist; sonst sagt dir FerrumCloud das.
 
 ## Suchen
 

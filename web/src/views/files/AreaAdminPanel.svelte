@@ -2,8 +2,9 @@
   // Inhalt der Bereichsverwaltung, nur für Administratoren: gemeinsame Bereiche anlegen, Ordner
   // des Servers einbinden, umbenennen, entfernen, neu einlesen, Zugriff auf die Wurzel eines
   // Bereichs vergeben. Dazu verwaiste Ordner: persönliche Ordner früher gelöschter Konten, die
-  // als gemeinsamer Bereich übernommen oder gelöscht werden. Genutzt als Dialog in der Ablage
-  // (AreaAdmin.svelte) und als Seite "Bereiche" in den Einstellungen (page).
+  // als gemeinsamer Bereich übernommen oder gelöscht werden. Inhalt der Seite "Bereiche" der
+  // Ablage (/m/files/areas); Hinweis und Werkzeuge stehen dort in der Leiste. Mit page zeigt der
+  // Baustein Hinweis und "Alles neu einlesen" selbst.
   import { onMount } from 'svelte'
   import AclDialog from './AclDialog.svelte'
   import Icon from '../Icon.svelte'
@@ -28,7 +29,7 @@
 
   const levelNames = () => ({ 1: t('files.levelRead'), 2: t('files.levelWrite'), 3: t('files.levelManage') })
 
-  async function load() {
+  export async function load() {
     try {
       ;[areas, orphans] = await Promise.all([get('/m/files/admin/areas'), get('/m/files/admin/orphans')])
     } catch (err) {

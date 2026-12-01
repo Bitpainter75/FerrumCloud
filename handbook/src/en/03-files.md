@@ -19,7 +19,7 @@ Your files are organized in areas, which you see in the side bar:
 - **Server folders** are existing folders on the server, such as shares of your NAS, that an administrator has added. The files stay where they are.
 - Folders that someone else has shared with you show up in the side bar as well.
 
-Below them come **Documents** with inboxes, tags and correspondents, **My shares**, the **Trash** and, at the very bottom, **Storage**: how much space is used and how much of it your own files take up. Administrators also see **Areas** and the state of the **Backup**.
+Below the folders come **My shares** and the **Trash**. Administrators also see **Areas** there (see [Administration](12-administration.html#areas-and-access)) and **Backup** with a coloured dot for the state of the backups. Then come **Documents** with inboxes, tags and correspondents and, at the very bottom, **Storage**: how much space is used and how much of it your own files take up.
 
 ## Folders and files
 
@@ -184,11 +184,13 @@ Permissions apply to the folder and everything below it. The dialog shows separa
 
 ## The trash
 
-Deleted items go to the **Trash** first. By default they stay there for 30 days, after which FerrumCloud removes them for good. In the trash you choose **Restore** or **Delete forever**.
+Deleted items go to the **Trash** first. By default they stay there for 30 days, after which FerrumCloud removes them for good. The trash is a page of its own in your files; you open it from the side bar. It shows the trash of the area you were just in; if there are several areas, you switch to another one at the top of the bar.
+
+The list shows each item's name, **Original location**, when and by whom it was deleted and its **Size**. Clicking the location opens the folder. Each row has **Restore** and **Delete forever**. Select several items with the check boxes and the same actions appear at the top for all of them. **Empty trash** asks first and then permanently deletes everything in this area's trash.
 
 ![The trash](images/files-trash.png)
 
-Restoring brings back everything that belonged to the item: permissions, share links with their old address, versions and document details. A published site only comes back if its address hasn't been taken in the meantime; otherwise FerrumCloud tells you so.
+If the name is taken at the old location by now, the item comes back as "Name (2)". Restoring brings back everything that belonged to the item: permissions, share links with their old address, versions and document details. A published site only comes back if its address hasn't been taken in the meantime; otherwise FerrumCloud tells you so.
 
 ## Searching
 

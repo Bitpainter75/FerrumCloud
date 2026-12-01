@@ -11,6 +11,7 @@ import {
   entryPointFor,
   routeFor,
   parseRest,
+  trashRoute,
   snippetParts,
   kindRoute,
   docsRoute,
@@ -99,6 +100,12 @@ describe('filters and sorting', () => {
     expect(parseRest('kind/image')).toEqual({ area: null, path: '', kind: 'image' })
     expect(parseRest('kind/unbekannt')).toEqual({ area: null, path: '' })
     expect(parseRest('shares')).toEqual({ area: null, path: '', shares: true })
+    expect(parseRest('trash')).toEqual({ area: null, path: '', trash: true, trashArea: null })
+    expect(parseRest('trash?area=4')).toEqual({ area: null, path: '', trash: true, trashArea: 4 })
+    expect(parseRest('trash?area=x')).toEqual({ area: null, path: '', trash: true, trashArea: null })
+    expect(parseRest(trashRoute(9).slice('/m/files/'.length)).trashArea).toBe(9)
+    expect(trashRoute()).toBe('/m/files/trash')
+    expect(parseRest('areas')).toEqual({ area: null, path: '', areas: true })
     // "Meine Seiten" gibt es nicht mehr (Veröffentlichen gehört zum Wiki): alte Adresse führt zur Ablage.
     expect(parseRest('sites')).toEqual({ area: null, path: '' })
     expect(parseRest('docs')).toEqual({ area: null, path: '', docs: true, inbox: null, view: null })

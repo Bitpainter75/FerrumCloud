@@ -87,9 +87,9 @@ export function railEntries(mods, wikis = [], { docs = null } = {}) {
   return out
 }
 
-// Module der Verwaltung, die unter dem Eintrag "Einstellungen" liegen ("areas" ist die Seite
-// "Bereiche" ohne eigenes Modul, "deploy" die Seite "Auf Server übertragen").
-const adminIds = ['settings', 'accounts', 'areas', 'system', 'backup', 'deploy']
+// Module der Verwaltung, die unter dem Eintrag "Einstellungen" liegen ("deploy" ist die Seite
+// "Auf Server übertragen"). "Bereiche" gehört seit 2026-12-01 zur Ablage (/m/files/areas).
+const adminIds = ['settings', 'accounts', 'system', 'backup', 'deploy']
 
 // railActive ordnet den aktiven Eintrag der Navigation (activeNav) einem Eintrag der
 // Symbolleiste zu: alle Dokument-Ansichten gehören zu "docs", jedes Wiki zu "wiki".

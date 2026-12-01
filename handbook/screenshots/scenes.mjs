@@ -89,9 +89,10 @@ export async function defineMain(env) {
     await page.getByText(T('share.action'), { exact: true }).last().click()
     await sleep(600)
   })
-  scene('files-trash', () => filesUrl(ids.personal), async (page) => {
-    await page.getByText(T('files.trash'), { exact: true }).first().click()
-    await settle(page)
+  // Papierkorb als Seite der Ablage, ein Eintrag ausgewählt: oben die Aktionen zur Auswahl.
+  scene('files-trash', '/m/files/trash', async (page) => {
+    await page.locator('.trash tbody tr').first().click().catch(() => {})
+    await sleep(500)
   })
   scene('files-versions', () => filesUrl(ids.family, Fd.versionsDir, '?open=' + encodeURIComponent(Fd.versionsFile)), async (page) => {
     await page.locator(`button[title="${T('editor.edit')}"]`).first().click()
@@ -215,7 +216,7 @@ export async function defineMain(env) {
   // ------------------------------------------------------------------ Verwaltung
   scene('settings', '/m/settings')
   scene('accounts', '/m/accounts')
-  scene('areas', '/m/areas')
+  scene('areas', '/m/files/areas')
   scene('backup', '/m/backup')
   scene('system', '/m/system')
 

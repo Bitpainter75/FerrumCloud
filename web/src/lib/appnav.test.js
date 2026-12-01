@@ -38,7 +38,10 @@ describe('railEntries', () => {
     expect(railActive('wiki:2')).toBe('wiki')
     expect(railActive('mail')).toBe('mail')
     expect(railActive('backup')).toBe('admin')
-    expect(railActive(activeNav(parseRoute('/m/areas')))).toBe('admin')
+    // Bereiche gehört seit 2026-12-01 zur Ablage, die alte Adresse ebenso.
+    expect(railActive(activeNav(parseRoute('/m/areas')))).toBe('files')
+    expect(railActive(activeNav(parseRoute('/m/files/areas')))).toBe('files')
+    expect(railActive(activeNav(parseRoute('/m/files/trash?area=2')))).toBe('files')
     expect(railActive('accounts')).toBe('admin')
     expect(railActive(activeNav(parseRoute('/m/deploy?area=1&path=x')))).toBe('admin')
     expect(railActive('')).toBe('')

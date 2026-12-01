@@ -12,6 +12,8 @@ export const instance = $state({
   shareMaxDays: 0,
   // Vorgabe für neue Beobachtungen in Minuten; 0 heißt 6 Stunden.
   watchDefaultMinutes: 0,
+  // Tage, die Gelöschtes im Papierkorb bleibt.
+  trashDays: 30,
   // Version des eigenen Logos; leer heißt FerrumCloud-Logo.
   logo: '',
 })

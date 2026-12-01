@@ -145,6 +145,12 @@ export function kindRoute(kind) {
   return `/m/files/kind/${kind}`
 }
 
+// trashRoute ist die Adresse des Papierkorbs; mit area der eines bestimmten Bereichs, ohne den
+// des eigenen.
+export function trashRoute(area = null) {
+  return '/m/files/trash' + (area ? `?area=${area}` : '')
+}
+
 // parseRest liest den Teil der Adresse nach /m/files/ zurück: { area, path } für einen Ordner
 // oder { kind } für einen Schnellfilter.
 export function parseRest(rest) {
@@ -153,6 +159,11 @@ export function parseRest(rest) {
   const parts = pathPart.split('/').filter(Boolean)
   if (parts.length === 0) return { area: null, path: '' }
   if (parts[0] === 'shares') return { area: null, path: '', shares: true }
+  if (parts[0] === 'areas') return { area: null, path: '', areas: true }
+  if (parts[0] === 'trash') {
+    const a = Number(new URLSearchParams(query || '').get('area'))
+    return { area: null, path: '', trash: true, trashArea: Number.isInteger(a) && a > 0 ? a : null }
+  }
   if (parts[0] === 'docs' && parts[1] === 'manage') {
     const kind = manageKinds.includes(parts[2]) ? parts[2] : manageKinds[0]
     const out = { area: null, path: '', docs: true, manage: kind, inbox: null, view: null }
