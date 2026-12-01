@@ -39,6 +39,7 @@
   import { coarsePointer } from '../files/press.js'
   import SelectionBar from '../SelectionBar.svelte'
   import { setHeaderActions } from '../../lib/headerbar.svelte.js'
+  import HeaderSlot from '../HeaderSlot.svelte'
   import { startDrag, currentDrag, endDrag, finePointer } from '../files/dnd.js'
   import { iconFor } from '../files/icons.js'
   import { get, post } from '../../lib/api.js'
@@ -1439,6 +1440,7 @@
   <div class="layout" class:dual-on={dualShown} role="region" ondragover={dragover} ondragleave={() => (dragging = false)} ondrop={drop}>
     <div class="main-col">
       {#if dualShown}
+        <HeaderSlot>
         <div class="bar dual-bar">
           {#if canWrite}
           <span class="new-desktop" data-write>
@@ -1455,6 +1457,7 @@
             <button title={t('files.dual.off')} class="on" onclick={toggleDual}><Icon name="columns" size={18} /><span class="lbl">{t('files.dual.off')}</span></button>
           </div>
         </div>
+        </HeaderSlot>
         {#if error}
           <p class="error">{error} <button class="plain" onclick={() => (error = '')}><Icon name="close" size={14} /></button></p>
         {/if}
@@ -1488,7 +1491,10 @@
       {:else if loc.manage && !hits}
         <ManagePage kind={loc.manage} grant={loc.grant ?? 0} {me} {areas} />
       {:else}
-      <div class="bar">
+      <HeaderSlot>
+      <!-- Dateien aus dem System auf die Leiste gezogen: wie auf die Liste (die Leiste steht am
+           Rechner in der Kopfleiste, außerhalb von .layout). -->
+      <div class="bar" role="region" ondragover={dragover} ondragleave={() => (dragging = false)} ondrop={drop}>
         {#if canWrite}
           <span class="new-desktop" data-write>
             <Menu items={newItems} label={t('files.new')}>
@@ -1551,7 +1557,7 @@
         </div>
         {/if}
       </div>
-
+      </HeaderSlot>
 
       {#if error}
         <p class="error">{error} <button class="plain" onclick={() => (error = '')}><Icon name="close" size={14} /></button></p>

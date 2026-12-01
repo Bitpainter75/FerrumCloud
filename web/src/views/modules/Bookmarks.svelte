@@ -23,6 +23,7 @@
   import { longpress, coarsePointer } from '../files/press.js'
   import { finePointer } from '../files/dnd.js'
   import { startDrag, currentDrag, endDrag } from '../bookmarks/dnd.js'
+  import HeaderSlot from '../HeaderSlot.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -608,6 +609,7 @@
 
   <div class="layout">
     <!-- Wie in der Ablage: "Neu" am Anfang der Leiste, dann der Ort, die Suche, die Werkzeuge. -->
+    <HeaderSlot>
     <div class="bar">
       <span class="new-desktop">
         <button class="new-btn" onclick={openNew}><Icon name="plus" size={20} /><span>{t('bookmarks.newShort')}</span></button>
@@ -645,6 +647,7 @@
         </Menu>
       </div>
     </div>
+    </HeaderSlot>
 
     {#if selected.size > 0}
       <div class="selbar card">

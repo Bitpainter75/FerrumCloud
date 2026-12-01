@@ -376,7 +376,7 @@
     position: sticky;
     top: calc(var(--topbar, 56px) + 8px);
     display: flex;
-    max-height: calc(100dvh - var(--topbar, 56px) - 86px);
+    max-height: var(--page-fill);
     padding: 0;
     overflow: hidden;
   }

@@ -147,10 +147,10 @@
     flex: none;
     align-self: flex-start;
     position: sticky;
-    /* Wie die Detailleiste der Ablage: Oberkante genau unter der Kopfleiste, Unterkante auf
+    /* Wie die Detailleiste der Ablage: Oberkante wie der Inhalt unter der Kopfleiste, Unterkante auf
        derselben Linie wie die Inhaltsfläche links. */
-    top: var(--topbar);
-    height: calc(100dvh - var(--topbar) - var(--gap-edge));
+    top: var(--panel-top, var(--topbar));
+    height: var(--panel-fill, calc(100dvh - var(--topbar) - var(--gap-edge)));
     display: flex;
     flex-direction: column;
     overflow: hidden;

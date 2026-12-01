@@ -443,7 +443,7 @@
   .board {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - var(--topbar, 56px) - 78px);
+    height: var(--page-fill);
     min-height: 420px;
     overflow: hidden;
     padding: 0;

@@ -137,8 +137,17 @@ export async function isOffline(item) {
 
 // --- Laden ---
 
+// Fristen für das Laden im Hintergrund: eine hängende Verbindung hielt sonst die ganze Arbeit
+// (und den Hinweis in der Kopfleiste) für immer fest. Angaben schnell, Dateien großzügig.
+const JSON_TIMEOUT_MS = 60 * 1000
+const FILE_TIMEOUT_MS = 20 * 60 * 1000
+
+function timeoutSignal(ms) {
+  return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined
+}
+
 async function fetchJson(url) {
-  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' } })
+  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: timeoutSignal(JSON_TIMEOUT_MS) })
   if (!res.ok) throw new Error('HTTP ' + res.status)
   return res.json()
 }
@@ -151,7 +160,7 @@ async function store(cache, url) {
 
 async function storeBlob(cache, url) {
   if (!isStorableUrl('GET', url, origin())) throw new Error('offline: not storable')
-  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' } })
+  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: timeoutSignal(FILE_TIMEOUT_MS) })
   if (!res.ok) throw new Error('HTTP ' + res.status)
   const blob = await res.blob()
   await cache.put(key(url), new Response(blob, { status: 200, headers: res.headers }))

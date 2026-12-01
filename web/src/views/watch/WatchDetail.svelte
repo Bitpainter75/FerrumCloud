@@ -272,8 +272,8 @@
     flex: none;
     align-self: flex-start;
     position: sticky;
-    top: var(--topbar);
-    height: calc(100dvh - var(--topbar) - var(--gap-edge));
+    top: var(--panel-top, var(--topbar));
+    height: var(--panel-fill, calc(100dvh - var(--topbar) - var(--gap-edge)));
     overflow: hidden;
     display: flex;
     flex-direction: column;

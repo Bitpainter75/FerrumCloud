@@ -27,7 +27,7 @@ Ein Klick auf einen Ordner im Baum oder in der Liste öffnet ihn. Die Brotkrumen
 
 ### Neu und Hochladen
 
-Der Knopf **Neu** links in der Leiste über dem Inhalt bietet:
+Der Knopf **Neu** links in der Leiste oben bietet:
 
 | Eintrag | Was er tut |
 |---|---|
@@ -78,7 +78,7 @@ Ab einer gewissen Fensterbreite stehen über der Liste Reiter für offene Ordner
 
 ## Zwei Fenster
 
-Wer gern mit zwei Ordnern nebeneinander arbeitet, schaltet mit **Zwei Fenster** in der Leiste über dem Inhalt die Ablage in zwei Hälften. Jede Hälfte hat ihren eigenen Ort, ihre Brotkrumen, ihre Ansicht und Sortierung. Die aktive Hälfte trägt einen farbigen Rahmen; <kbd>Tab</kbd> wechselt zwischen den Hälften, und die linke Leiste navigiert immer die aktive. Auf dem Handy gibt es diese Ansicht nicht.
+Wer gern mit zwei Ordnern nebeneinander arbeitet, schaltet mit **Zwei Fenster** in der Leiste oben die Ablage in zwei Hälften. Jede Hälfte hat ihren eigenen Ort, ihre Brotkrumen, ihre Ansicht und Sortierung. Die aktive Hälfte trägt einen farbigen Rahmen; <kbd>Tab</kbd> wechselt zwischen den Hälften, und die linke Leiste navigiert immer die aktive. Auf dem Handy gibt es diese Ansicht nicht.
 
 ![Zwei Fenster mit der Tastenleiste am unteren Rand](images/files-dual.png)
 

@@ -33,6 +33,37 @@ export const offline = $state({
 })
 
 const REFRESH_MS = 6 * 60 * 60 * 1000
+
+// Laufende Hintergrundarbeiten (Markieren, Aktualisieren, Mail). offline.job zeigt die zuletzt
+// gestartete, die noch läuft; Fortschritt einer beendeten Arbeit wird nicht mehr übernommen.
+// Vorher setzte jede Arbeit beim Ende offline.job auf null und jede Meldung wieder einen Wert:
+// liefen zwei nebeneinander oder kam eine Meldung nach dem Ende, blieb der Hinweis (etwa
+// "100 %") in der Kopfleiste stehen, obwohl nichts mehr lud.
+const jobs = []
+function beginJob(name = '') {
+  const job = { name, done: 0, total: 0 }
+  jobs.push(job)
+  offline.job = { ...job }
+  return {
+    progress(done, total) {
+      if (!jobs.includes(job)) return
+      job.done = done
+      job.total = total
+      if (jobs[jobs.length - 1] === job) offline.job = { ...job }
+    },
+    end() {
+      const i = jobs.indexOf(job)
+      if (i >= 0) jobs.splice(i, 1)
+      offline.job = jobs.length ? { ...jobs[jobs.length - 1] } : null
+    },
+  }
+}
+
+// jobVisible: der Hinweis in der Kopfleiste nur, solange etwas lädt; ist alles geholt und läuft
+// nur noch das Abschließen, verschwindet er (sonst stand dort "100 %").
+export function jobVisible(job) {
+  return !!job && !(job.total > 0 && job.done >= job.total)
+}
 let timer = null
 let started = false
 
@@ -83,14 +114,15 @@ let ensuring = false
 export async function ensureMail() {
   if (ensuring || !offline.supported || offline.active) return
   ensuring = true
+  const job = beginJob()
   try {
-    await ensureMailOffline((done, total) => (offline.job = { name: '', done, total }))
+    await ensureMailOffline(job.progress)
     await reloadItems()
   } catch {
     // beim nächsten Aktualisieren erneut
   } finally {
     ensuring = false
-    offline.job = null
+    job.end()
   }
 }
 
@@ -117,16 +149,16 @@ export function isMarked(item) {
 // mark lädt einen Eintrag im Hintergrund herunter; Fortschritt in offline.job.
 export async function mark(item) {
   offline.error = ''
-  offline.job = { name: item.name || '', done: 0, total: 0 }
+  const job = beginJob(item.name || '')
   try {
-    await makeOffline(item, (done, total) => (offline.job = { name: item.name || '', done, total }))
+    await makeOffline(item, job.progress)
     await reloadItems()
     return true
   } catch (err) {
     offline.error = String(err?.message || err)
     return false
   } finally {
-    offline.job = null
+    job.end()
   }
 }
 
@@ -147,15 +179,14 @@ let refreshing = false
 export async function refreshAll(id = null) {
   if (refreshing) return
   refreshing = true
-  offline.job = { name: '', done: 0, total: 0 }
+  const job = beginJob()
   try {
-    const progress = (done, total) => (offline.job = { name: '', done, total })
-    if (!id) await ensureMailOffline(progress).catch(() => {})
-    await refreshOffline(id, progress)
+    if (!id) await ensureMailOffline(job.progress).catch(() => {})
+    await refreshOffline(id, job.progress)
     await reloadItems()
   } finally {
     refreshing = false
-    offline.job = null
+    job.end()
   }
 }
 

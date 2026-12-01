@@ -8,6 +8,9 @@
   /* Höhe der Leisten über dem Inhalt (Ablage, Lesezeichen, Beobachten, PageBar): überall gleich,
      auf dem Rechner fest, auf dem Handy als Mindesthöhe (so hoch wie der Knopf "Neu"). */
   --bar-h: 44px;
+  /* Platz, den diese Leiste samt Abstand darunter belegt; 0, wenn sie am Rechner ab 1100 px in
+     der Kopfleiste steht (AppFrame setzt es dann an .frame.merged). */
+  --pagebar-space: calc(var(--bar-h) + 10px);
   /* Höhe aller einzeiligen Eingabe- und Auswahlfelder, damit sie nebeneinander fluchten. */
   --field-h: 42px;
   --bg: #0b0e11;

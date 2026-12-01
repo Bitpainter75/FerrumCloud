@@ -1,10 +1,12 @@
 <script>
   // Leiste über dem Inhalt einer Seite, gleich aufgebaut wie in der Ablage: "Neu" am Anfang (Knopf
   // oder Menü), dann eine Karte mit Symbol, Titel und Angaben und rechts die Werkzeuge. Gesucht
-  // wird über das eine Suchfeld oben in der Leiste (lib/searchstore.svelte.js). Die Kopfleiste
-  // darüber bleibt damit frei (dort erscheint die Auswahlleiste).
-  // Auf dem Handy: "Neu" nur als Symbol.
+  // wird über das eine Suchfeld oben in der Leiste (lib/searchstore.svelte.js). Unter 1100 px
+  // bleibt die Kopfleiste darüber damit frei (dort erscheint die Auswahlleiste).
+  // Auf dem Handy: "Neu" nur als Symbol. Am Rechner ab 1100 px steht die Leiste in der Kopfleiste
+  // (HeaderSlot), dort ersetzt eine Auswahl sie ganz.
   import Icon from './Icon.svelte'
+  import HeaderSlot from './HeaderSlot.svelte'
   import Menu from './Menu.svelte'
 
   let {
@@ -18,6 +20,7 @@
   } = $props()
 </script>
 
+<HeaderSlot>
 <div class="pagebar">
   {#if newItems}
     <span class="pb-new" data-write>
@@ -37,6 +40,7 @@
     <div class="pb-tools card">{@render tools()}</div>
   {/if}
 </div>
+</HeaderSlot>
 
 <style>
   /* Hülle des Knopfs "Neu" als Flex-Element: als Inline-Element brachte sie eine Textzeile mit

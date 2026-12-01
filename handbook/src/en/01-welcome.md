@@ -131,9 +131,9 @@ At the top right are the **bell** with your notifications and the **account menu
 
 Language and appearance belong to your account and apply on every device you sign in on.
 
-Above the content of every page is a bar that always has the same layout: the **New** button on the left, the icon and name of the place next to it, and the tools on the right in a fixed order: **Filter**, **Sort**, **View**, **Refresh** and the gear for the settings of the section.
+Every page has a bar that always has the same layout: the **New** button on the left, the icon and name of the place next to it (the breadcrumbs in Files), and the tools on the right in a fixed order: **Filter**, **Sort**, **View**, **Refresh** and the gear for the settings of the section. On a wide screen (a window at least 1100 pixels wide) it sits in the header itself, to the left of the bell and the account, which saves a row. In a narrower window it has a row of its own above the content. The overview, the wiki and the settings pages have no such bar; their own tools are in the header.
 
-When you select items, such as files or documents, an action bar appears at the top with everything you can do with the selection. When space is tight, the labels of less important buttons disappear first; the icons stay, and a tooltip tells you what they do.
+When you select items, such as files or documents, an action bar appears at the top with everything you can do with the selection. On a wide screen it takes the place of **New**, the place and the tools and gets the full width; clear the selection and the bar is back. While you drag files with the mouse, the breadcrumbs come back even during a selection, so you can drop onto a parent folder. When space is tight, the labels of less important buttons disappear first; the icons stay, and a tooltip tells you what they do.
 
 ### The status bar
 

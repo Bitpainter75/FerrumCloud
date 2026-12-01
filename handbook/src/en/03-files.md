@@ -27,7 +27,7 @@ Click a folder in the tree or in the list to open it. The breadcrumbs above the 
 
 ### New and uploading
 
-The **New** button on the left of the bar above the content offers:
+The **New** button on the left of the bar at the top offers:
 
 | Entry | What it does |
 |---|---|
@@ -78,7 +78,7 @@ From a certain window width there are tabs for open folders above the list, just
 
 ## Two panes
 
-If you like working with two folders side by side, **Two panes** in the bar above the content splits your files into two halves. Each half has its own place, breadcrumbs, view and sorting. The active half has a colored frame; <kbd>Tab</kbd> switches between the halves, and the side bar always navigates the active one. Two panes are not available on the phone.
+If you like working with two folders side by side, **Two panes** in the bar at the top splits your files into two halves. Each half has its own place, breadcrumbs, view and sorting. The active half has a colored frame; <kbd>Tab</kbd> switches between the halves, and the side bar always navigates the active one. Two panes are not available on the phone.
 
 ![Two panes with the key bar at the bottom](images/files-dual.png)
 

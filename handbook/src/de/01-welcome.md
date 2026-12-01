@@ -131,9 +131,9 @@ Oben rechts sitzen die **Glocke** mit deinen Hinweisen und das **Kontomenü** mi
 
 Sprache und Erscheinungsbild gehören zu deinem Konto und gelten auf jedem Gerät, an dem du dich anmeldest.
 
-Über dem Inhalt jeder Seite steht eine Leiste mit immer demselben Aufbau: links der Knopf **Neu**, daneben Symbol und Name des Orts, rechts die Werkzeuge in fester Reihenfolge: **Filter**, **Sortieren**, **Ansicht**, **Aktualisieren** und das Zahnrad für Einstellungen des Abschnitts.
+Jede Seite hat eine Leiste mit immer demselben Aufbau: links der Knopf **Neu**, daneben Symbol und Name des Orts (in der Ablage die Brotkrumen), rechts die Werkzeuge in fester Reihenfolge: **Filter**, **Sortieren**, **Ansicht**, **Aktualisieren** und das Zahnrad für Einstellungen des Abschnitts. Auf einem breiten Bildschirm (ab 1100 Pixel Fensterbreite) steht sie in der Kopfleiste selbst, links von Glocke und Konto, und spart so eine Reihe. Ist das Fenster schmaler, steht sie in einer eigenen Reihe über dem Inhalt. Übersicht, Wiki und die Seiten der Einstellungen haben keine solche Leiste; dort stehen ihre eigenen Werkzeuge in der Kopfleiste.
 
-Wählst du Einträge aus, etwa Dateien oder Dokumente, erscheint oben eine Aktionsleiste mit allem, was du mit der Auswahl tun kannst. Ist wenig Platz, verschwinden zuerst die Beschriftungen weniger wichtiger Knöpfe; die Symbole bleiben, und ein Tooltip verrät ihre Bedeutung.
+Wählst du Einträge aus, etwa Dateien oder Dokumente, erscheint oben eine Aktionsleiste mit allem, was du mit der Auswahl tun kannst. Auf einem breiten Bildschirm nimmt sie den Platz von **Neu**, Ort und Werkzeugen ein und bekommt die ganze Breite; hebst du die Auswahl auf, ist die Leiste wieder da. Ziehst du Dateien mit der Maus, erscheinen die Brotkrumen auch während einer Auswahl, damit du auf einen übergeordneten Ordner ablegen kannst. Ist wenig Platz, verschwinden zuerst die Beschriftungen weniger wichtiger Knöpfe; die Symbole bleiben, und ein Tooltip verrät ihre Bedeutung.
 
 ### Die Statusleiste
 

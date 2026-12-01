@@ -1066,7 +1066,7 @@
     display: grid;
     grid-template-columns: min(var(--panel-mail-list, 380px), 45vw) minmax(0, 1fr);
     gap: var(--gap-edge, 16px);
-    height: calc(100dvh - var(--topbar, 56px) - 2 * var(--gap-edge, 16px) - 54px);
+    height: var(--page-fill);
     min-height: 0;
   }
 

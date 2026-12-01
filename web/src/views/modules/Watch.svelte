@@ -8,6 +8,7 @@
   import { onMount, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
+  import HeaderSlot from '../HeaderSlot.svelte'
   import SortMenu from '../SortMenu.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import WatchDialog from '../watch/WatchDialog.svelte'
@@ -255,6 +256,7 @@
   <div class="layout">
     <div class="main-col">
       <!-- Wie in der Ablage: "Neu" am Anfang, dann der Ort, die Suche. -->
+      <HeaderSlot>
       <div class="topbar">
         <span class="new-desktop">
           <button class="new-btn" onclick={() => (dialog = { kind: 'new' })}><Icon name="plus" size={20} /><span>{t('watch.newShort')}</span></button>
@@ -267,6 +269,7 @@
           <button class="plain" title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
         </div>
       </div>
+      </HeaderSlot>
 
       {#if error}
         <p class="error">{error} <button class="plain" onclick={() => (error = '')}><Icon name="close" size={14} /></button></p>

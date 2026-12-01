@@ -2,7 +2,7 @@
   // Rahmen jeder Seite: links die Leiste (auf dem Handy als ausklappbare Schublade), oben die
   // Kopfleiste mit dem Werkzeugteil der Seite, rechts Hinweise, Erscheinungsbild, Verwaltung und
   // Konto.
-  import { headerbar } from '../lib/headerbar.svelte.js'
+  import { headerbar, topbarContent } from '../lib/headerbar.svelte.js'
   import Resizer from './Resizer.svelte'
   import { panelWidth } from '../lib/panels.svelte.js'
   import Icon from './Icon.svelte'
@@ -15,7 +15,7 @@
   import RecoveryBanner from './RecoveryBanner.svelte'
   import OfflineDialog from './OfflineDialog.svelte'
   import AppPasswordsDialog from './AppPasswordsDialog.svelte'
-  import { offline, forgetAll, pendingWrites } from '../lib/offlinestore.svelte.js'
+  import { offline, forgetAll, pendingWrites, jobVisible } from '../lib/offlinestore.svelte.js'
   import { askConfirm } from '../lib/ask.svelte.js'
   import { t, languages, setLanguage, currentLanguage } from '../lib/i18n.js'
   import { post } from '../lib/api.js'
@@ -42,6 +42,31 @@
     route.current
     untrack(() => (drawer = false))
   })
+
+  // Was der Werkzeugteil der Kopfleiste zeigt: Auswahl, Leiste der Seite (am Rechner ab 1100 px
+  // über HeaderSlot) oder die eigenen Werkzeuge der Seite.
+  let topMode = $derived(topbarContent({ selection: !!headerbar.snippet, bar: !!headerbar.bar, dragging: headerbar.dragging }))
+
+  // Ziehen innerhalb der App (nicht Dateien aus dem System): solange zeigt die Kopfleiste wieder
+  // die Leiste mit den Brotkrumen, auch wenn eine Auswahl läuft. Erst nach dem Ereignis setzen,
+  // eine Änderung im DOM während dragstart bricht das Ziehen in manchen Browsern ab.
+  function onDragStart(e) {
+    if (e.dataTransfer?.types?.includes('Files')) return
+    setTimeout(() => (headerbar.dragging = true), 0)
+  }
+  // Dateien aus dem System über der Kopfleiste: was dort niemand annimmt, öffnet der Browser sonst
+  // als eigene Seite.
+  function topDragover(e) {
+    if (e.defaultPrevented || !e.dataTransfer?.types?.includes('Files')) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'none'
+  }
+  function topDrop(e) {
+    if (!e.defaultPrevented && e.dataTransfer?.types?.includes('Files')) e.preventDefault()
+  }
+  function onDragDone() {
+    if (headerbar.dragging) headerbar.dragging = false
+  }
 
   // Offener Dialog: "appearance", "about", "push", "recovery" oder null.
   let dialog = $state(null)
@@ -112,9 +137,9 @@
   ])
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} ondragstart={onDragStart} ondragend={onDragDone} ondrop={onDragDone} onmousemove={onDragDone} />
 
-<div class="frame" class:fit-desk={fitDesk} class:fit-phone={fitPhone} style="--nav-width: {panelWidth(navPanel)}px">
+<div class="frame" class:merged={!!headerbar.bar} class:fit-desk={fitDesk} class:fit-phone={fitPhone} style="--nav-width: {panelWidth(navPanel)}px">
   <aside class="rail-col"><WorkbenchRail /></aside>
   <aside class="side" class:open={drawer} class:empty={!sidebar}>
     <Resizer name={navPanel} side="left" label={t('panel.resize')} />
@@ -129,15 +154,23 @@
   {/if}
 
   <div class="main">
-    <header class="top">
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <header class="top" ondragover={topDragover} ondrop={topDrop}>
       <button class="icon-btn burger" onclick={() => (drawer = !drawer)} aria-label="menu"><Icon name="menu" /></button>
       {#if sectionLabel}<span class="mtitle">{t(sectionLabel)}</span>{/if}
-      <div class="tools">{@render toolbar?.()}{#if headerbar.snippet}{@render headerbar.snippet()}{/if}</div>
+      <div class="tools">
+        {#if topMode === 'bar'}
+          <div class="hbar">{@render headerbar.bar()}</div>
+        {:else}
+          {#if !headerbar.bar}{@render toolbar?.()}{/if}
+          {#if headerbar.snippet}{@render headerbar.snippet()}{/if}
+        {/if}
+      </div>
       <div class="right">
         {#if offline.active}
           <button class="offline-chip" title={t('offline.readOnlyHint')} onclick={() => (dialog = 'offline')}>{t('offline.readOnly')}</button>
         {/if}
-        {#if offline.job}
+        {#if jobVisible(offline.job)}
           <button class="offline-job" title={t('offline.downloading')} onclick={() => (dialog = 'offline')}>
             <Icon name="download" size={16} />{offline.job.total ? Math.round((100 * offline.job.done) / offline.job.total) + ' %' : '...'}
           </button>
@@ -203,6 +236,15 @@
   }
 
   .frame {
+    /* Höhe, die eine Seite mit eigenem Rollbereich am Rechner füllt (Mail, Kontakte, Kalender):
+       Fenster ohne Kopfleiste, Statusleiste, Player, Abstand oben und unten und ohne die Leiste
+       über dem Inhalt, solange sie nicht in der Kopfleiste steht. */
+    --page-fill: calc(100dvh - var(--topbar) - var(--statusbar, 0px) - var(--player-space, 0px) - 12px - var(--gap-edge) - var(--pagebar-space));
+    /* Detailleisten rechts (Ablage, Dokumente, Beobachten): Oberkante wie der Inhalt unter der
+       Kopfleiste (12 px Abstand, auch beim Rollen), Unterkante wie die Inhaltsfläche links über
+       Statusleiste und Player. */
+    --panel-top: calc(var(--topbar) + 12px);
+    --panel-fill: calc(100dvh - var(--topbar) - 12px - var(--statusbar, 0px) - var(--player-space, 0px) - var(--gap-edge));
     display: flex;
     min-height: 100vh;
     min-height: 100dvh;
@@ -262,9 +304,30 @@
   }
 
   .right {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 4px;
+  }
+
+  /* Leiste der Seite in der Kopfleiste (am Rechner ab 1100 px, views/HeaderSlot.svelte): nimmt
+     die ganze Breite links von Glocke und Konto; ihr eigener Abstand nach unten entfällt. */
+  .hbar {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .top .hbar > :global(*) {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  /* Ohne zweite Leiste rechnen Seiten mit fester Höhe (Mail, Kontakte, Kalender) ohne sie. */
+  .frame.merged {
+    --pagebar-space: 0px;
   }
 
   .icon-btn {

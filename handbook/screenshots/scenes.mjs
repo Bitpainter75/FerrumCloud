@@ -62,9 +62,10 @@ export async function defineMain(env) {
 
   // ------------------------------------------------------------------ Ablage
   scene('files', () => filesUrl(ids.personal, Fd.shotFolder), async (page) => {
-    await page.getByText(Fd.shotFile, { exact: true }).first().click()
+    // Erst die Detailleiste einschalten: mit Auswahl ersetzt die Aktionsleiste die Werkzeuge.
     const info = page.locator(`button[title="${T('files.details')}"]`).first()
     if (!(await info.getAttribute('class'))?.includes('on')) await info.click()
+    await page.getByText(Fd.shotFile, { exact: true }).first().click()
     await sleep(800)
   })
   scene('files-dual', () => filesUrl(ids.personal, Fd.shotFolder), async (page) => {

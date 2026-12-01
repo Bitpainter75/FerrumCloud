@@ -153,11 +153,12 @@
     flex: none;
     align-self: flex-start;
     position: sticky;
-    /* Genau die Höhe der Kopfleiste: mehr würde die Leiste schon im Ruhezustand nach unten
-       schieben, und ihre Oberkante flüchtete nicht mit der Leiste links. */
-    top: var(--topbar);
+    /* Genau der Abstand des Inhalts unter der Kopfleiste (--panel-top aus AppFrame): mehr würde
+       die Leiste schon im Ruhezustand nach unten schieben, und ihre Oberkante fluchtete nicht mit
+       der Fläche links. */
+    top: var(--panel-top, var(--topbar));
     /* Reicht bis zur selben Unterkante wie die Inhaltsfläche links. */
-    height: calc(100dvh - var(--topbar) - var(--gap-edge));
+    height: var(--panel-fill, calc(100dvh - var(--topbar) - var(--gap-edge)));
     display: flex;
     flex-direction: column;
     overflow: hidden;
