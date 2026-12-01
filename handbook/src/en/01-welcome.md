@@ -91,7 +91,7 @@ To **Sign in**, enter your username and password. If you have a second factor, F
 
 If your phone isn't at hand, click **Phone not at hand? Use a recovery code** and enter one of your recovery codes. Hyphens, spaces and upper or lower case don't matter. After a sign-in like this you get a notification in the bell, so you notice if it wasn't you.
 
-The account menu at the top right shows under **Recovery codes** how many codes you have left. **Create new codes** makes a fresh set and invalidates all previous ones. When codes run low, a notice at the top of every page reminds you.
+The **Recovery codes** page in the **Account** area (account menu at the top right) shows how many codes you have left. **Create new codes** makes a fresh set and invalidates all previous ones. When codes run low, a notice at the top of every page reminds you.
 
 Below the **Sign in** button, the **Help** link leads to this manual, even before you sign in.
 
@@ -130,6 +130,14 @@ At the top right are the **bell** with your notifications and the **account menu
 - **Sign out**
 
 Language and appearance belong to your account and apply on every device you sign in on.
+
+### The Account area
+
+Appearance, Notifications, Available offline, Devices and app passwords, Recovery codes and About FerrumCloud are pages of their own in the **Account** area. A click in the account menu opens the matching page; the sidebar on the left lists all account pages and highlights the open one. Every page has its own address, and the back button of the browser and the phone takes you back to where you were. On the phone you also reach the area through **More** and **Account**.
+
+![The Account area with the Appearance page](images/account.png)
+
+As in the other sections, settings and management that you reach from a menu or a sidebar entry open a page of their own instead of a window on top of the page: for example **Manage mailboxes** in Mail, **Address books** in Contacts, **Set up on your phone** in the calendar, **Import** and **Sync with browsers (Floccus)** in Bookmarks, **Customize** on the overview and **Publish** in the wiki view. Small questions and forms for a single entry (such as an event, a contact or a bookmark) still appear as a dialog.
 
 Every page has a bar that always has the same layout: the **New** button on the left, the icon and name of the place next to it (the breadcrumbs in Files), and the tools on the right in a fixed order: **Filter**, **Sort**, **View**, **Refresh** and the gear for the settings of the section. On a wide screen (a window at least 1100 pixels wide) it sits in the header itself, to the left of the bell and the account, which saves a row. In a narrower window it has a row of its own above the content. The overview, the wiki and the settings pages have no such bar; their own tools are in the header.
 

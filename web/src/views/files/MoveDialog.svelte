@@ -55,7 +55,7 @@
   }
 </script>
 
-<Dialog title={title || (copy ? t('files.copyTo', { n: count }) : t('files.moveTo', { n: count }))} {onclose}>
+<Dialog title={title || (copy ? t('files.copyTo', { n: count }) : t('files.moveTo', { n: count }))} {onclose} wide>
   <select class="area" value={areaId} onchange={(e) => changeArea(e.currentTarget.value)}>
     {#each areas as a (a.id)}<option value={a.id}>{a.own ? t('files.myFiles') : a.name}</option>{/each}
   </select>

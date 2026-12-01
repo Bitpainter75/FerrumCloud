@@ -30,7 +30,9 @@ If a contact was changed elsewhere in the meantime, on your phone for example, F
 
 ### Address books
 
-Everyone has their own address book "Kontakte" that can't be deleted. Under **More** and **Address books** you create more, rename them, give them a color or share them. When you **Share**, pick accounts and give each **Read** or **Read and write**. A shared address book shows up for the others with "by" and your name.
+Everyone has their own address book "Kontakte" that can't be deleted. At the bottom of the contacts sidebar (or under **More**), **Address books** opens a page of its own. There **New address book** creates more, rename them, give them a color or share them. When you **Share**, pick accounts and give each **Read** or **Read and write**. A shared address book shows up for the others with "by" and your name.
+
+![The Address books page](images/contacts-books.png)
 
 **More** also has **Import vCard file** and **Export as vCard**. When importing, contacts with the same identifier are updated rather than added twice.
 
@@ -78,9 +80,9 @@ You can link an event to a document, such as the due date of an invoice: with **
 
 Phones, tablets and Thunderbird sync contacts and calendars over CardDAV and CalDAV. They don't sign in with your normal password but with an **app password**. There are two reasons for that: these programs can't handle a second factor, and you can give every device its own password and revoke it on its own if the device gets lost.
 
-In the account menu, open **Devices and app passwords** (or **Set up on your phone** in the calendar). Under **Device name** enter something like "Phone DAVx5" and click **Create app password**. The password is shown only now; enter it on the device right away. Later the list only shows when it was last used, and you can **Revoke** it.
+In the account menu, open **Devices and app passwords**; it's a page in the **Account** area (see [Welcome](01-welcome.html)). From the calendar, **Set up on your phone** and then **Create app password** take you there too. Under **Device name** enter something like "Phone DAVx5" and click **Create app password**. The password is shown only now; enter it on the device right away. Later the list only shows when it was last used, and you can **Revoke** it.
 
-The dialog shows the **Address**, your **User name** and has a short guide for each kind of device:
+The page shows the **Address**, your **User name** and has a short guide for each kind of device:
 
 ### Android with DAVx5
 
@@ -100,8 +102,8 @@ The dialog shows the **Address**, your **User name** and has a short guide for e
 2. Enter user name and address, then the app password when Thunderbird asks for it.
 3. Select the address books or calendars it found.
 
-> **Tip:** Syncing needs HTTPS. If FerrumCloud runs without it, the dialog points that out, because the app password would then travel unencrypted, and many phones refuse to sync anyway.
+> **Tip:** Syncing needs HTTPS. If FerrumCloud runs without it, the page points that out, because the app password would then travel unencrypted, and many phones refuse to sync anyway.
 
 ### Subscribing to birthdays
 
-For programs without CalDAV, the calendar's **Set up on your phone** has a section **Subscribe to birthdays**: **Create address** gives you a secret address where your birthday calendar can be subscribed to as an iCal feed. The address is shown only once. **Create a new address** invalidates the old one, **End subscription** switches it off.
+**Set up on your phone** at the bottom of the calendar sidebar is a page of its own with the address and user name for CalDAV. For programs without CalDAV it has a section **Subscribe to birthdays**: **Create address** gives you a secret address where your birthday calendar can be subscribed to as an iCal feed. The address is shown only once. **Create a new address** invalidates the old one, **End subscription** switches it off.

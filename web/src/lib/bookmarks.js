@@ -85,10 +85,23 @@ export function bookmarksQuery({ folder = null, tags = [], q = '', sort = 'creat
 //   /m/bookmarks/unfiled      ohne Ordner
 //   /m/bookmarks/folder/<id>  ein Ordner
 //   /m/bookmarks/new?...      Anlegen (Teilen vom Handy, Bookmarklet)
+//   /m/bookmarks/import, /bookmarklet, /floccus  Seiten unter "Werkzeuge" (früher Dialoge)
 export function bookmarksPath(folder = null) {
   if (folder === 0) return '/m/bookmarks/unfiled'
   if (folder) return `/m/bookmarks/folder/${folder}`
   return '/m/bookmarks'
+}
+
+// Seiten unter "Werkzeuge" der Lesezeichen, in der Reihenfolge der Leiste.
+export const bookmarkToolPages = [
+  { id: 'import', icon: 'upload', label: 'bookmarks.import' },
+  { id: 'bookmarklet', icon: 'share', label: 'bookmarks.addFromOutside' },
+  { id: 'floccus', icon: 'refresh', label: 'bookmarks.floccus.menu' },
+]
+
+// bookmarkToolPath: Adresse einer Seite unter "Werkzeuge".
+export function bookmarkToolPath(id) {
+  return `/m/bookmarks/${id}`
 }
 
 // parseBookmarksRest zerlegt den Rest der Adresse hinter /m/bookmarks.
@@ -97,6 +110,7 @@ export function parseBookmarksRest(rest = '') {
   const parts = path.split('/').filter(Boolean)
   const params = new URLSearchParams(query)
   if (parts[0] === 'new') return { view: 'new', folder: null, shared: sharedFromParams(params) }
+  if (parts.length === 1 && bookmarkToolPages.some((p) => p.id === parts[0])) return { view: parts[0], folder: null }
   if (parts[0] === 'unfiled') return { view: 'list', folder: 0 }
   if (parts[0] === 'folder' && /^\d+$/.test(parts[1] || '')) {
     const id = Number(parts[1])

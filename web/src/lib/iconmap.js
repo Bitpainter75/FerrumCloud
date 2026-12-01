@@ -142,6 +142,7 @@ export const iconMap = {
   undo: 'arrow-u-up-left',
   unlink: 'link-break',
   upload: 'upload-simple',
+  user: 'user-circle',
   users: 'users',
   video: 'film-strip',
   wand: 'magic-wand',

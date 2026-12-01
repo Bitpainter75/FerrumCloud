@@ -1,13 +1,12 @@
 <script>
-  // Lesezeichen aus der HTML-Datei importieren, die jeder Browser beim Exportieren schreibt.
+  // Seite Importieren (/m/bookmarks/import): Lesezeichen aus der HTML-Datei importieren, die jeder Browser beim Exportieren schreibt.
   // Ohne gewählten Ordner legt der Server einen neuen an ("Import JJJJ-MM-TT").
-  import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import FolderSelect from './FolderSelect.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { importFile } from '../../lib/bookmarks.js'
 
-  let { folders, onclose, ondone, onfolder } = $props()
+  let { folders, ondone, onfolder } = $props()
 
   let file = $state(null)
   let target = $state(0)
@@ -30,7 +29,7 @@
   }
 </script>
 
-<Dialog title={t('bookmarks.import')} {onclose}>
+<div class="page">
   {#if result}
     <p class="ok"><Icon name="check" size={18} /> {t('bookmarks.importDone')}</p>
     <ul class="nums">
@@ -48,17 +47,21 @@
     {#if error}<p class="error">{error}</p>{/if}
   {/if}
 
-  {#snippet actions()}
+  <div class="page-actions">
     {#if result}
-      <button class="accent" onclick={onclose}>{t('bookmarks.close')}</button>
+      <button onclick={() => ((result = null), (file = null))}>{t('bookmarks.importAgain')}</button>
     {:else}
-      <button onclick={onclose}>{t('bookmarks.cancel')}</button>
       <button class="accent" onclick={run} disabled={!file || busy}>{busy ? t('bookmarks.importing') : t('bookmarks.import')}</button>
     {/if}
-  {/snippet}
-</Dialog>
+  </div>
+</div>
 
 <style>
+  .page {
+    display: flex;
+    flex-direction: column;
+  }
+
   label {
     margin: 12px 0 4px;
   }

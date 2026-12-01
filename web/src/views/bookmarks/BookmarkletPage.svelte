@@ -1,13 +1,10 @@
 <script>
-  // Wege, von außen ein Lesezeichen anzulegen: am Desktop das Bookmarklet in der
+  // Seite "Von außen hinzufügen" (/m/bookmarks/bookmarklet): Wege, von außen ein Lesezeichen anzulegen: am Desktop das Bookmarklet in der
   // Lesezeichenleiste, auf dem Handy "Teilen" an die installierte App.
-  import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
   import { publicOrigin } from '../../lib/instance.svelte.js'
   import { bookmarkletCode } from '../../lib/bookmarks.js'
-
-  let { onclose } = $props()
 
   let code = $derived(bookmarkletCode(publicOrigin()))
   let copied = $state(false)
@@ -23,7 +20,7 @@
   }
 </script>
 
-<Dialog title={t('bookmarks.addFromOutside')} {onclose} wide>
+<div class="page">
   <h3><Icon name="globe" size={18} /> {t('bookmarks.bookmarkletTitle')}</h3>
   <ol>
     <li>{t('bookmarks.bookmarklet1')}</li>
@@ -43,10 +40,7 @@
   <p>{t('bookmarks.shareHint')}</p>
   <p class="dim small">{t('bookmarks.shareInstall')}</p>
 
-  {#snippet actions()}
-    <button class="accent" onclick={onclose}>{t('bookmarks.close')}</button>
-  {/snippet}
-</Dialog>
+</div>
 
 <style>
   h3 {

@@ -1,18 +1,17 @@
 <script>
-  // Geräte und App-Kennwörter: Programme wie DAVx5 (Android), die Kontakte- und Kalender-App von
+  // Seite Geräte und App-Kennwörter im Bereich Konto: Programme wie DAVx5 (Android), die Kontakte- und Kalender-App von
   // iOS oder Thunderbird melden sich am DAV mit Benutzername und einem App-Kennwort an, nie mit
   // dem normalen Kennwort (sie können keinen zweiten Faktor). Ein neues Kennwort erscheint genau
   // einmal; widerrufen sperrt das Gerät sofort aus.
   import { onMount } from 'svelte'
-  import Dialog from './files/Dialog.svelte'
-  import Icon from './Icon.svelte'
-  import { t, errorText, currentLanguage } from '../lib/i18n.js'
-  import { askConfirm } from '../lib/ask.svelte.js'
-  import { publicOrigin } from '../lib/instance.svelte.js'
-  import { listAppPasswords, createAppPassword, revokeAppPassword, davUrls } from '../lib/contacts.js'
-  import { relativeTime } from '../lib/backup.js'
+  import Icon from '../Icon.svelte'
+  import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+  import { askConfirm } from '../../lib/ask.svelte.js'
+  import { publicOrigin } from '../../lib/instance.svelte.js'
+  import { listAppPasswords, createAppPassword, revokeAppPassword, davUrls } from '../../lib/contacts.js'
+  import { relativeTime } from '../../lib/backup.js'
 
-  let { me, onclose } = $props()
+  let { me } = $props()
 
   let list = $state([])
   let name = $state('')
@@ -72,7 +71,7 @@
   }
 </script>
 
-<Dialog title={t('apppw.title')} {onclose} wide>
+<div class="panel">
   <p class="dim">{t('apppw.intro')}</p>
   {#if !urls.secure}<p class="warn card">{t('apppw.httpsOnly')}</p>{/if}
 
@@ -142,10 +141,7 @@
   </div>
 
   {#if error}<p class="error">{error}</p>{/if}
-  {#snippet actions()}
-    <button class="accent" onclick={() => onclose?.()}>{t('contacts.close')}</button>
-  {/snippet}
-</Dialog>
+</div>
 
 <style>
   .warn {

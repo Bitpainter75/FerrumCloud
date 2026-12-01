@@ -24,21 +24,24 @@ Mehrere Lesezeichen wählst du wie Dateien aus und kannst sie dann gemeinsam ver
 
 ### Importieren und Exportieren
 
-Das Zahnrad der Lesezeichen heißt **Importieren, Exportieren und mehr**. Dort liest **Importieren** die HTML-Datei ein, die jeder Browser beim Exportieren seiner Lesezeichen schreibt. Ordner und Schlagworte bleiben erhalten; ohne Wahl eines Ziels landet alles in einem neuen Ordner "Import" mit dem heutigen Datum. **Exportieren (HTML)** schreibt umgekehrt eine Datei im selben Format.
+Das Zahnrad der Lesezeichen heißt **Importieren, Exportieren und mehr**. **Importieren**, **Vom Browser und vom Handy** und **Mit Browsern abgleichen (Floccus)** sind eigene Seiten; du erreichst sie über das Zahnrad oder unter **Werkzeuge** unten in der Leiste, wo die offene Seite hervorgehoben ist. **Importieren** liest die HTML-Datei ein, die jeder Browser beim Exportieren seiner Lesezeichen schreibt. Ordner und Schlagworte bleiben erhalten; ohne Wahl eines Ziels landet alles in einem neuen Ordner "Import" mit dem heutigen Datum. **Exportieren (HTML)** schreibt umgekehrt eine Datei im selben Format.
 
 ### Mit Browsern abgleichen (Floccus)
 
 Mit der Erweiterung Floccus gleichen sich deine Lesezeichen in beide Richtungen mit Firefox, Chrome, Edge und anderen Browsern ab, und mit der Floccus-App auch mit dem Handy. FerrumCloud spricht dafür die Sprache eines Linkwarden-Servers. Abgeglichen wird immer das ganze Konto mit allen Ordnern und Schlagworten.
 
-Unter dem Zahnrad findest du **Mit Browsern abgleichen (Floccus)** mit einer Anleitung in drei Schritten:
+Unter **Werkzeuge** (oder unter dem Zahnrad) öffnet **Mit Browsern abgleichen (Floccus)** eine Seite mit einer Anleitung in drei Schritten:
+
+![Die Seite Mit Browsern abgleichen](images/bookmarks-floccus.png)
+
 
 1. **Floccus installieren**, als Erweiterung im Browser oder als App auf dem Handy.
-2. **App-Kennwort anlegen**: Floccus meldet sich nie mit deinem normalen Kennwort an. Lege für jeden Browser ein eigenes App-Kennwort an; du kannst das direkt im Dialog tun.
+2. **App-Kennwort anlegen**: Floccus meldet sich nie mit deinem normalen Kennwort an. Lege für jeden Browser ein eigenes App-Kennwort an; du kannst das direkt auf der Seite tun.
 3. **In Floccus eintragen**: In Floccus **Profil hinzufügen** und als Art **Linkwarden** wählen. Dann die Felder ausfüllen:
 
 | Feld in Floccus | Was hinein gehört |
 |---|---|
-| Die URL deines Linkwarden-Servers | Die Adresse, die der Dialog zeigt (sie endet auf `/linkwarden`) |
+| Die URL deines Linkwarden-Servers | Die Adresse, die die Seite zeigt (sie endet auf `/linkwarden`) |
 | Benutzername | Dein Benutzername (nur zur Anzeige in Floccus) |
 | Zugriffstoken | Das App-Kennwort aus Schritt 2 |
 | Ziel auf dem Server | So lassen, wie es ist; ein anderer Name geht auch, nur nicht leer |
@@ -51,7 +54,7 @@ Im Browser wählst du den Ordner, der abgeglichen werden soll, etwa alle Lesezei
 
 Ohne Erweiterung geht es auch. Beides erklärt der Eintrag **Vom Browser und vom Handy** unter dem Zahnrad:
 
-- **Am Desktop: Bookmarklet.** Blende die Lesezeichenleiste deines Browsers ein und ziehe den Knopf **In FerrumCloud merken** aus dem Dialog hinein. Auf einer Seite, die du dir merken willst, klickst du ihn an, und ein kleines Fenster zum Speichern öffnet sich.
+- **Am Desktop: Bookmarklet.** Blende die Lesezeichenleiste deines Browsers ein und ziehe den Knopf **In FerrumCloud merken** von der Seite **Vom Browser und vom Handy** hinein. Auf einer Seite, die du dir merken willst, klickst du ihn an, und ein kleines Fenster zum Speichern öffnet sich.
 - **Auf dem Handy: Teilen.** Installiere FerrumCloud auf dem Startbildschirm (siehe [Unterwegs](11-mobile.html#als-app-installieren)). Danach erscheint FerrumCloud im Teilen-Menü jeder App, und eine geteilte Seite öffnet direkt den Dialog zum Anlegen.
 
 ## Beobachten

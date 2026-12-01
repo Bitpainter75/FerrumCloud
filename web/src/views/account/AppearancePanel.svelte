@@ -1,14 +1,13 @@
 <script>
-  // Erscheinungsbild des eigenen Kontos: Thema, Akzentfarbe und Akzentstärke wie in FerrumPix.
+  // Seite Erscheinungsbild im Bereich Konto: Thema, Akzentfarbe und Akzentstärke wie in FerrumPix.
   // Jede Wahl wirkt sofort und wird am Konto gespeichert, gilt also auf jedem Gerät.
-  import Dialog from './files/Dialog.svelte'
-  import Icon from './Icon.svelte'
-  import { post } from '../lib/api.js'
-  import { t, errorText } from '../lib/i18n.js'
-  import { themes, accentColors, accentStrengths, defaultAccent, applyAppearance, appearanceOf, withStrength, normalizeAccent } from '../lib/theme.js'
-  import { instance } from '../lib/instance.svelte.js'
+  import Icon from '../Icon.svelte'
+  import { post } from '../../lib/api.js'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { themes, accentColors, accentStrengths, defaultAccent, applyAppearance, appearanceOf, withStrength, normalizeAccent } from '../../lib/theme.js'
+  import { instance } from '../../lib/instance.svelte.js'
 
-  let { me, onclose } = $props()
+  let { me } = $props()
 
   // Vorgaben der Installation (Einstellungen): gelten, solange das Konto selbst nichts gewählt hat.
   let baseAccent = $derived(normalizeAccent(instance.defaultAccent) || defaultAccent)
@@ -42,7 +41,7 @@
   let shown = $derived(current.accent || baseAccent)
 </script>
 
-<Dialog title={t('appearance.title')} {onclose}>
+<div class="panel">
   {#if error}<p class="error">{error}</p>{/if}
 
   <h3>{t('appearance.theme')}</h3>
@@ -87,7 +86,7 @@
       </button>
     {/each}
   </div>
-</Dialog>
+</div>
 
 <style>
   h3 {

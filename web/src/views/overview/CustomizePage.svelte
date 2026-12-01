@@ -1,16 +1,15 @@
 <script>
-  // Kacheln der Übersicht anpassen: ein- und ausschalten und die Reihenfolge ändern, mit der Maus
+  // Seite "Anpassen" der Übersicht (/overview/customize): Kacheln ein- und ausschalten und die Reihenfolge ändern, mit der Maus
   // per Ziehen oder mit den Knöpfen hoch und runter (für Finger). Wahlweise eine feste Zahl von
   // Spalten; dann gehört jede Kachel zu einer Spalte, Reihenfolge je Spalte. Gespeichert am Konto.
   import { untrack } from 'svelte'
-  import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { layoutOf, moveItem, dashboardBody, saveDashboard, maxColumns, assignColumns, moveInColumn, toColumn } from '../../lib/overview.js'
 
   let { me, available, onclose, onsaved } = $props()
 
-  // Der Dialog arbeitet auf einer Kopie des Stands beim Öffnen.
+  // Die Seite arbeitet auf einer Kopie des Stands beim Öffnen; gespeichert wird erst mit Speichern.
   let cols = $state(untrack(() => me?.dashboardColumns || 0))
   let layout = $state(untrack(() => (cols ? assignColumns(layoutOf(me?.dashboard, available), cols) : layoutOf(me?.dashboard, available))))
   let busy = $state(false)
@@ -114,7 +113,7 @@
   }
 </script>
 
-<Dialog title={t('overview.customize')} wide={cols > 1} {onclose}>
+<div class="page">
   <p class="dim small">{t('overview.customizeHint')}</p>
   {#if error}<p class="error">{error}</p>{/if}
   <div class="colsrow">
@@ -163,12 +162,12 @@
       </div>
     {/each}
   </div>
-  {#snippet actions()}
-    <button class="left" onclick={reset} disabled={busy}>{t('overview.reset')}</button>
-    <button onclick={() => onclose?.()} disabled={busy}>{t('overview.cancel')}</button>
+  <div class="page-actions">
     <button class="accent" onclick={save} disabled={busy}>{t('overview.save')}</button>
-  {/snippet}
-</Dialog>
+    <button onclick={() => onclose?.()} disabled={busy}>{t('overview.cancel')}</button>
+    <button class="left" onclick={reset} disabled={busy}>{t('overview.reset')}</button>
+  </div>
+</div>
 
 <style>
   .list {
@@ -310,8 +309,9 @@
     opacity: 0.3;
   }
 
+  /* Vorgabe steht abseits von Speichern und Abbrechen, am rechten Rand. */
   .left {
-    margin-right: auto;
+    margin-left: auto;
   }
 
   .small {

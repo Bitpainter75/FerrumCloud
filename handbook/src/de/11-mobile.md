@@ -18,7 +18,7 @@ Das geht nur, wenn FerrumCloud über HTTPS erreichbar ist. Dasselbe gilt für Of
 
 ## Die Oberfläche auf dem Handy
 
-Unten steht eine Leiste mit **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail** und **Mehr**. **Mehr** öffnet eine Schublade mit allen Abschnitten als Raster. Oben in der Schublade steht die Suche über alles; <kbd>Enter</kbd> sucht und schließt die Schublade.
+Unten steht eine Leiste mit **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail** und **Mehr**. **Mehr** öffnet eine Schublade mit allen Abschnitten als Raster, dazu **Konto** und **Hilfe**. Oben in der Schublade steht die Suche über alles; <kbd>Enter</kbd> sucht und schließt die Schublade.
 
 ![Die Ablage auf dem Handy](images/phone-files.png)
 
@@ -57,7 +57,7 @@ Mail ist die Ausnahme: dafür musst du nichts markieren. Wie das geht, steht unt
 
 ### Die Übersicht der Offline-Inhalte
 
-Im Kontomenü öffnest du **Offline verfügbar**. Dort siehst du alles, was dieses Gerät offline bereithält, mit Art, Größe und letzter Aktualisierung, und wie viel vom Speicher des Browsers belegt ist. **Jetzt aktualisieren** frischt einen Eintrag auf, **Entfernen** löscht ihn vom Gerät, **Alles aktualisieren** und **Alles entfernen** wirken auf alles.
+Im Kontomenü öffnest du **Offline verfügbar**, eine Seite im Bereich **Konto**. Dort siehst du alles, was dieses Gerät offline bereithält, mit Art, Größe und letzter Aktualisierung, und wie viel vom Speicher des Browsers belegt ist. **Jetzt aktualisieren** frischt einen Eintrag auf, **Entfernen** löscht ihn vom Gerät, **Alles aktualisieren** und **Alles entfernen** wirken auf alles.
 
 ### Ohne Netz
 
@@ -67,7 +67,7 @@ Hat das Gerät keine Verbindung zum Server, steht oben **Offline, nur lesen**. D
 
 ## Benachrichtigungen auf dem Gerät
 
-FerrumCloud kann dir jeden Hinweis der Glocke auch als Mitteilung auf das Handy oder den Rechner schicken, auch wenn FerrumCloud gerade geschlossen ist. Am schnellsten geht das in der Glocke selbst: Solange das Gerät keine Mitteilungen bekommt, steht dort oben **Mitteilungen auf diesem Gerät einschalten** (mit **Später** blendest du das für zwei Wochen aus). Alternativ öffnest du im Kontomenü **Benachrichtigungen** und klickst auf **Einschalten**. Der Browser fragt dann, ob er Benachrichtigungen erlauben soll. **Test senden** prüft, ob alles ankommt. Das gilt jeweils für das Gerät, auf dem du es einschaltest.
+FerrumCloud kann dir jeden Hinweis der Glocke auch als Mitteilung auf das Handy oder den Rechner schicken, auch wenn FerrumCloud gerade geschlossen ist. Am schnellsten geht das in der Glocke selbst: Solange das Gerät keine Mitteilungen bekommt, steht dort oben **Mitteilungen auf diesem Gerät einschalten** (mit **Später** blendest du das für zwei Wochen aus). Alternativ öffnest du im Kontomenü die Seite **Benachrichtigungen** und klickst auf **Einschalten**. Der Browser fragt dann, ob er Benachrichtigungen erlauben soll. **Test senden** prüft, ob alles ankommt. Das gilt jeweils für das Gerät, auf dem du es einschaltest.
 
 Benachrichtigt wirst du unter anderem bei:
 

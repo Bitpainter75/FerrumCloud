@@ -91,7 +91,7 @@ Zum **Anmelden** gibst du Benutzername und Kennwort ein. Hast du einen zweiten F
 
 Ist dein Handy nicht zur Hand, klickst du auf **Telefon nicht zur Hand? Wiederherstellungscode verwenden** und gibst einen deiner Wiederherstellungscodes ein. Bindestriche, Leerzeichen und Groß- oder Kleinschreibung spielen dabei keine Rolle. Nach so einer Anmeldung bekommst du einen Hinweis in der Glocke, damit es auffällt, falls es nicht du warst.
 
-Wie viele Codes noch offen sind, siehst du im Kontomenü oben rechts unter **Wiederherstellungscodes**. Dort erzeugst du mit **Neue Codes erzeugen** einen frischen Satz; alle bisherigen werden damit ungültig. Werden die Codes knapp, erinnert dich ein Hinweis oben auf jeder Seite daran.
+Wie viele Codes noch offen sind, siehst du im Bereich **Konto** auf der Seite **Wiederherstellungscodes** (Kontomenü oben rechts). Dort erzeugst du mit **Neue Codes erzeugen** einen frischen Satz; alle bisherigen werden damit ungültig. Werden die Codes knapp, erinnert dich ein Hinweis oben auf jeder Seite daran.
 
 Unter dem Knopf **Anmelden** führt der Link **Hilfe** zu diesem Handbuch, auch ohne Anmeldung.
 
@@ -130,6 +130,14 @@ Oben rechts sitzen die **Glocke** mit deinen Hinweisen und das **Kontomenü** mi
 - **Abmelden**
 
 Sprache und Erscheinungsbild gehören zu deinem Konto und gelten auf jedem Gerät, an dem du dich anmeldest.
+
+### Der Bereich Konto
+
+Erscheinungsbild, Benachrichtigungen, Offline verfügbar, Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumCloud sind eigene Seiten im Bereich **Konto**. Ein Klick im Kontomenü öffnet die passende Seite; links in der Leiste stehen alle Seiten des Kontos, die offene ist hervorgehoben. Jede Seite hat eine eigene Adresse, die Zurück-Taste des Browsers und des Handys führt wieder dorthin, wo du vorher warst. Auf dem Handy erreichst du den Bereich auch über **Mehr** und **Konto**.
+
+![Der Bereich Konto mit der Seite Erscheinungsbild](images/account.png)
+
+Wie in den übrigen Abschnitten öffnen Einstellungen und Verwaltung, die über ein Menü oder einen Eintrag in der Leiste erreichbar sind, eine eigene Seite statt eines Fensters über der Seite: etwa **Postfächer verwalten** in Mail, **Adressbücher** in den Kontakten, **Auf dem Handy einrichten** im Kalender, **Importieren** und **Mit Browsern abgleichen (Floccus)** in den Lesezeichen, **Anpassen** in der Übersicht und **Veröffentlichen** in der Wiki-Ansicht. Kleine Rückfragen und Formulare zu einem einzelnen Eintrag (etwa ein Termin, ein Kontakt oder ein Lesezeichen) erscheinen weiter als Dialog.
 
 Jede Seite hat eine Leiste mit immer demselben Aufbau: links der Knopf **Neu**, daneben Symbol und Name des Orts (in der Ablage die Brotkrumen), rechts die Werkzeuge in fester Reihenfolge: **Filter**, **Sortieren**, **Ansicht**, **Aktualisieren** und das Zahnrad für Einstellungen des Abschnitts. Auf einem breiten Bildschirm (ab 1100 Pixel Fensterbreite) steht sie in der Kopfleiste selbst, links von Glocke und Konto, und spart so eine Reihe. Ist das Fenster schmaler, steht sie in einer eigenen Reihe über dem Inhalt. Übersicht, Wiki und die Seiten der Einstellungen haben keine solche Leiste; dort stehen ihre eigenen Werkzeuge in der Kopfleiste.
 

@@ -7,22 +7,45 @@
 //   "/mail"       ergibt { view: 'mail' } (Mail-Client)
 //   "/calendar"   ergibt { view: 'calendar', query } (Kalender; die Abfrage wählt Tag und Termin)
 //   "/m/<id>/..." ergibt { view: 'module', id, rest }
-//   "/wiki/<n>/<pfad>" ergibt { view: 'wiki', id: n, page: pfad } (Wiki-Ansicht)
+//   "/account/<seite>" ergibt { view: 'account', page } (Konto: Erscheinungsbild, Geräte usw.)
+//   Unterseiten eines Abschnitts (statt Dialogen aus dessen Leiste oder Menü) tragen sub:
+//   "/overview/customize", "/mail/accounts", "/contacts/books", "/calendar/setup"; andere
+//   Namen ergeben notfound
+//   "/wiki/<n>/<pfad>" ergibt { view: 'wiki', id: n, page: pfad } (Wiki-Ansicht); "?tab=publish"
+//                 bzw. "?tab=broken" zeigt statt der Seite Veröffentlichen bzw. defekte Links (tab)
 //   "/m/areas"    ergibt die Seite Bereiche der Ablage wie "/m/files/areas" (alte Adresse aus den
 //                 Einstellungen; legacyPath nennt die neue)
 //   alles andere  ergibt { view: 'notfound' }
 // Eine Abfrage ("?inbox=3") hängt unverändert am Ende von rest, damit das Modul sie selbst
 // auswerten kann.
+// Abschnitte mit Unterseiten (sub) und welche es gibt; withQuery: Abschnitte, deren Abfrage die
+// Seite selbst auswertet.
+const subPages = {
+  overview: ['customize'],
+  contacts: ['books'],
+  mail: ['accounts'],
+  calendar: ['setup'],
+}
+const withQuery = ['mail', 'calendar']
+
+// Unterseiten der Wiki-Ansicht (?tab=).
+export const wikiTabs = ['publish', 'broken']
+
 export function parseRoute(pathname) {
   const [path, query] = (pathname || '/').split('?')
   const parts = path.split('/').filter(Boolean)
   if (parts.length === 0) return { view: 'home' }
-  if (parts.length === 1 && parts[0] === 'overview') return { view: 'overview' }
+  if (parts.length <= 2 && Object.hasOwn(subPages, parts[0])) {
+    const sub = parts[1] || ''
+    if (sub && !subPages[parts[0]].includes(sub)) return { view: 'notfound' }
+    const out = { view: parts[0] }
+    if (withQuery.includes(parts[0])) out.query = query || ''
+    if (sub) out.sub = sub
+    return out
+  }
   if (parts.length === 1 && parts[0] === 'books') return { view: 'books', query: query || '' }
   if (parts.length === 1 && parts[0] === 'music') return { view: 'music', query: query || '' }
-  if (parts.length === 1 && parts[0] === 'contacts') return { view: 'contacts' }
-  if (parts.length === 1 && parts[0] === 'mail') return { view: 'mail', query: query || '' }
-  if (parts.length === 1 && parts[0] === 'calendar') return { view: 'calendar', query: query || '' }
+  if (parts[0] === 'account' && parts.length <= 2) return { view: 'account', page: parts[1] || '' }
   if (parts[0] === 'wiki' && /^[1-9][0-9]{0,15}$/.test(parts[1] || '')) {
     let page = ''
     try {
@@ -30,7 +53,10 @@ export function parseRoute(pathname) {
     } catch {
       page = ''
     }
-    return { view: 'wiki', id: Number(parts[1]), page }
+    const out = { view: 'wiki', id: Number(parts[1]), page }
+    const tab = new URLSearchParams(query || '').get('tab')
+    if (wikiTabs.includes(tab)) out.tab = tab
+    return out
   }
   if (parts[0] === 'm' && parts[1] === 'areas' && parts.length === 2) return { view: 'module', id: 'files', rest: 'areas' }
   if (parts[0] === 'm' && parts.length >= 2 && /^[a-z][a-z0-9-]{0,31}$/.test(parts[1])) {

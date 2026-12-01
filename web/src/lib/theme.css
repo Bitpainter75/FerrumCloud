@@ -401,6 +401,20 @@ body.fnx-offline [data-write] {
   --foot-bg: var(--surface);
 }
 
+/* Knöpfe am Ende einer Seite, die früher ein Dialog war (Konto, Postfächer, Adressbücher):
+   dort, wo sonst der Fuß des Dialogs stand, links bündig unter dem Inhalt. */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.page-actions:empty {
+  display: none;
+}
+
 /* Auf dem Handy steht unten eine Leiste mit den wichtigsten Abschnitten; Player und Schublade
    stehen darüber. */
 @media (max-width: 900px) {

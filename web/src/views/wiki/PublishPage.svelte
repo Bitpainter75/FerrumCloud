@@ -1,12 +1,12 @@
 <script>
-  // Ein Wiki veröffentlichen oder seine Veröffentlichung bearbeiten: Name in der Adresse, Titel
+  // Seite "Veröffentlichen" der Wiki-Ansicht (/wiki/<n>?tab=publish): ein Wiki veröffentlichen
+  // oder seine Veröffentlichung bearbeiten: Name in der Adresse, Titel
   // (Vorgabe ist der Anzeigename des Wikis), Untertitel, Aussehen und Sichtbarkeit. Die öffentliche
-  // Seite zeigt das Wiki im selben Leselayout wie die Wiki-Ansicht. Nach dem Speichern zeigt der
-  // Dialog den Link zum Kopieren und Öffnen. Eigenes CSS prüft der Server (nichts von außen laden,
+  // Seite zeigt das Wiki im selben Leselayout wie die Wiki-Ansicht. Nach dem Speichern zeigt die
+  // Seite den Link zum Kopieren und Öffnen. Eigenes CSS prüft der Server (nichts von außen laden,
   // nichts ausführen); abgewiesenes CSS nennt den Grund unter dem Feld.
   import { publicOrigin } from '../../lib/instance.svelte.js'
   import { onMount } from 'svelte'
-  import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { get } from '../../lib/api.js'
   import { t, errorText } from '../../lib/i18n.js'
@@ -17,6 +17,7 @@
 
   // wiki: das Wiki aus der Wiki-Ansicht ({ areaId, path, alias, site }); site ist die
   // Zusammenfassung der Veröffentlichung, die volle Fassung kommt aus der Liste der eigenen Seiten.
+  // onclose: zurück zur Seite des Wikis (nach Beenden der Veröffentlichung und mit Zurück).
   let { wiki, onclose, onchange } = $props()
 
   let existing = $state(null)
@@ -191,7 +192,8 @@
   }
 </script>
 
-<Dialog title={existing ? t('sites.editTitle') : t('sites.publishTitle', { name: wikiName })} {onclose} wide>
+<div class="page">
+  <h2 class="ptitle">{existing ? t('wiki.editPublication') : t('sites.publishTitle', { name: wikiName })}</h2>
   {#if error}<p class="error">{error}</p>{/if}
 
   {#if created}
@@ -262,15 +264,20 @@
     </details>
   </form>
 
-  {#snippet actions()}
-    {#if existing}<button class="danger-text" onclick={end}><Icon name="trash" size={16} /> {t('sites.end')}</button>{/if}
-    <span class="spacer"></span>
-    <button onclick={onclose}>{t('files.close')}</button>
+  <div class="page-actions">
     <button class="accent" form="site-form" disabled={!canSave}>{existing ? t('sites.save') : t('sites.publish')}</button>
-  {/snippet}
-</Dialog>
+    <button onclick={onclose}>{t('wiki.backToWiki')}</button>
+    <span class="spacer"></span>
+    {#if existing}<button class="danger-text" onclick={end}><Icon name="trash" size={16} /> {t('sites.end')}</button>{/if}
+  </div>
+</div>
 
 <style>
+  .ptitle {
+    margin: 0 0 12px;
+    font-size: 1.2rem;
+  }
+
   form {
     display: flex;
     flex-direction: column;

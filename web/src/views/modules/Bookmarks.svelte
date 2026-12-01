@@ -17,9 +17,10 @@
   import BookmarkIcon from '../bookmarks/BookmarkIcon.svelte'
   import BookmarkDialog from '../bookmarks/BookmarkDialog.svelte'
   import MoveDialog from '../bookmarks/MoveDialog.svelte'
-  import ImportDialog from '../bookmarks/ImportDialog.svelte'
-  import BookmarkletDialog from '../bookmarks/BookmarkletDialog.svelte'
-  import FloccusDialog from '../bookmarks/FloccusDialog.svelte'
+  import ImportPage from '../bookmarks/ImportPage.svelte'
+  import BookmarkletPage from '../bookmarks/BookmarkletPage.svelte'
+  import FloccusPage from '../bookmarks/FloccusPage.svelte'
+  import PageBar from '../PageBar.svelte'
   import { longpress, coarsePointer } from '../files/press.js'
   import { finePointer } from '../files/dnd.js'
   import { startDrag, currentDrag, endDrag } from '../bookmarks/dnd.js'
@@ -55,6 +56,8 @@
     sortFields,
     defaultOrder,
     linkHref,
+    bookmarkToolPages,
+    bookmarkToolPath,
   } from '../../lib/bookmarks.js'
 
   let { me, onLogout, rest } = $props()
@@ -90,6 +93,8 @@
 
   let loc = $derived(parseBookmarksRest(rest))
   let folder = $derived(loc.folder)
+  // Seite unter "Werkzeuge" (Importieren, Von außen hinzufügen, Floccus) statt der Liste.
+  let tool = $derived(bookmarkToolPages.find((p) => p.id === loc.view) || null)
   let lang = $derived(currentLanguage())
   let selectedItems = $derived(items.filter((b) => selected.has(b.id)))
   let hasMore = $derived(items.length < total)
@@ -212,6 +217,7 @@
 
   function toggleTag(name) {
     drawer = false
+    if (tool) navigate(bookmarksPath(null))
     const has = activeTags.some((a) => a.toLowerCase() === name.toLowerCase())
     activeTags = has ? activeTags.filter((a) => a.toLowerCase() !== name.toLowerCase()) : [...activeTags, name]
   }
@@ -553,7 +559,7 @@
   // Tastatur: "/" springt in die Suche, ESC hebt die Auswahl auf, Entf löscht, STRG+A wählt alles.
   function onkey(e) {
     const tag = e.target?.tagName
-    if (dialog || ctx || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    if (dialog || ctx || tool || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
     if (e.key === '/') {
       e.preventDefault()
       focusSearch()
@@ -568,15 +574,20 @@
   let sortFieldItems = $derived(sortFields.map((f) => ({ id: f, label: t('bookmarks.sortBy.' + f) })))
 
   let toolItems = $derived([
-    { icon: 'upload', label: t('bookmarks.import'), action: () => (dialog = { kind: 'import' }) },
+    { icon: 'upload', label: t('bookmarks.import'), action: () => goTool('import') },
     { icon: 'download', label: t('bookmarks.export'), action: exportAll },
     { divider: true },
-    { icon: 'share', label: t('bookmarks.addFromOutside'), action: () => (dialog = { kind: 'bookmarklet' }) },
-    { icon: 'refresh', label: t('bookmarks.floccus.menu'), action: () => (dialog = { kind: 'floccus' }) },
+    { icon: 'share', label: t('bookmarks.addFromOutside'), action: () => goTool('bookmarklet') },
+    { icon: 'refresh', label: t('bookmarks.floccus.menu'), action: () => goTool('floccus') },
     ...(offline.supported
       ? [{ icon: 'download', label: offlineMarked({ kind: 'bookmarks' }) ? t('offline.unmarkBookmarks') : t('offline.markBookmarks'), action: toggleBookmarksOffline }]
       : []),
   ])
+
+  function goTool(id) {
+    drawer = false
+    navigate(bookmarkToolPath(id))
+  }
 
   async function toggleBookmarksOffline() {
     const it = { kind: 'bookmarks', name: t('offline.kind.bookmarks') }
@@ -592,8 +603,10 @@
     <BookmarkSidebar
       {folders}
       {tags}
-      {folder}
-      {activeTags}
+      folder={tool ? undefined : folder}
+      activeTags={tool ? [] : activeTags}
+      page={tool?.id || ''}
+      onpage={goTool}
       total={totalAll}
       {unfiled}
       onfiles={() => navigate('/m/files')}
@@ -607,6 +620,18 @@
   {/snippet}
 
 
+  {#if tool}
+    <PageBar icon={tool.icon} title={t(tool.label)} />
+    <div class="card tool-page">
+      {#if tool.id === 'import'}
+        <ImportPage {folders} ondone={reload} onfolder={loadSide} />
+      {:else if tool.id === 'bookmarklet'}
+        <BookmarkletPage />
+      {:else}
+        <FloccusPage {me} />
+      {/if}
+    </div>
+  {:else}
   <div class="layout">
     <!-- Wie in der Ablage: "Neu" am Anfang der Leiste, dann der Ort, die Suche, die Werkzeuge. -->
     <HeaderSlot>
@@ -756,11 +781,14 @@
       {/if}
     </div>
   </div>
+  {/if}
 </AppFrame>
 
-<div class="fab">
-  <button class="fab-btn" aria-label={t('bookmarks.new')} onclick={openNew}><Icon name="plus" size={26} /></button>
-</div>
+{#if !tool}
+  <div class="fab">
+    <button class="fab-btn" aria-label={t('bookmarks.new')} onclick={openNew}><Icon name="plus" size={26} /></button>
+  </div>
+{/if}
 
 {#if ctx}
   <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />
@@ -779,12 +807,6 @@
   />
 {:else if dialog?.kind === 'move'}
   <MoveDialog count={dialog.ids.length} {folders} initial={folder || 0} onclose={() => (dialog = null)} onmove={(target) => moveTo(dialog.ids, target)} onfolder={loadSide} />
-{:else if dialog?.kind === 'import'}
-  <ImportDialog {folders} onclose={() => (dialog = null)} ondone={reload} onfolder={loadSide} />
-{:else if dialog?.kind === 'bookmarklet'}
-  <BookmarkletDialog onclose={() => (dialog = null)} />
-{:else if dialog?.kind === 'floccus'}
-  <FloccusDialog {me} onclose={() => (dialog = null)} />
 {/if}
 
 <style>
@@ -1152,6 +1174,12 @@
     display: flex;
     justify-content: center;
     padding: 16px 0 4px;
+  }
+
+  .tool-page {
+    padding: 14px 16px;
+    max-width: 900px;
+    margin-bottom: 16px;
   }
 
   .fab {

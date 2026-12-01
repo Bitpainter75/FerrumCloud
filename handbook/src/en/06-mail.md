@@ -11,7 +11,9 @@ FerrumCloud reads and writes mail directly on your mail server, just like a mail
 
 ## Setting up a mailbox
 
-The first time you open **Mail**, FerrumCloud offers **Set up a mailbox**. Later you reach all mailboxes through **Manage mailboxes**. It's the same dialog as for fetching mail in the documents view: you set up a mailbox once, and it then serves the mail client and, if you like, automatic fetching into your inbox.
+The first time you open **Mail**, FerrumCloud offers **Set up a mailbox**. Later you reach all mailboxes through **Manage mailboxes** at the bottom of the Mail sidebar. It's a page of its own with the same content as **Mailboxes** for fetching mail in the documents view; **Add mailbox** in the bar above adds another one: you set up a mailbox once, and it then serves the mail client and, if you like, automatic fetching into your inbox.
+
+![The Manage mailboxes page in Mail](images/mail-accounts.png)
 
 | Field | Meaning |
 |---|---|

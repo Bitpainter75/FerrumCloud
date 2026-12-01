@@ -11,7 +11,9 @@ FerrumCloud liest und schreibt Mails direkt auf deinem Mailserver, so wie ein Ma
 
 ## Ein Postfach einrichten
 
-Beim ersten Öffnen von **Mail** bietet FerrumCloud **Postfach einrichten** an. Später erreichst du alle Postfächer über **Postfächer verwalten**. Es ist derselbe Dialog wie beim Mailabruf der Sicht Dokumente: ein Postfach wird einmal eingerichtet und dient dann dem Mail-Client und, wenn du willst, dem automatischen Abruf in den Eingang.
+Beim ersten Öffnen von **Mail** bietet FerrumCloud **Postfach einrichten** an. Später erreichst du alle Postfächer über **Postfächer verwalten** unten in der Leiste von Mail. Das ist eine eigene Seite mit demselben Inhalt wie **Postfächer** beim Mailabruf der Sicht Dokumente; **Postfach anlegen** in der Leiste darüber legt ein weiteres an: ein Postfach wird einmal eingerichtet und dient dann dem Mail-Client und, wenn du willst, dem automatischen Abruf in den Eingang.
+
+![Die Seite Postfächer verwalten in Mail](images/mail-accounts.png)
 
 | Feld | Bedeutung |
 |---|---|

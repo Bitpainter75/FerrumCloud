@@ -1,12 +1,11 @@
 <script>
-  // Wiederherstellungscodes im Kontomenü: wie viele noch offen sind und neue erzeugen. Neue Codes
+  // Seite Wiederherstellungscodes im Bereich Konto: wie viele noch offen sind und neue erzeugen. Neue Codes
   // verlangen einen Code aus der Authenticator-App oder das Kennwort und machen alle alten ungültig.
-  import Dialog from './files/Dialog.svelte'
-  import RecoveryCodes from './RecoveryCodes.svelte'
-  import { post } from '../lib/api.js'
-  import { t, errorText } from '../lib/i18n.js'
+  import RecoveryCodes from '../RecoveryCodes.svelte'
+  import { post } from '../../lib/api.js'
+  import { t, errorText } from '../../lib/i18n.js'
 
-  let { me, onclose } = $props()
+  let { me } = $props()
 
   let method = $state('code')
   let code = $state('')
@@ -35,7 +34,7 @@
   }
 </script>
 
-<Dialog title={t('recovery.title')} {onclose}>
+<div class="panel">
   {#if codes}
     <RecoveryCodes {codes} username={me.username} />
   {:else}
@@ -60,15 +59,14 @@
     {#if error}<p class="error">{error}</p>{/if}
   {/if}
 
-  {#snippet actions()}
+  <div class="page-actions">
     {#if codes}
-      <button class="accent" onclick={onclose}>{t('recovery.done')}</button>
+      <button class="accent" onclick={() => (codes = null)}>{t('recovery.done')}</button>
     {:else}
-      <button onclick={onclose}>{t('files.close')}</button>
       <button class="accent" type="submit" form="recovery-renew" disabled={busy}>{t('recovery.renew')}</button>
     {/if}
-  {/snippet}
-</Dialog>
+  </div>
+</div>
 
 <style>
   .state {

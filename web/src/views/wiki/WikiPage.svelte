@@ -15,7 +15,7 @@
   import ContextMenu from '../files/ContextMenu.svelte'
   import Editor from '../files/Editor.svelte'
   import WikiTreeNode from './WikiTreeNode.svelte'
-  import PublishDialog from './PublishDialog.svelte'
+  import PublishPage from './PublishPage.svelte'
   import { refreshWikis } from '../../lib/wikistore.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
@@ -36,7 +36,9 @@
     expandTrail, loadOpenChapters, saveOpenChapters,
   } from '../../lib/wiki.js'
 
-  let { me, onLogout, id, page = '' } = $props()
+  // subpage: Unterseite statt der Seite des Wikis ("publish" Veröffentlichen, "broken" defekte
+  // Links im Wiki), Adresse /wiki/<n>?tab=... (routes.js).
+  let { me, onLogout, id, page = '', subpage = '' } = $props()
 
   let wiki = $state(null)
   let wikis = $state([])
@@ -287,7 +289,7 @@
     if (e.ctrlKey && e.altKey && (e.key === 'p' || e.key === 'P')) {
       e.preventDefault()
       openGoto()
-    } else if (e.key === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey && canWrite && !editing && !dialog && current) {
+    } else if (e.key === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey && canWrite && !editing && !dialog && !subpage && current) {
       const tag = document.activeElement?.tagName
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !document.activeElement?.isContentEditable) {
         e.preventDefault()
@@ -471,15 +473,33 @@
     }
   }
 
-  async function showBroken() {
-    dialog = { kind: 'broken', list: null }
-    try {
-      dialog = { kind: 'broken', list: await brokenLinks(id) }
-    } catch (err) {
-      dialog = null
-      error = errorText(err)
-    }
+  // Unterseiten aus dem Menü Mehr: eigene Adresse, der Seitenbaum bleibt links.
+  function openSub(name) {
+    // Die offene Seite bleibt in der Adresse, Zurück führt wieder zu ihr.
+    go(wikiRoute(id, wiki?.path || '', current || '') + '?tab=' + name)
   }
+
+  function showBroken() {
+    openSub('broken')
+  }
+
+  // Liste der defekten Links im ganzen Wiki, geladen beim Öffnen der Unterseite.
+  let brokenAll = $state(null)
+  $effect(() => {
+    if (subpage !== 'broken') return
+    untrack(async () => {
+      brokenAll = null
+      try {
+        brokenAll = await brokenLinks(id)
+      } catch (err) {
+        brokenAll = []
+        error = errorText(err)
+      }
+    })
+  })
+
+  // Veröffentlichen sieht, wer einrichten bzw. die eigene Veröffentlichung ändern darf.
+  let showPublish = $derived(subpage === 'publish' && !!wiki && (wiki.site ? !!wiki.site.own : !!wiki.canManage))
 
   // Offline lesen: das ganze Wiki samt Bildern auf diesem Gerät speichern.
   let wikiOffline = $derived(wiki ? { kind: 'wiki', wikiId: id, name: wiki.alias } : null)
@@ -520,7 +540,7 @@
   let publishItems = $derived.by(() => {
     if (!wiki) return []
     const site = wiki.site
-    if (!site) return wiki.canManage ? [{ divider: true }, { icon: 'globe', label: t('wiki.publish'), action: () => (dialog = { kind: 'publish' }) }] : []
+    if (!site) return wiki.canManage ? [{ divider: true }, { icon: 'globe', label: t('wiki.publish'), action: () => openSub('publish') }] : []
     const items = [
       { divider: true },
       { icon: 'globe', label: t('wiki.openPublished'), action: () => window.open(site.url, '_blank', 'noopener') },
@@ -528,7 +548,7 @@
     ]
     if (site.own) {
       items.push(
-        { icon: 'edit', label: t('wiki.editPublication'), action: () => (dialog = { kind: 'publish' }) },
+        { icon: 'edit', label: t('wiki.editPublication'), action: () => openSub('publish') },
         { icon: 'close', label: t('wiki.endPublication'), danger: true, action: endPublication },
       )
     }
@@ -627,7 +647,7 @@
       {#if wiki || (current && !editing)}
         <!-- Werkzeuggruppe wie in den übrigen Leisten (.tool-group in lib/theme.css). -->
         <div class="tool-group card">
-          {#if current && !editing}
+          {#if current && !editing && !subpage}
             <WidthMenu />
             {#if canWrite}<button data-write onclick={() => (editing = true)} title={t('editor.edit') + ' (E)'}><Icon name="pen" size={18} /></button>{/if}
             <button onclick={copyLink} title={t('wiki.copyLink')}><Icon name="link" size={18} /></button>
@@ -646,6 +666,34 @@
       <p class="dim pad">{t('wiki.loading')}</p>
     {:else if !wiki}
       <p class="dim pad">{t('wiki.notFound')}</p>
+    {:else if showPublish}
+      <div class="subpage">
+        <PublishPage {wiki} onclose={() => go(wikiRoute(id, wiki.path, current))} onchange={afterPublishChange} />
+      </div>
+    {:else if subpage === 'broken'}
+      <div class="subpage">
+        <h2 class="ptitle">{t('wiki.brokenAll')}</h2>
+        {#if !brokenAll}
+          <p class="dim">{t('wiki.loading')}</p>
+        {:else if !brokenAll.length}
+          <p class="dim">{t('wiki.brokenNone')}</p>
+        {:else}
+          <table class="brokenlist">
+            <thead><tr><th>{t('wiki.brokenFrom')}</th><th>{t('wiki.brokenTo')}</th></tr></thead>
+            <tbody>
+              {#each brokenAll as b (b.from + b.to)}
+                <tr>
+                  <td><a class="linkbtn" href={wikiRoute(id, wiki.path, b.from)} onclick={(e) => { e.preventDefault(); go(wikiRoute(id, wiki.path, b.from)) }}>{pageName(b.from)}</a></td>
+                  <td class="dim">{b.to.slice(wiki.path ? wiki.path.length + 1 : 0)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+        <div class="page-actions">
+          <button onclick={() => go(wikiRoute(id, wiki.path, current))}>{t('wiki.backToWiki')}</button>
+        </div>
+      </div>
     {:else if editing && current}
       <div class="editwrap">
         <Editor
@@ -737,9 +785,7 @@
   <ContextMenu x={menu.x} y={menu.y} title={menu.title} items={menu.items} onclose={() => (menu = null)} />
 {/if}
 
-{#if dialog?.kind === 'publish' && wiki}
-  <PublishDialog {wiki} onclose={() => (dialog = null)} onchange={afterPublishChange} />
-{:else if dialog?.kind === 'goto'}
+{#if dialog?.kind === 'goto'}
   <Dialog title={t('wiki.goto')} onclose={() => (dialog = null)}>
     <!-- svelte-ignore a11y_autofocus -->
     <input class="gotoinput" bind:value={gotoQuery} onkeydown={gotoKey} placeholder={t('wiki.searchPlaceholder')} autofocus />
@@ -748,26 +794,6 @@
         <li><button class:sel={i === gotoIndex} onclick={() => { dialog = null; go(wikiRoute(id, wiki.path, h.path)) }}><span>{h.title}</span><span class="dim small">{h.path.slice(wiki.path ? wiki.path.length + 1 : 0)}</span></button></li>
       {/each}
     </ul>
-  </Dialog>
-{:else if dialog?.kind === 'broken'}
-  <Dialog title={t('wiki.brokenAll')} onclose={() => (dialog = null)} wide>
-    {#if !dialog.list}
-      <p class="dim">{t('wiki.loading')}</p>
-    {:else if !dialog.list.length}
-      <p class="dim">{t('wiki.brokenNone')}</p>
-    {:else}
-      <table class="brokenlist">
-        <thead><tr><th>{t('wiki.brokenFrom')}</th><th>{t('wiki.brokenTo')}</th></tr></thead>
-        <tbody>
-          {#each dialog.list as b (b.from + b.to)}
-            <tr>
-              <td><button class="linkbtn" onclick={() => { dialog = null; go(wikiRoute(id, wiki.path, b.from)) }}>{pageName(b.from)}</button></td>
-              <td class="dim">{b.to.slice(wiki.path ? wiki.path.length + 1 : 0)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/if}
   </Dialog>
 {/if}
 
@@ -1188,6 +1214,17 @@
   .gotolist button.sel,
   .gotolist button:hover {
     background: var(--accent-soft);
+  }
+
+  /* Unterseiten (Veröffentlichen, defekte Links) in der Mitte statt der Seite. */
+  .subpage {
+    max-width: 900px;
+    padding: 4px 4px 24px;
+  }
+
+  .ptitle {
+    margin: 0 0 12px;
+    font-size: 1.2rem;
   }
 
   .brokenlist {

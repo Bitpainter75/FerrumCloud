@@ -41,7 +41,9 @@ Gefunden wird nur, was du auch lesen darfst. In Dateien sucht FerrumCloud nicht 
 
 ## Anpassen
 
-Welche Kacheln du siehst und in welcher Reihenfolge, legst du selbst fest. Klicke oben auf **Anpassen**. Im Dialog schaltest du jede Kachel ein oder aus und änderst die Reihenfolge, indem du sie mit der Maus ziehst oder die Knöpfe **Nach oben** und **Nach unten** nutzt. **Vorgabe** stellt die ursprüngliche Anordnung wieder her, **Speichern** übernimmt deine.
+Welche Kacheln du siehst und in welcher Reihenfolge, legst du selbst fest. Klicke oben auf **Anpassen**. Auf der Seite **Anpassen** schaltest du jede Kachel ein oder aus und änderst die Reihenfolge, indem du sie mit der Maus ziehst oder die Knöpfe **Nach oben** und **Nach unten** nutzt. **Vorgabe** stellt die ursprüngliche Anordnung wieder her, **Speichern** übernimmt deine und führt zurück zur Übersicht, **Abbrechen** verwirft die Änderungen.
+
+![Die Seite Anpassen der Übersicht](images/overview-customize.png)
 
 Die Anordnung gehört zu deinem Konto und gilt auf jedem Gerät.
 

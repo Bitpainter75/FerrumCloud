@@ -195,4 +195,4 @@ Das Konto bekommt ein neues, zufälliges Kennwort, das einmal angezeigt wird. De
 
 ## Über FerrumCloud
 
-Im Kontomenü zeigt **Über FerrumCloud** allen Angemeldeten die Version, die Lizenz AGPL-3.0, einen Link zum Quelltext und alle Projekte, auf denen FerrumCloud aufbaut, mit Zweck und Lizenz. Dazu siehst du, welche externen Programme auf dem Server vorhanden sind, etwa die Texterkennung oder BorgBackup.
+Im Kontomenü öffnet **Über FerrumCloud** eine Seite im Bereich **Konto**. Sie zeigt allen Angemeldeten die Version, die Lizenz AGPL-3.0, einen Link zum Quelltext und alle Projekte, auf denen FerrumCloud aufbaut, mit Zweck und Lizenz. Dazu siehst du, welche externen Programme auf dem Server vorhanden sind, etwa die Texterkennung oder BorgBackup.

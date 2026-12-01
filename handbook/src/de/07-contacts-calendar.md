@@ -30,7 +30,9 @@ Wurde ein Kontakt inzwischen anderswo geändert, etwa auf dem Handy, sagt dir Fe
 
 ### Adressbücher
 
-Jede Person hat ein eigenes Adressbuch "Kontakte", das sich nicht löschen lässt. Unter **Mehr** und **Adressbücher** legst du weitere an, benennst sie um, gibst ihnen eine Farbe oder teilst sie. Beim **Teilen** wählst du Konten und je Konto **Lesen** oder **Lesen und schreiben**. Ein geteiltes Adressbuch erscheint bei den anderen mit dem Zusatz "von" und deinem Namen.
+Jede Person hat ein eigenes Adressbuch "Kontakte", das sich nicht löschen lässt. Unten in der Leiste der Kontakte (oder unter **Mehr**) öffnet **Adressbücher** eine eigene Seite. Dort legst du mit **Neues Adressbuch** weitere an, benennst sie um, gibst ihnen eine Farbe oder teilst sie. Beim **Teilen** wählst du Konten und je Konto **Lesen** oder **Lesen und schreiben**. Ein geteiltes Adressbuch erscheint bei den anderen mit dem Zusatz "von" und deinem Namen.
+
+![Die Seite Adressbücher](images/contacts-books.png)
 
 Unter **Mehr** findest du außerdem **vCard-Datei importieren** und **Als vCard exportieren**. Beim Import werden Kontakte mit derselben Kennung aktualisiert statt doppelt angelegt.
 
@@ -78,9 +80,9 @@ Einen Termin kannst du mit einem Dokument verknüpfen, etwa mit der Frist einer 
 
 Handy, Tablet und Thunderbird gleichen Kontakte und Kalender über CardDAV und CalDAV ab. Sie melden sich dabei nicht mit deinem normalen Kennwort an, sondern mit einem **App-Kennwort**. Das hat zwei Gründe: Diese Programme können keinen zweiten Faktor, und du kannst jedem Gerät ein eigenes Kennwort geben und es einzeln widerrufen, wenn das Gerät verloren geht.
 
-Öffne im Kontomenü **Geräte und App-Kennwörter** (oder im Kalender **Auf dem Handy einrichten**). Gib unter **Name des Geräts** etwas wie "Handy DAVx5" ein und klicke auf **App-Kennwort anlegen**. Das Kennwort erscheint nur jetzt; trage es gleich im Gerät ein. Später siehst du in der Liste nur noch, wann es zuletzt benutzt wurde, und kannst es **Widerrufen**.
+Öffne im Kontomenü **Geräte und App-Kennwörter**; das ist eine Seite im Bereich **Konto** (siehe [Willkommen](01-welcome.html)). Aus dem Kalender führt **Auf dem Handy einrichten** und dort **App-Kennwort anlegen** ebenfalls hin. Gib unter **Name des Geräts** etwas wie "Handy DAVx5" ein und klicke auf **App-Kennwort anlegen**. Das Kennwort erscheint nur jetzt; trage es gleich im Gerät ein. Später siehst du in der Liste nur noch, wann es zuletzt benutzt wurde, und kannst es **Widerrufen**.
 
-Der Dialog nennt die **Adresse**, deinen **Benutzernamen** und hat eine kurze Anleitung für jedes Gerät:
+Die Seite nennt die **Adresse**, deinen **Benutzernamen** und hat eine kurze Anleitung für jedes Gerät:
 
 ### Android mit DAVx5
 
@@ -100,8 +102,8 @@ Der Dialog nennt die **Adresse**, deinen **Benutzernamen** und hat eine kurze An
 2. Benutzername und Adresse eintragen, dann das App-Kennwort, wenn Thunderbird danach fragt.
 3. Die gefundenen Adressbücher bzw. Kalender auswählen.
 
-> **Tipp:** Der Abgleich braucht HTTPS. Läuft FerrumCloud ohne, weist dich der Dialog darauf hin, denn dann ginge das App-Kennwort unverschlüsselt durchs Netz, und viele Handys verweigern den Abgleich ohnehin.
+> **Tipp:** Der Abgleich braucht HTTPS. Läuft FerrumCloud ohne, weist dich die Seite darauf hin, denn dann ginge das App-Kennwort unverschlüsselt durchs Netz, und viele Handys verweigern den Abgleich ohnehin.
 
 ### Geburtstage abonnieren
 
-Für Programme ohne CalDAV gibt es im Kalender unter **Auf dem Handy einrichten** den Abschnitt **Geburtstage abonnieren**: **Adresse erzeugen** liefert eine geheime Adresse, unter der dein Geburtstagskalender als iCal-Abo abrufbar ist. Die Adresse erscheint nur einmal. **Neue Adresse erzeugen** macht die alte ungültig, **Abo beenden** schaltet sie ab.
+**Auf dem Handy einrichten** unten in der Leiste des Kalenders ist eine eigene Seite mit Adresse und Benutzername für CalDAV. Für Programme ohne CalDAV gibt es dort den Abschnitt **Geburtstage abonnieren**: **Adresse erzeugen** liefert eine geheime Adresse, unter der dein Geburtstagskalender als iCal-Abo abrufbar ist. Die Adresse erscheint nur einmal. **Neue Adresse erzeugen** macht die alte ungültig, **Abo beenden** schaltet sie ab.

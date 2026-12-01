@@ -22,6 +22,7 @@ export function activeNav(route) {
     case 'contacts':
     case 'mail':
     case 'calendar':
+    case 'account':
       return route.view
     case 'wiki':
       return 'wiki:' + route.id

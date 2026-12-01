@@ -1,15 +1,14 @@
 <script>
-  // Adressbücher verwalten: anlegen, umbenennen, Farbe, mit Konten teilen (lesend oder
+  // Seite Adressbücher (/contacts/books): anlegen, umbenennen, Farbe, mit Konten teilen (lesend oder
   // schreibend), löschen. Das eigene Hauptadressbuch lässt sich nicht löschen; geteilte
-  // Adressbücher anderer erscheinen nur zur Information.
+  // Adressbücher anderer erscheinen nur zur Information. "Neu" in der Leiste der Seite ruft create().
   import { onMount } from 'svelte'
-  import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { createBook, updateBook, deleteBook, setShares, listPeople, exportUrl } from '../../lib/contacts.js'
 
-  let { books = [], onchange, onclose } = $props()
+  let { books = [], onchange } = $props()
 
   let people = $state([])
   let error = $state('')
@@ -30,7 +29,7 @@
     }
   }
 
-  async function create() {
+  export async function create() {
     const name = await askText(t('contacts.bookName'), '')
     if (name && name.trim()) run(() => createBook(name.trim()))
   }
@@ -63,7 +62,7 @@
   }
 </script>
 
-<Dialog title={t('contacts.books')} {onclose} wide>
+<div class="page">
   {#if error}<p class="error">{error}</p>{/if}
   <ul class="books">
     {#each books as b (b.id)}
@@ -117,11 +116,7 @@
       </li>
     {/each}
   </ul>
-  {#snippet actions()}
-    <button onclick={create}><Icon name="plus" size={16} /> {t('contacts.bookNew')}</button>
-    <button class="accent" onclick={() => onclose?.()}>{t('contacts.close')}</button>
-  {/snippet}
-</Dialog>
+</div>
 
 <style>
   .books {

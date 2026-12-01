@@ -13,8 +13,9 @@
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
-  // inline: als Inhalt der Seite "Postfächer" unter Verwalten; "Neu" kommt dann über add().
-  let { me, areas = [], onclose, inline = false } = $props()
+  // inline: als Inhalt einer Seite (Postfächer unter Verwalten der Sicht Dokumente, Postfächer
+  // verwalten in Mail); "Neu" kommt dann über add(). autoNew: ohne Postfach gleich das Formular.
+  let { me, areas = [], onclose, inline = false, autoNew = false } = $props()
 
   export function add() {
     edit(null)
@@ -38,10 +39,11 @@
       error = errorText(err)
     }
   }
-  onMount(() => {
-    load()
+  onMount(async () => {
     // Aus dem Mail-Client geöffnet: die Eingänge sind dort noch nicht geladen.
     ensureDocData()
+    await load()
+    if (autoNew && !error && !list.length && !editing) edit(null)
   })
 
   function edit(mb) {

@@ -167,6 +167,33 @@ export async function installFakes(ctx, { lang }) {
     if (p === '/contact') return json(route, { found: true, contact: { id: 1, addressBookId: 1, name: mail.from.neighbor[0] } })
     return json(route, {})
   })
+  // Postfächer (Seite Postfächer verwalten): dasselbe vorgetäuschte Postfach wie im Mail-Client,
+  // nur die Liste; alles andere geht an den Server.
+  await ctx.route(/\/api\/m\/files\/mail$/, (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const now = Math.floor(Date.now() / 1000)
+    return json(route, [
+      {
+        ...mail.account,
+        host: 'imap.example.org',
+        port: 993,
+        tls: 'tls',
+        hasPassword: true,
+        folder: 'Consume',
+        after: 'move',
+        moveFolder: 'Consume/Erledigt',
+        inboxId: 0,
+        enabled: true,
+        clientEnabled: true,
+        loadRemoteImages: false,
+        smtpHost: 'smtp.example.org',
+        smtpPort: 587,
+        smtpTls: 'starttls',
+        lastOk: now - 600,
+        lastError: '',
+      },
+    ])
+  })
   await ctx.route(/\/api\/m\/widgets\/weather/, (route) => {
     if (new URL(route.request().url()).pathname.endsWith('/places')) return json(route, [weatherData(lang).place])
     return json(route, weatherData(lang))

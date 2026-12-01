@@ -24,21 +24,24 @@ Select several bookmarks the same way as files to move them together, tag them o
 
 ### Import and export
 
-The gear of the bookmarks is called **Import, export and more**. There, **Import** reads the HTML file every browser writes when you export its bookmarks. Folders and tags are kept; without a chosen target everything goes into a new folder "Import" with today's date. **Export (HTML)** writes a file in the same format the other way round.
+The gear of the bookmarks is called **Import, export and more**. **Import**, **From the browser and the phone** and **Sync with browsers (Floccus)** are pages of their own; you reach them through the gear or under **Tools** at the bottom of the sidebar, where the open page is highlighted. **Import** reads the HTML file every browser writes when you export its bookmarks. Folders and tags are kept; without a chosen target everything goes into a new folder "Import" with today's date. **Export (HTML)** writes a file in the same format the other way round.
 
 ### Syncing with browsers (Floccus)
 
 With the Floccus extension your bookmarks sync both ways with Firefox, Chrome, Edge and other browsers, and with the Floccus app with your phone too. For this FerrumCloud speaks the language of a Linkwarden server. The whole account is always synced, with all folders and tags.
 
-Under the gear you'll find **Sync with browsers (Floccus)** with a guide in three steps:
+Under **Tools** (or under the gear), **Sync with browsers (Floccus)** opens a page with a guide in three steps:
+
+![The Sync with browsers page](images/bookmarks-floccus.png)
+
 
 1. **Install Floccus**, as an extension in your browser or as an app on your phone.
-2. **Create an app password**: Floccus never signs in with your normal password. Create a separate app password for each browser; you can do that right in the dialog.
+2. **Create an app password**: Floccus never signs in with your normal password. Create a separate app password for each browser; you can do that right on the page.
 3. **Enter it in Floccus**: in Floccus choose **Add profile** and **Linkwarden** as the type. Then fill in the fields:
 
 | Field in Floccus | What goes in |
 |---|---|
-| The URL of your Linkwarden server | The address the dialog shows (it ends in `/linkwarden`) |
+| The URL of your Linkwarden server | The address the page shows (it ends in `/linkwarden`) |
 | Username | Your username (only shown in Floccus) |
 | Access token | The app password from step 2 |
 | Server target | Keep it as it is; another name works too, just not an empty one |
@@ -51,7 +54,7 @@ In the browser, choose the folder to sync, such as all bookmarks, save the profi
 
 It works without an extension too. The entry **From the browser and the phone** under the gear explains both:
 
-- **On the desktop: bookmarklet.** Show the bookmarks bar of your browser and drag the **Keep in FerrumCloud** button from the dialog into it. On a page you want to keep, click it, and a small window for saving opens.
+- **On the desktop: bookmarklet.** Show the bookmarks bar of your browser and drag the **Keep in FerrumCloud** button from the **From the browser and the phone** page into it. On a page you want to keep, click it, and a small window for saving opens.
 - **On the phone: share.** Install FerrumCloud on your home screen (see [On the go](11-mobile.html#installing-as-an-app)). FerrumCloud then appears in the share menu of every app, and a shared page opens the dialog for adding it right away.
 
 ## Watch

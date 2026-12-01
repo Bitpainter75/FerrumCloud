@@ -1,16 +1,15 @@
 <script>
-  // Mit Browsern und Handy abgleichen: Floccus (Erweiterung für Firefox, Chrome, Edge und App
+  // Seite "Mit Browsern abgleichen" (/m/bookmarks/floccus): Floccus (Erweiterung für Firefox, Chrome, Edge und App
   // für Android und iOS) spricht mit FerrumCloud über die Linkwarden-Schnittstelle unter
   // /linkwarden. Angemeldet wird mit einem App-Kennwort als Zugriffstoken; abgeglichen werden
   // alle Lesezeichen des Kontos. Vertrag in docs/lesezeichen-api.md.
-  import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { publicOrigin } from '../../lib/instance.svelte.js'
   import { floccusSetup } from '../../lib/bookmarks.js'
   import { createAppPassword } from '../../lib/contacts.js'
 
-  let { me, onclose } = $props()
+  let { me } = $props()
 
   let setup = $derived(floccusSetup(publicOrigin()))
   let name = $state('Floccus')
@@ -44,7 +43,7 @@
   }
 </script>
 
-<Dialog title={t('bookmarks.floccus.title')} {onclose} wide>
+<div class="page">
   <p>{t('bookmarks.floccus.intro')}</p>
   {#if !setup.secure}<p class="warn card">{t('bookmarks.floccus.httpsOnly')}</p>{/if}
 
@@ -108,10 +107,7 @@
   </ul>
 
   {#if error}<p class="error">{error}</p>{/if}
-  {#snippet actions()}
-    <button class="accent" onclick={onclose}>{t('bookmarks.close')}</button>
-  {/snippet}
-</Dialog>
+</div>
 
 <style>
   h3 {

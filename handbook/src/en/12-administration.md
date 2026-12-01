@@ -195,4 +195,4 @@ The account gets a new random password, shown once. The second factor is reset, 
 
 ## About FerrumCloud
 
-In the account menu, **About FerrumCloud** shows everyone who is signed in the version, the AGPL-3.0 license, a link to the source code and all projects FerrumCloud builds on, with their purpose and license. You also see which external programs are available on the server, such as text recognition or BorgBackup.
+In the account menu, **About FerrumCloud** opens a page in the **Account** area. It shows everyone who is signed in the version, the AGPL-3.0 license, a link to the source code and all projects FerrumCloud builds on, with their purpose and license. You also see which external programs are available on the server, such as text recognition or BorgBackup.

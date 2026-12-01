@@ -1,25 +1,24 @@
 <script>
-  // Kalender auf dem Handy oder in Thunderbird einrichten: CalDAV-Adresse, Benutzername und ein
+  // Seite "Auf dem Handy einrichten" (/calendar/setup): Kalender auf dem Handy oder in Thunderbird einrichten: CalDAV-Adresse, Benutzername und ein
   // App-Kennwort (nie das normale Kennwort). Dazu die Abo-Adresse des Geburtstagskalenders für
   // Programme ohne CalDAV; sie lässt sich jederzeit neu erzeugen, die alte gilt dann nicht mehr.
   import { onMount } from 'svelte'
-  import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
-  import AppPasswordsDialog from '../AppPasswordsDialog.svelte'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { accountPath } from '../../lib/account.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { publicOrigin } from '../../lib/instance.svelte.js'
   import { davUrls } from '../../lib/contacts.js'
   import { getFeed, createFeed, deleteFeed } from '../../lib/calendar.js'
 
-  let { me, birthdays, onclose } = $props()
+  let { me, birthdays } = $props()
 
   let urls = $derived(davUrls(publicOrigin(), me.username))
   let feedActive = $state(false)
   let feedUrl = $state('')
   let copied = $state('')
   let error = $state('')
-  let showPasswords = $state(false)
 
   onMount(async () => {
     if (!birthdays?.available) return
@@ -63,7 +62,7 @@
   }
 </script>
 
-<Dialog title={t('calendar.setupTitle')} {onclose} wide>
+<div class="page">
   <p>{t('calendar.setupIntro')}</p>
   {#if !urls.secure}<p class="warn"><Icon name="info" size={16} /> {t('calendar.setupHttp')}</p>{/if}
   <dl>
@@ -79,7 +78,7 @@
     <li>{t('calendar.setupIOS')}</li>
     <li>{t('calendar.setupThunderbird')}</li>
   </ul>
-  <button onclick={() => (showPasswords = true)}><Icon name="key" size={16} /> {t('calendar.setupAppPassword')}</button>
+  <button onclick={() => navigate(accountPath('devices'))}><Icon name="key" size={16} /> {t('calendar.setupAppPassword')}</button>
 
   {#if birthdays?.available}
     <h3>{t('calendar.feedTitle')}</h3>
@@ -100,14 +99,7 @@
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
 
-  {#snippet actions()}
-    <button onclick={onclose}>{t('calendar.close')}</button>
-  {/snippet}
-</Dialog>
-
-{#if showPasswords}
-  <AppPasswordsDialog {me} onclose={() => (showPasswords = false)} />
-{/if}
+</div>
 
 <style>
   dl {

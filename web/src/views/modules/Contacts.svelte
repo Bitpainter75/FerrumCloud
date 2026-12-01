@@ -11,7 +11,7 @@
   import ContactView from '../contacts/ContactView.svelte'
   import PageBar from '../PageBar.svelte'
   import ContactEditor from '../contacts/ContactEditor.svelte'
-  import BooksDialog from '../contacts/BooksDialog.svelte'
+  import BooksPage from '../contacts/BooksPage.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { modulePath } from '../../lib/routes.js'
@@ -30,7 +30,8 @@
     sortContacts,
   } from '../../lib/contacts.js'
 
-  let { me, onLogout } = $props()
+  // sub: Unterseite statt der Liste, heute nur "books" (Adressbücher, /contacts/books).
+  let { me, onLogout, sub = '' } = $props()
 
   let drawer = $state(false)
   let books = $state([])
@@ -43,7 +44,7 @@
   let error = $state('')
   let selected = $state(null) // voller Kontakt
   let mode = $state('view') // view, edit, new
-  let showBooks = $state(false)
+  let booksPage = $state()
   let importInput = $state(null)
   let importInfo = $state('')
   let lang = $derived(currentLanguage())
@@ -100,6 +101,7 @@
   }
 
   function pickBook(id) {
+    if (sub) navigate('/contacts')
     book = id
     group = ''
     drawer = false
@@ -107,6 +109,7 @@
   }
 
   function pickGroup(g) {
+    if (sub) navigate('/contacts')
     group = group === g ? '' : g
     drawer = false
     load()
@@ -169,7 +172,7 @@
   }
 
   let menuItems = $derived([
-    { icon: 'contacts', label: t('contacts.books'), action: () => (showBooks = true) },
+    { icon: 'contacts', label: t('contacts.books'), action: () => go('/contacts/books') },
     ...(canWriteAny ? [{ icon: 'upload', label: t('contacts.import'), action: () => importInput?.click() }] : []),
     ...(book ? [{ icon: 'download', label: t('contacts.export'), action: () => (location.href = exportUrl(book)) }] : []),
   ])
@@ -184,9 +187,9 @@
   {#snippet sidebar()}
     <nav class="side">
       <div class="section">{t('contacts.title')}</div>
-      <button class="item" class:here={!book && !group} onclick={() => pickBook(0)}><Icon name="contacts" size={18} /><span>{t('contacts.all')}</span></button>
+      <button class="item" class:here={!sub && !book && !group} onclick={() => pickBook(0)}><Icon name="contacts" size={18} /><span>{t('contacts.all')}</span></button>
       {#each books as b (b.id)}
-        <button class="item" class:here={book === b.id && !group} onclick={() => pickBook(b.id)}>
+        <button class="item" class:here={!sub && book === b.id && !group} onclick={() => pickBook(b.id)}>
           <span class="dot" style:background={b.color || 'var(--accent)'}></span>
           <span class="grow">{b.name}{b.own ? '' : ' (' + b.ownerName + ')'}</span>
           <span class="count">{b.count}</span>
@@ -195,9 +198,11 @@
       {#if groups.length}
         <div class="section">{t('contacts.groups')}</div>
         {#each groups as g (g)}
-          <button class="item sub" class:here={group === g} onclick={() => pickGroup(g)}><Icon name="tag" size={16} /><span>{g}</span></button>
+          <button class="item sub" class:here={!sub && group === g} onclick={() => pickGroup(g)}><Icon name="tag" size={16} /><span>{g}</span></button>
         {/each}
       {/if}
+      <div class="section"></div>
+      <a class="item" class:here={sub === 'books'} href="/contacts/books" onclick={(e) => { e.preventDefault(); go('/contacts/books') }}><Icon name="settings" size={18} /><span>{t('contacts.books')}</span></a>
     </nav>
   {/snippet}
 
@@ -207,6 +212,12 @@
   {#if error}<p class="error">{error}</p>{/if}
   {#if importInfo}<p class="info card">{importInfo} <button class="plain small" onclick={() => (importInfo = '')}>{t('contacts.close')}</button></p>{/if}
 
+  {#if sub === 'books'}
+  <PageBar icon="contacts" title={t('contacts.books')} newLabel={t('contacts.bookNew')} onnew={() => booksPage?.create()} />
+  <div class="card books-page">
+    <BooksPage bind:this={booksPage} {books} onchange={async () => { await loadBooks(); await load() }} />
+  </div>
+  {:else}
   <PageBar icon="contacts" title={t('contacts.title')} newLabel={t('contacts.new')} onnew={canWriteAny ? startNew : null}>
     {#snippet tools()}
       <Menu items={menuItems} align="right" label={t('contacts.more')}>
@@ -274,11 +285,8 @@
       {/if}
     </section>
   </div>
+  {/if}
 </AppFrame>
-
-{#if showBooks}
-  <BooksDialog {books} onchange={async () => { await loadBooks(); await load() }} onclose={() => (showBooks = false)} />
-{/if}
 
 <style>
   .side {
@@ -321,6 +329,16 @@
   .item .count {
     color: var(--text-dim);
     font-size: 0.8rem;
+  }
+
+  a.item {
+    text-decoration: none;
+  }
+
+  .books-page {
+    padding: 14px 16px;
+    max-width: 900px;
+    margin-bottom: 16px;
   }
 
   .item.sub {

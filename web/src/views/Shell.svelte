@@ -23,6 +23,7 @@
   import Mail from './modules/Mail.svelte'
   import Calendar from './modules/Calendar.svelte'
   import Music from './modules/Music.svelte'
+  import Account from './modules/Account.svelte'
   import PlayerHost from './music/PlayerHost.svelte'
   import WikiPage from './wiki/WikiPage.svelte'
   import { backupPages, backupPath, pageOf } from '../lib/backup.js'
@@ -67,19 +68,21 @@
 </script>
 
 {#if current.view === 'overview'}
-  <Overview {me} {onLogout} />
+  <Overview {me} {onLogout} sub={current.sub || ''} />
+{:else if current.view === 'account'}
+  <Account {me} {onLogout} page={current.page} />
 {:else if current.view === 'books'}
   <Books {me} {onLogout} query={current.query} />
 {:else if current.view === 'contacts'}
-  <Contacts {me} {onLogout} />
+  <Contacts {me} {onLogout} sub={current.sub || ''} />
 {:else if current.view === 'mail'}
-  <Mail {me} {onLogout} query={current.query} />
+  <Mail {me} {onLogout} query={current.query} sub={current.sub || ''} />
 {:else if current.view === 'music'}
   <Music {me} {onLogout} query={current.query} />
 {:else if current.view === 'calendar'}
-  <Calendar {me} {onLogout} query={current.query} />
+  <Calendar {me} {onLogout} query={current.query} sub={current.sub || ''} />
 {:else if current.view === 'wiki'}
-  {#key current.id}<WikiPage {me} {onLogout} id={current.id} page={current.page} />{/key}
+  {#key current.id}<WikiPage {me} {onLogout} id={current.id} page={current.page} subpage={current.tab || ''} />{/key}
 {:else if isFiles}
   <Files {me} {onLogout} rest={current.view === 'home' ? '' : current.rest} />
 {:else if isBookmarks}

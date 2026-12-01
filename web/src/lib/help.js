@@ -22,6 +22,16 @@ const chapters = {
   admin: '12-administration.html',
 }
 
+// Seiten des Kontos (lib/account.js): beschrieben sind sie dort, wo die Funktion erklärt wird.
+const accountChapters = {
+  appearance: '01-welcome.html',
+  recovery: '01-welcome.html',
+  notifications: '11-mobile.html',
+  offline: '11-mobile.html',
+  devices: '07-contacts-calendar.html',
+  about: '12-administration.html',
+}
+
 // Abschnitte für die eigenen Seiten der Musik und der Bücher (tab in der Adresse), je Sprache des
 // Handbuchs mit dem Anker der Überschrift.
 const sections = {
@@ -64,6 +74,7 @@ export function helpUrl(lang, page = '') {
 // helpUrlForRoute: die Hilfe zur gerade offenen Seite (Route aus parseRoute).
 // Die Seite Bereiche liegt in der Ablage, beschrieben ist sie bei der Verwaltung.
 export function helpUrlForRoute(lang, route) {
+  if (route?.view === 'account') return helpUrl(lang, accountChapters[route.page] || accountChapters.appearance)
   if (route?.view === 'module' && route.id === 'files' && (route.rest || '').split('?')[0] === 'areas') return helpUrl(lang, chapters.admin)
   const page = helpChapter(railActive(activeNav(route)))
   const anchor = helpSection(lang, route)

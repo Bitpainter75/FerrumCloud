@@ -1,15 +1,13 @@
 <script>
-  // Über FerrumCloud: Version, Lizenz, Ort des Quelltexts (die AGPL verlangt, dass jeder Nutzer an
+  // Seite Über FerrumCloud im Bereich Konto: Version, Lizenz, Ort des Quelltexts (die AGPL verlangt, dass jeder Nutzer an
   // den Quelltext der laufenden Fassung kommt) und alle Projekte, auf denen FerrumCloud aufbaut,
   // mit Lizenz. Aufgebaut wie die Seite Technologie in FerrumPix.
   import { onMount } from 'svelte'
-  import Dialog from './files/Dialog.svelte'
-  import Icon from './Icon.svelte'
-  import { get } from '../lib/api.js'
-  import { t } from '../lib/i18n.js'
-  import { withVersions } from '../lib/about.js'
+  import Icon from '../Icon.svelte'
+  import { get } from '../../lib/api.js'
+  import { t } from '../../lib/i18n.js'
+  import { withVersions } from '../../lib/about.js'
 
-  let { onclose } = $props()
   let about = $state(null)
   let lists = $derived(withVersions(about))
 
@@ -18,7 +16,7 @@
   })
 </script>
 
-<Dialog title={t('about.title')} {onclose} wide>
+<div class="panel">
   <div class="head">
     <img src="/icon.svg" alt="" />
     <div>
@@ -68,7 +66,7 @@
       </ul>
     </details>
   {/if}
-</Dialog>
+</div>
 
 <style>
   .head {

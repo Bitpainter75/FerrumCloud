@@ -60,6 +60,12 @@ export async function defineMain(env) {
     await input.pressSequentially(D.docs.searchWord, { delay: 40 })
     await sleep(1500)
   })
+  // Anpassen als eigene Seite der Übersicht.
+  scene('overview-customize', '/overview/customize')
+
+  // ------------------------------------------------------------------ Konto
+  // Bereich Konto (früher Dialoge im Kontomenü): links alle Seiten, hier Erscheinungsbild.
+  scene('account', '/account/appearance')
 
   // ------------------------------------------------------------------ Ablage
   scene('files', () => filesUrl(ids.personal, Fd.shotFolder), async (page) => {
@@ -141,6 +147,8 @@ export async function defineMain(env) {
     await page.keyboard.press('e')
     await sleep(1500)
   })
+  // Veröffentlichen als Unterseite der Wiki-Ansicht (?tab=publish).
+  scene('wiki-publish', () => `/wiki/${ids.wiki}?tab=publish`)
   shot('site', async () => {
     const ctx = await newContext()
     const page = await ctx.newPage()
@@ -155,6 +163,7 @@ export async function defineMain(env) {
     await page.locator('.rows .row').first().click()
     await sleep(1200)
   })
+  scene('mail-accounts', '/mail/accounts')
   scene('mail-compose', '/mail', async (page) => {
     await page.locator('.rows .row').first().click()
     await sleep(800)
@@ -177,6 +186,7 @@ export async function defineMain(env) {
     const c = items.find((x) => x.name === D.contacts.shotName) || items[0]
     return '/contacts?id=' + c.id
   })
+  scene('contacts-books', '/contacts/books')
   scene('calendar', '/calendar', null, { init: () => localStorage.setItem('fnx-calendar-mode', 'week') })
 
   // ------------------------------------------------------------------ Musik
@@ -231,6 +241,7 @@ export async function defineMain(env) {
 
   // ------------------------------------------------------------------ Lesezeichen, Beobachten
   scene('bookmarks', '/m/bookmarks')
+  scene('bookmarks-floccus', '/m/bookmarks/floccus')
   scene('watch', '/m/watch', async (page) => {
     await page.getByText(D.watch.app.name, { exact: true }).first().click()
     await sleep(800)

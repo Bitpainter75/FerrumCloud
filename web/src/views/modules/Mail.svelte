@@ -61,7 +61,8 @@
     mailPath,
   } from '../../lib/mailclient.js'
 
-  let { me, onLogout, query = '' } = $props()
+  // sub: Unterseite statt der Liste, heute nur "accounts" (Postfächer verwalten, /mail/accounts).
+  let { me, onLogout, query = '', sub = '' } = $props()
 
   const pageSize = 50
 
@@ -81,7 +82,16 @@
   let cursor = 0
   let message = $state(null)
   let msgLoading = $state(false)
-  let showAccounts = $state(false)
+  let mailboxes = $state()
+  let onAccounts = $derived(sub === 'accounts')
+
+  // Zurück von der Seite Postfächer: neue, geänderte oder gelöschte Postfächer übernehmen.
+  let wasAccounts = false
+  $effect(() => {
+    const now = onAccounts
+    if (wasAccounts && !now) untrack(() => accountsChanged())
+    wasAccounts = now
+  })
   let areas = $state([])
   let viewer = $state(null)
   let search = $state({ q: '', from: '', to: '', subject: '', since: '', before: '', unseen: false, flagged: false, all: false })
@@ -184,6 +194,7 @@
 
   async function pick(id, path) {
     drawer = false
+    if (onAccounts) navigate('/mail')
     if (account !== id) {
       account = id
       if (!folders[id]) await loadFolders(id)
@@ -731,7 +742,7 @@
   }
 
   function onkey(e) {
-    if (e.target.closest('input, textarea, select, [contenteditable]') || viewer || showAccounts || composer || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.target.closest('input, textarea, select, [contenteditable]') || viewer || onAccounts || composer || e.ctrlKey || e.metaKey || e.altKey) return
     const i = message ? items.findIndex((x) => x.uid === message.uid) : -1
     if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'J' || e.key === 'ArrowUp' || e.key === 'K') && items.length) {
       e.preventDefault()
@@ -827,7 +838,7 @@
         {#each folderTree(folders[a.id] || []) as node (node.path)}
           <MailFolder
             {node}
-            current={a.id === account ? folder : ''}
+            current={a.id === account && !onAccounts ? folder : ''}
             onpick={(p) => pick(a.id, p)}
             ondropmails={(to, data, copy) => dropMails(a.id, to, data, copy)}
             oncontext={(e, n) => folderContext(e, a.id, n)}
@@ -837,7 +848,7 @@
         {/each}
       {/each}
       <div class="section"></div>
-      <button class="item" onclick={() => (showAccounts = true)}><Icon name="settings" size={18} /><span>{t('mailclient.accounts')}</span></button>
+      <a class="item" class:here={onAccounts} href="/mail/accounts" onclick={(e) => { e.preventDefault(); go('/mail/accounts') }}><Icon name="settings" size={18} /><span>{t('mailclient.accounts')}</span></a>
     </nav>
   {/snippet}
 
@@ -845,11 +856,17 @@
   {#if error}<p class="error">{error} <button class="plain small" onclick={() => (error = '')}>{t('mailclient.close')}</button></p>{/if}
   {#if info}<p class="info">{info} <button class="plain small" onclick={() => (info = '')}>{t('mailclient.close')}</button></p>{/if}
 
-  {#if !accounts.length}
+  {#if onAccounts}
+    <!-- Postfächer verwalten als eigene Seite: derselbe Inhalt wie unter Dokumente, Verwalten. -->
+    <PageBar icon="settings" title={t('mailclient.accounts')} newLabel={t('mail.add')} onnew={() => mailboxes?.add()} />
+    <div class="card accounts">
+      <MailboxesDialog bind:this={mailboxes} {me} {areas} inline autoNew />
+    </div>
+  {:else if !accounts.length}
     <div class="empty card">
       <Icon name="mail" size={44} />
       <p>{t('mailclient.noAccounts')}</p>
-      <button class="accent" onclick={() => (showAccounts = true)}><Icon name="plus" size={16} /> {t('mailclient.addAccount')}</button>
+      <button class="accent" onclick={() => go('/mail/accounts')}><Icon name="plus" size={16} /> {t('mailclient.addAccount')}</button>
     </div>
   {:else}
     <PageBar icon="mail" title={folderLabel} newLabel={t('mailclient.compose.newShort')} onnew={account ? () => compose('new') : null}>
@@ -1008,9 +1025,6 @@
   />
 {/if}
 
-{#if showAccounts}
-  <MailboxesDialog {me} {areas} onclose={() => { showAccounts = false; accountsChanged() }} />
-{/if}
 
 {#if composer}
   <Composer {accounts} accountId={composer.accountId || account} start={composer} {areas} onclose={composerClosed} onsent={sent} />
@@ -1055,6 +1069,33 @@
 
   .item:hover {
     background: var(--surface-2);
+  }
+
+  a.item {
+    text-decoration: none;
+  }
+
+  .item.here {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Seite Postfächer: Inhalt rollt mit der Seite, unten Platz bis zu Player und unterer Leiste. */
+  .accounts {
+    padding: 14px 16px;
+    max-width: 900px;
+    margin-bottom: 16px;
+  }
+
+  .accounts :global(.inline.card) {
+    border: none;
+    background: none;
+    box-shadow: none;
+  }
+
+  .accounts :global(.inline .ibody) {
+    padding: 0;
   }
 
   .info {

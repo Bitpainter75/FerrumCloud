@@ -15,7 +15,7 @@
   import TasksView from '../calendar/TasksView.svelte'
   import EventDialog from '../calendar/EventDialog.svelte'
   import CalendarDialog from '../calendar/CalendarDialog.svelte'
-  import SetupDialog from '../calendar/SetupDialog.svelte'
+  import SetupPage from '../calendar/SetupPage.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -42,7 +42,8 @@
     modes,
   } from '../../lib/calendar.js'
 
-  let { me, onLogout, query = '' } = $props()
+  // sub: Unterseite statt der Ansicht, heute nur "setup" (Auf dem Handy einrichten, /calendar/setup).
+  let { me, onLogout, query = '', sub = '' } = $props()
 
   const modeKey = 'fnx-calendar-mode'
   function storedMode() {
@@ -69,7 +70,6 @@
   let startDelete = $state(false) // Dialog gleich mit dem Löschen öffnen (Kontextmenü)
   let ctx = $state(null) // Kontextmenü eines Termins
   let calDialog = $state(null) // 'new' oder ein Kalender
-  let setup = $state(false)
   let lang = $derived(currentLanguage())
 
   let colors = $derived(Object.fromEntries(calendars.map((c) => [c.id, c.color || 'var(--accent)'])))
@@ -319,11 +319,17 @@
         </div>
       {/if}
       <button class="item small" onclick={() => (calDialog = 'new')}><Icon name="plus" size={16} /><span>{t('calendar.newCalendar')}</span></button>
-      <button class="item small" onclick={() => (setup = true)}><Icon name="devices" size={16} /><span>{t('calendar.setup')}</span></button>
+      <a class="item small" class:here={sub === 'setup'} href="/calendar/setup" onclick={(e) => { e.preventDefault(); drawer = false; navigate('/calendar/setup') }}><Icon name="devices" size={16} /><span>{t('calendar.setup')}</span></a>
     </nav>
   {/snippet}
 
 
+  {#if sub === 'setup'}
+  <PageBar icon="devices" title={t('calendar.setupTitle')} />
+  <div class="card setup-page">
+    <SetupPage {me} birthdays={birthdaysInfo} />
+  </div>
+  {:else}
   <PageBar icon="calendar" {title} newLabel={t('calendar.new')} newItems={canCreate ? newItems : null}>
     {#snippet tools()}
       {#if mode !== 'tasks'}
@@ -347,6 +353,7 @@
       <TasksView {calendars} {colors} {version} onopen={(it) => openById(it.id)} />
     {/if}
   </div>
+  {/if}
 </AppFrame>
 
 {#if editing}
@@ -357,9 +364,6 @@
 {/if}
 {#if calDialog}
   <CalendarDialog calendar={calDialog === 'new' ? null : calDialog} {me} onclose={() => (calDialog = null)} onsaved={() => ((calDialog = null), loadCalendars(), refresh())} />
-{/if}
-{#if setup}
-  <SetupDialog {me} birthdays={birthdaysInfo} onclose={() => (setup = false)} />
 {/if}
 
 <style>
@@ -391,6 +395,23 @@
 
   .item:hover {
     background: var(--surface-2);
+  }
+
+  a.item {
+    text-decoration: none;
+  }
+
+  .item.here,
+  .item.small.here {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .setup-page {
+    padding: 14px 16px;
+    max-width: 900px;
+    margin-bottom: 16px;
   }
 
   .item.small {

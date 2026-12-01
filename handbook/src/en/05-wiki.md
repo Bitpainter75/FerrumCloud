@@ -60,11 +60,13 @@ There are four kinds: `info`, `tip`, `warning` and `danger`. The title after the
 
 ### Broken links
 
-Under **More** you find **Broken links in the wiki**: a list of all links whose target doesn't exist, with the page they are on and the **Missing target**. For the current page there is the same check as **Broken links on this page**.
+Under **More**, **Broken links in the wiki** opens a page of its own next to the page tree: a list of all links whose target doesn't exist, with the page they are on and the **Missing target**. For the current page there is the same check as **Broken links on this page**.
 
 ## Publishing a wiki
 
-A few clicks turn a wiki into a website of its own, for a travel diary, a how-to for the family or the documentation of a project. Open the wiki and choose **Publish** under **More**. This needs the **Manage permissions** permission on the folder.
+A few clicks turn a wiki into a website of its own, for a travel diary, a how-to for the family or the documentation of a project. Open the wiki and choose **Publish** under **More**. This needs the **Manage permissions** permission on the folder. The settings are on a page of their own in the middle of the wiki view, the page tree stays on the left; **Back to the page** returns to the page you came from.
+
+![The Publish page in the wiki view](images/wiki-publish.png)
 
 | Field | Meaning |
 |---|---|
@@ -91,7 +93,7 @@ A few things worth knowing:
 
 ### Custom CSS
 
-If accent colour, theme and logo are not enough, give the website your own styles under **Custom CSS** in the dialog. **Save and preview** saves and opens the website in a new tab.
+If accent colour, theme and logo are not enough, give the website your own styles under **Custom CSS** on the **Publish** page. **Save and preview** saves and opens the website in a new tab.
 
 ```css
 html.site .site-header {

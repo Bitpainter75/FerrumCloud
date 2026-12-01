@@ -60,11 +60,13 @@ Es gibt vier Arten: `info`, `tip`, `warning` und `danger`. Der Titel nach der Ar
 
 ### Defekte Links
 
-Unter **Mehr** findest du **Defekte Links im Wiki**: eine Liste aller Links, deren Ziel es nicht gibt, mit der Seite, auf der sie stehen, und dem **Fehlenden Ziel**. Für die aktuelle Seite gibt es dieselbe Prüfung als **Defekte Links auf dieser Seite**.
+Unter **Mehr** öffnet **Defekte Links im Wiki** eine eigene Seite neben dem Seitenbaum: eine Liste aller Links, deren Ziel es nicht gibt, mit der Seite, auf der sie stehen, und dem **Fehlenden Ziel**. Für die aktuelle Seite gibt es dieselbe Prüfung als **Defekte Links auf dieser Seite**.
 
 ## Ein Wiki veröffentlichen
 
-Aus einem Wiki wird mit wenigen Klicks eine eigene Website, etwa für ein Reisetagebuch, eine Anleitung für die Familie oder die Dokumentation eines Projekts. Öffne das Wiki und wähle unter **Mehr** **Veröffentlichen**. Dafür brauchst du auf dem Ordner das Recht **Rechte vergeben**.
+Aus einem Wiki wird mit wenigen Klicks eine eigene Website, etwa für ein Reisetagebuch, eine Anleitung für die Familie oder die Dokumentation eines Projekts. Öffne das Wiki und wähle unter **Mehr** **Veröffentlichen**. Dafür brauchst du auf dem Ordner das Recht **Rechte vergeben**. Die Einstellungen stehen auf einer eigenen Seite in der Mitte der Wiki-Ansicht, der Seitenbaum bleibt links; **Zurück zur Seite** führt wieder zur Seite, von der du kamst.
+
+![Die Seite Veröffentlichen in der Wiki-Ansicht](images/wiki-publish.png)
 
 | Feld | Bedeutung |
 |---|---|
@@ -91,7 +93,7 @@ Ein paar Dinge, die du wissen solltest:
 
 ### Eigenes CSS
 
-Reichen Akzentfarbe, Erscheinungsbild und Logo nicht, gibst du der Website im Dialog unter **Eigenes CSS** eigene Stile. **Speichern und Vorschau** speichert und öffnet die Website in einem neuen Tab.
+Reichen Akzentfarbe, Erscheinungsbild und Logo nicht, gibst du der Website auf der Seite **Veröffentlichen** unter **Eigenes CSS** eigene Stile. **Speichern und Vorschau** speichert und öffnet die Website in einem neuen Tab.
 
 ```css
 html.site .site-header {

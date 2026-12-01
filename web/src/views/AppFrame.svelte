@@ -8,13 +8,7 @@
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
   import NotificationBell from './NotificationBell.svelte'
-  import AppearanceDialog from './AppearanceDialog.svelte'
-  import AboutDialog from './AboutDialog.svelte'
-  import PushDialog from './PushDialog.svelte'
-  import RecoveryDialog from './RecoveryDialog.svelte'
   import RecoveryBanner from './RecoveryBanner.svelte'
-  import OfflineDialog from './OfflineDialog.svelte'
-  import AppPasswordsDialog from './AppPasswordsDialog.svelte'
   import { offline, forgetAll, pendingWrites, jobVisible } from '../lib/offlinestore.svelte.js'
   import { askConfirm } from '../lib/ask.svelte.js'
   import { t, languages, setLanguage, currentLanguage } from '../lib/i18n.js'
@@ -29,6 +23,7 @@
   import { wikiData } from '../lib/wikistore.svelte.js'
   import { docData } from '../lib/docstore.svelte.js'
   import { helpUrlForRoute, isHelpKey } from '../lib/help.js'
+  import { accountPath } from '../lib/account.js'
 
   // navPanel: Name der Leistenbreite (panels.svelte.js); die Wiki-Ansicht hat eine eigene.
   // fitDesk: am Rechner füllt die Seite genau die Höhe des Fensters und rollt nur innen (Zwei-Fenster-
@@ -68,9 +63,6 @@
     if (headerbar.dragging) headerbar.dragging = false
   }
 
-  // Offener Dialog: "appearance", "about", "push", "recovery" oder null.
-  let dialog = $state(null)
-
   async function logout() {
     // Offline gespeicherte Inhalte gehören nicht auf ein abgemeldetes Gerät. Noch nicht gesendete
     // Schreibvorgänge (etwa Lesestand) gingen dabei verloren: vorher fragen.
@@ -105,7 +97,8 @@
 
   let rail = $derived(railEntries(nav.modules, wikiData.list, { docs: docData }))
   let railHere = $derived(railActive(activeNav(route.current)))
-  let sectionLabel = $derived(rail.find((e) => e.id === railHere)?.label || '')
+  // Das Konto hat keinen Eintrag in der Symbolleiste, aber einen Namen über seiner Leiste.
+  let sectionLabel = $derived(rail.find((e) => e.id === railHere)?.label || (railHere === 'account' ? 'account.title' : ''))
   // Untere Leiste auf dem Handy: die ersten Abschnitte, dazu "Mehr" (Schublade mit allen).
   let tabs = $derived(rail.filter((e) => ['overview', 'files', 'docs', 'mail'].includes(e.id)))
 
@@ -121,14 +114,16 @@
     openHelp()
   }
 
+  // Die Einträge des Kontos führen auf die Seiten unter /account (lib/account.js).
+  let accountHere = $derived(route.current.view === 'account' ? route.current.page || 'appearance' : '')
   let userItems = $derived([
-    { icon: 'palette', label: t('appearance.title'), action: () => (dialog = 'appearance') },
-    { icon: 'bell', label: t('push.title'), action: () => (dialog = 'push') },
-    { icon: 'download', label: t('offline.title'), action: () => (dialog = 'offline') },
-    ...(me.totpEnabled ? [{ icon: 'key', label: t('recovery.title'), action: () => (dialog = 'recovery') }] : []),
-    { icon: 'devices', label: t('apppw.title'), action: () => (dialog = 'apppw') },
+    { icon: 'palette', label: t('appearance.title'), active: accountHere === 'appearance', action: () => go(accountPath('appearance')) },
+    { icon: 'bell', label: t('push.title'), active: accountHere === 'notifications', action: () => go(accountPath('notifications')) },
+    { icon: 'download', label: t('offline.title'), active: accountHere === 'offline', action: () => go(accountPath('offline')) },
+    ...(me.totpEnabled ? [{ icon: 'key', label: t('recovery.title'), active: accountHere === 'recovery', action: () => go(accountPath('recovery')) }] : []),
+    { icon: 'devices', label: t('apppw.title'), active: accountHere === 'devices', action: () => go(accountPath('devices')) },
     { icon: 'help', label: t('help.title'), action: openHelp },
-    { icon: 'info', label: t('about.title'), action: () => (dialog = 'about') },
+    { icon: 'info', label: t('about.title'), active: accountHere === 'about', action: () => go(accountPath('about')) },
     { section: t('frame.language') },
     { icon: 'globe', label: t('frame.languageBrowser'), active: !me.language, action: () => chooseLanguage('') },
     ...languages.map((l) => ({ icon: 'globe', label: l.name, active: me.language === l.code, action: () => chooseLanguage(l.code) })),
@@ -144,7 +139,7 @@
   <aside class="side" class:open={drawer} class:empty={!sidebar}>
     <Resizer name={navPanel} side="left" label={t('panel.resize')} />
     <div class="side-head"><SearchField onsubmit={() => (drawer = false)} /></div>
-    <div class="drawer-grid"><WorkbenchRail grid {helpHref} onpick={() => (drawer = false)} /></div>
+    <div class="drawer-grid"><WorkbenchRail grid {helpHref} account onpick={() => (drawer = false)} /></div>
     {#if sectionLabel}<div class="section-label">{t(sectionLabel)}</div>{/if}
     <div class="side-body">{@render sidebar?.()}</div>
   </aside>
@@ -168,10 +163,10 @@
       </div>
       <div class="right">
         {#if offline.active}
-          <button class="offline-chip" title={t('offline.readOnlyHint')} onclick={() => (dialog = 'offline')}>{t('offline.readOnly')}</button>
+          <button class="offline-chip" title={t('offline.readOnlyHint')} onclick={() => go(accountPath('offline'))}>{t('offline.readOnly')}</button>
         {/if}
         {#if jobVisible(offline.job)}
-          <button class="offline-job" title={t('offline.downloading')} onclick={() => (dialog = 'offline')}>
+          <button class="offline-job" title={t('offline.downloading')} onclick={() => go(accountPath('offline'))}>
             <Icon name="download" size={16} />{offline.job.total ? Math.round((100 * offline.job.done) / offline.job.total) + ' %' : '...'}
           </button>
         {/if}
@@ -181,7 +176,7 @@
         </Menu>
       </div>
     </header>
-    <RecoveryBanner {me} onopen={() => (dialog = 'recovery')} />
+    <RecoveryBanner {me} onopen={() => go(accountPath('recovery'))} />
     <main class="content">{@render children?.()}</main>
   </div>
 </div>
@@ -198,19 +193,6 @@
     </button>
   </nav>
 
-{#if dialog === 'appearance'}
-  <AppearanceDialog {me} onclose={() => (dialog = null)} />
-{:else if dialog === 'about'}
-  <AboutDialog onclose={() => (dialog = null)} />
-{:else if dialog === 'push'}
-  <PushDialog onclose={() => (dialog = null)} />
-{:else if dialog === 'recovery'}
-  <RecoveryDialog {me} onclose={() => (dialog = null)} />
-{:else if dialog === 'offline'}
-  <OfflineDialog onclose={() => (dialog = null)} />
-{:else if dialog === 'apppw'}
-  <AppPasswordsDialog {me} onclose={() => (dialog = null)} />
-{/if}
 
 <style>
   .offline-chip {

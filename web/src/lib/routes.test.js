@@ -54,6 +54,30 @@ describe('parseRoute', () => {
   })
 })
 
+describe('sub pages instead of dialogs', () => {
+  it('recognises the account pages', () => {
+    expect(parseRoute('/account')).toEqual({ view: 'account', page: '' })
+    expect(parseRoute('/account/devices')).toEqual({ view: 'account', page: 'devices' })
+    expect(parseRoute('/account/a/b')).toEqual({ view: 'notfound' })
+  })
+
+  it('recognises section sub pages', () => {
+    expect(parseRoute('/overview/customize')).toEqual({ view: 'overview', sub: 'customize' })
+    expect(parseRoute('/mail/accounts')).toEqual({ view: 'mail', query: '', sub: 'accounts' })
+    expect(parseRoute('/contacts/books')).toEqual({ view: 'contacts', sub: 'books' })
+    expect(parseRoute('/calendar/setup')).toEqual({ view: 'calendar', query: '', sub: 'setup' })
+    expect(parseRoute('/mail/other')).toEqual({ view: 'notfound' })
+    expect(parseRoute('/contacts/books/x')).toEqual({ view: 'notfound' })
+    expect(parseRoute('/toString')).toEqual({ view: 'notfound' })
+  })
+
+  it('recognises the wiki tabs', () => {
+    expect(parseRoute('/wiki/4?tab=publish')).toEqual({ view: 'wiki', id: 4, page: '', tab: 'publish' })
+    expect(parseRoute('/wiki/4/a.md?tab=broken')).toEqual({ view: 'wiki', id: 4, page: 'a.md', tab: 'broken' })
+    expect(parseRoute('/wiki/4?tab=other')).toEqual({ view: 'wiki', id: 4, page: '' })
+  })
+})
+
 describe('legacy addresses', () => {
   it('maps the old areas page to the files page', () => {
     expect(parseRoute('/m/areas')).toEqual({ view: 'module', id: 'files', rest: 'areas' })

@@ -43,7 +43,9 @@
 <p>Ein Kontakt braucht mindestens einen Namen, eine Firma, eine Mailadresse oder eine Telefonnummer. Felder, die FerrumCloud selbst nicht anzeigt, etwa besondere Angaben deines Handys, bleiben beim Speichern unangetastet.</p>
 <p>Wurde ein Kontakt inzwischen anderswo geändert, etwa auf dem Handy, sagt dir FerrumCloud das beim Speichern, statt die andere Änderung zu überschreiben.</p>
 <h3 id="adressbücher">Adressbücher</h3>
-<p>Jede Person hat ein eigenes Adressbuch &quot;Kontakte&quot;, das sich nicht löschen lässt. Unter <strong>Mehr</strong> und <strong>Adressbücher</strong> legst du weitere an, benennst sie um, gibst ihnen eine Farbe oder teilst sie. Beim <strong>Teilen</strong> wählst du Konten und je Konto <strong>Lesen</strong> oder <strong>Lesen und schreiben</strong>. Ein geteiltes Adressbuch erscheint bei den anderen mit dem Zusatz &quot;von&quot; und deinem Namen.</p>
+<p>Jede Person hat ein eigenes Adressbuch &quot;Kontakte&quot;, das sich nicht löschen lässt. Unten in der Leiste der Kontakte (oder unter <strong>Mehr</strong>) öffnet <strong>Adressbücher</strong> eine eigene Seite. Dort legst du mit <strong>Neues Adressbuch</strong> weitere an, benennst sie um, gibst ihnen eine Farbe oder teilst sie. Beim <strong>Teilen</strong> wählst du Konten und je Konto <strong>Lesen</strong> oder <strong>Lesen und schreiben</strong>. Ein geteiltes Adressbuch erscheint bei den anderen mit dem Zusatz &quot;von&quot; und deinem Namen.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/contacts-books.png" alt="Die Seite Adressbücher">
+
 <p>Unter <strong>Mehr</strong> findest du außerdem <strong>vCard-Datei importieren</strong> und <strong>Als vCard exportieren</strong>. Beim Import werden Kontakte mit derselben Kennung aktualisiert statt doppelt angelegt.</p>
 <h2 id="kalender">Kalender</h2>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/calendar.png" alt="Der Kalender in der Wochenansicht">
@@ -68,8 +70,8 @@
 <p><strong>Neuer Kalender</strong> legt einen weiteren an, mit Name, Farbe und <strong>Inhalt</strong> (<strong>Termine und Aufgaben</strong>, <strong>Nur Termine</strong> oder <strong>Nur Aufgaben</strong>). In <strong>Kalender bearbeiten</strong> teilst du ihn unter <strong>Geteilt mit</strong> mit anderen Konten: wer lesen darf, sieht die Termine, wer schreiben darf, kann sie auch ändern. Dort findest du auch <strong>Exportieren (.ics)</strong> und <strong>Importieren (.ics)</strong>.</p>
 <h2 id="abgleich-mit-handy-und-thunderbird">Abgleich mit Handy und Thunderbird</h2>
 <p>Handy, Tablet und Thunderbird gleichen Kontakte und Kalender über CardDAV und CalDAV ab. Sie melden sich dabei nicht mit deinem normalen Kennwort an, sondern mit einem <strong>App-Kennwort</strong>. Das hat zwei Gründe: Diese Programme können keinen zweiten Faktor, und du kannst jedem Gerät ein eigenes Kennwort geben und es einzeln widerrufen, wenn das Gerät verloren geht.</p>
-<p>Öffne im Kontomenü <strong>Geräte und App-Kennwörter</strong> (oder im Kalender <strong>Auf dem Handy einrichten</strong>). Gib unter <strong>Name des Geräts</strong> etwas wie &quot;Handy DAVx5&quot; ein und klicke auf <strong>App-Kennwort anlegen</strong>. Das Kennwort erscheint nur jetzt; trage es gleich im Gerät ein. Später siehst du in der Liste nur noch, wann es zuletzt benutzt wurde, und kannst es <strong>Widerrufen</strong>.</p>
-<p>Der Dialog nennt die <strong>Adresse</strong>, deinen <strong>Benutzernamen</strong> und hat eine kurze Anleitung für jedes Gerät:</p>
+<p>Öffne im Kontomenü <strong>Geräte und App-Kennwörter</strong>; das ist eine Seite im Bereich <strong>Konto</strong> (siehe <a href="01-welcome.html">Willkommen</a>). Aus dem Kalender führt <strong>Auf dem Handy einrichten</strong> und dort <strong>App-Kennwort anlegen</strong> ebenfalls hin. Gib unter <strong>Name des Geräts</strong> etwas wie &quot;Handy DAVx5&quot; ein und klicke auf <strong>App-Kennwort anlegen</strong>. Das Kennwort erscheint nur jetzt; trage es gleich im Gerät ein. Später siehst du in der Liste nur noch, wann es zuletzt benutzt wurde, und kannst es <strong>Widerrufen</strong>.</p>
+<p>Die Seite nennt die <strong>Adresse</strong>, deinen <strong>Benutzernamen</strong> und hat eine kurze Anleitung für jedes Gerät:</p>
 <h3 id="android-mit-davx5">Android mit DAVx5</h3>
 <ol>
 <li>DAVx5 öffnen, <strong>Konto hinzufügen</strong> und <strong>Mit URL und Benutzername anmelden</strong> wählen.</li>
@@ -89,10 +91,10 @@
 <li>Die gefundenen Adressbücher bzw. Kalender auswählen.</li>
 </ol>
 <blockquote>
-<p><strong>Tipp:</strong> Der Abgleich braucht HTTPS. Läuft FerrumCloud ohne, weist dich der Dialog darauf hin, denn dann ginge das App-Kennwort unverschlüsselt durchs Netz, und viele Handys verweigern den Abgleich ohnehin.</p>
+<p><strong>Tipp:</strong> Der Abgleich braucht HTTPS. Läuft FerrumCloud ohne, weist dich die Seite darauf hin, denn dann ginge das App-Kennwort unverschlüsselt durchs Netz, und viele Handys verweigern den Abgleich ohnehin.</p>
 </blockquote>
 <h3 id="geburtstage-abonnieren">Geburtstage abonnieren</h3>
-<p>Für Programme ohne CalDAV gibt es im Kalender unter <strong>Auf dem Handy einrichten</strong> den Abschnitt <strong>Geburtstage abonnieren</strong>: <strong>Adresse erzeugen</strong> liefert eine geheime Adresse, unter der dein Geburtstagskalender als iCal-Abo abrufbar ist. Die Adresse erscheint nur einmal. <strong>Neue Adresse erzeugen</strong> macht die alte ungültig, <strong>Abo beenden</strong> schaltet sie ab.</p>
+<p><strong>Auf dem Handy einrichten</strong> unten in der Leiste des Kalenders ist eine eigene Seite mit Adresse und Benutzername für CalDAV. Für Programme ohne CalDAV gibt es dort den Abschnitt <strong>Geburtstage abonnieren</strong>: <strong>Adresse erzeugen</strong> liefert eine geheime Adresse, unter der dein Geburtstagskalender als iCal-Abo abrufbar ist. Die Adresse erscheint nur einmal. <strong>Neue Adresse erzeugen</strong> macht die alte ungültig, <strong>Abo beenden</strong> schaltet sie ab.</p>
 </article>
 <div class="pager"><a class="pn prev" href="06-mail.html"><span>Zurück</span><b>Mail</b></a><a class="pn next" href="08-music.html"><span>Weiter</span><b>Musik</b></a></div>
 <footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>

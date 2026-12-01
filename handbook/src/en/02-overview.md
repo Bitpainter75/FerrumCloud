@@ -41,7 +41,9 @@ You only ever find what you are allowed to read. In files FerrumCloud doesn't ju
 
 ## Customizing
 
-You decide which tiles you see and in which order. Click **Customize** at the top. In the dialog you turn each tile on or off and change the order by dragging with the mouse or with the **Move up** and **Move down** buttons. **Default** brings back the original layout, **Save** keeps yours.
+You decide which tiles you see and in which order. Click **Customize** at the top. On the **Customize** page you turn each tile on or off and change the order by dragging with the mouse or with the **Move up** and **Move down** buttons. **Default** brings back the original layout, **Save** keeps yours and takes you back to the overview, **Cancel** discards the changes.
+
+![The Customize page of the overview](images/overview-customize.png)
 
 The layout belongs to your account and applies on every device.
 

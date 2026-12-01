@@ -1,19 +1,16 @@
 <script>
-  // Offline lesen: was auf diesem Gerät gespeichert ist, wie viel Platz es belegt, aktualisieren
+  // Seite Offline verfügbar im Bereich Konto: was auf diesem Gerät gespeichert ist, wie viel Platz es belegt, aktualisieren
   // und entfernen. Markiert wird an Ort und Stelle (Ablage, Wiki, Dokumente, Lesezeichen); hier
   // nur die Lesezeichen als Schalter, weil sie keinen eigenen Ort zum Markieren haben. Mail-Ordner
   // hält das Gerät ohne Markieren offline (je Postfach ein Eintrag); Entfernen schaltet das für
   // dieses Gerät ab, die Ordner wählt man unter Mail, Postfächer.
   import { onMount } from 'svelte'
-  import Dialog from './files/Dialog.svelte'
-  import Icon from './Icon.svelte'
-  import { t } from '../lib/i18n.js'
-  import { askConfirm } from '../lib/ask.svelte.js'
-  import { formatBytes, formatDateTime } from '../lib/format.js'
-  import { storageUsage } from '../lib/offline.js'
-  import { offline, reloadItems, isMarked, toggleMark, unmark, refreshAll, forgetAll, setMailFolders } from '../lib/offlinestore.svelte.js'
-
-  let { onclose } = $props()
+  import Icon from '../Icon.svelte'
+  import { t } from '../../lib/i18n.js'
+  import { askConfirm } from '../../lib/ask.svelte.js'
+  import { formatBytes, formatDateTime } from '../../lib/format.js'
+  import { storageUsage } from '../../lib/offline.js'
+  import { offline, reloadItems, isMarked, toggleMark, unmark, refreshAll, forgetAll, setMailFolders } from '../../lib/offlinestore.svelte.js'
 
   let usage = $state({ used: 0, quota: 0 })
   const secure = typeof window !== 'undefined' && window.isSecureContext
@@ -62,7 +59,7 @@
   }
 </script>
 
-<Dialog title={t('offline.title')} {onclose} wide>
+<div class="panel">
   {#if !secure || !offline.supported}
     <p class="dim">{t('offline.insecure')}</p>
   {:else}
@@ -110,14 +107,13 @@
     </p>
   {/if}
 
-  {#snippet actions()}
-    {#if offline.items.length}
+  {#if offline.items.length}
+    <div class="page-actions">
       <button onclick={() => refresh()} disabled={!!offline.job || offline.active}><Icon name="refresh" size={16} /> {t('offline.refreshAll')}</button>
       <button onclick={removeAll} disabled={!!offline.job}>{t('offline.removeAll')}</button>
-    {/if}
-    <button class="accent" onclick={onclose}>{t('files.close')}</button>
-  {/snippet}
-</Dialog>
+    </div>
+  {/if}
+</div>
 
 <style>
   .switch {

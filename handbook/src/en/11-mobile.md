@@ -18,7 +18,7 @@ This only works when FerrumCloud is reachable over HTTPS. The same goes for read
 
 ## The interface on the phone
 
-At the bottom is a bar with **Overview**, **My files**, **Documents**, **Mail** and **More**. **More** opens a drawer with every section as a grid. At the top of the drawer is the search across everything; <kbd>Enter</kbd> searches and closes the drawer.
+At the bottom is a bar with **Overview**, **My files**, **Documents**, **Mail** and **More**. **More** opens a drawer with every section as a grid, plus **Account** and **Help**. At the top of the drawer is the search across everything; <kbd>Enter</kbd> searches and closes the drawer.
 
 ![Files on the phone](images/phone-files.png)
 
@@ -57,7 +57,7 @@ Mail is the exception: you don't need to mark anything for it. How it works is e
 
 ### Your offline content at a glance
 
-In the account menu, open **Available offline**. It lists everything this device keeps offline, with kind, size and last update, and how much of the browser's storage is in use. **Update now** refreshes an entry, **Remove** deletes it from the device, **Update all** and **Remove all** work on everything.
+In the account menu, open **Available offline**, a page in the **Account** area. It lists everything this device keeps offline, with kind, size and last update, and how much of the browser's storage is in use. **Update now** refreshes an entry, **Remove** deletes it from the device, **Update all** and **Remove all** work on everything.
 
 ### Without a connection
 
@@ -67,7 +67,7 @@ When the device can't reach the server, **Offline, read only** appears at the to
 
 ## Notifications on your device
 
-FerrumCloud can send every notice from the bell as a notification to your phone or computer, even while FerrumCloud is closed. The quickest way is the bell itself: as long as the device doesn't get notifications, it shows **Turn on notifications on this device** at the top (**Later** hides this for two weeks). Alternatively open **Notifications** in the account menu and click **Turn on**. The browser then asks whether to allow notifications. **Send test** checks that everything arrives. It applies to the device you turn it on for.
+FerrumCloud can send every notice from the bell as a notification to your phone or computer, even while FerrumCloud is closed. The quickest way is the bell itself: as long as the device doesn't get notifications, it shows **Turn on notifications on this device** at the top (**Later** hides this for two weeks). Alternatively open the **Notifications** page from the account menu and click **Turn on**. The browser then asks whether to allow notifications. **Send test** checks that everything arrives. It applies to the device you turn it on for.
 
 You are notified about, among other things:
 

@@ -1,13 +1,10 @@
 <script>
-  // Benachrichtigungen auf diesem Gerät: Web-Push ein- und ausschalten, Test senden. Push geht nur
+  // Seite Benachrichtigungen im Bereich Konto, gilt für dieses Gerät: Web-Push ein- und ausschalten, Test senden. Push geht nur
   // über HTTPS und, auf iPhone und iPad, nur in der zum Homescreen hinzugefügten App.
   import { onMount } from 'svelte'
-  import Dialog from './files/Dialog.svelte'
-  import Icon from './Icon.svelte'
-  import { t, errorText } from '../lib/i18n.js'
-  import { support, currentState, enable, disable, sendTest } from '../lib/push.js'
-
-  let { onclose } = $props()
+  import Icon from '../Icon.svelte'
+  import { t, errorText } from '../../lib/i18n.js'
+  import { support, currentState, enable, disable, sendTest } from '../../lib/push.js'
 
   let mode = $state(support())
   let subscribed = $state(false)
@@ -45,7 +42,7 @@
     })
 </script>
 
-<Dialog title={t('push.title')} {onclose}>
+<div class="panel">
   <p class="dim">{t('push.intro')}</p>
 
   <div class="state card">
@@ -62,19 +59,17 @@
   {#if error}<p class="error">{error}</p>{/if}
   {#if info}<p class="dim">{info}</p>{/if}
 
-  {#snippet actions()}
-    {#if mode === 'ready'}
+  {#if mode === 'ready'}
+    <div class="page-actions">
       {#if subscribed}
         <button onclick={test} disabled={busy}>{t('push.test')}</button>
         <button onclick={off} disabled={busy}>{t('push.disable')}</button>
       {:else}
         <button class="accent" onclick={on} disabled={busy}>{t('push.enable')}</button>
       {/if}
-    {:else}
-      <button onclick={onclose}>{t('files.close')}</button>
-    {/if}
-  {/snippet}
-</Dialog>
+    </div>
+  {/if}
+</div>
 
 <style>
   .state {

@@ -16,7 +16,9 @@
   import BackupTile from '../overview/BackupTile.svelte'
   import RecentTile from '../overview/RecentTile.svelte'
   import SystemTile from '../overview/SystemTile.svelte'
-  import CustomizeDialog from '../overview/CustomizeDialog.svelte'
+  import CustomizePage from '../overview/CustomizePage.svelte'
+  import PageBar from '../PageBar.svelte'
+  import { navigate } from '../../lib/router.svelte.js'
   import { get } from '../../lib/api.js'
   import { t } from '../../lib/i18n.js'
   import { availableTiles, visibleTiles, arrangeColumns } from '../../lib/overview.js'
@@ -28,7 +30,8 @@
   import NoteTile from '../overview/NoteTile.svelte'
   import CalcTile from '../overview/CalcTile.svelte'
 
-  let { me, onLogout } = $props()
+  // sub: "customize" zeigt die Seite Anpassen (/overview/customize) statt der Kacheln.
+  let { me, onLogout, sub = '' } = $props()
 
   const components = { inbox: InboxTile, mail: MailTile, watch: WatchTile, backup: BackupTile, recent: RecentTile, books: BooksTile, calendar: CalendarTile, system: SystemTile, clock: ClockTile, weather: WeatherTile, note: NoteTile, calc: CalcTile }
 
@@ -40,7 +43,7 @@
   $effect(() => useSectionSearch('overview', () => t('search.everywhere'), () => {}))
   let version = $state(0)
   let drawer = $state(false)
-  let customizing = $state(false)
+  let customizing = $derived(sub === 'customize')
 
   let available = $derived(availableTiles(!!me?.isAdmin, modules))
   let shown = $derived(visibleTiles(me?.dashboard, available))
@@ -83,7 +86,11 @@
   function saved(dashboard, cols) {
     me.dashboard = dashboard
     me.dashboardColumns = cols
-    customizing = false
+    navigate('/overview')
+  }
+
+  function customize() {
+    navigate('/overview/customize')
   }
 
 </script>
@@ -92,27 +99,40 @@
 
 <AppFrame {me} {onLogout} bind:drawer>
   {#snippet toolbar()}
+    {#if !customizing}
     <h1 class="title">{t('overview.title')}</h1>
     <!-- Die Suche über alles: am Rechner füllt sie den freien Platz der Kopfleiste, auf dem
          Handy steht sie in der Werkzeugreihe unter der Kopfleiste. -->
     <div class="topsearch"><SearchField primary /></div>
     <div class="tool-group card">
       <button onclick={() => version++} title={t('overview.reload')} aria-label={t('overview.reload')}><Icon name="refresh" size={18} /></button>
-      <button onclick={() => (customizing = true)} disabled={!modules} title={t('overview.customize')}><Icon name="settings" size={18} /><span class="lbl">{t('overview.customize')}</span></button>
+      <button onclick={customize} disabled={!modules} title={t('overview.customize')}><Icon name="settings" size={18} /><span class="lbl">{t('overview.customize')}</span></button>
     </div>
+    {/if}
   {/snippet}
 
-  {#if gquery.trim().length >= 2}
+  {#if customizing}
+    <PageBar icon="settings" title={t('overview.customize')} />
+    {#if modules === null}
+      <p class="dim">{t('app.loading')}</p>
+    {:else}
+      <div class="card customize">
+        <CustomizePage {me} {available} onclose={() => navigate('/overview')} onsaved={saved} />
+      </div>
+    {/if}
+  {:else if gquery.trim().length >= 2}
     <GlobalSearch query={gquery} {modules} />
   {/if}
 
-  {#if modules === null}
+  {#if customizing}
+    <!-- Seite Anpassen: keine Kacheln darunter. -->
+  {:else if modules === null}
     <p class="dim">{t('app.loading')}</p>
   {:else if shown.length === 0}
     <div class="empty card">
       <Icon name="dashboard" size={44} />
       <p>{t('overview.empty')}</p>
-      <button class="accent" onclick={() => (customizing = true)}>{t('overview.customize')}</button>
+      <button class="accent" onclick={customize}>{t('overview.customize')}</button>
     </div>
   {:else}
     <div class="grid" bind:clientWidth={gridWidth}>
@@ -128,9 +148,6 @@
   {/if}
 </AppFrame>
 
-{#if customizing}
-  <CustomizeDialog {me} {available} onclose={() => (customizing = false)} onsaved={saved} />
-{/if}
 
 <style>
 
@@ -148,6 +165,12 @@
   /* So hoch wie die Werkzeuggruppe daneben. */
   .topsearch :global(.gsearch) {
     height: var(--bar-h, 44px);
+  }
+
+  .customize {
+    max-width: 900px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
   }
 
   .grid {

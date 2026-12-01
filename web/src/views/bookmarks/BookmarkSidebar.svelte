@@ -5,12 +5,14 @@
   import Icon from '../Icon.svelte'
   import FolderNode from './FolderNode.svelte'
   import { t } from '../../lib/i18n.js'
-  import { buildTree, initialOpen } from '../../lib/bookmarks.js'
+  import { buildTree, initialOpen, bookmarkToolPages, bookmarkToolPath } from '../../lib/bookmarks.js'
   import { loadPref, savePref } from '../../lib/theme.js'
   import { longpress } from '../files/press.js'
   import { navigate } from '../../lib/router.svelte.js'
 
-  // folder: null alle, 0 ohne Ordner, sonst Nummer. drop: { accepts(e, id), drop(e, id) }.
+  // folder: null alle, 0 ohne Ordner, sonst Nummer (undefined: keiner hervorgehoben, eine Seite
+  // unter "Werkzeuge" ist offen). drop: { accepts(e, id), drop(e, id) }. page: offene Seite unter
+  // "Werkzeuge", onpage(id) öffnet eine.
   let {
     folders,
     tags,
@@ -25,6 +27,8 @@
     onfolderctx,
     ontagctx,
     drop,
+    page = '',
+    onpage = null,
   } = $props()
 
   let tree = $derived(buildTree(folders))
@@ -123,6 +127,15 @@
       {/each}
     </div>
   {/if}
+
+  {#if onpage}
+    <div class="section">{t('bookmarks.toolsSection')}</div>
+    {#each bookmarkToolPages as p (p.id)}
+      <a class="item" class:here={page === p.id} href={bookmarkToolPath(p.id)} onclick={(e) => { e.preventDefault(); onpage(p.id) }}>
+        <Icon name={p.icon} size={18} /><span class="grow">{t(p.label)}</span>
+      </a>
+    {/each}
+  {/if}
 </nav>
 
 <style>
@@ -171,6 +184,10 @@
     background: none;
     color: var(--text);
     text-align: left;
+  }
+
+  a.item {
+    text-decoration: none;
   }
 
   .item:hover {

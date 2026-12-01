@@ -65,6 +65,20 @@ describe('help', () => {
     expect(helpUrlForRoute('de', parseRoute('/music?tab=albums'))).toBe('/help/de/08-music.html')
   })
 
+  it('maps the account pages and section sub pages', () => {
+    const at = (p) => helpUrlForRoute('en', parseRoute(p))
+    expect(at('/account')).toBe('/help/en/01-welcome.html')
+    expect(at('/account/devices')).toBe('/help/en/07-contacts-calendar.html')
+    expect(at('/account/offline')).toBe('/help/en/11-mobile.html')
+    expect(at('/account/about')).toBe('/help/en/12-administration.html')
+    expect(at('/mail/accounts')).toBe('/help/en/06-mail.html')
+    expect(at('/contacts/books')).toBe('/help/en/07-contacts-calendar.html')
+    expect(at('/calendar/setup')).toBe('/help/en/07-contacts-calendar.html')
+    expect(at('/overview/customize')).toBe('/help/en/02-overview.html')
+    expect(at('/wiki/2?tab=publish')).toBe('/help/en/05-wiki.html')
+    expect(at('/m/bookmarks/floccus')).toBe('/help/en/10-bookmarks-watch.html')
+  })
+
   it('recognises F1 without modifiers', () => {
     expect(isHelpKey({ key: 'F1' })).toBe(true)
     expect(isHelpKey({ key: 'F1', ctrlKey: true })).toBe(false)
