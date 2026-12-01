@@ -352,9 +352,15 @@ func (m *Module) handleRepoUpdate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	defaults, err := defaultsJSON(in.Defaults)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
 	if _, err := m.db.ExecContext(r.Context(), `UPDATE backup_repositories SET name = ?, kind = ?, url = ?, ssh_key_id = ?,
-		passphrase = CASE WHEN ? != '' THEN ? ELSE passphrase END WHERE id = ?`,
-		in.Name, in.Kind, in.URL, nullID(in.SSHKeyID), sealed, sealed, id); err != nil {
+		passphrase = CASE WHEN ? != '' THEN ? ELSE passphrase END,
+		plan_defaults = CASE WHEN ? THEN ? ELSE plan_defaults END WHERE id = ?`,
+		in.Name, in.Kind, in.URL, nullID(in.SSHKeyID), sealed, sealed, in.Defaults != nil, defaults, id); err != nil {
 		m.fail(w, err)
 		return
 	}

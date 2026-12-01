@@ -113,13 +113,22 @@ func (m *Module) deleteKey(ctx context.Context, id int64) error {
 // --- Repositorys ---
 
 const repoColumns = `id, name, kind, url, COALESCE(ssh_key_id, 0), passphrase != '', encryption, COALESCE(plan_id, 0),
-	last_check, last_ok, last_error, archives, size_original, size_deduplicated, newest_archive_at, host_key_fingerprint`
+	last_check, last_ok, last_error, archives, size_original, size_deduplicated, newest_archive_at, host_key_fingerprint,
+	plan_defaults`
 
 func scanRepo(row interface{ Scan(...any) error }) (Repository, error) {
 	var r Repository
+	var defaults string
 	err := row.Scan(&r.ID, &r.Name, &r.Kind, &r.URL, &r.SSHKeyID, &r.HasPassphrase, &r.Encryption, &r.PlanID,
 		&r.LastCheck, &r.LastOK, &r.LastError, &r.Archives, &r.SizeOriginal, &r.SizeDeduplicated, &r.NewestArchiveAt,
-		&r.HostKeyFingerprint)
+		&r.HostKeyFingerprint, &defaults)
+	r.Defaults = defaultPlanDefaults()
+	if defaults != "" {
+		var d PlanDefaults
+		if json.Unmarshal([]byte(defaults), &d) == nil && normalizePlanDefaults(&d) == nil {
+			r.Defaults = d
+		}
+	}
 	return r, err
 }
 
@@ -196,6 +205,8 @@ type repoInput struct {
 	Passphrase string `json:"passphrase"`
 	Init       bool   `json:"init"`
 	Encryption string `json:"encryption"`
+	// Defaults: Vorgaben für neue Pläne; fehlt es beim Ändern, bleiben die bisherigen.
+	Defaults *PlanDefaults `json:"defaults"`
 }
 
 func (m *Module) normalizeRepoInput(ctx context.Context, in *repoInput) error {
@@ -231,8 +242,12 @@ func nullID(id int64) any {
 }
 
 func (m *Module) insertRepo(ctx context.Context, in repoInput, planID int64, sealedPass string) (int64, error) {
-	res, err := m.db.ExecContext(ctx, `INSERT INTO backup_repositories(name, kind, url, ssh_key_id, passphrase, encryption, plan_id, created_at)
-		VALUES(?, ?, ?, ?, ?, ?, ?, ?)`, in.Name, in.Kind, in.URL, nullID(in.SSHKeyID), sealedPass, in.Encryption, nullID(planID), m.now().Unix())
+	defaults, err := defaultsJSON(in.Defaults)
+	if err != nil {
+		return 0, err
+	}
+	res, err := m.db.ExecContext(ctx, `INSERT INTO backup_repositories(name, kind, url, ssh_key_id, passphrase, encryption, plan_id, created_at, plan_defaults)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`, in.Name, in.Kind, in.URL, nullID(in.SSHKeyID), sealedPass, in.Encryption, nullID(planID), m.now().Unix(), defaults)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
 			return 0, errExists
@@ -240,6 +255,18 @@ func (m *Module) insertRepo(ctx context.Context, in repoInput, planID int64, sea
 		return 0, err
 	}
 	return res.LastInsertId()
+}
+
+// defaultsJSON speichert Vorgaben; ohne Angabe leer (dann gelten die der Installation).
+func defaultsJSON(d *PlanDefaults) (string, error) {
+	if d == nil {
+		return "", nil
+	}
+	if err := normalizePlanDefaults(d); err != nil {
+		return "", err
+	}
+	b, err := json.Marshal(d)
+	return string(b), err
 }
 
 // repoStats sind die Zahlen, die ein Abgleich mit borg info und borg list liefert.

@@ -25,3 +25,29 @@ func TestMessageAddsSSHError(t *testing.T) {
 		t.Fatalf("got %q", plain.message())
 	}
 }
+
+// Vorgaben eines Repositorys: ohne Angabe die der Installation, gespeichert geprüft.
+func TestRepoPlanDefaults(t *testing.T) {
+	if s, err := defaultsJSON(nil); err != nil || s != "" {
+		t.Fatalf("nil: %q %v", s, err)
+	}
+	d := &PlanDefaults{Prune: Prune{Daily: 30}, Excludes: []string{" sh:**/.cache ", ""}}
+	s, err := defaultsJSON(d)
+	if err != nil || d.Compression != "zlib" || len(d.Excludes) != 1 || d.Excludes[0] != "sh:**/.cache" {
+		t.Fatalf("got %q %+v %v", s, d, err)
+	}
+	if _, err := defaultsJSON(&PlanDefaults{Compression: "gzip"}); err == nil {
+		t.Fatal("bad compression accepted")
+	}
+	if _, err := defaultsJSON(&PlanDefaults{Prune: Prune{Daily: -1}}); err == nil {
+		t.Fatal("negative prune accepted")
+	}
+	// Alles 0 ist hier erlaubt (das Repository gibt dann nichts vor).
+	if _, err := defaultsJSON(&PlanDefaults{}); err != nil {
+		t.Fatal(err)
+	}
+	def := defaultPlanDefaults()
+	if def.Prune.Daily != 30 || def.Compression != "zlib" || len(def.Excludes) == 0 {
+		t.Fatalf("defaults %+v", def)
+	}
+}

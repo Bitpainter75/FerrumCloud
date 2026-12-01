@@ -313,3 +313,33 @@ describe('addSourcePath', () => {
     expect(addSourcePath('/nas/A\n/nas/B', '/nas/A')).toBe('/nas/A\n/nas/B')
   })
 })
+
+import { repoDefaultsForm, repoDefaultsBody, applyRepoDefaults, mergeExcludes, defaultExcludes, emptyPlan } from './backup.js'
+
+describe('repository defaults for new plans', () => {
+  it('starts a new repository with daily 30, the default exclusions and zlib', () => {
+    const f = repoDefaultsForm(null)
+    expect(f.prune).toEqual({ daily: '30', weekly: '0', monthly: '0', yearly: '0', within: '' })
+    expect(f.excludes.split('\n')).toEqual(defaultExcludes)
+    expect(f.compression).toBe('zlib')
+    expect(repoDefaultsBody(f)).toEqual({ prune: { daily: 30, weekly: 0, monthly: 0, yearly: 0, within: 0 }, excludes: defaultExcludes, compression: 'zlib' })
+  })
+  it('copies them into a new plan', () => {
+    const f = emptyPlan()
+    expect(f.compression).toBe('zlib')
+    applyRepoDefaults(f, { defaults: { prune: { daily: 7, within: 3 }, excludes: ['sh:**/x'], compression: 'lz4' } })
+    expect(f.prune).toEqual({ daily: '7', weekly: '0', monthly: '0', yearly: '0', within: '3' })
+    expect(f.excludes).toBe('sh:**/x')
+    expect(f.compression).toBe('lz4')
+    // Ohne Vorgabe zum Ausdünnen bleibt das Formular leer.
+    const g = emptyPlan()
+    applyRepoDefaults(g, { defaults: { prune: {}, excludes: [], compression: 'zlib' } })
+    expect(g.prune.daily).toBe('')
+  })
+  it('adds the default exclusions without duplicates', () => {
+    const out = mergeExcludes('sh:**/.cache\n*.iso').split('\n')
+    expect(out.filter((l) => l === 'sh:**/.cache')).toHaveLength(1)
+    expect(out).toContain('*.iso')
+    expect(out).toContain('sh:**/node_modules')
+  })
+})

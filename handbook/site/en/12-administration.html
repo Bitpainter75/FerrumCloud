@@ -145,7 +145,7 @@
 <h3 id="setting-up-in-three-steps">Setting up in three steps</h3>
 <ol>
 <li><strong>SSH keys</strong>: <strong>Generate key</strong> creates a new one. <strong>Copy public key</strong> and add it on the target, in <code>.ssh/authorized_keys</code> for a Storage Box. The page has a short guide for that. Use <strong>Import existing</strong> for an existing key without a passphrase.</li>
-<li><strong>Repository</strong>: <strong>Create new</strong> creates an empty repository, <strong>Attach existing</strong> uses one that already exists, including ones from other programs; the old archives stay readable, and FerrumCloud keeps backing up there. Enter the type (SSH or local folder), <strong>Address</strong>, <strong>SSH key</strong> and <strong>Passphrase</strong>, and check with <strong>Test connection</strong>.</li>
+<li><strong>Repository</strong>: <strong>Create new</strong> creates an empty repository, <strong>Attach existing</strong> uses one that already exists, including ones from other programs; the old archives stay readable, and FerrumCloud keeps backing up there. Enter the type (SSH or local folder), <strong>Address</strong>, <strong>SSH key</strong> and <strong>Passphrase</strong>, and check with <strong>Test connection</strong>. <strong>Defaults for new plans</strong> holds pruning (default: 30 daily archives), exclusions and compression (default zlib); a new plan on this repository takes them, and you change them in the plan afterwards.</li>
 <li><strong>Plan</strong>: <strong>New plan</strong> sets what is backed up and where to.</li>
 </ol>
 <blockquote>
@@ -157,9 +157,9 @@
 <li><strong>Target</strong>: <strong>One repository for everything</strong>, or <strong>One repository per folder</strong> below a <strong>Base address</strong>. With the second kind, <strong>Create missing repositories</strong> lets FerrumCloud create new ones as needed.</li>
 <li><strong>Sources</strong>: a <strong>Fixed list of folders</strong>, or all folders below a <strong>Root folder</strong>, either only certain ones (<strong>allow list</strong>) or all except certain ones (<strong>deny list</strong>). The <strong>Preview</strong> shows which folders are found right now. You don&#39;t need to know the path: <strong>Choose from files</strong> opens the folder picker of the files and fills in the path where the folder lives on the server (such as <code>/nas/Photos</code>).</li>
 <li><strong>Back up FerrumCloud itself</strong>: includes FerrumCloud&#39;s data directory, with <code>secret.key</code> and a fresh snapshot of the database taken right before every backup.</li>
-<li><strong>Excludes and compression</strong>, plus the <strong>Archive name</strong>.</li>
+<li><strong>Excludes and compression</strong>, plus the <strong>Archive name</strong>. One pattern per line, such as <code>sh:**/.cache</code> for every <code>.cache</code> folder with its contents; a new plan starts with a list of common exclusions (caches, <code>node_modules</code>, <code>@eaDir</code>, <code>#snapshot</code>, trash folders, <code>Thumbs.db</code>, <code>tmp</code>), and <strong>Add default exclusions</strong> adds missing ones.</li>
 <li><strong>Schedule</strong>: <strong>Daily</strong> or <strong>Weekly</strong> at a set time, or <strong>Manual only</strong>.</li>
-<li><strong>Pruning</strong>: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. There is deliberately no default.</li>
+<li><strong>Pruning</strong>: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. The values come from the repository&#39;s defaults; otherwise they&#39;re empty and required.</li>
 <li><strong>Check repositories (borg check)</strong>: <strong>Monthly</strong>, <strong>Weekly</strong> or <strong>Never</strong>, each time right after a scheduled backup.</li>
 </ul>
 <p>A run shows its progress live, with a log. FerrumCloud clears stuck locks first and retries the backup up to three times on temporary errors. Afterwards it prunes and frees space. If a run fails or ends with warnings, every administrator gets a notification.</p>

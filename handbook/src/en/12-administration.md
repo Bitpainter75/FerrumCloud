@@ -92,7 +92,7 @@ FerrumCloud backs up the server itself, with BorgBackup: to a Hetzner Storage Bo
 ### Setting up in three steps
 
 1. **SSH keys**: **Generate key** creates a new one. **Copy public key** and add it on the target, in `.ssh/authorized_keys` for a Storage Box. The page has a short guide for that. Use **Import existing** for an existing key without a passphrase.
-2. **Repository**: **Create new** creates an empty repository, **Attach existing** uses one that already exists, including ones from other programs; the old archives stay readable, and FerrumCloud keeps backing up there. Enter the type (SSH or local folder), **Address**, **SSH key** and **Passphrase**, and check with **Test connection**.
+2. **Repository**: **Create new** creates an empty repository, **Attach existing** uses one that already exists, including ones from other programs; the old archives stay readable, and FerrumCloud keeps backing up there. Enter the type (SSH or local folder), **Address**, **SSH key** and **Passphrase**, and check with **Test connection**. **Defaults for new plans** holds pruning (default: 30 daily archives), exclusions and compression (default zlib); a new plan on this repository takes them, and you change them in the plan afterwards.
 3. **Plan**: **New plan** sets what is backed up and where to.
 
 > **Tip:** Right after creating a repository, save its repository key with **Export key** and keep it together with the passphrase in a separate place. Without both, nobody can get at the backup any more, including you.
@@ -104,9 +104,9 @@ A plan has several parts:
 - **Target**: **One repository for everything**, or **One repository per folder** below a **Base address**. With the second kind, **Create missing repositories** lets FerrumCloud create new ones as needed.
 - **Sources**: a **Fixed list of folders**, or all folders below a **Root folder**, either only certain ones (**allow list**) or all except certain ones (**deny list**). The **Preview** shows which folders are found right now. You don't need to know the path: **Choose from files** opens the folder picker of the files and fills in the path where the folder lives on the server (such as `/nas/Photos`).
 - **Back up FerrumCloud itself**: includes FerrumCloud's data directory, with `secret.key` and a fresh snapshot of the database taken right before every backup.
-- **Excludes and compression**, plus the **Archive name**.
+- **Excludes and compression**, plus the **Archive name**. One pattern per line, such as `sh:**/.cache` for every `.cache` folder with its contents; a new plan starts with a list of common exclusions (caches, `node_modules`, `@eaDir`, `#snapshot`, trash folders, `Thumbs.db`, `tmp`), and **Add default exclusions** adds missing ones.
 - **Schedule**: **Daily** or **Weekly** at a set time, or **Manual only**.
-- **Pruning**: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. There is deliberately no default.
+- **Pruning**: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. The values come from the repository's defaults; otherwise they're empty and required.
 - **Check repositories (borg check)**: **Monthly**, **Weekly** or **Never**, each time right after a scheduled backup.
 
 A run shows its progress live, with a log. FerrumCloud clears stuck locks first and retries the backup up to three times on temporary errors. Afterwards it prunes and frees space. If a run fails or ends with warnings, every administrator gets a notification.

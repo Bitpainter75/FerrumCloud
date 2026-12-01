@@ -6,7 +6,7 @@
   import Icon from '../Icon.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import { get } from '../../lib/api.js'
-  import { listKeys, createPlan, updatePlan, previewPlan, emptyPlan, planForm, planBody, planErrors, sourcePath, addSourcePath, weekdayName, compressions, checkIntervals, backupPath } from '../../lib/backup.js'
+  import { listKeys, createPlan, updatePlan, previewPlan, emptyPlan, planForm, planBody, planErrors, sourcePath, addSourcePath, applyRepoDefaults, mergeExcludes, weekdayName, compressions, checkIntervals, backupPath } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
 
@@ -131,7 +131,7 @@
 
       {#if f.mode === 'single'}
         <label class:bad={bad('repositoryId')}>{t('backup.plan.repository')}
-          <select bind:value={f.repositoryId}>
+          <select bind:value={f.repositoryId} onchange={() => !id && applyRepoDefaults(f, repositories.find((r) => r.id === Number(f.repositoryId)))}>
             <option value={0}>{t('backup.choose')}</option>
             {#each singleRepos as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
           </select>
@@ -239,9 +239,12 @@
     <fieldset>
       <legend>{t('backup.plan.options')}</legend>
       <label>{t('backup.plan.excludes')}
-        <textarea bind:value={f.excludes} rows="3" placeholder={'*/@eaDir\n*.tmp\n*/.cache'}></textarea>
+        <textarea bind:value={f.excludes} rows="6" class="bk-mono"></textarea>
       </label>
-      <p class="hint">{t('backup.plan.excludesHint')}</p>
+      <div class="pick-row">
+        <p class="hint">{t('backup.plan.excludesHint')}</p>
+        <button type="button" onclick={() => (f.excludes = mergeExcludes(f.excludes))}>{t('backup.plan.addDefaultExcludes')}</button>
+      </div>
       <div class="bk-cols">
         <label>{t('backup.plan.compression')}
           <select bind:value={f.compression}>

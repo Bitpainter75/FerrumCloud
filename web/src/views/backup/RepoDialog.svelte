@@ -4,7 +4,7 @@
   import { onMount, untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
-  import { listKeys, createRepository, updateRepository, testRepository, repoErrors, encryptions, backupPath } from '../../lib/backup.js'
+  import { listKeys, createRepository, updateRepository, testRepository, repoErrors, encryptions, backupPath, compressions, repoDefaultsForm, repoDefaultsBody, mergeExcludes } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
@@ -22,6 +22,8 @@
       init,
     })),
   )
+  // Vorgaben für neue Pläne auf diesem Repository (Ausdünnen, Ausschlüsse, Kompression).
+  let d = $state(untrack(() => repoDefaultsForm(repo)))
   let keys = $state([])
   let invalid = $state([])
   let error = $state('')
@@ -36,7 +38,14 @@
   const bad = (k) => invalid.includes(k)
 
   function body() {
-    const b = { name: f.name.trim(), kind: f.kind, url: f.url.trim(), sshKeyId: f.kind === 'ssh' ? Number(f.sshKeyId) : 0, passphrase: f.passphrase }
+    const b = {
+      name: f.name.trim(),
+      kind: f.kind,
+      url: f.url.trim(),
+      sshKeyId: f.kind === 'ssh' ? Number(f.sshKeyId) : 0,
+      passphrase: f.passphrase,
+      defaults: repoDefaultsBody(d),
+    }
     if (!repo) {
       b.init = !!f.init
       if (f.init) b.encryption = f.encryption
@@ -129,6 +138,29 @@
       <p class="bk-note warn">{t('backup.repo.exportWarning')}</p>
     {/if}
 
+    <fieldset>
+      <legend>{t('backup.repo.defaults')}</legend>
+      <p class="hint" style="margin-top: 0">{t('backup.repo.defaultsHint')}</p>
+      <div class="bk-cols4">
+        {#each ['daily', 'weekly', 'monthly', 'yearly'] as k (k)}
+          <label>{t('backup.prune.' + k)}<input type="number" min="0" step="1" bind:value={d.prune[k]} /></label>
+        {/each}
+      </div>
+      <label>{t('backup.prune.within')}<input type="number" min="0" step="1" bind:value={d.prune.within} placeholder="0" /></label>
+      <label>{t('backup.plan.excludes')}
+        <textarea bind:value={d.excludes} rows="6" class="bk-mono"></textarea>
+      </label>
+      <div class="pick-row">
+        <p class="hint">{t('backup.plan.excludesHint')}</p>
+        <button type="button" onclick={() => (d.excludes = mergeExcludes(d.excludes))}>{t('backup.plan.addDefaultExcludes')}</button>
+      </div>
+      <label>{t('backup.plan.compression')}
+        <select bind:value={d.compression}>
+          {#each compressions as c (c)}<option value={c}>{c}</option>{/each}
+        </select>
+      </label>
+    </fieldset>
+
     {#if test}
       <div class="bk-note" class:danger={!test.ok}>
         <strong>{test.ok ? t('backup.repo.testOk', { n: test.archives ?? 0 }) : t('backup.repo.testFailed')}</strong>
@@ -150,6 +182,17 @@
 </Dialog>
 
 <style>
+  .pick-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pick-row button {
+    flex: none;
+  }
+
   .linkbtn {
     border: none;
     background: none;

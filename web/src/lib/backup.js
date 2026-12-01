@@ -240,8 +240,8 @@ export function emptyPlan() {
     repositoryId: 0,
     base: { kind: 'ssh', url: '', sshKeyId: 0, passphrase: '' },
     selection: { mode: 'list', paths: '', root: '', names: '', depth: 2 },
-    excludes: '',
-    compression: 'zstd,3',
+    excludes: defaultExcludes.join('\n'),
+    compression: 'zlib',
     archiveTemplate: '{folder}-{now}',
     schedule: { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly' },
     prune: { daily: '', weekly: '', monthly: '', yearly: '', within: '' },
@@ -267,7 +267,7 @@ export function planForm(p) {
     depth: s.depth || 2,
   }
   f.excludes = joinLines(p.excludes)
-  f.compression = p.compression || 'zstd,3'
+  f.compression = p.compression || 'zlib'
   f.archiveTemplate = p.archiveTemplate || '{folder}-{now}'
   f.schedule = { kind: 'daily', time: '03:00', weekday: 1, check: 'monthly', ...(p.schedule || {}) }
   if (!f.schedule.check) f.schedule.check = 'monthly'
@@ -421,4 +421,71 @@ export function addSourcePath(text, path) {
   const lines = (text || '').split('\n').map((l) => l.trim()).filter(Boolean)
   if (!lines.includes(path)) lines.push(path)
   return lines.join('\n')
+}
+
+// defaultExcludes: Zwischenspeicher, Abhängigkeiten, Papierkörbe und Vorschauordner des NAS (wie
+// DefaultExcludes im Server). Schreibweise sh: mit ** über beliebig viele Ordner; ein Treffer auf
+// einen Ordner schließt alles darin aus.
+export const defaultExcludes = [
+  'sh:**/.cache',
+  'sh:**/Library/Caches',
+  'sh:**/node_modules',
+  'sh:**/__pycache__',
+  'sh:**/.git/objects',
+  'sh:**/@eaDir',
+  'sh:**/#snapshot',
+  'sh:**/#recycle',
+  'sh:**/.Trash-*',
+  'sh:**/.stfolder',
+  'sh:**/Thumbs.db',
+  'sh:**/.DS_Store',
+  'sh:**/tmp',
+]
+
+// mergeExcludes ergänzt die Standard-Ausschlüsse, ohne vorhandene doppelt zu nennen.
+export function mergeExcludes(text, extra = defaultExcludes) {
+  return extra.reduce((acc, e) => addSourcePath(acc, e), text || '')
+}
+
+const numText = (n) => (n ? String(n) : '0')
+
+// repoDefaultsForm: Vorgaben eines Repositorys für neue Pläne als Formular. Ohne Repository
+// (neu) die der Installation: täglich 30, Ausschlüsse wie oben, zlib.
+export function repoDefaultsForm(repo) {
+  const d = repo?.defaults || { prune: { daily: 30 }, excludes: defaultExcludes, compression: 'zlib' }
+  const p = d.prune || {}
+  return {
+    prune: {
+      daily: numText(p.daily),
+      weekly: numText(p.weekly),
+      monthly: numText(p.monthly),
+      yearly: numText(p.yearly),
+      within: p.within ? String(p.within) : '',
+    },
+    excludes: (d.excludes || []).join('\n'),
+    compression: d.compression || 'zlib',
+  }
+}
+
+// repoDefaultsBody: Formular zurück in den Körper ("defaults" beim Speichern des Repositorys).
+export function repoDefaultsBody(f) {
+  const n = (v) => Math.max(0, Math.trunc(Number(v) || 0))
+  return {
+    prune: { daily: n(f.prune.daily), weekly: n(f.prune.weekly), monthly: n(f.prune.monthly), yearly: n(f.prune.yearly), within: n(f.prune.within) },
+    excludes: lines(f.excludes),
+    compression: f.compression || 'zlib',
+  }
+}
+
+// applyRepoDefaults übernimmt die Vorgaben eines Repositorys in das Formular eines neuen Plans.
+// Ausdünnen nur, wenn das Repository dafür etwas vorgibt.
+export function applyRepoDefaults(f, repo) {
+  const d = repo?.defaults
+  if (!d) return
+  const p = d.prune || {}
+  if ((p.daily || 0) + (p.weekly || 0) + (p.monthly || 0) + (p.yearly || 0) + (p.within || 0) > 0) {
+    f.prune = { daily: numText(p.daily), weekly: numText(p.weekly), monthly: numText(p.monthly), yearly: numText(p.yearly), within: p.within ? String(p.within) : '' }
+  }
+  f.excludes = (d.excludes || []).join('\n')
+  if (d.compression) f.compression = d.compression
 }

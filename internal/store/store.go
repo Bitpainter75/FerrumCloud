@@ -1420,4 +1420,9 @@ ALTER TABLE documents ADD COLUMN ocr_error_detail TEXT NOT NULL DEFAULT '';
 ALTER TABLE sites ADD COLUMN custom_css TEXT NOT NULL DEFAULT '';
 ALTER TABLE trash_sites ADD COLUMN custom_css TEXT NOT NULL DEFAULT '';
 `,
+	// 37: Vorgaben eines Backup-Repositorys für neue Pläne darauf (Ausdünnen, Ausschlüsse,
+	// Kompression) als JSON; leer heißt die Vorgaben der Installation.
+	`
+ALTER TABLE backup_repositories ADD COLUMN plan_defaults TEXT NOT NULL DEFAULT '';
+`,
 }

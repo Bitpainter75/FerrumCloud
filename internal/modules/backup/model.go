@@ -23,22 +23,101 @@ type SSHKey struct {
 }
 
 type Repository struct {
-	ID                 int64  `json:"id"`
-	Name               string `json:"name"`
-	Kind               string `json:"kind"`
-	URL                string `json:"url"`
-	SSHKeyID           int64  `json:"sshKeyId"`
-	HasPassphrase      bool   `json:"hasPassphrase"`
-	Encryption         string `json:"encryption"`
-	PlanID             int64  `json:"planId"`
-	LastCheck          int64  `json:"lastCheck"`
-	LastOK             int64  `json:"lastOk"`
-	LastError          string `json:"lastError"`
-	Archives           int64  `json:"archives"`
-	SizeOriginal       int64  `json:"sizeOriginal"`
-	SizeDeduplicated   int64  `json:"sizeDeduplicated"`
-	NewestArchiveAt    int64  `json:"newestArchiveAt"`
-	HostKeyFingerprint string `json:"hostKeyFingerprint"`
+	ID                 int64        `json:"id"`
+	Name               string       `json:"name"`
+	Kind               string       `json:"kind"`
+	URL                string       `json:"url"`
+	SSHKeyID           int64        `json:"sshKeyId"`
+	HasPassphrase      bool         `json:"hasPassphrase"`
+	Encryption         string       `json:"encryption"`
+	PlanID             int64        `json:"planId"`
+	LastCheck          int64        `json:"lastCheck"`
+	LastOK             int64        `json:"lastOk"`
+	LastError          string       `json:"lastError"`
+	Archives           int64        `json:"archives"`
+	SizeOriginal       int64        `json:"sizeOriginal"`
+	SizeDeduplicated   int64        `json:"sizeDeduplicated"`
+	NewestArchiveAt    int64        `json:"newestArchiveAt"`
+	HostKeyFingerprint string       `json:"hostKeyFingerprint"`
+	Defaults           PlanDefaults `json:"defaults"`
+}
+
+// PlanDefaults sind die Vorgaben eines Repositorys für neue Pläne darauf. Die Oberfläche
+// übernimmt sie beim Anlegen eines Plans ins Formular; danach gehören die Werte dem Plan.
+type PlanDefaults struct {
+	Prune       Prune    `json:"prune"`
+	Excludes    []string `json:"excludes"`
+	Compression string   `json:"compression"`
+}
+
+// DefaultExcludes: Zwischenspeicher, Abhängigkeiten, Papierkörbe und Vorschauordner des NAS.
+// Schreibweise sh: (** über beliebig viele Ordner); ein Treffer auf einen Ordner schließt alles
+// darin aus. Achtung bei sh:**/tmp: greift auch, wenn ein Ordner OBERHALB einer Quelle tmp heißt.
+var DefaultExcludes = []string{
+	"sh:**/.cache",
+	"sh:**/Library/Caches",
+	"sh:**/node_modules",
+	"sh:**/__pycache__",
+	"sh:**/.git/objects",
+	"sh:**/@eaDir",
+	"sh:**/#snapshot",
+	"sh:**/#recycle",
+	"sh:**/.Trash-*",
+	"sh:**/.stfolder",
+	"sh:**/Thumbs.db",
+	"sh:**/.DS_Store",
+	"sh:**/tmp",
+}
+
+func defaultPlanDefaults() PlanDefaults {
+	return PlanDefaults{
+		Prune:       Prune{Daily: 30},
+		Excludes:    append([]string{}, DefaultExcludes...),
+		Compression: defaultCompression,
+	}
+}
+
+// cleanExcludes prüft Ausschlüsse (höchstens 200, je 1024 Zeichen) und wirft leere weg.
+func cleanExcludes(in []string) ([]string, error) {
+	if len(in) > 200 {
+		return nil, badRequest("invalid_excludes")
+	}
+	out := []string{}
+	for _, e := range in {
+		e = strings.TrimSpace(e)
+		if e == "" {
+			continue
+		}
+		if !validText(e, 1024) {
+			return nil, badRequest("invalid_excludes")
+		}
+		out = append(out, e)
+	}
+	return out, nil
+}
+
+func normalizePlanDefaults(d *PlanDefaults) error {
+	excl, err := cleanExcludes(d.Excludes)
+	if err != nil {
+		return err
+	}
+	d.Excludes = excl
+	if d.Compression == "" {
+		d.Compression = defaultCompression
+	}
+	if !compressionRe.MatchString(d.Compression) {
+		return badRequest("invalid_compression")
+	}
+	// Anders als am Plan darf hier alles 0 sein: dann gibt das Repository nichts vor.
+	for _, n := range []int{d.Prune.Daily, d.Prune.Weekly, d.Prune.Monthly, d.Prune.Yearly} {
+		if n < 0 || n > maxPrune {
+			return badRequest("invalid_prune")
+		}
+	}
+	if d.Prune.Within < 0 || d.Prune.Within > maxPruneWithin {
+		return badRequest("invalid_prune")
+	}
+	return nil
 }
 
 // Prune: wie viele Archive je Zeitraum bleiben. Within behält zusätzlich alle Archive der
@@ -281,7 +360,7 @@ var compressionRe = regexp.MustCompile(`^(none|lz4|zstd(,([1-9]|1[0-9]|2[0-2]))?
 var timeRe = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
 const (
-	defaultCompression = "lz4"
+	defaultCompression = "zlib"
 	defaultTemplate    = "{folder}-{now}"
 	maxPrune           = 10000
 	maxPruneWithin     = 3650
@@ -428,19 +507,9 @@ func normalizePlan(p *Plan) error {
 	if err := validateSelection(&p.Selection); err != nil {
 		return err
 	}
-	if len(p.Excludes) > 200 {
-		return badRequest("invalid_excludes")
-	}
-	excl := []string{}
-	for _, e := range p.Excludes {
-		e = strings.TrimSpace(e)
-		if e == "" {
-			continue
-		}
-		if !validText(e, 1024) {
-			return badRequest("invalid_excludes")
-		}
-		excl = append(excl, e)
+	excl, err := cleanExcludes(p.Excludes)
+	if err != nil {
+		return err
 	}
 	p.Excludes = excl
 	if p.Compression == "" {

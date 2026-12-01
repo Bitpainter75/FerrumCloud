@@ -327,7 +327,7 @@ func TestRunSequence(t *testing.T) {
 	create := calls[2]
 	args := strings.Join(create.Args, " ")
 	if !strings.Contains(args, "/srv/borg/docs::docs-") || !strings.HasSuffix(args, filepath.Join(src, "docs")) ||
-		!strings.Contains(args, "--compression lz4") || !strings.Contains(args, "--log-json") {
+		!strings.Contains(args, "--compression zlib") || !strings.Contains(args, "--log-json") {
 		t.Fatalf("create args: %v", create.Args)
 	}
 	prune := strings.Join(calls[3].Args, " ")

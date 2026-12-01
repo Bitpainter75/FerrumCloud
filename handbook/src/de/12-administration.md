@@ -92,7 +92,7 @@ FerrumCloud sichert den Server selbst, mit BorgBackup: auf eine Hetzner Storage 
 ### Einrichten in drei Schritten
 
 1. **SSH-Schlüssel**: **Schlüssel erzeugen** legt einen neuen an. **Öffentlichen Schlüssel kopieren** und auf dem Ziel eintragen, bei der Storage Box in `.ssh/authorized_keys`. Die Seite hat dafür eine kurze Anleitung. Einen vorhandenen Schlüssel ohne Kennwort bindest du mit **Vorhandenen einbinden** ein.
-2. **Repository**: **Neues anlegen** legt ein leeres Repository an, **Vorhandenes einbinden** nutzt eines, das es schon gibt, auch aus anderen Programmen; die alten Archive bleiben lesbar, und FerrumCloud sichert dort weiter. Du gibst Art (SSH oder lokaler Ordner), **Adresse**, **SSH-Schlüssel** und **Passphrase** an und prüfst mit **Verbindung testen**.
+2. **Repository**: **Neues anlegen** legt ein leeres Repository an, **Vorhandenes einbinden** nutzt eines, das es schon gibt, auch aus anderen Programmen; die alten Archive bleiben lesbar, und FerrumCloud sichert dort weiter. Du gibst Art (SSH oder lokaler Ordner), **Adresse**, **SSH-Schlüssel** und **Passphrase** an und prüfst mit **Verbindung testen**. Unter **Vorgaben für neue Pläne** stehen Ausdünnen (Vorgabe: 30 tägliche Archive), Ausschlüsse und Kompression (Vorgabe zlib); ein neuer Plan auf diesem Repository übernimmt sie, im Plan änderst du sie danach.
 3. **Plan**: **Neuer Plan** legt fest, was gesichert wird und wohin.
 
 > **Tipp:** Nach dem Anlegen eines Repositorys gleich mit **Schlüssel exportieren** den Repository-Schlüssel sichern und zusammen mit der Passphrase getrennt aufbewahren. Ohne beides kommt niemand mehr an die Sicherung, auch du nicht.
@@ -104,9 +104,9 @@ Ein Plan hat mehrere Teile:
 - **Ziel**: **Ein Repository für alles**, oder **Je Ordner ein Repository** unter einer **Basisadresse**. Bei der zweiten Art legt FerrumCloud mit **Fehlende Repositorys anlegen** auf Wunsch neue an.
 - **Quellen**: eine **Feste Liste von Ordnern**, oder alle Ordner unterhalb eines **Wurzelordners**, wahlweise nur bestimmte (**Weißliste**) oder alle außer bestimmten (**Schwarzliste**). Die **Vorschau** zeigt, welche Ordner gerade gefunden werden. Den Pfad musst du nicht kennen: **Aus der Ablage wählen** öffnet die Ordnerwahl der Ablage und setzt den Pfad ein, unter dem der Ordner auf dem Server liegt (etwa `/nas/Fotos`).
 - **FerrumCloud selbst sichern**: nimmt das Datenverzeichnis von FerrumCloud mit, samt `secret.key` und einem frischen Schnappschuss der Datenbank, der unmittelbar vor jeder Sicherung entsteht.
-- **Ausschlüsse und Kompression**, dazu der **Name der Archive**.
+- **Ausschlüsse und Kompression**, dazu der **Name der Archive**. Ein Muster je Zeile, etwa `sh:**/.cache` für jeden Ordner `.cache` samt Inhalt; ein neuer Plan beginnt mit einer Liste üblicher Ausschlüsse (Zwischenspeicher, `node_modules`, `@eaDir`, `#snapshot`, Papierkörbe, `Thumbs.db`, `tmp`), **Standard-Ausschlüsse ergänzen** fügt fehlende hinzu.
 - **Zeitplan**: **Täglich** oder **Wöchentlich** zu einer Uhrzeit, oder **Nur von Hand**.
-- **Ausdünnen**: wie viele tägliche, wöchentliche, monatliche und jährliche Archive bleiben, dazu wahlweise alle der letzten Tage. Eine Vorgabe gibt es bewusst nicht.
+- **Ausdünnen**: wie viele tägliche, wöchentliche, monatliche und jährliche Archive bleiben, dazu wahlweise alle der letzten Tage. Die Werte kommen aus den Vorgaben des Repositorys, sonst fehlen sie und sind Pflicht.
 - **Repositorys prüfen (borg check)**: **Monatlich**, **Wöchentlich** oder **Nie**, jeweils direkt nach einer geplanten Sicherung.
 
 Ein Lauf zeigt seinen Fortschritt live, mit Protokoll. Hängende Sperren räumt FerrumCloud vorher auf, und bei vorübergehenden Fehlern versucht es die Sicherung bis zu dreimal. Danach dünnt es aus und gibt Platz frei. Scheitert ein Lauf oder endet er mit Warnungen, bekommen alle Administratoren einen Hinweis.
