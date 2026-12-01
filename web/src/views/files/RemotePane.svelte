@@ -521,17 +521,22 @@
     font-weight: 600;
   }
 
+  /* Rahmen nach innen (outline-offset): sonst lag die obere Kante der ersten Zeile unter der
+     festen Spaltenüberschrift und war abgeschnitten. */
   .crow.cursor {
     background: var(--accent-soft);
     outline: 1px solid var(--accent);
+    outline-offset: -1px;
   }
 
   .crow.cursor-idle {
     outline: 1px dashed var(--border);
+    outline-offset: -1px;
   }
 
   .crow.drop {
     outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
 
   .job {
