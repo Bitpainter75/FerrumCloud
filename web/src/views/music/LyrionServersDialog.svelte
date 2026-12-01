@@ -94,7 +94,7 @@
         <button type="button" onclick={test} disabled={busy || !edit.url}>{t('lyrion.test')}</button>
         <span class="grow"></span>
         <button type="button" onclick={() => (edit = null)}>{t('lyrion.cancel')}</button>
-        <button type="submit" class="primary" disabled={busy || !edit.name || !edit.url}>{t('lyrion.save')}</button>
+        <button type="submit" class="accent" disabled={busy || !edit.name || !edit.url}>{t('lyrion.save')}</button>
       </div>
     </form>
   {:else}
@@ -111,7 +111,7 @@
     {/each}
     {#if error}<p class="error">{error}</p>{/if}
     <div class="btns">
-      <button class="primary" onclick={startNew} disabled={list.length >= MAX}><Icon name="plus" size={16} /> {t('lyrion.addServer')}</button>
+      <button class="accent" onclick={startNew} disabled={list.length >= MAX}><Icon name="plus" size={16} /> {t('lyrion.addServer')}</button>
       {#if list.length >= MAX}<span class="dim small">{t('lyrion.maxServers', { n: MAX })}</span>{/if}
     </div>
   {/if}

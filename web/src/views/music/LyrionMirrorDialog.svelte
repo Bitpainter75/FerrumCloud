@@ -148,7 +148,7 @@
     <div class="btns">
       <span class="grow"></span>
       <button onclick={onclose}>{t('lyrion.close')}</button>
-      <button class="primary" disabled={!plan || busy || (!plan.download && !plan.remove)} onclick={start}>{t('lyrion.mirrorStart')}</button>
+      <button class="accent" disabled={!plan || busy || (!plan.download && !plan.remove)} onclick={start}>{t('lyrion.mirrorStart')}</button>
     </div>
   {/if}
 </Dialog>

@@ -364,7 +364,7 @@
         </div>
       </div>
       <div class="foot">
-        <button class="primary" disabled={busy} onclick={save}>{t('tags.apply')}</button>
+        <button class="accent" disabled={busy} onclick={save}>{t('tags.apply')}</button>
       </div>
     </section>
   {/if}

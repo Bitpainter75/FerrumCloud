@@ -720,7 +720,7 @@
           <p class="dim">{[a.year, t('music.tracksCount', { n: (album.tracks || []).length }), formatTime(albumTotal), a.plays ? t('music.playsCount', { n: a.plays }) : ''].filter(Boolean).join(' · ')}</p>
           <Rating rating={a.rating || 0} favorite={!!a.favorite} size={18} onrate={(n) => rateAlbum({ rating: n })} onfav={(v) => rateAlbum({ favorite: v })} />
           <div class="abtns">
-            <button class="primary" onclick={() => playAlbum(0)}><Icon name="play" size={16} /> {t('music.playAll')}</button>
+            <button class="accent" onclick={() => playAlbum(0)}><Icon name="play" size={16} /> {t('music.playAll')}</button>
             <button onclick={() => playAlbum(0, true)}><Icon name="shuffle" size={16} /> {t('music.shufflePlay')}</button>
             <button onclick={() => enqueue(albumTracks())}><Icon name="queue-music" size={16} /> {t('music.addQueue')}</button>
             <button onclick={() => addToList(albumTracks())}><Icon name="plus" size={16} /> {t('music.addList')}</button>
@@ -758,7 +758,7 @@
   {:else if list}
     <section class="listview">
       <div class="lhead">
-        <button class="primary" disabled={!(list.items || []).length} onclick={() => playList(listTracks(list), 0)}><Icon name="play" size={16} /> {t('music.playAll')}</button>
+        <button class="accent" disabled={!(list.items || []).length} onclick={() => playList(listTracks(list), 0)}><Icon name="play" size={16} /> {t('music.playAll')}</button>
         <button disabled={!(list.items || []).length} onclick={() => playList(listTracks(list), 0, { shuffle: true })}><Icon name="shuffle" size={16} /> {t('music.shufflePlay')}</button>
         <button onclick={renameList}>{t('music.rename')}</button>
         <a class="button" href={playlistExportUrl(list.id)} download>{t('music.export')}</a>
@@ -808,7 +808,7 @@
       <Icon name="folder" size={32} />
       <h2>{t('roots.emptyTitle')}</h2>
       <p class="dim">{t('roots.emptyText')}</p>
-      <button class="primary" onclick={() => go('/music?tab=roots')}>{t('roots.pick')}</button>
+      <button class="accent" onclick={() => go('/music?tab=roots')}>{t('roots.pick')}</button>
     </div>
   {:else if tab === 'artists' && !artist}
     {#if artists.length}

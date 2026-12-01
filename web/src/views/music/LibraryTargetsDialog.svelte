@@ -63,7 +63,7 @@
   <div class="btns">
     <span class="grow"></span>
     <button onclick={onclose}>{t('libroots.cancel')}</button>
-    <button class="primary" disabled={busy} onclick={save}>{t('libroots.save')}</button>
+    <button class="accent" disabled={busy} onclick={save}>{t('libroots.save')}</button>
   </div>
 </Dialog>
 

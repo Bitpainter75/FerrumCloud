@@ -218,7 +218,7 @@
       <Icon name="folder" size={32} />
       <h2>{t('books.roots.emptyTitle')}</h2>
       <p class="dim">{t('books.roots.emptyText')}</p>
-      <button class="primary" onclick={() => navigate('/books?tab=roots')}>{t('books.roots.pick')}</button>
+      <button class="accent" onclick={() => navigate('/books?tab=roots')}>{t('books.roots.pick')}</button>
     </div>
   {:else if loading && items.length === 0}
     <p class="dim">{t('app.loading')}</p>

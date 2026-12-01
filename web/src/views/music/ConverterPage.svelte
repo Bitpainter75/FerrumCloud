@@ -281,7 +281,7 @@
         <select bind:value={mode} disabled={running} aria-label={t('conv.mode')}>
           {#each convModes as m (m)}<option value={m}>{t('conv.mode.' + m)}</option>{/each}
         </select>
-        <button class="primary" disabled={!checked.length || running} onclick={start}>{t('conv.start')}</button>
+        <button class="accent" disabled={!checked.length || running} onclick={start}>{t('conv.start')}</button>
       </div>
     </div>
   {/if}

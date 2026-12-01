@@ -89,7 +89,7 @@
         <button disabled={busy} onclick={() => act('tentative')}>{t('mailclient.invite.tentative')}</button>
         <button disabled={busy} onclick={() => act('decline')}><Icon name="close" size={16} /> {t('mailclient.invite.decline')}</button>
       {:else if kind === 'reply'}
-        <button disabled={busy} onclick={() => act('apply')}>{t('mailclient.invite.applyReply')}</button>
+        <button class="accent" disabled={busy} onclick={() => act('apply')}>{t('mailclient.invite.applyReply')}</button>
       {:else}
         <button disabled={busy} onclick={() => act('apply')}><Icon name="trash" size={16} /> {t('mailclient.invite.applyCancel')}</button>
       {/if}

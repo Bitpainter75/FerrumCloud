@@ -192,7 +192,7 @@
         {#if a.artistId}<button class="link artist" onclick={() => go({ artist: a.artistId })}>{a.artist}</button>{:else}<p class="artist">{a.artist}</p>{/if}
         <p class="dim">{[a.year || '', t('music.tracksCount', { n: album.tracks.length }), formatTime(albumTotal), server.name].filter(Boolean).join(' · ')}</p>
         <div class="abtns">
-          <button class="primary" onclick={() => play(a.id, 0)}><Icon name="play" size={16} /> {onDevice ? t('lyrion.playOnDevice', { name: player.remote.name }) : t('music.playAll')}</button>
+          <button class="accent" onclick={() => play(a.id, 0)}><Icon name="play" size={16} /> {onDevice ? t('lyrion.playOnDevice', { name: player.remote.name }) : t('music.playAll')}</button>
           <button onclick={() => play(a.id, 0, true)}><Icon name="shuffle" size={16} /> {t('music.shufflePlay')}</button>
           <button onclick={() => queueAlbum(a.id)}><Icon name="queue-music" size={16} /> {t('music.addQueue')}</button>
           <button class:on={a.favorite} onclick={() => toggleFav(a)}><Icon name="star" weight={a.favorite ? 'fill' : 'regular'} size={16} /> {a.favorite ? t('lyrion.unfavorite') : t('lyrion.favorite')}</button>
