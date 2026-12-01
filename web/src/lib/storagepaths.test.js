@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { insertAt, placeholderToken, layoutOf, docsPrefKey, tileWidth, storagePathName, placeholders, autoStoragePath, soleStoragePath } from './storagepaths.js'
+import { insertAt, placeholderToken, layoutOf, docsPrefKey, tileWidth, storagePathName, placeholders, autoStoragePath, soleStoragePath, targetPreviewRequest, targetKey, targetDisplay, bulkPreviewRequest } from './storagepaths.js'
 
 describe('storage paths', () => {
   it('inserts a placeholder at the selection', () => {
@@ -86,5 +86,50 @@ describe('autoStoragePath', () => {
     expect(soleStoragePath([])).toBe(0)
     expect(soleStoragePath([{ id: 3 }])).toBe(3)
     expect(soleStoragePath([{ id: 3 }, { id: 4 }])).toBe(0)
+  })
+})
+
+describe('target preview', () => {
+  it('builds the request from the card', () => {
+    const doc = { id: 7, areaId: 2, path: 'Eingang/a.pdf' }
+    expect(targetPreviewRequest(doc, { title: ' Brief ', correspondentId: 3, docTypeId: 0, date: '2026-01-02', tagIds: [5], storagePathId: '4' })).toEqual({
+      docId: 7,
+      storagePathId: 4,
+      title: 'Brief',
+      correspondentId: 3,
+      docTypeId: 0,
+      date: '2026-01-02',
+      tagIds: [5],
+    })
+  })
+  it('uses area and path without a number', () => {
+    const r = targetPreviewRequest({ areaId: 2, path: 'Eingang/a.pdf' }, { storagePathId: 1 })
+    expect(r).toMatchObject({ area: 2, path: 'Eingang/a.pdf', storagePathId: 1, title: '', correspondentId: 0, tagIds: [] })
+    expect(r.docId).toBeUndefined()
+  })
+  it('has no request without a storage path', () => {
+    expect(targetPreviewRequest({ id: 1 }, { storagePathId: 0 })).toBeNull()
+    expect(targetPreviewRequest(null, { storagePathId: 1 })).toBeNull()
+    expect(targetKey(null)).toBe('')
+  })
+  it('splits folder and file', () => {
+    expect(targetDisplay('A/B/c.pdf')).toEqual({ dir: 'A/B', file: 'c.pdf' })
+    expect(targetDisplay('c.pdf')).toEqual({ dir: '', file: 'c.pdf' })
+    expect(targetDisplay('')).toEqual({ dir: '', file: '' })
+  })
+})
+
+describe('bulk preview', () => {
+  const doc = { id: 9, title: '', correspondentId: 0, date: '', tagIds: [], docTypeId: 0, suggestion: { title: 'Vorschlag', correspondentId: 2, date: '2026-03-04', tagIds: [7], docTypeId: 3 } }
+  it('fills empty values from the suggestion', () => {
+    expect(bulkPreviewRequest(doc, { storagePathId: 0, useSuggestion: true })).toEqual({
+      docId: 9, title: 'Vorschlag', correspondentId: 2, date: '2026-03-04', tagIds: [7], docTypeId: 3,
+    })
+  })
+  it('keeps the document values without the suggestion and passes a chosen path', () => {
+    expect(bulkPreviewRequest({ ...doc, title: 'Eigen' }, { storagePathId: '5', useSuggestion: false })).toEqual({
+      docId: 9, title: 'Eigen', correspondentId: 0, date: '', tagIds: [], docTypeId: 0, storagePathId: 5,
+    })
+    expect(bulkPreviewRequest(null, {})).toBeNull()
   })
 })

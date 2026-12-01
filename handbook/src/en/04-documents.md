@@ -46,7 +46,7 @@ Click an inbox to see its new documents as cards. Each card has a preview on the
 
 ![An inbox with cards and suggestions](images/docs-inbox.png)
 
-Check the details, correct whatever is wrong, and click **File**. Only then is the document moved; until then it stays in the inbox, even if a rule matched. **Later** leaves it for now.
+Check the details, correct whatever is wrong, and click **File**. Below the storage path, **Will be filed under:** shows the area, folder and file name that follow from the card's details; it updates as soon as you change them. If the name is already taken, the numbered name appears there, such as "Invoice (2).pdf". Only then is the document moved; until then it stays in the inbox, even if a rule matched. **Later** leaves it for now.
 
 - Pick a **correspondent** from the list or type a new name and create it with **Create correspondent "..."**.
 - Add a **tag** the same way. **Create private tag "..."** makes one that only you can see.
@@ -163,7 +163,7 @@ With several documents selected, the action bar offers:
 | **Document type** | Set or remove the document type |
 | **Date** | Set or remove the document date |
 | **Storage path** | Set the storage path; filed documents move right away |
-| **File** | File documents from the inbox using their storage path |
+| **File** | File documents from the inbox using their storage path; the dialog shows where the first one goes |
 | **Recognize text again** | Run recognition and suggestions once more |
 | **Delete** | Move to the trash |
 

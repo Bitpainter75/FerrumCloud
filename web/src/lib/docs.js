@@ -71,6 +71,10 @@ export const updateStoragePath = (id, body) => api('PUT', `/m/files/docs/storage
 export const deleteStoragePath = (id) => api('DELETE', `/m/files/docs/storagepaths/${id}`)
 // Vorschau des Pfads an einem Beispiel oder einem Dokument; Antwort {path} oder {error}.
 export const previewStoragePath = (template, docId = 0) => api('POST', '/m/files/docs/storagepaths/preview', { template, docId })
+// Ziel eines Dokuments vor dem Ablegen mit ungespeicherten Angaben (Körper aus
+// targetPreviewRequest): {path, area, areaId, taken, storagePathId, storagePathName}; path leer
+// ohne Speicherpfad.
+export const previewDocTarget = (body) => api('POST', '/m/files/docs/storagepaths/preview', body)
 // Welche Dokumente eine Änderung verschieben würde: {count, examples:[{id, from, to}]}.
 export const storagePathAffected = (id, template, areaId) =>
   api('GET', `/m/files/docs/storagepaths/${id}/affected` + q({ template, areaId }))

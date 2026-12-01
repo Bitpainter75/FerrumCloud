@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -296,6 +297,10 @@ type overrides struct {
 	tagSP     map[int64]int64 // Schlagwort: neuer Speicherpfad
 	typeNames map[int64]string
 	typeSP    map[int64]int64 // Dokumententyp: neuer Speicherpfad
+	// tags: Schlagworte des Dokuments statt der gespeicherten (Vorschau vor dem Ablegen);
+	// gilt nur mit tagsSet.
+	tags    []int64
+	tagsSet bool
 }
 
 // loadDocInfo lädt alles, was die Vorlage eines Dokuments braucht. Schlagwort-Namen nur von
@@ -307,8 +312,17 @@ func (m *Module) loadDocInfo(ctx context.Context, d docRow, ov *overrides) (docI
 		return info, err
 	}
 	info.area = a
-	rows, err := m.db.QueryContext(ctx, `SELECT t.id, t.name, ifnull(t.owner_id, 0), ifnull(t.storage_path_id, 0)
-		FROM document_tags dt JOIN tags t ON t.id = dt.tag_id WHERE dt.document_id = ? ORDER BY t.name COLLATE NOCASE`, d.ID)
+	query := `SELECT t.id, t.name, ifnull(t.owner_id, 0), ifnull(t.storage_path_id, 0)
+		FROM document_tags dt JOIN tags t ON t.id = dt.tag_id WHERE dt.document_id = ? ORDER BY t.name COLLATE NOCASE`
+	args := []any{d.ID}
+	if ov != nil && ov.tagsSet {
+		// Vorschau: die übergebenen Schlagworte (der Aufrufer hat sie auf sichtbare beschränkt).
+		query = `SELECT t.id, t.name, ifnull(t.owner_id, 0), ifnull(t.storage_path_id, 0)
+			FROM tags t WHERE t.id IN (SELECT value FROM json_each(?)) ORDER BY t.name COLLATE NOCASE`
+		ids, _ := json.Marshal(append([]int64{}, ov.tags...))
+		args = []any{string(ids)}
+	}
+	rows, err := m.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return info, err
 	}

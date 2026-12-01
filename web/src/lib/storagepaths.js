@@ -81,3 +81,48 @@ export function autoStoragePath(doc, correspondentId, tagIds, data, docTypeId) {
 export function soleStoragePath(list) {
   return list?.length === 1 ? list[0].id : 0
 }
+
+// targetPreviewRequest baut den Körper für die Vorschau des Ablageorts (previewDocTarget) aus
+// den Angaben einer Eingangskarte; null ohne Dokument oder ohne Speicherpfad (dann gibt es keine
+// Vorschau). storagePathId ist der wirksame Speicherpfad (gewählt oder automatisch).
+export function targetPreviewRequest(doc, { title, correspondentId, docTypeId, date, tagIds, storagePathId } = {}) {
+  if (!doc || !storagePathId) return null
+  const body = doc.id ? { docId: doc.id } : { area: doc.areaId, path: doc.path }
+  return {
+    ...body,
+    storagePathId: Number(storagePathId),
+    title: (title || '').trim(),
+    correspondentId: correspondentId || 0,
+    docTypeId: docTypeId || 0,
+    date: date || '',
+    tagIds: [...(tagIds || [])],
+  }
+}
+
+// targetKey: gleicher Schlüssel heißt gleiche Anfrage (nicht erneut fragen).
+export const targetKey = (req) => (req ? JSON.stringify(req) : '')
+
+// targetDisplay teilt den Pfad einer Vorschau in Ordner und Dateiname.
+export function targetDisplay(path) {
+  const p = path || ''
+  const i = p.lastIndexOf('/')
+  return i < 0 ? { dir: '', file: p } : { dir: p.slice(0, i), file: p.slice(i + 1) }
+}
+
+// bulkPreviewRequest: Vorschau für das Ablegen in der Massenbearbeitung an einem Beispiel, mit
+// denselben Angaben wie dort (leere Angaben füllt bei useSuggestion der Vorschlag). Ohne
+// gewählten Speicherpfad fehlt storagePathId, dann gilt die Folge des Servers.
+export function bulkPreviewRequest(doc, { storagePathId, useSuggestion } = {}) {
+  if (!doc?.id) return null
+  const s = (useSuggestion && doc.suggestion) || {}
+  const body = {
+    docId: doc.id,
+    title: doc.title || s.title || '',
+    correspondentId: doc.correspondentId || s.correspondentId || 0,
+    date: doc.date || s.date || '',
+    tagIds: doc.tagIds?.length ? [...doc.tagIds] : [...(s.tagIds || [])],
+    docTypeId: doc.docTypeId || s.docTypeId || 0,
+  }
+  if (Number(storagePathId)) body.storagePathId = Number(storagePathId)
+  return body
+}

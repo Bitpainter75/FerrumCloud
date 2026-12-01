@@ -407,3 +407,75 @@ func TestSoleStoragePathIsDefault(t *testing.T) {
 		t.Fatalf("two storage paths: %d %s", r.code, r.body)
 	}
 }
+
+// TestStoragePathPreviewTarget: die Vorschau vor dem Ablegen rechnet mit ungespeicherten
+// Angaben wie fileDoc, nennt Bereich und belegte Namen und ändert nichts.
+func TestStoragePathPreviewTarget(t *testing.T) {
+	e, a, sp, corr := storageEnv(t)
+	e.upload(e.anna, a.ID, personalInboxName, "scan.pdf", "%PDF-1.4 erste")
+	e.upload(e.anna, a.ID, personalInboxName, "scan2.pdf", "%PDF-1.4 zweite")
+	e.intake()
+	id := sp.ID
+	e.fileWith(a, personalInboxName+"/scan.pdf", docFileReq{Title: "Mobilfunk", CorrespondentID: corr.ID, Date: "2026-01-15", StoragePathID: &id})
+	_, d := e.doc(e.anna, a.ID, personalInboxName+"/scan2.pdf")
+	preview := func(u auth.User, body map[string]any) (resp, storagePreviewResp) {
+		t.Helper()
+		r := e.do(u, "POST", "/docs/storagepaths/preview", body)
+		var out storagePreviewResp
+		if r.code == 200 {
+			r.json(t, &out)
+		}
+		return r, out
+	}
+	// Gleicher Name: "(2)" und taken.
+	r, p := preview(e.anna, map[string]any{"docId": d.ID, "storagePathId": sp.ID, "title": "Mobilfunk",
+		"correspondentId": corr.ID, "date": "2026-02-01"})
+	if r.code != 200 || p.Path != "Patrick/Telekom/2026/Mobilfunk (2).pdf" || !p.Taken || p.AreaID != a.ID || p.Area == "" ||
+		p.StoragePathID != sp.ID || p.StoragePathName != "Rechnungen" {
+		t.Fatalf("taken: %d %s %+v", r.code, r.body, p)
+	}
+	// Andere Angaben, über Bereich und Pfad statt Nummer: frei.
+	r, p = preview(e.anna, map[string]any{"area": a.ID, "path": personalInboxName + "/scan2.pdf", "storagePathId": sp.ID,
+		"title": "Festnetz", "correspondentId": 0, "date": "2025-12-24"})
+	if r.code != 200 || p.Path != "Patrick/none/2025/Festnetz.pdf" || p.Taken {
+		t.Fatalf("free: %d %s %+v", r.code, r.body, p)
+	}
+	// Schlagworte und Dokumententyp: nur gemeinsame Schlagworte im Pfad.
+	shared := e.createTag(e.anna, "Strom", false)
+	private := e.createTag(e.anna, "Geheim", true)
+	typ := e.createDocType(e.admin, "Rechnung")
+	sp2 := e.storagePath(e.anna, "Mit Tags", "T/{{ document_type }}/{{ tag_list }}/{{ title }}")
+	r, p = preview(e.anna, map[string]any{"docId": d.ID, "storagePathId": sp2, "title": "X",
+		"tagIds": []int64{shared.ID, private.ID}, "docTypeId": typ.ID})
+	if r.code != 200 || p.Path != "T/Rechnung/Strom/X.pdf" {
+		t.Fatalf("tags: %d %s %+v", r.code, r.body, p)
+	}
+	// Ohne Angabe: der Speicherpfad am Korrespondenten gilt (Folge wie beim Ablegen).
+	e.db.Exec("UPDATE correspondents SET storage_path_id = ? WHERE id = ?", sp.ID, corr.ID)
+	r, p = preview(e.anna, map[string]any{"docId": d.ID, "title": "Auto", "correspondentId": corr.ID, "date": "2026-05-05"})
+	if r.code != 200 || p.Path != "Patrick/Telekom/2026/Auto.pdf" || p.StoragePathID != sp.ID {
+		t.Fatalf("auto: %d %s %+v", r.code, r.body, p)
+	}
+	// Ohne Speicherpfad (zwei vorhanden, keiner gewählt oder geerbt): kein Pfad.
+	r, p = preview(e.anna, map[string]any{"docId": d.ID, "title": "Leer", "correspondentId": 0})
+	if r.code != 200 || p.Path != "" || p.StoragePathID != 0 {
+		t.Fatalf("none: %d %s %+v", r.code, r.body, p)
+	}
+	// Fremder privater Speicherpfad: 404; fremdes Dokument: 404.
+	bens := e.storagePath(e.ben, "Bens", "Ben/{{ title }}")
+	if r, _ := preview(e.anna, map[string]any{"docId": d.ID, "storagePathId": bens}); r.code != 404 {
+		t.Fatalf("foreign storage path: %d %s", r.code, r.body)
+	}
+	if r, _ := preview(e.ben, map[string]any{"docId": d.ID, "storagePathId": bens}); r.code != 404 {
+		t.Fatalf("foreign document: %d %s", r.code, r.body)
+	}
+	// Nichts geändert: das Dokument liegt weiter im Eingang mit den alten Angaben.
+	_, after := e.doc(e.anna, a.ID, personalInboxName+"/scan2.pdf")
+	if after.Status != "inbox" || after.Title != d.Title || after.StoragePathID != 0 || len(after.TagIDs) != 0 {
+		t.Fatalf("changed: %+v", after)
+	}
+	// Vorlage wie bisher.
+	if r, p := preview(e.anna, map[string]any{"template": "{{ title }}"}); r.code != 200 || p.Path != "Rechnung 2026-11.pdf" {
+		t.Fatalf("template: %d %s", r.code, r.body)
+	}
+}

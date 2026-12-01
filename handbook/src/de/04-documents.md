@@ -46,7 +46,7 @@ Ein Klick auf einen Eingang zeigt seine neuen Dokumente als Karten. Jede Karte h
 
 ![Ein Eingang mit Karten und Vorschlägen](images/docs-inbox.png)
 
-Prüfe die Angaben, korrigiere, was nicht stimmt, und klicke auf **Ablegen**. Erst dann wird das Dokument verschoben; vorher bleibt es im Eingang, auch wenn eine Regel gepasst hat. **Später** lässt es für den Moment liegen.
+Prüfe die Angaben, korrigiere, was nicht stimmt, und klicke auf **Ablegen**. Unter dem Speicherpfad steht **Wird abgelegt unter:** mit Bereich, Ordner und Dateiname, die sich aus den Angaben der Karte ergeben; ändern sich die Angaben, zieht die Zeile sofort mit. Ist der Name schon belegt, steht der hochgezählte Name dort, etwa "Rechnung (2).pdf". Erst dann wird das Dokument verschoben; vorher bleibt es im Eingang, auch wenn eine Regel gepasst hat. **Später** lässt es für den Moment liegen.
 
 - Einen **Korrespondenten** wählst du aus der Liste oder tippst einen neuen Namen und legst ihn mit **Korrespondent "..." anlegen** an.
 - Ein **Schlagwort** fügst du genauso hinzu. **Privates Schlagwort "..." anlegen** macht eines, das nur du siehst.
@@ -163,7 +163,7 @@ Hast du mehrere Dokumente ausgewählt, bietet die Aktionsleiste:
 | **Dokumententyp** | Dokumententyp setzen oder entfernen |
 | **Datum** | Dokumentdatum setzen oder entfernen |
 | **Speicherpfad** | Speicherpfad setzen; abgelegte Dokumente ziehen sofort um |
-| **Ablegen** | Dokumente aus dem Eingang ablegen, mit ihrem Speicherpfad |
+| **Ablegen** | Dokumente aus dem Eingang ablegen, mit ihrem Speicherpfad; der Dialog zeigt am ersten Dokument, wohin es geht |
 | **Texterkennung erneut** | Erkennung und Vorschlag noch einmal laufen lassen |
 | **Löschen** | In den Papierkorb |
 

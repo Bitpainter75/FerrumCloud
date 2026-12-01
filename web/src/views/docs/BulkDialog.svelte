@@ -9,10 +9,12 @@
   import { t } from '../../lib/i18n.js'
   import { validDate } from '../../lib/docsearch.js'
   import { docData } from '../../lib/docstore.svelte.js'
-  import { soleStoragePath, storagePathName } from '../../lib/storagepaths.js'
+  import { soleStoragePath, storagePathName, bulkPreviewRequest, targetKey, targetDisplay } from '../../lib/storagepaths.js'
+  import { previewDocTarget } from '../../lib/docs.js'
 
   // mode: addTags, removeTags, setCorrespondent, setDocType, setDate, setStoragePath, file
-  let { mode, count, areas, onapply, onclose } = $props()
+  // sample: ein ausgewähltes Dokument im Eingang als Beispiel für die Vorschau beim Ablegen.
+  let { mode, count, sample, areas, onapply, onclose } = $props()
 
   let tagIds = $state([])
   let correspondentId = $state(0)
@@ -27,6 +29,40 @@
   let ready = $derived(
     mode === 'addTags' || mode === 'removeTags' ? tagIds.length > 0 : mode === 'setDate' ? validDate(date) : true,
   )
+
+  // Vorschau beim Ablegen: wohin das Beispiel ginge (Bereich und Pfad), kurz nach jeder Änderung;
+  // der letzte Stand bleibt stehen, solange der Server rechnet.
+  let preview = $state(null)
+  let previewReq = $derived(mode === 'file' ? bulkPreviewRequest(sample, { storagePathId, useSuggestion }) : null)
+  let previewSeq = 0
+  $effect(() => {
+    const req = previewReq
+    const key = targetKey(req)
+    const seq = ++previewSeq
+    if (!req) {
+      preview = null
+      return
+    }
+    if (preview?.key === key) return
+    const timer = setTimeout(async () => {
+      try {
+        const res = await previewDocTarget(req)
+        if (seq === previewSeq) preview = { ...res, key }
+      } catch {
+        if (seq === previewSeq) preview = null
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+  })
+  let previewParts = $derived(preview?.path ? targetDisplay(preview.path) : null)
+  let previewArea = $derived(
+    preview?.path ? areaLabel((areas || []).find((a) => a.id === preview.areaId)) || preview.area : '',
+  )
+
+  function areaLabel(a) {
+    if (!a) return ''
+    return a.own ? t('files.myFiles') : a.kind === 'personal' ? t('files.sharedBy', { name: a.ownerName }) : a.name
+  }
 
   function apply() {
     if (mode === 'addTags' || mode === 'removeTags') onapply({ tagIds })
@@ -66,6 +102,17 @@
         </select>
       </label>
       <label class="choice"><input type="checkbox" bind:checked={useSuggestion} /> {t('docbulk.fileUseSuggestion')}</label>
+      {#if preview}
+        {#if previewParts}
+          <p class="target small" aria-live="polite">
+            <span class="dim">{count <= 1 ? t('storage.willFileTo') : Number(storagePathId) ? t('docbulk.filePreviewMany', { n: count, name: preview.storagePathName }) : t('docbulk.filePreviewExample', { name: preview.storagePathName })}</span>
+            <span class="where"><span>{previewArea}</span> / <span class="mono">{#if previewParts.dir}{previewParts.dir}/{/if}<strong>{previewParts.file}</strong></span></span>
+            {#if preview.taken}<span class="dim">{t('storage.nameTaken')}</span>{/if}
+          </p>
+        {:else}
+          <p class="dim small">{t('docbulk.filePreviewNone')}</p>
+        {/if}
+      {/if}
     {/if}
     {#snippet actions()}
       <button onclick={() => onclose?.()}>{t('files.cancel')}</button>
@@ -83,5 +130,28 @@
 
   .small {
     font-size: 0.85rem;
+  }
+
+  /* Ziel des Ablegens am Beispiel: Pfad in Mono, lange Pfade brechen um. */
+  .target {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    line-height: 1.45;
+    min-width: 0;
+  }
+
+  .target .where {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .target .mono {
+    font-family: var(--font-mono);
+    font-size: 0.95em;
+  }
+
+  .target strong {
+    font-weight: 600;
   }
 </style>

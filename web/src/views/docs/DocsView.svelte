@@ -628,7 +628,7 @@
 {/snippet}
 
 {#if bulkMode}
-  <BulkDialog mode={bulkMode} count={selected.size} {areas} onclose={() => (bulkMode = null)} onapply={(fields) => runBulk(bulkMode, fields)} />
+  <BulkDialog mode={bulkMode} count={selected.size} sample={selectedDocs.find((d) => d.status === 'inbox')} {areas} onclose={() => (bulkMode = null)} onapply={(fields) => runBulk(bulkMode, fields)} />
 {/if}
 
 <style>

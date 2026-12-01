@@ -2,7 +2,7 @@
   // Ein Dokument im Eingang: Vorschaubild, daneben der Vorschlag aus Regeln und Datumserkennung,
   // alles direkt änderbar. "Ablegen" übernimmt die Angaben und verschiebt die Datei in den
   // Zielordner; "Später" lässt sie für diesmal liegen.
-  import { autoStoragePath, storagePathName } from '../../lib/storagepaths.js'
+  import { autoStoragePath, storagePathName, targetPreviewRequest, targetKey, targetDisplay } from '../../lib/storagepaths.js'
   import { untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import TagPicker from './TagPicker.svelte'
@@ -10,7 +10,7 @@
   import DocTypePicker from './DocTypePicker.svelte'
   import PdfEditor from '../files/PdfEditor.svelte'
   import { pdfTools, isPdf } from '../../lib/pdf.js'
-  import { fileDoc, reprocessDoc, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset } from '../../lib/docs.js'
+  import { fileDoc, previewDocTarget, reprocessDoc, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset } from '../../lib/docs.js'
   import { docData } from '../../lib/docstore.svelte.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { thumbUrl, thumbSrcset, hasThumb } from '../../lib/files.js'
@@ -55,6 +55,36 @@
   let autoSP = $derived(autoStoragePath(doc, correspondentId, tagIds, docData, docTypeId))
   let effectiveSP = $derived(storage === 'auto' ? autoSP : Number(storage) || 0)
   let canWrite = $derived(doc.level >= 2)
+
+  // Wohin das Dokument beim Ablegen geht: der Server rechnet mit den Angaben der Karte (auch
+  // ungespeicherten), kurz nach jeder Änderung. Während er rechnet, bleibt der letzte Stand
+  // stehen; ohne Speicherpfad gibt es keine Zeile.
+  let target = $state(null)
+  let targetReq = $derived(
+    targetPreviewRequest(doc, { title, correspondentId, docTypeId, date, tagIds, storagePathId: effectiveSP }),
+  )
+  let targetSeq = 0
+  $effect(() => {
+    const req = targetReq
+    const key = targetKey(req)
+    const seq = ++targetSeq
+    if (!req || offline.active) {
+      target = null
+      return
+    }
+    if (target?.key === key) return
+    const timer = setTimeout(async () => {
+      try {
+        const res = await previewDocTarget(req)
+        if (seq === targetSeq) target = res?.path ? { ...res, key } : null
+      } catch {
+        if (seq === targetSeq) target = null
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+  })
+  let targetParts = $derived(target ? targetDisplay(target.path) : null)
+  let targetArea = $derived(target ? areaLabel((areas || []).find((a) => a.id === target.areaId)) || target.area : '')
   // Seiten bearbeiten (drehen, löschen, teilen) bei PDF, wenn der Server qpdf hat.
   let pdfOk = $state(false)
   let editingPages = $state(false)
@@ -177,6 +207,13 @@
         {#each docData.storagePaths as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
       </select>
     </label>
+    {#if effectiveSP && target}
+      <p class="target small" aria-live="polite">
+        <span class="dim">{t('storage.willFileTo')}</span>
+        <span class="where"><span class="tarea">{targetArea}</span> / <span class="mono">{#if targetParts.dir}{targetParts.dir}/{/if}<strong>{targetParts.file}</strong></span></span>
+        {#if target.taken}<span class="dim">{t('storage.nameTaken')}</span>{/if}
+      </p>
+    {/if}
     {#if !effectiveSP && canWrite}<p class="dim small">{docData.storagePaths.length ? t('storage.requiredHint') : t('storage.noneYetHint')}</p>{/if}
     {#if date && !doc.date && doc.suggestion?.date === date}<p class="dim small">{t('docs.dateDetected', { date: formatDocDate(date) })}</p>{/if}
     {#if error}<p class="error small">{error}</p>{/if}
@@ -374,6 +411,30 @@
     display: flex;
     flex-direction: column;
     margin: 0;
+  }
+
+  /* Ziel des Ablegens: ruhig, Pfad in Mono, lange Pfade brechen um. */
+  .target {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    margin: -4px 0 0;
+    line-height: 1.45;
+    min-width: 0;
+  }
+
+  .target .where {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .target .mono {
+    font-family: var(--font-mono);
+    font-size: 0.95em;
+  }
+
+  .target strong {
+    font-weight: 600;
   }
 
   /* Ohne Speicherpfad kein Ablegen: das Feld zeigt es. */

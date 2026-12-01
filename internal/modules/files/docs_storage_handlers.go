@@ -1,6 +1,7 @@
 package files
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"strconv"
@@ -164,10 +165,35 @@ func (m *Module) handleStoragePathDelete(w http.ResponseWriter, r *http.Request)
 type storagePreviewReq struct {
 	Template string `json:"template"`
 	DocID    int64  `json:"docId"`
+	// Area und Path nennen das Dokument, wenn DocID fehlt.
+	Area int64  `json:"area"`
+	Path string `json:"path"`
+	// Überschreibungen für die Vorschau vor dem Ablegen (Eingangskarte): ungespeicherte Angaben
+	// der Karte. StoragePathID statt Template; fehlt sie, gilt die Folge wie beim Ablegen
+	// (Dokument, Vorschlag, Korrespondent, Dokumententyp, Schlagwort, einziger Speicherpfad).
+	StoragePathID   *int64   `json:"storagePathId"`
+	Title           *string  `json:"title"`
+	CorrespondentID *int64   `json:"correspondentId"`
+	DocTypeID       *int64   `json:"docTypeId"`
+	TagIDs          *[]int64 `json:"tagIds"`
+	Date            *string  `json:"date"`
+}
+
+// storagePreviewResp: path ist der Pfad im Zielbereich (bei taken schon mit freiem Namen),
+// area und areaId nennen den Zielbereich (nur bei einem Dokument mit Speicherpfad).
+type storagePreviewResp struct {
+	Path            string `json:"path"`
+	Error           string `json:"error,omitempty"`
+	Area            string `json:"area,omitempty"`
+	AreaID          int64  `json:"areaId,omitempty"`
+	Taken           bool   `json:"taken,omitempty"`
+	StoragePathID   int64  `json:"storagePathId,omitempty"`
+	StoragePathName string `json:"storagePathName,omitempty"`
 }
 
 // handleStoragePathPreview füllt eine Vorlage mit den Angaben eines Dokuments (das das Konto
-// lesen darf) oder mit Beispielwerten und zeigt den Pfad, der entstünde.
+// lesen darf) oder mit Beispielwerten und zeigt den Pfad, der entstünde. Mit Überschreibungen
+// (storagePathId, title, ...) rechnet sie das Ziel des Ablegens wie fileDoc, ohne etwas zu ändern.
 func (m *Module) handleStoragePathPreview(w http.ResponseWriter, r *http.Request) {
 	var req storagePreviewReq
 	if err := readBody(w, r, &req); err != nil {
@@ -179,8 +205,17 @@ func (m *Module) handleStoragePathPreview(w http.ResponseWriter, r *http.Request
 		m.fail(w, err)
 		return
 	}
+	if req.isTarget() {
+		res, err := m.previewTarget(r.Context(), v, req)
+		if err != nil {
+			m.fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+		return
+	}
 	if err := validateTemplate(req.Template); err != nil {
-		writeJSON(w, http.StatusOK, map[string]string{"path": "", "error": "invalid_storage_template"})
+		writeJSON(w, http.StatusOK, storagePreviewResp{Error: "invalid_storage_template"})
 		return
 	}
 	vals := docValues{Correspondent: "Stadtwerke", Title: "Rechnung 2026-11", Created: "2026-11-30",
@@ -197,10 +232,120 @@ func (m *Module) handleStoragePathPreview(w http.ResponseWriter, r *http.Request
 	}
 	dir, base := renderStoragePath(req.Template, vals)
 	if base == "" {
-		writeJSON(w, http.StatusOK, map[string]string{"path": "", "error": "invalid_storage_template"})
+		writeJSON(w, http.StatusOK, storagePreviewResp{Error: "invalid_storage_template"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"path": join(dir, base+ext)})
+	writeJSON(w, http.StatusOK, storagePreviewResp{Path: join(dir, base+ext)})
+}
+
+// isTarget: die Anfrage fragt nach dem Ziel eines Dokuments statt nach einer Vorlage.
+func (req storagePreviewReq) isTarget() bool {
+	return req.StoragePathID != nil || req.Title != nil || req.CorrespondentID != nil || req.DocTypeID != nil ||
+		req.TagIDs != nil || req.Date != nil || (req.Template == "" && (req.DocID != 0 || req.Path != ""))
+}
+
+// previewTarget rechnet, wohin fileDoc ein Dokument mit diesen Angaben legen würde. Leserecht
+// (Stufe Lesen der Sicht Dokumente) genügt; ein Speicherpfad, den das Konto nicht verwenden
+// darf, ergibt 404. Ohne Speicherpfad bleibt path leer.
+func (m *Module) previewTarget(ctx context.Context, v *Viewer, req storagePreviewReq) (storagePreviewResp, error) {
+	var d docRow
+	var err error
+	if req.DocID != 0 {
+		d, err = m.docByID(ctx, req.DocID)
+	} else if p, cerr := cleanRel(req.Path); cerr == nil {
+		d, err = m.docAt(ctx, req.Area, p)
+	} else {
+		err = cerr
+	}
+	if err != nil || m.docAccess(ctx, v, d) < Read {
+		return storagePreviewResp{}, errNotFound
+	}
+	if req.Title != nil {
+		d.Title = strings.TrimSpace(*req.Title)
+	}
+	if req.CorrespondentID != nil {
+		d.CorrespondentID = *req.CorrespondentID
+	}
+	if req.DocTypeID != nil {
+		d.DocTypeID = *req.DocTypeID
+	}
+	if req.Date != nil {
+		d.Date = strings.TrimSpace(*req.Date)
+		if d.Date != "" {
+			if _, err := time.Parse("2006-01-02", d.Date); err != nil {
+				d.Date = ""
+			}
+		}
+	}
+	var ov *overrides
+	if req.TagIDs != nil {
+		// Nur Schlagworte, die das Konto sieht, wie beim Setzen (applyMeta).
+		visible, err := m.visibleTagSet(ctx, v.User.ID)
+		if err != nil {
+			return storagePreviewResp{}, err
+		}
+		ov = &overrides{tagsSet: true, tags: []int64{}}
+		for _, id := range *req.TagIDs {
+			if visible[id] {
+				ov.tags = append(ov.tags, id)
+			}
+		}
+	}
+	// Speicherpfad wie in fileDoc: gewählt, am Dokument, aus dem Vorschlag, dann über
+	// loadDocInfo die Vorgaben, zuletzt der einzige des Kontos.
+	if req.StoragePathID != nil {
+		id := *req.StoragePathID
+		if id == 0 {
+			return storagePreviewResp{}, nil
+		}
+		if _, err := m.storagePathByID(ctx, id); err != nil || !m.storagePathVisible(ctx, v.User.ID, id) {
+			return storagePreviewResp{}, errNotFound
+		}
+		d.StoragePathID = id
+	} else if d.StoragePathID == 0 && m.storagePathVisible(ctx, v.User.ID, d.Sug.StoragePathID) {
+		d.StoragePathID = d.Sug.StoragePathID
+	}
+	info, err := m.loadDocInfo(ctx, d, ov)
+	if err != nil {
+		return storagePreviewResp{}, err
+	}
+	if !info.hasStorage && req.StoragePathID == nil {
+		if id := m.soleStoragePath(ctx, v.User.ID); id != 0 {
+			d.StoragePathID = id
+			if info, err = m.loadDocInfo(ctx, d, ov); err != nil {
+				return storagePreviewResp{}, err
+			}
+		}
+	}
+	if !info.hasStorage {
+		return storagePreviewResp{}, nil
+	}
+	res := storagePreviewResp{StoragePathID: info.storage.ID, StoragePathName: info.storage.Name}
+	dst, want, ok := m.storageTarget(ctx, info)
+	if !ok {
+		res.Error = "invalid_storage_template"
+		return res, nil
+	}
+	res.Area, res.AreaID, res.Path = dst.Name, dst.ID, want
+	// Belegter Name: wie placeDoc "Name (2)", der eigene Pfad zählt als frei. Nur, wenn das
+	// Konto den Zielordner lesen darf; sonst verriete die Vorschau, welche Dateien dort liegen.
+	dir := parentOf(want)
+	if v.Level(dst, dir) >= Read {
+		if root, err := m.areas.Open(dst); err == nil {
+			final := join(dir, uniqueName(lastSegment(want), func(n string) bool {
+				p := join(dir, n)
+				if dst.ID == d.AreaID && p == d.Path {
+					return false
+				}
+				return exists(root, p)
+			}))
+			root.Close()
+			if final != want {
+				res.Path, res.Taken = final, true
+			}
+		}
+	}
+	return res, nil
 }
 
 // handleStoragePathAffected zählt, welche Dokumente eine geänderte Vorlage (template, areaId)
