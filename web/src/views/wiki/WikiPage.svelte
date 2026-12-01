@@ -16,6 +16,7 @@
   import Editor from '../files/Editor.svelte'
   import WikiTreeNode from './WikiTreeNode.svelte'
   import PublishPage from './PublishPage.svelte'
+  import PageBar from '../PageBar.svelte'
   import { refreshWikis } from '../../lib/wikistore.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
@@ -672,7 +673,7 @@
       </div>
     {:else if subpage === 'broken'}
       <div class="subpage">
-        <h2 class="ptitle">{t('wiki.brokenAll')}</h2>
+        <PageBar icon="link" title={t('wiki.brokenAll')} onback={() => go(wikiRoute(id, wiki.path, current))} backLabel={t('wiki.backToWiki')} />
         {#if !brokenAll}
           <p class="dim">{t('wiki.loading')}</p>
         {:else if !brokenAll.length}
@@ -690,9 +691,6 @@
             </tbody>
           </table>
         {/if}
-        <div class="page-actions">
-          <button onclick={() => go(wikiRoute(id, wiki.path, current))}>{t('wiki.backToWiki')}</button>
-        </div>
       </div>
     {:else if editing && current}
       <div class="editwrap">
@@ -1220,11 +1218,6 @@
   .subpage {
     max-width: 900px;
     padding: 4px 4px 24px;
-  }
-
-  .ptitle {
-    margin: 0 0 12px;
-    font-size: 1.2rem;
   }
 
   .brokenlist {

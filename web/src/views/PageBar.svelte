@@ -5,7 +5,9 @@
   // bleibt die Kopfleiste darüber damit frei (dort erscheint die Auswahlleiste).
   // Auf dem Handy: "Neu" nur als Symbol. Am Rechner ab 1100 px steht die Leiste in der Kopfleiste
   // (HeaderSlot), dort ersetzt eine Auswahl sie ganz. tools: Knöpfe, Menüs und Auswahlfelder als
-  // direkte Kinder, die Werkzeuggruppe trennt sie mit Linien.
+  // direkte Kinder, die Werkzeuggruppe trennt sie mit Linien. onback: Knopf "Zurück" vorn in der
+  // Titelkarte (Unterseiten wie Album, Tag-Editor), statt eines eigenen Knopfs im Inhalt.
+  import { t } from '../lib/i18n.js'
   import Icon from './Icon.svelte'
   import HeaderSlot from './HeaderSlot.svelte'
   import Menu from './Menu.svelte'
@@ -18,6 +20,8 @@
     newItems = null,
     info = null,
     tools = null,
+    onback = null,
+    backLabel = '',
   } = $props()
 
   // Platz in der Leiste (Patrick, 2026-12-01): die Karte mit dem Titel nimmt nur, was sie braucht,
@@ -63,7 +67,8 @@
   {:else if onnew}
     <button class="pb-new new-btn" data-write onclick={onnew} title={newLabel}><Icon name="plus" size={20} /><span class="lbl">{newLabel}</span></button>
   {/if}
-  <div class="pb-title card">
+  <div class="pb-title card" class:has-back={!!onback}>
+    {#if onback}<button class="pb-back" title={backLabel || t('music.back')} aria-label={backLabel || t('music.back')} onclick={onback}><Icon name="chevron-left" size={18} /></button>{/if}
     {#if icon}<span class="ico"><Icon name={icon} size={18} /></span>{/if}
     <strong>{title}</strong>
     {@render info?.()}
@@ -153,6 +158,30 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Zurück: über die ganze Höhe der Karte, durch eine Linie vom Titel getrennt. */
+  .pb-title.has-back {
+    padding-left: 0;
+  }
+
+  .pb-back {
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    margin: -4px 2px -4px 0;
+    border: none;
+    border-right: 1px solid var(--border);
+    border-radius: var(--radius) 0 0 var(--radius);
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .pb-back:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--border);
   }
 
   .ico {

@@ -64,7 +64,7 @@ Unter **Mehr** öffnet **Defekte Links im Wiki** eine eigene Seite neben dem Sei
 
 ## Ein Wiki veröffentlichen
 
-Aus einem Wiki wird mit wenigen Klicks eine eigene Website, etwa für ein Reisetagebuch, eine Anleitung für die Familie oder die Dokumentation eines Projekts. Öffne das Wiki und wähle unter **Mehr** **Veröffentlichen**. Dafür brauchst du auf dem Ordner das Recht **Rechte vergeben**. Die Einstellungen stehen auf einer eigenen Seite in der Mitte der Wiki-Ansicht, der Seitenbaum bleibt links; **Zurück zur Seite** führt wieder zur Seite, von der du kamst.
+Aus einem Wiki wird mit wenigen Klicks eine eigene Website, etwa für ein Reisetagebuch, eine Anleitung für die Familie oder die Dokumentation eines Projekts. Öffne das Wiki und wähle unter **Mehr** **Veröffentlichen**. Dafür brauchst du auf dem Ordner das Recht **Rechte vergeben**. Die Einstellungen stehen auf einer eigenen Seite in der Mitte der Wiki-Ansicht, der Seitenbaum bleibt links; der Pfeil vorn in der Leiste oben (**Zurück zur Seite**) führt wieder zur Seite, von der du kamst.
 
 ![Die Seite Veröffentlichen in der Wiki-Ansicht](images/wiki-publish.png)
 

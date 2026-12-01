@@ -112,7 +112,7 @@
   {/snippet}
 
   {#if customizing}
-    <PageBar icon="settings" title={t('overview.customize')} />
+    <PageBar icon="settings" title={t('overview.customize')} onback={() => navigate('/overview')} backLabel={t('overview.title')} />
     {#if modules === null}
       <p class="dim">{t('app.loading')}</p>
     {:else}

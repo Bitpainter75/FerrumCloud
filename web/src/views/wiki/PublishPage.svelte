@@ -8,6 +8,7 @@
   import { publicOrigin } from '../../lib/instance.svelte.js'
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
+  import PageBar from '../PageBar.svelte'
   import { get } from '../../lib/api.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
@@ -192,8 +193,10 @@
   }
 </script>
 
+<!-- Titel und Zurück zur Seite in der Leiste (am Rechner in der Kopfleiste). -->
+<PageBar icon="globe" title={existing ? t('wiki.editPublication') : t('sites.publishTitle', { name: wikiName })} onback={onclose} backLabel={t('wiki.backToWiki')} />
+
 <div class="page">
-  <h2 class="ptitle">{existing ? t('wiki.editPublication') : t('sites.publishTitle', { name: wikiName })}</h2>
   {#if error}<p class="error">{error}</p>{/if}
 
   {#if created}
@@ -266,18 +269,12 @@
 
   <div class="page-actions">
     <button class="accent" form="site-form" disabled={!canSave}>{existing ? t('sites.save') : t('sites.publish')}</button>
-    <button onclick={onclose}>{t('wiki.backToWiki')}</button>
     <span class="spacer"></span>
     {#if existing}<button class="danger-text" onclick={end}><Icon name="trash" size={16} /> {t('sites.end')}</button>{/if}
   </div>
 </div>
 
 <style>
-  .ptitle {
-    margin: 0 0 12px;
-    font-size: 1.2rem;
-  }
-
   form {
     display: flex;
     flex-direction: column;

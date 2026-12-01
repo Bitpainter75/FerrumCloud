@@ -218,7 +218,8 @@
     <BooksPage bind:this={booksPage} {books} onchange={async () => { await loadBooks(); await load() }} />
   </div>
   {:else}
-  <PageBar icon="contacts" title={t('contacts.title')} newLabel={t('contacts.new')} onnew={canWriteAny ? startNew : null}>
+  <!-- Titel: die gewählte Gruppe bzw. das gewählte Adressbuch, sonst "Alle Kontakte" wie in der Leiste. -->
+  <PageBar icon={group ? 'tag' : 'contacts'} title={group || books.find((b) => b.id === book)?.name || t('contacts.all')} newLabel={t('contacts.new')} onnew={canWriteAny ? startNew : null}>
     {#snippet tools()}
       <Menu items={menuItems} align="right" label={t('contacts.more')}>
         {#snippet trigger()}<span class="tool-trigger" title={t('contacts.more')}><Icon name="settings" size={18} /></span>{/snippet}

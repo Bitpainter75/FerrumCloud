@@ -35,6 +35,8 @@ The side bar of Music offers:
 - under **Tools**: **Conversions**, **Music folders** and **Tag settings**, each a page of its own
 - your Lyrion servers, if you have set any up
 
+The bar at the top always names what you are looking at, such as **Recently played**, **All playlists** or **Albums · Genre: Rock**; the cross after a filter removes it again. Pages like an open album, the tag editor or the converter have an arrow at the start of the bar that takes you back.
+
 **Albums** shows a grid of covers that you can sort by recently added, artist, album, year, most played, rating or recently played. **Random albums** at the top rolls the dice for you. **Artists** shows tiles with a cover for each artist; a click shows their albums sorted by year (oldest first), until you pick another sort order. Choose how large the album and artist tiles are under **Tile size** in the bar (small, medium, large, extra large); the browser remembers your choice. **Tracks** is a table you sort by clicking the column headers.
 
 Click an album to open it. At the top are the cover, title, artist, year, number of tracks and total length, and below them the tracks. **Play** starts the album, **Shuffle** plays it in random order, **Add to queue** adds it to the end, **Add to playlist** puts it on a playlist.
@@ -107,11 +109,11 @@ Under **Playlists**, **New playlist** creates a playlist. Add tracks and albums 
 - If the tracks carry different disc numbers, **Disc number** stays empty and each file keeps its own until you enter a number.
 - **Album artist** follows the artist and **Album sort order** the year as long as this is switched on in the tag settings (default). Track numbers have leading zeros (01 up to 99 tracks, 001 from 100); a number you type gets them when you leave the field.
 - **Genre** offers your genre presets and completes as you type; a value of your own still works.
-- The line under the heading shows the number of files and the size of the cover and reports what happens.
+- The line above the fields shows the number of files and the size of the cover and reports what happens.
 
 **Apply changes** rewrites each file, in the file itself, without a copy in the trash. With **Remove remaining tags on saving** switched on (default), only what the editor writes is kept, and of several pictures only the first. Afterwards each file gets the name from the **File name when tagging** pattern (default `%artist% - %track% - %title%`). If that name is taken, the file keeps its name, still has the new tags, and the line at the top says **Target file already exists**.
 
-The arrow at the top left takes you back, the gear to the tag settings.
+The arrow at the start of the bar at the top takes you back, the gear on the right of the bar to the tag settings.
 
 ### Cover
 

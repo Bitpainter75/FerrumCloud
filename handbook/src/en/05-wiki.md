@@ -64,7 +64,7 @@ Under **More**, **Broken links in the wiki** opens a page of its own next to the
 
 ## Publishing a wiki
 
-A few clicks turn a wiki into a website of its own, for a travel diary, a how-to for the family or the documentation of a project. Open the wiki and choose **Publish** under **More**. This needs the **Manage permissions** permission on the folder. The settings are on a page of their own in the middle of the wiki view, the page tree stays on the left; **Back to the page** returns to the page you came from.
+A few clicks turn a wiki into a website of its own, for a travel diary, a how-to for the family or the documentation of a project. Open the wiki and choose **Publish** under **More**. This needs the **Manage permissions** permission on the folder. The settings are on a page of their own in the middle of the wiki view, the page tree stays on the left; the arrow at the start of the bar at the top (**Back to the page**) returns to the page you came from.
 
 ![The Publish page in the wiki view](images/wiki-publish.png)
 

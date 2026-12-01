@@ -183,14 +183,12 @@
       onchange={() => load()}
     />
   {:else}
-  {#if rootsSet}
-    <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))}>
-      {#snippet tools()}
-        <SortMenu fields={['title', 'author', 'added', 'read'].map((id) => ({ id, label: t('books.sort.' + id) }))} key={sort} onpick={(id) => ((sort = id), load())} />
-        <ToolMenu icon="grid" label={t('docs.tileSize')} items={Object.keys(bookTileSizes).map((k) => ({ label: t('docs.tileSize.' + k), active: tileSize === k, action: () => setTileSize(k) }))} />
-      {/snippet}
-    </PageBar>
-  {/if}
+  <!-- Die Leiste steht immer da, damit der Ort auch ohne Bücherordner in der Titelkarte steht. -->
+  {#snippet bookTools()}
+    <SortMenu fields={['title', 'author', 'added', 'read'].map((id) => ({ id, label: t('books.sort.' + id) }))} key={sort} onpick={(id) => ((sort = id), load())} />
+    <ToolMenu icon="grid" label={t('docs.tileSize')} items={Object.keys(bookTileSizes).map((k) => ({ label: t('docs.tileSize.' + k), active: tileSize === k, action: () => setTileSize(k) }))} />
+  {/snippet}
+  <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))} tools={rootsSet ? bookTools : null} />
 
   {#if error}<p class="error">{error}</p>{/if}
 

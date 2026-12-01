@@ -180,8 +180,11 @@
 
 {#if album}
   {@const a = album.album}
+  <!-- Zurück und Name des Albums in der Leiste (am Rechner in der Kopfleiste), dazu das Ziel der Wiedergabe. -->
+  <PageBar icon="disc" title={album?.album?.title || ''} onback={() => history.back()}>
+    {#snippet tools()}<DevicePicker down labeled />{/snippet}
+  </PageBar>
   <section class="albumview">
-    <button class="plain back" onclick={() => history.back()}><Icon name="chevron-left" size={16} /> {t('music.back')}</button>
     <div class="ahead">
       <span class="acover"><CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={512} sizes="min(240px, 60vw)" /></span>
       <div class="ainfo">
@@ -354,10 +357,6 @@
     gap: 8px;
     padding: 40px;
     color: var(--text-dim);
-  }
-
-  .albumview .back {
-    margin-bottom: 10px;
   }
 
   .ahead {

@@ -1,5 +1,6 @@
 <script>
-  // Audio konvertieren wie in FerrumKix (ConverterPanel): oben Zurück, Titel und Zahl der Titel,
+  // Audio konvertieren wie in FerrumKix (ConverterPanel): oben Zurück, Titel und Zahl der Titel
+  // (in der Leiste der Seite, am Rechner also in der Kopfleiste),
   // darunter die Liste nach Ordner gruppiert (Haken, Nummer in der Gruppe und Titel, darunter die
   // Angaben zur Datei, rechts der Stand), darunter der Block mit Zielformat, MP3-Qualität (CBR
   // oder VBR und Bitrate), Ausgabe und Modus samt "Konvertierung starten"; die Statuszeile
@@ -10,6 +11,7 @@
   // FerrumKix gleich in die Warteschlange, wenn der Lauf auf dieser Seite endet.
   import { onMount, onDestroy, untrack, tick } from 'svelte'
   import Icon from '../Icon.svelte'
+  import PageBar from '../PageBar.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { get } from '../../lib/api.js'
@@ -215,17 +217,15 @@
   let countText = $derived(checked.length === rows.length ? t('conv.count', { n: rows.length }) : t('conv.countOf', { n: checked.length, total: rows.length }))
 </script>
 
+<PageBar icon="convert" title={t('conv.title')} onback={running ? null : back} backLabel={t('tags.back')}>
+  {#snippet info()}<span class="secondary">{countText}</span>{/snippet}
+  {#snippet tools()}
+    {#if running}<button onclick={cancel} title={t('files.cancel')}><Icon name="stop" size={18} /><span class="lbl">{t('files.cancel')}</span></button>{/if}
+    <button title={t('tagprefs.title')} aria-label={t('tagprefs.title')} onclick={() => openTagPrefs()}><Icon name="settings" size={18} /></button>
+  {/snippet}
+</PageBar>
+
 <div class="conv">
-  <div class="head">
-    {#if running}
-      <button onclick={cancel}>{t('files.cancel')}</button>
-    {:else}
-      <button class="ib" title={t('tags.back')} aria-label={t('tags.back')} onclick={back}><Icon name="chevron-left" size={18} /></button>
-    {/if}
-    <h2 class="grow">{t('conv.title')}</h2>
-    <span class="secondary">{countText}</span>
-    <button class="ib" title={t('tagprefs.title')} aria-label={t('tagprefs.title')} onclick={() => openTagPrefs()}><Icon name="settings" size={18} /></button>
-  </div>
 
   <div class="list" bind:this={listEl}>
     {#if !loaded}<p class="dim pad">{t('music.loading')}</p>{:else if !rows.length && !job}<p class="dim pad">{t('conv.nothing')}</p>{/if}
@@ -314,17 +314,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-  }
-
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .head h2 {
-    margin: 0;
-    font-size: 1.25rem;
   }
 
   .grow {

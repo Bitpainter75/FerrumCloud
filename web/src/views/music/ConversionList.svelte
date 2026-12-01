@@ -5,6 +5,7 @@
   // fragt die Liste jede Sekunde nach.
   import { onMount, onDestroy } from 'svelte'
   import Icon from '../Icon.svelte'
+  import PageBar from '../PageBar.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { routeFor, parentPath } from '../../lib/files.js'
@@ -64,12 +65,14 @@
   }
 </script>
 
+<PageBar icon="convert" title={t('convert.listTitle')}>
+  {#snippet tools()}
+    <button onclick={load} title={t('files.refresh')}><Icon name="refresh" size={18} /></button>
+    <button onclick={clear} disabled={!jobs.some((j) => j.finished)} title={t('convert.clear')}><Icon name="broom" size={18} /><span class="lbl">{t('convert.clear')}</span></button>
+  {/snippet}
+</PageBar>
+
 <section class="convlist">
-  <div class="head">
-    <h2>{t('convert.listTitle')}</h2>
-    <span class="grow"></span>
-    {#if jobs.some((j) => j.finished)}<button onclick={clear}>{t('convert.clear')}</button>{/if}
-  </div>
   {#if error}<p class="error">{error}</p>{/if}
   {#if loaded && !jobs.length}<p class="dim">{t('convert.none')}</p>{/if}
   {#each jobs as j (j.id)}
@@ -123,12 +126,6 @@
     flex-direction: column;
     gap: 8px;
     max-width: 900px;
-  }
-
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 
   .job {

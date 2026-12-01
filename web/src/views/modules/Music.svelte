@@ -612,6 +612,25 @@
   }
 
   let albumTotal = $derived((album?.tracks || []).reduce((s, x) => s + (Number(x.duration) || 0), 0))
+
+  // Titel der Leiste (Patrick, 2026-12-01): die Überschrift der Ansicht steht in der Titelkarte
+  // (am Rechner in der Kopfleiste), nicht noch einmal im Inhalt; Filter hängen mit " · " an.
+  const tabIcons = { albums: 'disc', artists: 'users', tracks: 'music', genres: 'tag', years: 'calendar', recent: 'plus', recentPlayed: 'history', mostPlayed: 'trending', topRated: 'star', favorites: 'heart', lists: 'queue-music' }
+  let filterTexts = $derived(
+    [
+      artist ? t('music.artistFilter', { name: artist }) : '',
+      genre ? t('music.genreFilter', { name: genre }) : '',
+      year ? t('music.yearFilter', { n: year }) : '',
+      decade ? t('music.decadeFilter', { n: decade }) : '',
+    ].filter(Boolean),
+  )
+  let barTitle = $derived.by(() => {
+    const base = tab === 'lists' ? t('music.allLists') : tabIcons[tab] ? t('music.cat.' + tab) : t('music.title')
+    return filterTexts.length ? base + ' · ' + filterTexts.join(', ') : base
+  })
+  // Seiten mit eigener Leiste (Album, Liste, Konvertierungen, Tag-Editor, Konverter, Ordner, Tag-Einstellungen).
+  let ownBar = $derived(!!(album || list || tab === 'conversions' || tab === 'roots' || tab === 'tagprefs' || ((tab === 'tags' || tab === 'convert') && task)))
+  let tileTool = $derived(tab !== 'tracks' && tab !== 'genres' && tab !== 'years' && tab !== 'lists')
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -653,13 +672,26 @@
       <p class="dim">{t('lyrion.unknownServer')}</p>
     {/if}
   {:else}
-  {#if (tab === 'albums' || tab === 'tracks' || (tab === 'artists' && !artist)) && !album && !list}
-    <PageBar icon={tab === 'tracks' ? 'music' : tab === 'artists' ? 'users' : 'disc'} title={t('music.cat.' + tab)}>
-      {#snippet tools()}
-        {#if tab === 'albums'}
-          <SortMenu fields={['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'].map((id) => ({ id, label: t('music.sort.' + id) }))} key={albumSort} desc={albumOrder === 'desc'} onpick={pickAlbumSort} />
+  {#if album}
+    <!-- Werte mit ?.: beim Verlassen fragt Svelte die Props noch einmal ab, wenn album schon leer ist. -->
+    <PageBar icon="disc" title={album?.album?.title || ''} onback={() => history.back()} />
+  {:else if list}
+    <PageBar icon="queue-music" title={list?.name || ''}>
+      {#snippet info()}<span class="dim small">{t('music.tracksCount', { n: (list?.items || []).length })}</span>{/snippet}
+    </PageBar>
+  {:else if !ownBar}
+    {#snippet musicTools()}
+      {#if tab === 'albums'}
+        <SortMenu fields={['added', 'artist', 'album', 'year', 'played', 'rating', 'recentPlayed'].map((id) => ({ id, label: t('music.sort.' + id) }))} key={albumSort} desc={albumOrder === 'desc'} onpick={pickAlbumSort} />
+      {/if}
+      {#if tileTool}<ToolMenu icon="grid" label={t('docs.tileSize')} items={tileItems} />{/if}
+      {#if tab === 'lists'}<button onclick={startImport} title={t('music.importM3u')}><Icon name="upload" size={18} /><span class="lbl">{t('music.importM3u')}</span></button>{/if}
+    {/snippet}
+    <PageBar tools={tileTool || tab === 'albums' || tab === 'lists' ? musicTools : null} icon={tabIcons[tab] || 'music'} title={barTitle} newLabel={tab === 'lists' ? t('music.newList') : ''} onnew={tab === 'lists' ? newList : null}>
+      {#snippet info()}
+        {#if filterTexts.length}
+          <button class="plain clearf" title={t('music.clearFilter')} aria-label={t('music.clearFilter')} onclick={() => setQuery({ tab: tab === 'artists' ? 'artists' : 'albums' })}><Icon name="close" size={14} /></button>
         {/if}
-        {#if tab !== 'tracks'}<ToolMenu icon="grid" label={t('docs.tileSize')} items={tileItems} />{/if}
       {/snippet}
     </PageBar>
   {/if}
@@ -679,7 +711,6 @@
   {#if album}
     {@const a = album.album}
     <section class="albumview">
-      <button class="plain back" onclick={() => history.back()}><Icon name="chevron-left" size={16} /> {t('music.back')}</button>
       <div class="ahead">
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <span class="acover" oncontextmenu={albumHeadMenu} use:longpress={() => albumHeadMenu(null)}><CoverArt area={a.area} dir={a.dir} size={512} sizes="(max-width: 700px) 160px, 220px" /></span>
@@ -727,9 +758,6 @@
   {:else if list}
     <section class="listview">
       <div class="lhead">
-        <h2>{list.name}</h2>
-        <span class="dim">{t('music.tracksCount', { n: (list.items || []).length })}</span>
-        <span class="grow"></span>
         <button class="primary" disabled={!(list.items || []).length} onclick={() => playList(listTracks(list), 0)}><Icon name="play" size={16} /> {t('music.playAll')}</button>
         <button disabled={!(list.items || []).length} onclick={() => playList(listTracks(list), 0, { shuffle: true })}><Icon name="shuffle" size={16} /> {t('music.shufflePlay')}</button>
         <button onclick={renameList}>{t('music.rename')}</button>
@@ -830,10 +858,6 @@
     </div>
   {:else if tab === 'lists'}
     <div class="lists">
-      <div class="lbtns">
-        <button class="primary" onclick={newList}><Icon name="plus" size={16} /> {t('music.newList')}</button>
-        <button onclick={startImport}><Icon name="upload" size={16} /> {t('music.importM3u')}</button>
-      </div>
       {#each lists as l (l.id)}
         <button class="arow card" onclick={() => openList(l.id)}><Icon name="queue-music" size={18} /><span class="grow">{l.name}</span><span class="dim small">{t('music.tracksCount', { n: (l.items || []).length })}</span></button>
       {:else}
@@ -841,15 +865,6 @@
       {/each}
     </div>
   {:else}
-    {#if artist || genre || year || decade}
-      <p class="filter">
-        {#if artist}{t('music.artistFilter', { name: artist })}{/if}
-        {#if genre}{t('music.genreFilter', { name: genre })}{/if}
-        {#if year}{t('music.yearFilter', { n: year })}{/if}
-        {#if decade}{t('music.decadeFilter', { n: decade })}{/if}
-        <button class="plain small" onclick={() => setQuery({ tab: tab === 'artists' ? 'artists' : 'albums' })}>{t('music.clearFilter')}</button>
-      </p>
-    {/if}
     {#if randomAlbums.length && !q}
       <h3 class="sub">{t('music.randomAlbums')}</h3>
       <div class="grid random">
@@ -868,7 +883,7 @@
       {:else if !albums.length && !spec.tracks}
         <div class="empty card"><Icon name="music" size={44} /><p>{q || artist || genre || year || decade ? t('music.noneFiltered') : t('music.none')}</p></div>
       {:else if albums.length}
-        {#if tab !== 'albums'}<h3 class="sub">{t('music.cat.' + tab)}{' · '}{t('music.albums')}</h3>{/if}
+        {#if spec.tracks}<h3 class="sub">{t('music.albums')}</h3>{/if}
         <p class="dim small">{t('music.albumsCount', { n: total })}</p>
         <div class="grid" style="--tile: {musicTileSizes[tileSize]}px">
           {#each albums as a (a.id)}
@@ -1114,13 +1129,6 @@
     color: var(--text-dim);
   }
 
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-bottom: 10px;
-  }
-
   .ahead {
     display: flex;
     gap: 24px;
@@ -1159,15 +1167,7 @@
   }
 
   .abtns,
-  .lbtns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-  }
-
   .abtns button,
-  .lbtns button,
   .lhead button,
   .lhead .button {
     display: inline-flex;
@@ -1314,8 +1314,11 @@
     margin-bottom: 14px;
   }
 
-  .lhead h2 {
-    margin: 0;
+  /* Filter aufheben: kleines Kreuz hinter dem Titel in der Leiste. */
+  .clearf {
+    display: inline-flex;
+    padding: 4px;
+    color: var(--text-dim);
   }
 
   .artists,
@@ -1333,12 +1336,6 @@
     padding: 10px 14px;
     text-align: left;
     color: var(--text);
-  }
-
-  .filter {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 
   @media (max-width: 700px) {

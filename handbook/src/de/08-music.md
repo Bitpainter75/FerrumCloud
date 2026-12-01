@@ -35,6 +35,8 @@ Die linke Leiste der Musik bietet:
 - unter **Werkzeuge**: **Konvertierungen**, **Musikordner** und **Tag-Einstellungen**, jeweils eine eigene Seite
 - deine Lyrion-Server, falls eingerichtet
 
+Die Leiste oben nennt immer, was du gerade siehst, etwa **Zuletzt gespielt**, **Alle Listen** oder **Alben · Genre: Rock**; das Kreuz hinter einem Filter hebt ihn wieder auf. Seiten wie ein geöffnetes Album, der Tag-Editor oder der Konverter haben vorn in der Leiste einen Pfeil, der zurückführt.
+
 **Alben** zeigt ein Raster mit Covern, sortierbar nach zuletzt hinzugefügt, Interpret, Album, Jahr, Meist gespielt, Bewertung oder Zuletzt gespielt. **Zufällige Alben** oben würfelt eine Auswahl. **Interpreten** zeigt Kacheln mit einem Cover je Interpret; ein Klick zeigt dessen Alben, nach Jahr sortiert (älteste zuerst), bis du selbst eine andere Sortierung wählst. Wie groß die Kacheln bei Alben und Interpreten sind, wählst du in der Leiste unter **Kachelgröße** (klein, mittel, groß, sehr groß); der Browser merkt sich die Wahl. **Titel** ist eine Tabelle, die du über die Spaltenköpfe sortierst.
 
 Ein Album öffnest du mit einem Klick. Oben stehen Cover, Titel, Interpret, Jahr, Zahl der Titel und Gesamtdauer, darunter die Titel. **Abspielen** startet das Album, **Zufällig** in zufälliger Reihenfolge, **Zur Warteschlange** hängt es hinten an, **Zu Liste** fügt es einer Wiedergabeliste hinzu.
@@ -107,11 +109,11 @@ Unter **Wiedergabelisten** legst du mit **Neue Liste** eine Liste an. Titel und 
 - Tragen die Titel verschiedene Discnummern, bleibt **Discnummer** leer, und jede Datei behält ihre eigene, bis du eine Nummer einträgst.
 - **Album Artist** folgt dem Artist und **Album-Sortierung** dem Jahr, solange das in den Tag-Einstellungen eingeschaltet ist (Vorgabe). Tracknummern stehen mit führenden Nullen da (01 bei bis zu 99 Titeln, 001 ab 100); eine eingetippte Nummer bekommt sie beim Verlassen des Feldes.
 - Das **Genre** bietet deine Genre-Vorgaben zur Wahl und ergänzt sich beim Tippen; ein eigener Wert geht trotzdem.
-- Die Zeile unter der Überschrift nennt die Zahl der Dateien und die Größe des Covers und meldet, was passiert.
+- Die Zeile über den Feldern nennt die Zahl der Dateien und die Größe des Covers und meldet, was passiert.
 
 **Änderungen übernehmen** schreibt jede Datei neu, und zwar in der Datei selbst, ohne Kopie im Papierkorb. Ist **Übrige Tags beim Speichern entfernen** eingeschaltet (Vorgabe), bleibt nur, was der Editor schreibt, und von mehreren Bildern nur das erste. Danach bekommt jede Datei den Namen nach dem Muster **Dateiname beim Taggen** (Vorgabe `%artist% - %track% - %title%`). Gibt es den Namen schon, behält die Datei ihren Namen, die neuen Tags hat sie trotzdem, und die Zeile oben nennt **Zieldatei existiert bereits**.
 
-Mit dem Pfeil links oben geht es zurück, mit dem Zahnrad zu den Tag-Einstellungen.
+Mit dem Pfeil vorn in der Leiste oben geht es zurück, mit dem Zahnrad rechts in der Leiste zu den Tag-Einstellungen.
 
 ### Cover
 

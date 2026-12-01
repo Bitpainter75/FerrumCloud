@@ -148,7 +148,7 @@
   let ownArea = $derived(areas.find((a) => a.own) ?? areas[0])
 </script>
 
-<BackupBar page="archives" tools={repos.length ? repoTools : null} />
+<BackupBar page="archives" tools={repos.length ? repoTools : null} detail={archive?.name || ''} onback={archive ? () => (archive = null) : null} />
 {#snippet repoTools()}
   <select value={repoId || 0} onchange={(e) => navigate(backupPath('archives', 'repo=' + e.currentTarget.value))} aria-label={t('backup.plan.repository')} title={t('backup.plan.repository')}>
     {#if !repoId}<option value={0} disabled>{t('backup.choose')}</option>{/if}
@@ -164,8 +164,6 @@
 {:else if archive}
   <div class="card browse">
     <div class="bk-tile-head">
-      <button class="icon" title={t('backup.back')} onclick={() => (archive = null)}><Icon name="chevron-left" size={18} /></button>
-      <strong class="bk-mono">{archive.name}</strong>
       <span class="dim bk-small">{fmtStart(archive.start)}</span>
     </div>
     <div class="tree-head">
@@ -251,13 +249,6 @@
     background: none;
     padding: 0;
     text-align: left;
-    color: var(--text);
-  }
-
-  .icon {
-    border: none;
-    background: none;
-    padding: 4px;
     color: var(--text);
   }
 

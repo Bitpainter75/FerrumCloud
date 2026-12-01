@@ -12,6 +12,7 @@
   // ..." bei MusicBrainz, Kontextmenü am Bild mit "Cover speichern unter ...".
   import { onMount, untrack } from 'svelte'
   import Icon from '../Icon.svelte'
+  import PageBar from '../PageBar.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { langState as lang } from '../../lib/lang.svelte.js'
@@ -290,12 +291,15 @@
   }
 </script>
 
+<!-- Zurück, Titel und Tag-Einstellungen stehen in der Leiste der Seite (am Rechner in der Kopfleiste). -->
+<PageBar icon="tag" title={t('tags.title')} {onback} backLabel={t('tags.back')}>
+  {#snippet tools()}
+    <button title={t('tagprefs.title')} aria-label={t('tagprefs.title')} onclick={() => openTagPrefs()}><Icon name="settings" size={18} /></button>
+  {/snippet}
+</PageBar>
+
 <div class="tagpage">
   {#if none}
-    <div class="head">
-      <button class="ib" title={t('tags.back')} aria-label={t('tags.back')} onclick={onback}><Icon name="chevron-left" size={18} /></button>
-      <h2>{t('tags.title')}</h2>
-    </div>
     <p class="dim">{t(none)}</p>
   {:else if !form}
     {#if loadError}<p class="error">{loadError}</p>{:else}<p class="dim">{t('music.loading')}</p>{/if}
@@ -333,14 +337,7 @@
     </aside>
 
     <section class="editor">
-      <div class="head">
-        <button class="ib" title={t('tags.back')} aria-label={t('tags.back')} onclick={onback}><Icon name="chevron-left" size={18} /></button>
-        <div class="grow">
-          <h2>{t('tags.title')}</h2>
-          <p class="muted hint">{hint}</p>
-        </div>
-        <button class="ib" title={t('tagprefs.title')} aria-label={t('tagprefs.title')} onclick={() => openTagPrefs()}><Icon name="settings" size={18} /></button>
-      </div>
+      <p class="muted hint">{hint}</p>
       <div class="fields">
         <div class="two">
           <label><span>{t('tags.artist')}</span><input bind:value={form.artist} oninput={followUps} /></label>
@@ -385,8 +382,7 @@
     align-items: start;
   }
 
-  .tagpage:has(> p),
-  .tagpage:has(> .head) {
+  .tagpage:has(> p) {
     display: block;
   }
 
@@ -510,25 +506,9 @@
     min-width: 0;
   }
 
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .head h2 {
-    margin: 0;
-    font-size: 1.25rem;
-  }
-
   .hint {
-    margin: 2px 0 0;
+    margin: 0;
     white-space: pre-line;
-  }
-
-  .grow {
-    flex: 1;
-    min-width: 0;
   }
 
   .fields {
