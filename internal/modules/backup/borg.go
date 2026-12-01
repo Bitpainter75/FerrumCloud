@@ -62,7 +62,7 @@ func (r borgResult) message() string {
 		if r.lastError == "" {
 			return r.sshError
 		}
-		return r.lastError + " (ssh: " + r.sshError + ")"
+		return r.lastError + " (" + r.sshError + ")"
 	}
 	if r.lastError != "" {
 		return r.lastError
@@ -87,6 +87,11 @@ func (m *Module) borg(ctx context.Context, acc access, opt borgOpts, args ...str
 	}
 	defer cleanup()
 
+	// Ohne ausdrückliches Log-Level verwirft Borg die Zeilen von ssh ("Remote: ssh: ...");
+	// mit --warning kommen sie als Warnung in --log-json.
+	if len(args) > 0 {
+		args = append([]string{args[0], "--warning"}, args[1:]...)
+	}
 	cmd := exec.CommandContext(ctx, m.borgPath, args...)
 	cmd.Env = env
 	cmd.Dir = opt.dir
@@ -179,6 +184,10 @@ func (m *Module) handleStderr(line []byte, res *borgResult, opt borgOpts) {
 			level = "info"
 		}
 		text := strings.TrimSpace(msg.Message)
+		if rest, ok := strings.CutPrefix(text, "Remote: "); ok && level == "warning" &&
+			!strings.HasPrefix(rest, "Warning: Permanently added") {
+			res.sshError = firstLine(rest)
+		}
 		if level == "error" && text != "" {
 			res.lastError = firstLine(text)
 		}
