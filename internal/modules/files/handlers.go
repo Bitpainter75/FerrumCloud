@@ -58,6 +58,10 @@ func (m *Module) fail(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "into_self"})
 	case errors.Is(err, errNotFound), errors.Is(err, fs.ErrNotExist):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+	case errors.Is(err, context.Canceled):
+		// Der Browser hat die Anfrage abgebrochen (etwa Vorschaubilder beim Weiterblättern): kein
+		// Fehler des Servers, also weder im Log noch als 500. 499 sieht ohnehin niemand mehr.
+		w.WriteHeader(499)
 	default:
 		m.log.Error("files", "error", err)
 		if status, code, ok := fsErrorCode(err); ok {
