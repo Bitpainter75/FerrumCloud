@@ -275,6 +275,15 @@ input[type='range']::-moz-range-track {
   outline-offset: 2px;
 }
 
+/* Ablage, Sicht Dokumente und Kontakte: der Rahmen des angesteuerten Eintrags in Akzentfarbe statt
+   des weißen Rings des Browsers; nach innen versetzt, damit er den Rahmen der Auswahl überdeckt. */
+[data-nav-key]:focus-visible,
+[data-doc-key]:focus-visible,
+[data-contact-key]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
 input[type='range']:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
