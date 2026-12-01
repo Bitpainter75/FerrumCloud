@@ -145,14 +145,19 @@
 {/if}
 
 <style>
+  /* Auslöser des Menüs "Jetzt prüfen" wie die Knöpfe daneben (Rahmen, Fläche, Abstand). */
   .menu-btn {
     display: inline-flex;
-    padding: 6px;
+    align-items: center;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
     border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
     cursor: pointer;
   }
 
   .menu-btn:hover {
-    background: var(--surface-2);
+    border-color: var(--accent);
   }
 </style>
