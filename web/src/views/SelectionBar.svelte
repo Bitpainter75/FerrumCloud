@@ -76,6 +76,18 @@
     white-space: nowrap;
   }
 
+  /* Auf dem Handy keine Anzahl: der Platz gehört den Knöpfen (die Zahl steht weiter im
+     aria-label der Leiste). */
+  @media (max-width: 900px) {
+    .count {
+      display: none;
+    }
+
+    .selbar {
+      padding-left: 4px;
+    }
+  }
+
   .selbar :global(button) {
     flex: none;
     display: inline-flex;
