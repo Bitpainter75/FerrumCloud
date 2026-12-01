@@ -16,6 +16,8 @@ export const panelDefaults = {
   // Detailleiste der Sicht Dokumente (eigene Breite, die Formularfelder brauchen etwas mehr).
   'doc-details': { width: 340, min: 280, max: 600 },
   'watch-detail': { width: 400, min: 300, max: 720 },
+  // Detailleiste eines Backup-Plans (Übersicht und Pläne) mit Verlauf und Protokoll.
+  'backup-detail': { width: 400, min: 300, max: 720 },
   'site-nav': { width: 270, min: 200, max: 440 },
   'site-toc': { width: 220, min: 160, max: 400 },
   // Cover-Spalte der Volldarstellung des Players.

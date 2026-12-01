@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -197,7 +198,7 @@ func (m *Module) finishRun(lr *liveRun, status, message, title string) {
 		}
 	}
 	if status == statusFailed || status == statusWarning {
-		m.notify(ctx, status, title, message)
+		m.notify(ctx, status, title, message, runLink(r))
 	}
 	lr.set(func(x *Run) { *x = r })
 	m.mu.Lock()
@@ -216,7 +217,17 @@ func warningText(status, message string) string {
 	return ""
 }
 
-func (m *Module) notify(ctx context.Context, status, title, message string) {
+// runLink ist das Ziel eines Hinweises: die Übersicht mit dem Plan in der Detailleiste und
+// dem Lauf darin aufgeklappt; Läufe ohne Plan (Prüfung eines Repositorys) nur mit dem Lauf.
+func runLink(r Run) string {
+	q := "run=" + strconv.FormatInt(r.ID, 10)
+	if r.PlanID > 0 {
+		q = "plan=" + strconv.FormatInt(r.PlanID, 10) + "&" + q
+	}
+	return "/m/backup?" + q
+}
+
+func (m *Module) notify(ctx context.Context, status, title, message, link string) {
 	if m.notifier == nil {
 		return
 	}
@@ -230,7 +241,7 @@ func (m *Module) notify(ctx context.Context, status, title, message string) {
 		return
 	}
 	for _, id := range ids {
-		if err := m.notifier.Create(ctx, id, kind, title, message, "/m/backup"); err != nil {
+		if err := m.notifier.Create(ctx, id, kind, title, message, link); err != nil {
 			m.log.Warn("backup: notify", "error", err)
 		}
 	}

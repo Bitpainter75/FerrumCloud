@@ -107,7 +107,7 @@
 <p>You can assign them in two places: on your own <strong>Music folders</strong> or <strong>Book folders</strong> page, with <strong>Assign to other accounts</strong> next to a folder, and under <strong>Accounts</strong> in the <strong>Library folders</strong> section with <strong>Assign folder</strong>. Under <strong>For whom</strong> choose <strong>All accounts</strong>, groups or single accounts, or a mix.</p>
 <p>An assignment doesn&#39;t grant permissions: a folder only counts for accounts that may read it. The list tells you how many accounts lack read access.</p>
 <h2 id="backup">Backup</h2>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/backup.png" alt="The backup overview">
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/backup.png" alt="The backup overview with the details panel of a plan">
 
 <p>FerrumCloud backs up the server itself, with BorgBackup: to a Hetzner Storage Box, another SSH server or a locally mounted disk. Backups are deduplicated and encrypted. The <strong>Backup</strong> section has these pages:</p>
 <div class="tbl"><table>
@@ -119,7 +119,7 @@
 </thead>
 <tbody><tr>
 <td><strong>Overview</strong></td>
-<td>For each plan its state, last and next run, newest archive and used space; <strong>Back up now</strong></td>
+<td>For each plan its state, last and next run, newest archive and used space; <strong>Back up now</strong>; the latest runs</td>
 </tr>
 <tr>
 <td><strong>Plans</strong></td>
@@ -165,12 +165,13 @@
 <li><strong>Catch up on missed backups once the source is available</strong>: a missing or empty source folder, such as a share that isn&#39;t mounted, is skipped instead of being saved empty; FerrumCloud then checks every five minutes and starts the plan as soon as all sources are back.</li>
 <li><strong>Prune after the backup</strong> and <strong>Then free up space</strong>: both are on by default and can be turned off, for example when another program takes care of it.</li>
 </ul>
+<p>Clicking a plan, on the <strong>Overview</strong> or under <strong>Plans</strong>, selects it. Its details panel appears on the right: state, target, schedule, last and next run, last check, newest archive, used space and its repositories (a click opens their <strong>Archives</strong>). Above them are <strong>Back up now</strong>, <strong>Check now</strong>, <strong>Test restore</strong>, <strong>Edit</strong>, with the bin for deleting at the top next to the cross; below them the <strong>History</strong> with the plan&#39;s last 50 runs: kind (backup, check, test restore), state, start, duration and message. Clicking a run expands it and shows its log; a running one shows its progress live there and can be cancelled. The panel&#39;s width is adjustable, the cross closes it and the i button next to the heading brings it back; on a phone it appears as a sheet from the bottom. Clicking a run under <strong>Recent runs</strong> selects its plan and expands the run straight away, and so does a notification about a failed run.</p>
 <p>A run shows its progress live, with a log. FerrumCloud clears stuck locks first and retries the backup up to three times on temporary errors. Afterwards it prunes and frees space. If a run fails or ends with warnings, every administrator gets a notification.</p>
 <blockquote>
 <p><strong>Tip:</strong> The <strong>Backup</strong> tile on the overview warns as long as no plan has <strong>Back up FerrumCloud itself</strong> turned on. Without <code>secret.key</code>, all stored mail passwords and backup passphrases are lost after a restore, and nobody with a second factor can sign in any more.</p>
 </blockquote>
 <h3 id="checking">Checking</h3>
-<p>Besides the regular check, <strong>Plans</strong> lets you choose <strong>Check now</strong> at any time, including <strong>Thorough check (read all data)</strong>. A <strong>Test restore</strong> pulls a random file from the newest archive and compares it, without writing anything.</p>
+<p>Besides the regular check, the details panel of a plan lets you choose <strong>Check now</strong> at any time; under <strong>Repositories</strong> you check a single repository, including <strong>Thorough check (read all data)</strong>. A <strong>Test restore</strong> pulls a random file from the newest archive and compares it, without writing anything.</p>
 <h3 id="restoring">Restoring</h3>
 <p>Under <strong>Archives</strong> choose a repository and an archive and browse its folders. Select files or folders and click <strong>Restore</strong>. FerrumCloud asks <strong>Into which folder of your files?</strong> and creates a new folder there. It never overwrites anything that exists.</p>
 <h3 id="restoring-without-ferrumcloud">Restoring without FerrumCloud</h3>

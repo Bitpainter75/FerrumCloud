@@ -76,13 +76,13 @@ An assignment doesn't grant permissions: a folder only counts for accounts that 
 
 ## Backup
 
-![The backup overview](images/backup.png)
+![The backup overview with the details panel of a plan](images/backup.png)
 
 FerrumCloud backs up the server itself, with BorgBackup: to a Hetzner Storage Box, another SSH server or a locally mounted disk. Backups are deduplicated and encrypted. The **Backup** section has these pages:
 
 | Page | Contents |
 |---|---|
-| **Overview** | For each plan its state, last and next run, newest archive and used space; **Back up now** |
+| **Overview** | For each plan its state, last and next run, newest archive and used space; **Back up now**; the latest runs |
 | **Plans** | What is backed up where and when, and how many archives are kept |
 | **Repositories** | Borg's storage locations |
 | **Archives** | Browse the contents of backups and restore |
@@ -112,13 +112,15 @@ A plan has several parts:
 - **Catch up on missed backups once the source is available**: a missing or empty source folder, such as a share that isn't mounted, is skipped instead of being saved empty; FerrumCloud then checks every five minutes and starts the plan as soon as all sources are back.
 - **Prune after the backup** and **Then free up space**: both are on by default and can be turned off, for example when another program takes care of it.
 
+Clicking a plan, on the **Overview** or under **Plans**, selects it. Its details panel appears on the right: state, target, schedule, last and next run, last check, newest archive, used space and its repositories (a click opens their **Archives**). Above them are **Back up now**, **Check now**, **Test restore**, **Edit**, with the bin for deleting at the top next to the cross; below them the **History** with the plan's last 50 runs: kind (backup, check, test restore), state, start, duration and message. Clicking a run expands it and shows its log; a running one shows its progress live there and can be cancelled. The panel's width is adjustable, the cross closes it and the i button next to the heading brings it back; on a phone it appears as a sheet from the bottom. Clicking a run under **Recent runs** selects its plan and expands the run straight away, and so does a notification about a failed run.
+
 A run shows its progress live, with a log. FerrumCloud clears stuck locks first and retries the backup up to three times on temporary errors. Afterwards it prunes and frees space. If a run fails or ends with warnings, every administrator gets a notification.
 
 > **Tip:** The **Backup** tile on the overview warns as long as no plan has **Back up FerrumCloud itself** turned on. Without `secret.key`, all stored mail passwords and backup passphrases are lost after a restore, and nobody with a second factor can sign in any more.
 
 ### Checking
 
-Besides the regular check, **Plans** lets you choose **Check now** at any time, including **Thorough check (read all data)**. A **Test restore** pulls a random file from the newest archive and compares it, without writing anything.
+Besides the regular check, the details panel of a plan lets you choose **Check now** at any time; under **Repositories** you check a single repository, including **Thorough check (read all data)**. A **Test restore** pulls a random file from the newest archive and compares it, without writing anything.
 
 ### Restoring
 

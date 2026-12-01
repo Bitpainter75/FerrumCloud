@@ -251,7 +251,18 @@ export async function defineMain(env) {
   scene('settings', '/m/settings')
   scene('accounts', '/m/accounts')
   scene('areas', '/m/files/areas')
-  scene('backup', '/m/backup')
+  // Backup: der Plan ist gewählt, die Detailleiste zeigt ihn mit dem Verlauf, die Sicherung
+  // darin ist aufgeklappt (Protokoll).
+  const backupPlan = async (page) => {
+    if (!ids.backupPlan) return
+    await page.locator('.bk-tile.bk-pick').first().click()
+    const run = page.locator('.bk-panel .run-row').last()
+    await run.waitFor({ timeout: 10000 })
+    await run.click()
+    await page.locator('.bk-panel .bk-log').waitFor({ timeout: 10000 })
+    await sleep(600)
+  }
+  scene('backup', '/m/backup', backupPlan)
   scene('system', '/m/system')
 
   // ------------------------------------------------------------------ Handy

@@ -101,6 +101,32 @@ export function relativeTime(sec, lang, nowMs = Date.now()) {
   return ''
 }
 
+// fmtDuration zeigt Sekunden als "m:ss" bzw. "h:mm:ss".
+export function fmtDuration(s) {
+  const v = Math.max(0, Math.floor(Number(s) || 0))
+  const h = Math.floor(v / 3600)
+  const m = Math.floor((v % 3600) / 60)
+  const sec = v % 60
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0')
+}
+
+// runDuration ist die Dauer eines Laufs in Sekunden; ein laufender zählt bis jetzt.
+export function runDuration(run, nowMs = Date.now()) {
+  if (!run?.startedAt) return 0
+  return Math.max(0, (run.finishedAt || nowMs / 1000) - run.startedAt)
+}
+
+// planIdsOfQuery liest "plan" und "run" aus der Abfrage der Übersicht bzw. der Pläne (Ziel eines
+// Hinweises: Plan in der Detailleiste, Lauf darin aufgeklappt).
+export function planIdsOfQuery(query) {
+  const q = query instanceof URLSearchParams ? query : new URLSearchParams(String(query || ''))
+  const num = (k) => {
+    const n = Number(q.get(k))
+    return Number.isInteger(n) && n > 0 ? n : 0
+  }
+  return { plan: num('plan'), run: num('run') }
+}
+
 // weekdayName nennt den Wochentag 0..6 (0 = Sonntag, wie in Go) in der Sprache der Oberfläche.
 export function weekdayName(day, lang) {
   // Der 1. Januar 2023 war ein Sonntag.

@@ -1,19 +1,32 @@
 <script>
   // Übersicht der Sicherungen: je Plan eine Kachel mit Zustand, letztem und nächstem Lauf, Alter
   // des neuesten Archivs und Größe; laufende Läufe mit Fortschritt; die letzten Läufe. Läuft
-  // etwas, wird alle zwei Sekunden nachgeladen, sonst alle 30 Sekunden.
-  import { onMount, onDestroy } from 'svelte'
+  // etwas, wird alle zwei Sekunden nachgeladen, sonst alle 30 Sekunden. Ein Klick auf eine Kachel
+  // wählt den Plan, die Detailleiste rechts (PlanPanel) zeigt ihn samt Verlauf; ein Klick auf
+  // einen Lauf wählt seinen Plan und klappt den Lauf dort auf. Nur Läufe ohne Plan (Prüfung eines
+  // Repositorys, Wiederherstellen) öffnen den Lauf-Dialog. "?plan=&run=" (Ziel der Hinweise)
+  // wählt Plan und Lauf.
+  import { onMount, onDestroy, untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import RunDialog from './RunDialog.svelte'
-  import { getOverview, runPlan, planState, latestRun, dotClass, runClass, when, relativeTime, scheduleText, backupPath } from '../../lib/backup.js'
+  import PlanPanel from './PlanPanel.svelte'
+  import { getOverview, runPlan, planState, latestRun, dotClass, runClass, when, relativeTime, scheduleText, backupPath, planIdsOfQuery } from '../../lib/backup.js'
   import { formatBytes } from '../../lib/format.js'
   import { navigate } from '../../lib/router.svelte.js'
+  import { loadPref, savePref } from '../../lib/theme.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
+
+  let { query = '' } = $props()
 
   let data = $state(null)
   let error = $state('')
   let info = $state('')
   let openRun = $state(null)
+  // Gewählter Plan und Lauf, der in der Detailleiste aufgeklappt sein soll; panelOpen ist je
+  // Browser gemerkt (am Rechner, auf dem Handy erscheint die Leiste nur mit gewähltem Plan).
+  let selectedId = $state(0)
+  let expand = $state(null)
+  let panelOpen = $state(loadPref('backupDetail', true))
   let now = $state(Date.now())
   let timer
   let stopped = false
@@ -42,12 +55,54 @@
     info = ''
     try {
       const res = await runPlan(plan.id)
-      openRun = { id: res.runId, title: plan.name }
+      select(plan.id, res.runId)
       load()
     } catch (err) {
       error = err?.code === 'running' ? t('backup.alreadyRunning') : errorText(err)
     }
   }
+
+  // select wählt einen Plan (und klappt wahlweise einen Lauf auf); die Leiste geht dabei auf.
+  function select(id, run = 0) {
+    selectedId = id
+    expand = run ? { run } : null
+    if (!panelOpen) {
+      panelOpen = true
+      savePref('backupDetail', true)
+    }
+  }
+
+  function closePanel() {
+    // Auf schmalen Bildschirmen ist die Leiste ein Blatt: Schließen hebt die Wahl auf.
+    if (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 1100px)').matches) {
+      selectedId = 0
+      return
+    }
+    panelOpen = false
+    savePref('backupDetail', false)
+  }
+
+  function togglePanel() {
+    panelOpen = !panelOpen
+    savePref('backupDetail', panelOpen)
+  }
+
+  // openRunOf: Läufe eines Plans in der Detailleiste, alle anderen im Dialog.
+  function openRunOf(r) {
+    if (r.planId && planName[r.planId] !== undefined) select(r.planId, r.id)
+    else openRun = { id: r.id, title: planName[r.planId] }
+  }
+
+  // Ziel eines Hinweises: Plan und Lauf aus der Abfrage, auch wenn die Seite schon offen ist.
+  $effect(() => {
+    const q = planIdsOfQuery(query)
+    untrack(() => {
+      if (q.plan) select(q.plan, q.run)
+      else if (q.run) openRun = { id: q.run, title: '' }
+    })
+  })
+
+  let selected = $derived(data?.plans.find((p) => p.id === selectedId) || null)
 
   // reposOf sind die Repositorys eines Plans: das eine bei "single", alle zugehörigen bei
   // "perFolder".
@@ -87,6 +142,8 @@
   }
 </script>
 
+<div class="bk-layout">
+<div class="bk-main">
 {#if error}<p class="error">{error}</p>{/if}
 {#if info}<p class="bk-info">{info}</p>{/if}
 
@@ -113,7 +170,7 @@
     <h2>{t('backup.runningNow')}</h2>
     <div class="bk-list" style="margin-bottom: 20px">
       {#each running as r (r.id)}
-        <button class="card bk-row running-row" onclick={() => (openRun = { id: r.id, title: planName[r.planId] })}>
+        <button class="card bk-row running-row" onclick={() => openRunOf(r)}>
           <span class="bk-dot running"></span>
           <span class="bk-row-text">
             <strong>{runLabel(r)}</strong>
@@ -132,6 +189,7 @@
   <div class="bk-head">
     <h2>{t('backup.nav.plans')}</h2>
     <a href={backupPath('plans')} onclick={(e) => go(e, 'plans')}>{t('backup.managePlans')}</a>
+    <button class="bk-panel-btn" class:on={panelOpen} title={t('backup.panel.toggle')} aria-label={t('backup.panel.toggle')} onclick={togglePanel}><Icon name="info" size={18} /></button>
   </div>
 
   {#if data.plans.length === 0}
@@ -149,7 +207,15 @@
       {#each data.plans as plan (plan.id)}
         {@const st = planState(plan, data.recentRuns, now)}
         {@const sum = summary(plan)}
-        <div class="card bk-tile">
+        <div
+          class="card bk-tile bk-pick"
+          class:sel={selectedId === plan.id}
+          role="button"
+          tabindex="0"
+          aria-pressed={selectedId === plan.id}
+          onclick={() => select(plan.id)}
+          onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && (e.preventDefault(), select(plan.id))}
+        >
           <div class="bk-tile-head">
             <span class="bk-dot {dotClass(st)}" title={t('backup.state.' + st)}></span>
             <strong>{plan.name}</strong>
@@ -178,7 +244,7 @@
           </dl>
           {#if st === 'error' && plan.lastError}<p class="error bk-small" style="margin: 0">{plan.lastError}</p>{/if}
           <div class="bk-actions">
-            <button class="accent" disabled={plan.running || !data.borgFound} onclick={() => start(plan)}>
+            <button class="accent" disabled={plan.running || !data.borgFound} onclick={(e) => { e.stopPropagation(); start(plan) }}>
               <Icon name="play" size={16} /> {t('backup.runNow')}
             </button>
           </div>
@@ -190,7 +256,7 @@
   <h2>{t('backup.recentRuns')}</h2>
   <div class="bk-list">
     {#each finished as r (r.id)}
-      <button class="card bk-row run-row" onclick={() => (openRun = { id: r.id, title: planName[r.planId] })}>
+      <button class="card bk-row run-row" onclick={() => openRunOf(r)}>
         <span class="bk-dot {runClass(r.status)}"></span>
         <span class="bk-row-text">
           <strong>{runLabel(r)}</strong>
@@ -206,6 +272,23 @@
 {:else if !error}
   <p class="dim">{t('app.loading')}</p>
 {/if}
+</div>
+
+{#if data && (panelOpen || selected)}
+  <PlanPanel
+    plan={selected}
+    {data}
+    {now}
+    {expand}
+    onclose={closePanel}
+    onchange={load}
+    ondeleted={() => {
+      selectedId = 0
+      load()
+    }}
+  />
+{/if}
+</div>
 
 {#if openRun}
   <RunDialog runId={openRun.id} title={openRun.title} onclose={() => (openRun = null)} onchange={load} />

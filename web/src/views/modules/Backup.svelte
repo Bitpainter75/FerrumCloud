@@ -15,7 +15,7 @@
 </script>
 
 {#if p.page === 'plans'}
-  <Plans />
+  <Plans query={p.query.toString()} />
 {:else if p.page === 'repositories'}
   <Repositories />
 {:else if p.page === 'archives'}
@@ -25,5 +25,5 @@
 {:else if p.page === 'guide'}
   <Guide />
 {:else}
-  <Overview />
+  <Overview query={p.query.toString()} />
 {/if}

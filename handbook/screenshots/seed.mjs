@@ -489,16 +489,23 @@ async function backup() {
       archiveTemplate: D.backup.archive, schedule: { kind: 'daily', time: '02:30', weekday: 0, check: 'monthly' },
       prune: { daily: 7, weekly: 4, monthly: 6, yearly: 1, within: 0 },
     })
-    const run = await anna.post(`${B}/plans/${plan.id}/run`)
-    for (let i = 0; i < 120; i++) {
-      const r = await anna.get(`${B}/runs/${run.runId}`)
-      const st = r.run?.status || r.status
-      if (st && !['running', 'queued', 'pending'].includes(st)) {
-        log('Backup-Lauf', st)
-        break
+    // Eine Sicherung und danach eine Prüfung, damit der Verlauf in der Detailleiste des Plans
+    // zwei Arten von Läufen zeigt.
+    const wait = async (runId, what) => {
+      for (let i = 0; i < 120; i++) {
+        const r = await anna.get(`${B}/runs/${runId}`)
+        const st = r.run?.status || r.status
+        if (st && !['running', 'queued', 'pending'].includes(st)) {
+          log(what, st)
+          return
+        }
+        await sleep(1000)
       }
-      await sleep(1000)
     }
+    const run = await anna.post(`${B}/plans/${plan.id}/run`)
+    await wait(run.runId, 'Backup-Lauf')
+    const check = await anna.post(`${B}/plans/${plan.id}/check`, { full: false })
+    await wait(check.runId, 'Backup-Prüfung')
     state.ids.backupPlan = plan.id
   } catch (e) {
     log('Backup übersprungen:', e.message)

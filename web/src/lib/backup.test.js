@@ -22,6 +22,9 @@ import {
   minimalSelection,
   childName,
   listRuns,
+  fmtDuration,
+  runDuration,
+  planIdsOfQuery,
 } from './backup.js'
 
 const now = Date.UTC(2026, 10, 29, 12, 0, 0)
@@ -367,5 +370,28 @@ describe('backupError', () => {
     const tr = (e) => (e.code === 'borg_failed' ? 'Borg meldet einen Fehler.' : 'x')
     expect(backupError({ code: 'borg_failed', data: { message: 'A repository already exists at ssh://h/./r.' } }, tr)).toBe('Borg meldet einen Fehler. (A repository already exists at ssh://h/./r.)')
     expect(backupError({ code: 'borg_failed' }, tr)).toBe('Borg meldet einen Fehler.')
+  })
+})
+
+describe('backup plan panel helpers', () => {
+  it('formats durations', () => {
+    expect(fmtDuration(0)).toBe('0:00')
+    expect(fmtDuration(65)).toBe('1:05')
+    expect(fmtDuration(3725)).toBe('1:02:05')
+    expect(fmtDuration(-3)).toBe('0:00')
+    expect(fmtDuration('x')).toBe('0:00')
+  })
+
+  it('measures runs, running ones up to now', () => {
+    expect(runDuration(null)).toBe(0)
+    expect(runDuration({ startedAt: 100, finishedAt: 160 })).toBe(60)
+    expect(runDuration({ startedAt: sec - 30, finishedAt: 0 }, now)).toBe(30)
+  })
+
+  it('reads plan and run from the query', () => {
+    expect(planIdsOfQuery('plan=3&run=17')).toEqual({ plan: 3, run: 17 })
+    expect(planIdsOfQuery(new URLSearchParams('run=5'))).toEqual({ plan: 0, run: 5 })
+    expect(planIdsOfQuery('plan=-1&run=abc')).toEqual({ plan: 0, run: 0 })
+    expect(planIdsOfQuery('')).toEqual({ plan: 0, run: 0 })
   })
 })

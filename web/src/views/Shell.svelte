@@ -173,6 +173,12 @@
     max-width: 1100px;
   }
 
+  /* Seiten mit Detailleiste (Backup: Übersicht und Pläne) nutzen die ganze Breite, sonst stünde
+     die Leiste mitten im Fenster statt am rechten Rand. */
+  .page:has(:global(.bk-layout)) {
+    max-width: none;
+  }
+
   .sub {
     color: var(--text-dim);
     font-weight: 400;

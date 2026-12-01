@@ -76,13 +76,13 @@ Rechte vergibt eine Zuweisung nicht: ein Ordner zählt nur für Konten, die ihn 
 
 ## Backup
 
-![Die Übersicht des Backup](images/backup.png)
+![Die Übersicht des Backup mit der Detailleiste eines Plans](images/backup.png)
 
 FerrumCloud sichert den Server selbst, mit BorgBackup: auf eine Hetzner Storage Box, einen anderen SSH-Server oder eine lokal eingehängte Platte. Die Sicherungen sind dedupliziert und verschlüsselt. Der Abschnitt **Backup** hat diese Seiten:
 
 | Seite | Inhalt |
 |---|---|
-| **Übersicht** | Je Plan Zustand, letzter und nächster Lauf, neuestes Archiv, belegter Platz; **Jetzt sichern** |
+| **Übersicht** | Je Plan Zustand, letzter und nächster Lauf, neuestes Archiv, belegter Platz; **Jetzt sichern**; die letzten Läufe |
 | **Pläne** | Was wohin gesichert wird, wann, und wie viele Archive bleiben |
 | **Repositorys** | Die Speicherorte von Borg |
 | **Archive** | Inhalt der Sicherungen durchsehen und wiederherstellen |
@@ -112,13 +112,15 @@ Ein Plan hat mehrere Teile:
 - **Verpasste Sicherungen nachholen, sobald die Quelle verfügbar ist**: ein fehlender oder leerer Quellordner, etwa eine nicht eingehängte Freigabe, wird übersprungen statt leer gesichert; FerrumCloud prüft danach alle fünf Minuten und startet den Plan, sobald alle Quellen wieder da sind.
 - **Nach der Sicherung ausdünnen** und **Danach Platz freigeben**: beides ist vorgegeben und lässt sich abschalten, etwa wenn ein anderes Programm das übernimmt.
 
+Ein Klick auf einen Plan, in der **Übersicht** oder unter **Pläne**, wählt ihn aus. Rechts erscheint seine Detailleiste: Zustand, Ziel, Zeitplan, letzter und nächster Lauf, letzte Prüfung, neuestes Archiv, belegter Platz und seine Repositorys (ein Klick öffnet deren **Archive**). Darüber stehen **Jetzt sichern**, **Jetzt prüfen**, **Probe-Wiederherstellung**, **Bearbeiten**, oben neben dem Kreuz der Papierkorb zum Löschen, darunter der **Verlauf** mit den letzten 50 Läufen des Plans: Art (Sicherung, Prüfung, Probe-Wiederherstellung), Zustand, Beginn, Dauer und Meldung. Ein Klick auf einen Lauf klappt ihn auf und zeigt sein Protokoll; ein laufender zeigt dort seinen Fortschritt live und lässt sich abbrechen. Die Leiste ist in der Breite verstellbar, das Kreuz schließt sie, der Knopf mit dem i neben der Überschrift holt sie zurück; auf dem Handy erscheint sie als Blatt von unten. Ein Klick auf einen Lauf unter **Letzte Läufe** wählt seinen Plan und klappt den Lauf gleich auf, ebenso ein Hinweis über einen gescheiterten Lauf.
+
 Ein Lauf zeigt seinen Fortschritt live, mit Protokoll. Hängende Sperren räumt FerrumCloud vorher auf, und bei vorübergehenden Fehlern versucht es die Sicherung bis zu dreimal. Danach dünnt es aus und gibt Platz frei. Scheitert ein Lauf oder endet er mit Warnungen, bekommen alle Administratoren einen Hinweis.
 
 > **Tipp:** Die Kachel **Backup** auf der Übersicht warnt, solange kein Plan **FerrumCloud selbst sichern** eingeschaltet hat. Ohne `secret.key` sind nach einer Wiederherstellung alle gespeicherten Mail-Kennwörter und Backup-Passphrasen verloren, und niemand mit zweitem Faktor kommt mehr herein.
 
 ### Prüfen
 
-Neben der regelmäßigen Prüfung kannst du unter **Pläne** jederzeit **Jetzt prüfen** wählen, auch **Gründlich prüfen (alle Daten lesen)**. Eine **Probe-Wiederherstellung** holt eine zufällige Datei aus dem neuesten Archiv und vergleicht sie, ohne etwas zu schreiben.
+Neben der regelmäßigen Prüfung kannst du in der Detailleiste eines Plans jederzeit **Jetzt prüfen** wählen; unter **Repositorys** prüfst du ein einzelnes Repository, dort auch **Gründlich prüfen (alle Daten lesen)**. Eine **Probe-Wiederherstellung** holt eine zufällige Datei aus dem neuesten Archiv und vergleicht sie, ohne etwas zu schreiben.
 
 ### Wiederherstellen
 

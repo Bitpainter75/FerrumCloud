@@ -107,7 +107,7 @@
 <p>Zuweisen geht an zwei Stellen: auf deiner eigenen Seite <strong>Musikordner</strong> bzw. <strong>Bücherordner</strong> über <strong>Anderen Konten zuweisen</strong> bei einem Ordner, und unter <strong>Konten</strong> im Abschnitt <strong>Bibliotheksordner</strong> mit <strong>Ordner zuweisen</strong>. Unter <strong>Für wen</strong> wählst du <strong>Alle Konten</strong>, Gruppen oder einzelne Konten, auch zusammen.</p>
 <p>Rechte vergibt eine Zuweisung nicht: ein Ordner zählt nur für Konten, die ihn lesen dürfen. Die Liste zeigt dir, wie vielen Konten das Leserecht fehlt.</p>
 <h2 id="backup">Backup</h2>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/backup.png" alt="Die Übersicht des Backup">
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/backup.png" alt="Die Übersicht des Backup mit der Detailleiste eines Plans">
 
 <p>FerrumCloud sichert den Server selbst, mit BorgBackup: auf eine Hetzner Storage Box, einen anderen SSH-Server oder eine lokal eingehängte Platte. Die Sicherungen sind dedupliziert und verschlüsselt. Der Abschnitt <strong>Backup</strong> hat diese Seiten:</p>
 <div class="tbl"><table>
@@ -119,7 +119,7 @@
 </thead>
 <tbody><tr>
 <td><strong>Übersicht</strong></td>
-<td>Je Plan Zustand, letzter und nächster Lauf, neuestes Archiv, belegter Platz; <strong>Jetzt sichern</strong></td>
+<td>Je Plan Zustand, letzter und nächster Lauf, neuestes Archiv, belegter Platz; <strong>Jetzt sichern</strong>; die letzten Läufe</td>
 </tr>
 <tr>
 <td><strong>Pläne</strong></td>
@@ -165,12 +165,13 @@
 <li><strong>Verpasste Sicherungen nachholen, sobald die Quelle verfügbar ist</strong>: ein fehlender oder leerer Quellordner, etwa eine nicht eingehängte Freigabe, wird übersprungen statt leer gesichert; FerrumCloud prüft danach alle fünf Minuten und startet den Plan, sobald alle Quellen wieder da sind.</li>
 <li><strong>Nach der Sicherung ausdünnen</strong> und <strong>Danach Platz freigeben</strong>: beides ist vorgegeben und lässt sich abschalten, etwa wenn ein anderes Programm das übernimmt.</li>
 </ul>
+<p>Ein Klick auf einen Plan, in der <strong>Übersicht</strong> oder unter <strong>Pläne</strong>, wählt ihn aus. Rechts erscheint seine Detailleiste: Zustand, Ziel, Zeitplan, letzter und nächster Lauf, letzte Prüfung, neuestes Archiv, belegter Platz und seine Repositorys (ein Klick öffnet deren <strong>Archive</strong>). Darüber stehen <strong>Jetzt sichern</strong>, <strong>Jetzt prüfen</strong>, <strong>Probe-Wiederherstellung</strong>, <strong>Bearbeiten</strong>, oben neben dem Kreuz der Papierkorb zum Löschen, darunter der <strong>Verlauf</strong> mit den letzten 50 Läufen des Plans: Art (Sicherung, Prüfung, Probe-Wiederherstellung), Zustand, Beginn, Dauer und Meldung. Ein Klick auf einen Lauf klappt ihn auf und zeigt sein Protokoll; ein laufender zeigt dort seinen Fortschritt live und lässt sich abbrechen. Die Leiste ist in der Breite verstellbar, das Kreuz schließt sie, der Knopf mit dem i neben der Überschrift holt sie zurück; auf dem Handy erscheint sie als Blatt von unten. Ein Klick auf einen Lauf unter <strong>Letzte Läufe</strong> wählt seinen Plan und klappt den Lauf gleich auf, ebenso ein Hinweis über einen gescheiterten Lauf.</p>
 <p>Ein Lauf zeigt seinen Fortschritt live, mit Protokoll. Hängende Sperren räumt FerrumCloud vorher auf, und bei vorübergehenden Fehlern versucht es die Sicherung bis zu dreimal. Danach dünnt es aus und gibt Platz frei. Scheitert ein Lauf oder endet er mit Warnungen, bekommen alle Administratoren einen Hinweis.</p>
 <blockquote>
 <p><strong>Tipp:</strong> Die Kachel <strong>Backup</strong> auf der Übersicht warnt, solange kein Plan <strong>FerrumCloud selbst sichern</strong> eingeschaltet hat. Ohne <code>secret.key</code> sind nach einer Wiederherstellung alle gespeicherten Mail-Kennwörter und Backup-Passphrasen verloren, und niemand mit zweitem Faktor kommt mehr herein.</p>
 </blockquote>
 <h3 id="prüfen">Prüfen</h3>
-<p>Neben der regelmäßigen Prüfung kannst du unter <strong>Pläne</strong> jederzeit <strong>Jetzt prüfen</strong> wählen, auch <strong>Gründlich prüfen (alle Daten lesen)</strong>. Eine <strong>Probe-Wiederherstellung</strong> holt eine zufällige Datei aus dem neuesten Archiv und vergleicht sie, ohne etwas zu schreiben.</p>
+<p>Neben der regelmäßigen Prüfung kannst du in der Detailleiste eines Plans jederzeit <strong>Jetzt prüfen</strong> wählen; unter <strong>Repositorys</strong> prüfst du ein einzelnes Repository, dort auch <strong>Gründlich prüfen (alle Daten lesen)</strong>. Eine <strong>Probe-Wiederherstellung</strong> holt eine zufällige Datei aus dem neuesten Archiv und vergleicht sie, ohne etwas zu schreiben.</p>
 <h3 id="wiederherstellen">Wiederherstellen</h3>
 <p>Unter <strong>Archive</strong> wählst du ein Repository und ein Archiv und blätterst durch seine Ordner. Wähle Dateien oder Ordner aus und klicke auf <strong>Wiederherstellen</strong>. FerrumCloud fragt <strong>In welchen Ordner der Ablage?</strong> und legt dort einen neuen Ordner an. Es überschreibt nie etwas Vorhandenes.</p>
 <h3 id="ohne-ferrumcloud-wiederherstellen">Ohne FerrumCloud wiederherstellen</h3>
