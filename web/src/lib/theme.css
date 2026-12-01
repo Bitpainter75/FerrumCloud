@@ -33,6 +33,9 @@
   /* Symbolleiste ganz links und Statusleiste unten. */
   --rail: 64px;
   --statusbar: 28px;
+  /* Was unten fest steht (Player, Statusleiste, auf dem Handy die untere Leiste): darüber
+     kleben Knopfleisten mit .sticky-foot. */
+  --foot-offset: calc(var(--player-space, 0px) + var(--statusbar, 0px));
   /* Schrift IBM Plex Sans und Plex Mono (lib/fonts.css), Zahlen und Kürzel in Mono. */
   --font-sans: 'IBM Plex Sans', 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -356,11 +359,29 @@ body.fnx-offline [data-write] {
   pointer-events: none;
 }
 
+/* Knopfleiste unter einem langen Inhalt (Liste, Formular), die beim Rollen am unteren Rand
+   stehen bleibt, statt erst am Ende erreichbar zu sein. In einer Karte --foot-bg auf deren
+   Fläche setzen; in einem eigenen Rollbereich --foot-offset auf 0. */
+.sticky-foot {
+  position: sticky;
+  bottom: var(--foot-offset, 0px);
+  z-index: 5;
+  background: var(--foot-bg, var(--bg));
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.card .sticky-foot {
+  --foot-bg: var(--surface);
+}
+
 /* Auf dem Handy steht unten eine Leiste mit den wichtigsten Abschnitten; Player und Schublade
    stehen darüber. */
 @media (max-width: 900px) {
   :root {
     --bottom-nav: calc(60px + env(safe-area-inset-bottom));
+    --foot-offset: calc(var(--player-space, 0px) + var(--bottom-nav, 0px));
   }
 
   /* Eingabefelder mit mindestens 16 px Schrift: darunter vergrößert iOS die Seite beim Fokus und

@@ -195,7 +195,7 @@
         <p class="dim" style="padding: 8px">{loading.has('') ? t('app.loading') : t('backup.archive.empty')}</p>
       {/each}
     </div>
-    <div class="bk-actions" style="margin-top: 12px">
+    <div class="bk-actions sticky-foot" style="margin-top: 12px">
       <button onclick={() => remove(archive)}><Icon name="trash" size={16} /> {t('backup.archive.delete')}</button>
       <button class="accent" disabled={!chosen.length} onclick={startRestore}><Icon name="restore" size={16} /> {t('backup.restore.button', { n: chosen.length })}</button>
     </div>
@@ -271,7 +271,7 @@
   }
 
   .tree {
-    max-height: calc(100dvh - 330px);
+    max-height: calc(100dvh - 330px - var(--foot-offset, 0px));
     min-height: 160px;
     overflow: auto;
     border: 1px solid var(--border);

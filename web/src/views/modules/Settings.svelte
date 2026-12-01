@@ -190,7 +190,7 @@
   {/each}
 
   {#if items.length}
-    <div class="actions">
+    <div class="actions sticky-foot">
       {#if saved}<span class="ok"><Icon name="check" size={16} /> {t('settings.saved')}</span>{/if}
       <button type="button" onclick={reset} disabled={!dirty || busy}>{t('files.cancel')}</button>
       <button type="button" class="accent" onclick={save} disabled={!dirty || busy}>{t('editor.save')}</button>
@@ -331,8 +331,6 @@
   }
 
   .actions {
-    position: sticky;
-    bottom: 0;
     display: flex;
     align-items: center;
     justify-content: flex-end;

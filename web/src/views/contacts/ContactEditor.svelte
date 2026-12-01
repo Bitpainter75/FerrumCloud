@@ -247,7 +247,7 @@
 
   {#if error}<p class="error">{error}</p>{/if}
 
-  <div class="actions">
+  <div class="actions sticky-foot">
     <button type="button" onclick={() => oncancel?.()}>{t('contacts.cancel')}</button>
     <button class="accent" disabled={busy}>{t('contacts.save')}</button>
   </div>
