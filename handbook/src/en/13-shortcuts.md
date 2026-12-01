@@ -70,6 +70,7 @@ The function keys only work without <kbd>Ctrl</kbd> and <kbd>Alt</kbd>; with tho
 | <kbd>Left arrow</kbd> | Previous file |
 | <kbd>Right arrow</kbd> | Next file |
 | <kbd>Esc</kbd> | Close the viewer |
+| <kbd>Delete</kbd> | Delete the file or document (asks first) when you may |
 
 ### Text and Markdown editor
 

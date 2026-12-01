@@ -154,7 +154,22 @@
     if (next >= 0 && next < items.length) onindex(next)
   }
 
+  // Löschen ist da, wenn der Aufrufer es anbietet und das Recht reicht (wie der Knopf im Kopf).
+  let canDelete = $derived(!!ondelete && !!file && file.canDelete !== false && !!(file.docId || canEdit))
+
   function onkey(e) {
+    // Entf löst den Knopf Löschen aus, wenn er da ist (nicht in Feldern, nicht offline, nicht
+    // während eines Dialogs wie der Rückfrage).
+    if (e.key === 'Delete' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      const tag = e.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return
+      if (sharing || document.querySelector('[role="dialog"]:not(.viewer), [role="alertdialog"]') || document.body.classList.contains('fnx-offline')) return
+      if (canDelete) {
+        e.preventDefault()
+        ondelete(file)
+      }
+      return
+    }
     // Im Buch blättern die Pfeiltasten Seiten; das regelt der Leser selbst.
     if (isBook) return
     // Offener Dialog (Link teilen): Tasten gehören ihm.
@@ -200,7 +215,7 @@
       {#if downloadHref}<a class="btn" href={downloadHref} title={t('files.download')}><Icon name="download" /></a>{/if}
       {#if file.docId && file.canShare}<button class="btn" data-write onclick={() => (sharing = file)} title={t('share.action')} aria-label={t('share.action')}><Icon name="share" /></button>{/if}
       {#if file.docId && canMail}<button class="btn" data-write onclick={() => navigate(mailDocsPath([file.docId]))} title={t('docmail.send')} aria-label={t('docmail.send')}><Icon name="mail" /></button>{/if}
-      {#if ondelete && file.canDelete !== false && (file.docId || canEdit)}<button class="btn danger" data-write onclick={() => ondelete(file)} title={t('files.delete')} aria-label={t('files.delete')}><Icon name="trash" /></button>{/if}
+      {#if canDelete}<button class="btn danger" data-write onclick={() => ondelete(file)} title={t('files.delete')} aria-label={t('files.delete')}><Icon name="trash" /></button>{/if}
       <button class="btn" onclick={onclose} title={t('files.close')}><Icon name="close" /></button>
     </header>
 

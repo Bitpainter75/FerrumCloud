@@ -70,6 +70,7 @@ Die Funktionstasten wirken nur ohne <kbd>Strg</kbd> und <kbd>Alt</kbd>; mit ihne
 | <kbd>Pfeil links</kbd> | Vorige Datei |
 | <kbd>Pfeil rechts</kbd> | Nächste Datei |
 | <kbd>Esc</kbd> | Betrachter schließen |
+| <kbd>Entf</kbd> | Datei oder Dokument löschen (mit Rückfrage), wenn du es darfst |
 
 ### Editor für Text und Markdown
 
