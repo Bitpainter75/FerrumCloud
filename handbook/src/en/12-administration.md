@@ -103,7 +103,7 @@ A plan has several parts:
 
 - **Target**: **One repository for everything**, or **One repository per folder** below a **Base address**. With the second kind, **Create missing repositories** lets FerrumCloud create new ones as needed.
 - **Sources**: a **Fixed list of folders**, or all folders below a **Root folder**, either only certain ones (**allow list**) or all except certain ones (**deny list**). The **Preview** shows which folders are found right now. You don't need to know the path: **Choose from files** opens the folder picker of the files and fills in the path where the folder lives on the server (such as `/nas/Photos`).
-- **Back up FerrumCloud itself**: includes FerrumCloud's data directory, with `secret.key` and a fresh snapshot of the database taken right before every backup.
+- **Back up FerrumCloud itself**: includes FerrumCloud's data directory, with `secret.key` and a fresh snapshot of the database taken right before every backup. Caches (thumbnails, music, Borg), logs, temporary files and the database copies made before updates stay out, since they can be recreated.
 - **Excludes and compression**, plus the **Archive name**. One pattern per line, such as `sh:**/.cache` for every `.cache` folder with its contents; a new plan starts with a list of common exclusions (caches, `node_modules`, `@eaDir`, `#snapshot`, trash folders, `Thumbs.db`, `tmp`), and **Add default exclusions** adds missing ones.
 - **Schedule**: **Daily** or **Weekly** at a set time, or **Manual only**.
 - **Pruning**: how many daily, weekly, monthly and yearly archives are kept, plus optionally all of the last few days. The values come from the repository's defaults; otherwise they're empty and required.

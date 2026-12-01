@@ -70,10 +70,13 @@ func TestSelfBackupSources(t *testing.T) {
 	if !strings.HasSuffix(args, " "+data) {
 		t.Fatalf("data dir not a source: %v", creates[0].Args)
 	}
-	for _, rel := range []string{"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "cache", "logs", "backup/cache"} {
+	for _, rel := range []string{"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "cache", "logs", "tmp", "backup/cache", "backup/pre-update"} {
 		if !strings.Contains(args, "--exclude pp:"+filepath.Join(data, rel)+" ") {
 			t.Errorf("missing exclude %s in %v", rel, creates[0].Args)
 		}
+	}
+	if !strings.Contains(args, "--exclude sh:"+filepath.Join(data, "files")+"/**/.ferrumnix/tmp ") {
+		t.Errorf("area tmp folders not excluded: %v", creates[0].Args)
 	}
 	// secret.key und der Schnappschuss liegen im Datenverzeichnis und werden nicht ausgeschlossen.
 	if strings.Contains(args, "secret.key") || strings.Contains(args, "backup/self") {

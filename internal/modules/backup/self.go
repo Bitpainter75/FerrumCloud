@@ -24,14 +24,20 @@ func (m *Module) dataDir() string { return filepath.Dir(m.dir) }
 // Pfadpräfix nach ganzen Pfadteilen: pp:/data/ferrumnix.db trifft nicht ferrumnix.db-wal.
 func (m *Module) selfExcludes() []string {
 	d := m.dataDir()
+	// Zwischenspeicher (Vorschaubilder, Musik, Lyrion, Borg), Logs, Zwischendateien und die
+	// Kopien der Datenbank vor Updates: alles lässt sich neu erzeugen bzw. steckt schon im frischen
+	// Schnappschuss.
 	rel := []string{
 		"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "ferrumnix.db-journal",
-		"cache", "logs", "backup/cache", "backup/base", "backup/tmp", "backup/.tmp",
+		"cache", "logs", "tmp", "backup/cache", "backup/base", "backup/tmp", "backup/.tmp", "backup/pre-update",
+		"deploy/tmp",
 	}
-	out := make([]string, 0, len(rel))
+	out := make([]string, 0, len(rel)+1)
 	for _, r := range rel {
 		out = append(out, "pp:"+filepath.Join(d, r))
 	}
+	// Zwischendateien jedes Bereichs (abgebrochene Uploads, Umwandlungen); der Papierkorb bleibt.
+	out = append(out, "sh:"+filepath.Join(d, "files")+"/**/.ferrumnix/tmp")
 	return out
 }
 
