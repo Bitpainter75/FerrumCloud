@@ -8,7 +8,8 @@
   import PlayerBar from './PlayerBar.svelte'
   import PlayerFull from './PlayerFull.svelte'
   import MiniPlayer from './MiniPlayer.svelte'
-  import { pipSupported, clampPosition, putState } from '../../lib/music.js'
+  import { pipSupported, clampPosition, putState, showPlayerBar } from '../../lib/music.js'
+  import { route } from '../../lib/router.svelte.js'
   import { restoreDevice } from '../../lib/lyrionremote.svelte.js'
   import { player, loadState, setSaver, saveNow, initMediaSession, setMiniOpener, openFull, goBar } from '../../lib/player.svelte.js'
 
@@ -33,7 +34,26 @@
 
   // Mit gewähltem Lyrion-Gerät gibt es die Leiste auch ohne eigene Warteschlange.
   let hasQueue = $derived(player.queue.length > 0 || !!player.remote)
-  let showBar = $derived(hasQueue && player.view === 'bar')
+  // Handy: nur mit laufender bzw. in dieser Sitzung gespielter Musik oder auf der Musik-Seite.
+  const phoneQuery = typeof matchMedia !== 'undefined' ? matchMedia('(max-width: 900px)') : null
+  let phone = $state(!!phoneQuery?.matches)
+  $effect(() => {
+    if (!phoneQuery) return
+    const on = () => (phone = phoneQuery.matches)
+    phoneQuery.addEventListener('change', on)
+    return () => phoneQuery.removeEventListener('change', on)
+  })
+  let showBar = $derived(
+    showPlayerBar({
+      hasQueue,
+      view: player.view,
+      phone,
+      playing: player.playing,
+      started: player.started,
+      remote: !!player.remote,
+      onMusic: route.current.view === 'music',
+    }),
+  )
   let showFloat = $derived(hasQueue && player.view === 'mini' && !pipWin && !pipPending)
 
   // Platz für die Leiste: AppFrame lässt unten so viel frei.

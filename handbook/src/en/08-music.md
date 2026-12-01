@@ -65,7 +65,7 @@ In the **Queue** you drag tracks to a new place, remove them or untick **Play th
 
 Tracks flow into each other without gaps. If a track breaks off in the middle, because the Wi-Fi dropped out for a moment for example, the player reloads it at the same spot instead of skipping to the next one.
 
-FerrumCloud remembers your queue and position for your account. Next time, even on another device, the bar offers **Resume**; it never starts playing on its own.
+FerrumCloud remembers your queue and position for your account. Next time, even on another device, the bar offers **Resume**; it never starts playing on its own. On a phone, a merely remembered queue shows the bar only on the music page; on other pages it appears once you play music in this session.
 
 ### Formats
 

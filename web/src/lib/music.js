@@ -691,3 +691,13 @@ export function metaPercent(st) {
   if (!st || !st.total) return 0
   return Math.min(100, Math.floor((100 * st.read) / st.total))
 }
+
+// showPlayerBar: ob die Player-Leiste erscheint. Auf dem Handy nur, wenn in dieser Sitzung
+// Musik läuft oder lief (dann bleibt sie zum Weiterhören nach einer Pause), ein Lyrion-Gerät
+// gewählt ist oder die Musik-Seite offen ist; ein nur gemerkter Stand füllt sonst nicht jede
+// Seite. Am Rechner wie bisher, sobald eine Warteschlange da ist.
+export function showPlayerBar({ hasQueue, view, phone, playing, started, remote, onMusic }) {
+  if (!hasQueue || view !== 'bar') return false
+  if (!phone) return true
+  return !!(playing || started || remote || onMusic)
+}

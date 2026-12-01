@@ -65,7 +65,7 @@ In der **Warteschlange** ziehst du Titel an einen anderen Platz, entfernst sie o
 
 Titel gehen lückenlos ineinander über. Bricht ein Titel mittendrin ab, etwa weil das WLAN kurz weg war, lädt der Player ihn an derselben Stelle neu, statt zum nächsten zu springen.
 
-Deine Warteschlange und die Stelle im Titel merkt sich FerrumCloud für dein Konto. Beim nächsten Besuch, auch auf einem anderen Gerät, bietet die Leiste **Weiterhören** an; von selbst losspielen tut sie nie.
+Deine Warteschlange und die Stelle im Titel merkt sich FerrumCloud für dein Konto. Beim nächsten Besuch, auch auf einem anderen Gerät, bietet die Leiste **Weiterhören** an; von selbst losspielen tut sie nie. Auf dem Handy erscheint die Leiste mit einem nur gemerkten Stand allein auf der Musik-Seite; auf den übrigen Seiten erst, sobald du in dieser Sitzung Musik abspielst.
 
 ### Formate
 

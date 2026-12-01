@@ -261,3 +261,21 @@ describe('discs', () => {
     expect(discBreaks([1, 1], (d) => d)).toEqual({})
   })
 })
+
+import { showPlayerBar } from './music.js'
+
+describe('showPlayerBar', () => {
+  const base = { hasQueue: true, view: 'bar', phone: true, playing: false, started: false, remote: false, onMusic: false }
+  it('hides a merely remembered queue on the phone outside the music page', () => {
+    expect(showPlayerBar(base)).toBe(false)
+    expect(showPlayerBar({ ...base, onMusic: true })).toBe(true)
+    expect(showPlayerBar({ ...base, started: true })).toBe(true)
+    expect(showPlayerBar({ ...base, playing: true })).toBe(true)
+    expect(showPlayerBar({ ...base, remote: true })).toBe(true)
+  })
+  it('keeps the desktop behaviour', () => {
+    expect(showPlayerBar({ ...base, phone: false })).toBe(true)
+    expect(showPlayerBar({ ...base, phone: false, hasQueue: false })).toBe(false)
+    expect(showPlayerBar({ ...base, playing: true, view: 'mini' })).toBe(false)
+  })
+})
