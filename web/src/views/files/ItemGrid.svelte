@@ -3,6 +3,7 @@
   // Jeder Eintrag hat oben links ein Auswahlkästchen; es erscheint bei Mausberührung, auf dem
   // Handy und sobald etwas ausgewählt ist. Ordner nehmen gezogene Einträge an (dnd).
   import Icon from '../Icon.svelte'
+  import SelectDot from '../SelectDot.svelte'
   import { t } from '../../lib/i18n.js'
   import { hasThumb, thumbUrl } from '../../lib/files.js'
   import { srcsetOf, sizesOf } from '../../lib/srcset.js'
@@ -94,15 +95,14 @@
   }
 </script>
 
-{#snippet check(it)}
+{#snippet check(it, style = '')}
   {#if ontoggle}
-    <input
-      class="check"
-      type="checkbox"
-      checked={selected.has(it.key)}
-      aria-label={t('select.item', { name: it.name })}
+    <SelectDot
+      on={selected.has(it.key)}
+      visible={selecting}
+      label={t('select.item', { name: it.name })}
       onclick={(e) => toggle(e, it)}
-      ondblclick={(e) => e.stopPropagation()}
+      {style}
     />
   {/if}
 {/snippet}
@@ -112,7 +112,7 @@
   <div class="folders" class:selecting class:checks={!!ontoggle}>
     {#each folders as it (it.key)}
       <div
-        class="folder"
+        class="folder sel-host"
         class:sel={selected.has(it.key)}
         class:drop={dropKey === it.key}
         role="button"
@@ -131,7 +131,7 @@
         ondrop={(e) => drop(e, it)}
         use:longpress={() => onlongpress(it)}
       >
-        {@render check(it)}
+        {@render check(it, 'top: 50%; right: 4px; transform: translateY(-50%)')}
         <span class="ico"><Icon name="folder" /></span>
         <span class="name">{it.name}</span>
       </div>
@@ -144,7 +144,7 @@
   <div class="cards" class:selecting class:checks={!!ontoggle}>
     {#each files as it (it.key)}
       <div
-        class="card-item"
+        class="card-item sel-host"
         class:sel={selected.has(it.key)}
         role="button"
         tabindex="0"
@@ -157,12 +157,12 @@
         ondragend={() => dnd?.end()}
         use:longpress={() => onlongpress(it)}
       >
-        {@render check(it)}
         <span class="title">
           <span class="ico small"><Icon name={iconFor(it.name)} size={18} /></span>
           <span class="name">{it.name}</span>
         </span>
         <span class="preview">
+          {@render check(it)}
           {#if hasThumb(it.name) && !failed.has(thumbKey(it))}
             <img src={srcFor(it)} srcset={srcsetFor(it)} sizes={cardSizes} alt="" loading="lazy" draggable="false" onerror={() => fail(it)} />
           {:else}
@@ -194,7 +194,7 @@
     align-items: center;
     gap: 12px;
     min-width: 0;
-    padding: 13px 16px;
+    padding: 13px 34px 13px 16px;
     border: 1px solid transparent;
     border-radius: var(--radius);
     background: var(--surface-2);
@@ -219,60 +219,6 @@
     border-color: var(--accent);
     border-style: dashed;
     background: var(--accent-soft);
-  }
-
-  /* Das Kästchen: bei Mausberührung, während einer Auswahl und auf Geräten ohne Maus sichtbar. */
-  .check {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    flex: none;
-    accent-color: var(--accent);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.1s;
-  }
-
-  .folder:hover .check,
-  .card-item:hover .check,
-  .folder:focus-within .check,
-  .card-item:focus-within .check,
-  .selecting .check,
-  .sel .check {
-    opacity: 1;
-  }
-
-  @media (hover: none) {
-    .check {
-      opacity: 1;
-    }
-  }
-
-  /* In der Ordnerkachel steht das Kästchen vor dem Symbol; erst sichtbar, verdrängt es nichts. */
-  .folder .check {
-    position: absolute;
-    left: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-
-  .checks .folder:hover .ico,
-  .checks.selecting .folder .ico,
-  .checks .folder.sel .ico {
-    visibility: hidden;
-  }
-
-  @media (hover: none) {
-    .checks .folder .ico {
-      visibility: hidden;
-    }
-  }
-
-  .card-item .check {
-    position: absolute;
-    left: 10px;
-    top: 10px;
-    z-index: 1;
   }
 
   .ico {
@@ -314,18 +260,6 @@
     cursor: default;
   }
 
-  .checks .card-item:hover .title .ico,
-  .checks.selecting .card-item .title .ico,
-  .checks .card-item.sel .title .ico {
-    visibility: hidden;
-  }
-
-  @media (hover: none) {
-    .checks .card-item .title .ico {
-      visibility: hidden;
-    }
-  }
-
   .title {
     display: flex;
     align-items: center;
@@ -335,6 +269,7 @@
   }
 
   .preview {
+    position: relative;
     display: grid;
     place-items: center;
     aspect-ratio: 4 / 3;
@@ -378,17 +313,8 @@
       padding: 12px;
     }
 
-    .folder .check {
-      left: 12px;
-    }
-
     .card-item {
       padding: 8px;
-    }
-
-    .card-item .check {
-      left: 12px;
-      top: 12px;
     }
   }
 </style>

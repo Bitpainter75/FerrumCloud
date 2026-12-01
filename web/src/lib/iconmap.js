@@ -24,6 +24,7 @@ export const iconMap = {
   calendar: 'calendar-blank',
   camera: 'camera',
   check: 'check',
+  'check-bold': 'check:bold',
   checklist: 'list-checks',
   'check-square': 'check-square',
   'chevron-down': 'caret-down',
