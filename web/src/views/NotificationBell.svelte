@@ -216,6 +216,18 @@
     box-shadow: var(--shadow);
   }
 
+  /* Auf dem Handy steht rechts neben der Glocke noch das Konto; am Knopf ausgerichtet ragte die
+     Liste links aus dem Bild. Dort fest am Fensterrand mit 12 px Abstand auf beiden Seiten. */
+  @media (max-width: 900px) {
+    .panel {
+      position: fixed;
+      top: calc(var(--topbar, 56px) + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 12px;
+      width: auto;
+    }
+  }
+
   .head {
     display: flex;
     align-items: center;
