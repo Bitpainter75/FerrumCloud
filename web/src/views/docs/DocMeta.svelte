@@ -7,6 +7,7 @@
   import TagPicker from './TagPicker.svelte'
   import CorrespondentPicker from './CorrespondentPicker.svelte'
   import DocTypePicker from './DocTypePicker.svelte'
+  import OcrNotice from './OcrNotice.svelte'
   import { manageRoute } from '../../lib/files.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { getDoc, updateDoc } from '../../lib/docs.js'
@@ -87,6 +88,7 @@
     {#if doc.ocr === 'failed'}<span class="badge bad">{t('docs.ocrFailed')}</span>{/if}
   </h4>
   <div class="meta">
+    <OcrNotice {doc} {canWrite} onretried={(d) => (doc = d)} />
     <label>{t('docs.title')}
       <input bind:value={title} disabled={!canWrite} placeholder={t('docs.titleHint')} onblur={saveTitle} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
     </label>

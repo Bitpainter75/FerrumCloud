@@ -42,7 +42,7 @@
   import { iconFor } from '../files/icons.js'
   import { get, post } from '../../lib/api.js'
   import { docData } from '../../lib/docstore.svelte.js'
-  import { docViewerItem } from '../../lib/docs.js'
+  import { docViewerItem, bulkDocs } from '../../lib/docs.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -1167,6 +1167,31 @@
     }
   }
 
+  // deleteFromViewer löscht die angezeigte Datei bzw. das Dokument aus dem Betrachter heraus (mit
+  // Rückfrage) und zeigt danach den nächsten Eintrag; ohne weiteren schließt der Betrachter.
+  async function deleteFromViewer(f) {
+    if (!f.docId && !canWrite) return
+    if (!(await askConfirm(t('files.deleteOne', { name: f.name }), { danger: true, okLabel: t('files.delete') }))) return
+    try {
+      if (f.docId) {
+        const res = await bulkDocs([f.docId], 'delete')
+        if (res?.errors?.length) throw new Error(res.errors[0].error)
+        window.dispatchEvent(new CustomEvent('fnx-docs-changed'))
+      } else {
+        const res = await post('/m/files/delete', { area: f.area, paths: [f.path] })
+        if (res?.errors?.length) throw new Error(res.errors[0].error || 'internal')
+        refresh()
+        if (dualShown) refreshPanes()
+      }
+    } catch (err) {
+      error = errorText(err)
+      return
+    }
+    if (!viewer) return
+    const items = viewer.items.filter((x) => x !== f)
+    viewer = items.length ? { items, index: Math.min(viewer.index, items.length - 1) } : null
+  }
+
   async function remove(list, place = simplePlace()) {
     const msg = list.length === 1 ? t('files.deleteOne', { name: list[0].name }) : t('files.deleteMany', { n: list.length })
     if (!(await askConfirm(msg, { danger: true, okLabel: t('files.delete') }))) return
@@ -1622,6 +1647,7 @@
     canPdf={pdfOk && canWrite}
     onpdfedit={(f) => { viewer = null; dialog = { kind: 'pdf', item: f } }}
     onextracted={() => refresh()}
+    ondelete={deleteFromViewer}
   />
 {/if}
 

@@ -44,6 +44,10 @@ type Document struct {
 	DuplicateOf *DuplicateRef `json:"duplicateOf,omitempty"`
 	// Warnings: was beim Nachziehen nicht ging (etwa refile_forbidden).
 	Warnings []string `json:"warnings,omitempty"`
+	// OCRError und OCRErrorDetail: Grund (stabiler Schlüssel) und Detailzeile, wenn die
+	// Texterkennung gescheitert ist (ocr = failed).
+	OCRError       string `json:"ocrError,omitempty"`
+	OCRErrorDetail string `json:"ocrErrorDetail,omitempty"`
 }
 
 // DuplicateRef verweist auf das vorhandene Dokument einer Dublette.
@@ -74,7 +78,7 @@ func (m *Module) toDocument(ctx context.Context, acc *docAcc, a Area, d docRow, 
 	doc := Document{
 		ID: d.ID, AreaID: a.ID, AreaName: a.Name, Path: d.Path, Name: lastSegment(d.Path), Size: size, Mtime: mtime,
 		Title: d.Title, CorrespondentID: d.CorrespondentID, DocTypeID: d.DocTypeID, Date: d.Date, TagIDs: tags,
-		Status: d.Status, InboxID: d.InboxID, OCR: d.OCR, AddedAt: d.AddedAt, FiledAt: d.FiledAt, Suggestion: sug,
+		Status: d.Status, InboxID: d.InboxID, OCR: d.OCR, OCRError: d.OCRError, OCRErrorDetail: d.OCRErrorDetail, AddedAt: d.AddedAt, FiledAt: d.FiledAt, Suggestion: sug,
 		Level: acc.level(ctx, d), StoragePathID: d.StoragePathID, PathManaged: d.PathManaged,
 	}
 	if d.DuplicateOf != 0 {
@@ -302,6 +306,7 @@ func (m *Module) handleDocs(w http.ResponseWriter, r *http.Request) {
 	f.Correspondent, _ = strconv.ParseInt(q.Get("correspondent"), 10, 64)
 	f.Type, _ = strconv.ParseInt(q.Get("type"), 10, 64)
 	f.Duplicates = q.Get("duplicates") == "1"
+	f.OCRFailed = q.Get("ocr") == "failed"
 	for _, t := range q["tag"] {
 		id, _ := strconv.ParseInt(t, 10, 64)
 		f.Tags = append(f.Tags, id)
@@ -355,6 +360,8 @@ type docFilter struct {
 	Desc  *bool
 	// Duplicates: nur Dubletten, deren Original noch da ist.
 	Duplicates bool
+	// OCRFailed: nur Dokumente mit gescheiterter Texterkennung (GET /docs?ocr=failed).
+	OCRFailed bool
 }
 
 // docDateExpr ist das Datum eines Dokuments für Sortierung und Zeitraum: das Dokumentdatum,
@@ -453,6 +460,9 @@ func (m *Module) findDocs(ctx context.Context, v *Viewer, f docFilter) (docResul
 	}
 	if f.Duplicates {
 		where = append(where, "EXISTS (SELECT 1 FROM documents o WHERE o.id = d.duplicate_of AND o.trash_id IS NULL)")
+	}
+	if f.OCRFailed {
+		where = append(where, "d.ocr_state = 'failed'")
 	}
 	if text := strings.TrimSpace(f.Q); text != "" {
 		fq := ftsQuery(text)
@@ -903,12 +913,7 @@ func (m *Module) handleDocReprocess(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errNotADocument)
 		return
 	}
-	d := *dp
-	if d.Status != "inbox" {
-		m.fail(w, errNotInInbox)
-		return
-	}
-	if _, err := m.db.ExecContext(r.Context(), "UPDATE documents SET ocr_state = 'pending' WHERE id = ?", d.ID); err != nil {
+	if err := m.queueReprocess(r.Context(), *dp); err != nil {
 		m.fail(w, err)
 		return
 	}

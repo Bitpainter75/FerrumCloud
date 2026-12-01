@@ -1,14 +1,15 @@
 <script>
   // Speicherpfade verwalten: benannte Vorlagen für den ganzen Ablagepfad samt Dateiname, etwa
   // "Patrick/{{ correspondent }}/{{ created_year }}/{{ title }}". Gemeinsame ändern nur
-  // Administratoren, private nur ihr Besitzer. Ändert sich eine Vorlage, ziehen abgelegte
+  // Administratoren, private nur ihr Besitzer. Administratoren schalten beim Bearbeiten auch
+  // zwischen privat und gemeinsam um (zu privat nur, solange ihn niemand sonst nutzt). Ändert sich eine Vorlage, ziehen abgelegte
   // Dokumente nach; vorher zeigt die Vorschau, wie viele es betrifft.
   import { untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { docData, reloadStoragePaths, reloadLists } from '../../lib/docstore.svelte.js'
   import { createStoragePath, updateStoragePath, deleteStoragePath, previewStoragePath, storagePathAffected } from '../../lib/docs.js'
-  import { placeholders, placeholderToken, insertAt } from '../../lib/storagepaths.js'
+  import { placeholders, placeholderToken, insertAt, storagePathUses } from '../../lib/storagepaths.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
@@ -88,10 +89,16 @@
       edit = null
       if (direct) onclose?.()
     } catch (err) {
-      error = errorText(err)
+      error = err?.code === 'storage_path_in_use' ? inUseText(err.data) : errorText(err)
     } finally {
       busy = false
     }
+  }
+
+  // inUseText: warum ein gemeinsamer Speicherpfad nicht privat werden kann (409).
+  function inUseText(data) {
+    const list = storagePathUses(data).map((u) => t('storage.use.' + u.kind, { n: u.n })).join(', ')
+    return t('error.storage_path_in_use') + (list ? ' ' + t('storage.inUseList', { list }) : '')
   }
 
   async function remove(sp) {
@@ -133,8 +140,9 @@
           {#each areaChoices as a (a.id)}<option value={a.id}>{a.own ? t('files.myFiles') : a.name}</option>{/each}
         </select>
       </label>
-      {#if !edit.id}
+      {#if !edit.id || me.isAdmin}
         <label class="check"><input type="checkbox" bind:checked={edit.private} disabled={!me.isAdmin} />{t('docs.private')}</label>
+        {#if me.isAdmin}<p class="hint dim small">{t('storage.privateHint')}</p>{/if}
       {/if}
       <div class="actions">
         <button type="button" onclick={() => (direct ? onclose?.() : (edit = null))}>{t('files.cancel')}</button>

@@ -12,6 +12,9 @@
   import TagChips from './TagChips.svelte'
   import { listRules, createRule, saveRule, deleteRule, testRule, emptyRule, listDocs, docTitle, fillTemplate, formatDocDate } from '../../lib/docs.js'
   import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
+  import { storagePathChoices } from '../../lib/storagepaths.js'
+  import { manageRoute } from '../../lib/files.js'
+  import { navigate } from '../../lib/router.svelte.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
@@ -44,6 +47,21 @@
   })
 
   const canEdit = (rule) => !rule.shared || me.isAdmin
+
+  // Gemeinsame Regeln nehmen nur gemeinsame Speicherpfade; wird eine Regel gemeinsam, fällt ein
+  // gewählter privater weg.
+  let spChoices = $derived(storagePathChoices(docData.storagePaths, !!editing?.shared))
+  $effect(() => {
+    if (editing?.shared && editing.storagePathId && !spChoices.choices.some((sp) => sp.id === editing.storagePathId)) {
+      editing.storagePathId = 0
+    }
+  })
+
+  function openStoragePaths(e) {
+    e.preventDefault()
+    navigate(manageRoute('storagepaths'))
+    onclose?.()
+  }
 
   const ruleModes = ['words', 'phrase', 'regex']
   const modeHint = (m) => t('docs.modeHint.' + (m || 'words'))
@@ -198,12 +216,14 @@
         <label>{t('docs.targetTemplate')}<input bind:value={editing.targetPathTemplate} placeholder={'Dokumente/{correspondent}/{year}'} /></label>
         {#if preview}<p class="dim small">{t('docs.templatePreview', { path: preview })}</p>{/if}
         <p class="dim small">{t('docs.placeholders')}</p>
-        {#if docData.storagePaths.length}
+        {#if spChoices.onlyPrivate}
+          <p class="dim small">{t('storage.sharedOnlyHint')} <a href={manageRoute('storagepaths')} onclick={openStoragePaths}>{t('storage.sharedOnlyLink')}</a></p>
+        {:else if docData.storagePaths.length}
           <label>
             {t('storage.ofRule')}
             <select bind:value={editing.storagePathId}>
               <option value={0}>{t('storage.noneChosen')}</option>
-              {#each docData.storagePaths.filter((sp) => !editing.shared || !sp.private) as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
+              {#each spChoices.choices as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
             </select>
           </label>
           <p class="dim small">{t('storage.ruleHint')}</p>

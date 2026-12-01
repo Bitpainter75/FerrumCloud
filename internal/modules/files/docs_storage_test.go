@@ -214,7 +214,7 @@ func TestStoragePathPrecedenceAndRefile(t *testing.T) {
 	if aff.Count != 1 || aff.Examples[0].To != "Archiv/Vertrag neu.pdf" {
 		t.Fatalf("affected: %d %s", r.code, r.body)
 	}
-	if r := e.do(e.anna, "PUT", fmt.Sprintf("/docs/storagepaths/%d", sp.ID), storagePathReq{Name: sp.Name, Template: "Archiv/{{title}}"}); r.code != 200 {
+	if r := e.do(e.anna, "PUT", fmt.Sprintf("/docs/storagepaths/%d", sp.ID), storagePathReq{Name: sp.Name, Private: true, Template: "Archiv/{{title}}"}); r.code != 200 {
 		t.Fatalf("update storage path: %d %s", r.code, r.body)
 	}
 	e.m.refileWG.Wait()
@@ -477,5 +477,86 @@ func TestStoragePathPreviewTarget(t *testing.T) {
 	// Vorlage wie bisher.
 	if r, p := preview(e.anna, map[string]any{"template": "{{ title }}"}); r.code != 200 || p.Path != "Rechnung 2026-11.pdf" {
 		t.Fatalf("template: %d %s", r.code, r.body)
+	}
+}
+
+// TestStoragePathTogglePrivate: Administratoren schalten eigene Speicherpfade zwischen privat und
+// gemeinsam um; zu privat nur, solange niemand sonst ihn nutzt.
+func TestStoragePathTogglePrivate(t *testing.T) {
+	e, _ := docsEnv(t)
+	put := func(u auth.User, id int64, body map[string]any) resp {
+		t.Helper()
+		return e.do(u, "PUT", fmt.Sprintf("/docs/storagepaths/%d", id), body)
+	}
+	body := func(name string, private bool) map[string]any {
+		return map[string]any{"name": name, "template": "Archiv/{{ title }}", "private": private}
+	}
+	// Privat zu gemeinsam: gehört danach niemandem, alle sehen ihn.
+	id := e.storagePath(e.admin, "Archiv", "Archiv/{{ title }}")
+	r := put(e.admin, id, body("Archiv", false))
+	if r.code != 200 {
+		t.Fatalf("to shared: %d %s", r.code, r.body)
+	}
+	var sp StoragePath
+	r.json(t, &sp)
+	if sp.Private || !e.m.storagePathVisible(context.Background(), e.anna.ID, id) {
+		t.Fatalf("not shared: %+v", sp)
+	}
+	// Fehlt private, bleibt es (auch bei gemeinsamen).
+	if r := put(e.admin, id, map[string]any{"name": "Archiv", "template": "Archiv/{{ title }}"}); r.code != 200 || strings.Contains(string(r.body), `"private":true`) {
+		t.Fatalf("missing private changed it: %d %s", r.code, r.body)
+	}
+	// Andere Konten schalten nicht um, auch nicht ihre eigenen.
+	annas := e.storagePath(e.anna, "Annas", "Anna/{{ title }}")
+	if r := put(e.anna, annas, body("Annas", false)); r.code != 403 {
+		t.Fatalf("anna made hers shared: %d %s", r.code, r.body)
+	}
+	if r := put(e.anna, annas, body("Annas", true)); r.code != 200 {
+		t.Fatalf("anna unchanged private: %d %s", r.code, r.body)
+	}
+	// Gemeinsam zu privat: ein Korrespondent nutzt ihn, also 409 mit Zahlen.
+	corr := e.createCorr(e.admin, "Stadtwerke")
+	if r := e.do(e.admin, "POST", fmt.Sprintf("/docs/correspondents/%d", corr.ID), correspondentReq{StoragePathID: &id}); r.code != 200 {
+		t.Fatalf("correspondent: %d %s", r.code, r.body)
+	}
+	r = put(e.admin, id, body("Archiv", true))
+	if r.code != 409 || r.errCode() != "storage_path_in_use" || !strings.Contains(string(r.body), `"correspondents":1`) {
+		t.Fatalf("in use: %d %s", r.code, r.body)
+	}
+	// Ebenso ein Recht.
+	zero := int64(0)
+	e.do(e.admin, "POST", fmt.Sprintf("/docs/correspondents/%d", corr.ID), correspondentReq{StoragePathID: &zero})
+	if r := e.do(e.admin, "PUT", fmt.Sprintf("/docs/grants?kind=storage_path&id=%d", id), map[string]any{"grants": []DocGrant{{UserID: e.anna.ID, Level: Read}}}); r.code != 200 {
+		t.Fatalf("grant: %d %s", r.code, r.body)
+	}
+	if r := put(e.admin, id, body("Archiv", true)); r.code != 409 || !strings.Contains(string(r.body), `"grants":1`) {
+		t.Fatalf("grant in use: %d %s", r.code, r.body)
+	}
+	e.do(e.admin, "PUT", fmt.Sprintf("/docs/grants?kind=storage_path&id=%d", id), map[string]any{"grants": []DocGrant{}})
+	// Ein Dokument eines anderen Kontos (in annas Bereich).
+	a := e.personal(e.anna)
+	e.upload(e.anna, a.ID, "", "x.pdf", "%PDF x")
+	e.db.Exec("INSERT INTO documents(area_id, path, status, storage_path_id, added_at) VALUES(?, 'x.pdf', 'filed', ?, 0)", a.ID, id)
+	if r := put(e.admin, id, body("Archiv", true)); r.code != 409 || !strings.Contains(string(r.body), `"documents":1`) {
+		t.Fatalf("document in use: %d %s", r.code, r.body)
+	}
+	e.db.Exec("DELETE FROM documents WHERE storage_path_id = ?", id)
+	// Niemand nutzt ihn mehr: privat für den Administrator.
+	r = put(e.admin, id, body("Archiv", true))
+	if r.code != 200 {
+		t.Fatalf("to private: %d %s", r.code, r.body)
+	}
+	r.json(t, &sp)
+	if !sp.Private || e.m.storagePathVisible(context.Background(), e.anna.ID, id) {
+		t.Fatalf("not private: %+v", sp)
+	}
+	// Namenskonflikt beim Umschalten: gemeinsamer gleichen Namens.
+	e.sharedStoragePath("archiv", "X/{{ title }}", 0)
+	if r := put(e.admin, id, body("Archiv", false)); r.code != 409 || r.errCode() != "storage_path_name_taken" {
+		t.Fatalf("name taken: %d %s", r.code, r.body)
+	}
+	// Fremde private sieht der Administrator nicht.
+	if r := put(e.admin, annas, body("Annas", false)); r.code != 404 {
+		t.Fatalf("admin changed annas: %d %s", r.code, r.body)
 	}
 }

@@ -44,7 +44,15 @@ func MessageFor(lang, kind, title, body, link string) Message {
 			m.Body = strconv.Itoa(count) + pick(" new documents are waiting to be filed.", " neue Dokumente warten aufs Ablegen.")
 		}
 	case "ocr_failed":
+		// body: Grund (ocr_timeout usw.), Zeilenumbruch, Detailzeile; ältere Hinweise: Fehlertext.
 		m.Title = pick("Text recognition failed for ", "Texterkennung fehlgeschlagen: ") + title
+		code, detail, _ := strings.Cut(body, "\n")
+		if r, ok := ocrReasons[code]; ok {
+			m.Body = pick(r[0], r[1])
+			if detail != "" {
+				m.Body += " (" + detail + ")"
+			}
+		}
 	case "mail_failed":
 		m.Title = pick("Fetching mail failed for ", "Mailabruf fehlgeschlagen: ") + title
 		if body == "mail_connect_failed" {
@@ -150,4 +158,22 @@ func MessageFor(lang, kind, title, body, link string) Message {
 		m.Link = "/"
 	}
 	return m
+}
+
+// ocrReasons übersetzt die Gründe einer gescheiterten Texterkennung (englisch, deutsch); gleicher
+// Wortlaut wie docs.ocrReason.* in den Locale-Dateien.
+var ocrReasons = map[string][2]string{
+	"ocr_timeout":     {"Took longer than 10 minutes.", "Hat länger als 10 Minuten gedauert."},
+	"ocr_input":       {"The file is not a readable PDF or image.", "Die Datei ist kein lesbares PDF oder Bild."},
+	"ocr_missing":     {"A required program is missing on the server.", "Auf dem Server fehlt ein benötigtes Programm."},
+	"ocr_output":      {"The result was not a valid PDF.", "Das Ergebnis war kein gültiges PDF."},
+	"ocr_access":      {"A file could not be accessed.", "Auf eine Datei konnte nicht zugegriffen werden."},
+	"ocr_has_text":    {"The document already has a text layer.", "Das Dokument hat schon eine Textebene."},
+	"ocr_tool":        {"Ghostscript or Tesseract failed.", "Ghostscript oder Tesseract ist gescheitert."},
+	"ocr_encrypted":   {"The PDF is encrypted.", "Das PDF ist verschlüsselt."},
+	"ocr_config":      {"Invalid settings for text recognition.", "Ungültige Einstellungen der Texterkennung."},
+	"ocr_language":    {"Language data for text recognition is missing.", "Sprachdaten der Texterkennung fehlen."},
+	"ocr_interrupted": {"Text recognition was interrupted.", "Die Texterkennung wurde unterbrochen."},
+	"ocr_not_pdf":     {"The result was not a PDF.", "Das Ergebnis war kein PDF."},
+	"ocr_other":       {"Unknown error.", "Unbekannter Fehler."},
 }

@@ -11,7 +11,7 @@ describe('saved document views', () => {
   })
 
   it('round trips between table state and view', () => {
-    const state = { status: 'inbox', correspondent: 7, type: 2, tags: [4], query: 'rechnung', range: '', from: '', to: '', sort: 'correspondent', desc: true, duplicates: true, layout: 'tiles' }
+    const state = { status: 'inbox', correspondent: 7, type: 2, tags: [4], query: 'rechnung', range: '', from: '', to: '', sort: 'correspondent', desc: true, duplicates: true, ocrFailed: true, layout: 'tiles' }
     const view = viewBody(state)
     expect(stateOf(view)).toEqual(state)
     expect(sameState(view, state)).toBe(true)
@@ -21,7 +21,7 @@ describe('saved document views', () => {
   })
 
   it('uses the default sort for an empty view', () => {
-    expect(stateOf({})).toEqual({ status: '', correspondent: 0, type: 0, tags: [], query: '', range: '', from: '', to: '', sort: 'date', desc: true, duplicates: false, layout: 'table' })
+    expect(stateOf({})).toEqual({ status: '', correspondent: 0, type: 0, tags: [], query: '', range: '', from: '', to: '', sort: 'date', desc: true, duplicates: false, ocrFailed: false, layout: 'table' })
   })
 
   it('stores a moving range or custom bounds', () => {

@@ -26,7 +26,8 @@
     deleteStoragePath,
   } from '../../lib/docs.js'
   import { grantKind, canGrant } from '../../lib/docgrants.js'
-  import { docsRoute } from '../../lib/files.js'
+  import { docsRoute, manageRoute } from '../../lib/files.js'
+  import { storagePathChoices } from '../../lib/storagepaths.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
@@ -168,8 +169,9 @@
     navigate(docsRoute(null, null, { [filterOf[page]]: x.id }))
   }
 
-  // Speicherpfade, die als Vorgabe taugen: gemeinsame Einträge nur gemeinsame Pfade.
-  const spChoices = (x) => docData.storagePaths.filter((sp) => x.private || !sp.private)
+  // Speicherpfade, die als Vorgabe taugen: gemeinsame Einträge nur gemeinsame Pfade (sonst
+  // onlyPrivate und ein Hinweis statt leerer Liste).
+  const spChoices = (x) => storagePathChoices(docData.storagePaths, !x.private)
   const spName = (id) => docData.storagePaths.find((sp) => sp.id === id)?.name || ''
   const areaName = (id) => {
     if (!id) return t('storage.areaOfDocument')
@@ -228,10 +230,12 @@
           {#if page !== 'storagepaths'}<td class="num">{countOf(x) ?? ''}</td>{/if}
           {#if showDefault}
             <td class="sp">
-              {#if canEdit(x)}
+              {#if canEdit(x) && spChoices(x).onlyPrivate && !x.storagePathId}
+                <a class="small" href={manageRoute('storagepaths')} onclick={(e) => { e.preventDefault(); navigate(manageRoute('storagepaths')) }} title={t('storage.sharedOnlyHint')}>{t('storage.sharedOnly')}</a>
+              {:else if canEdit(x)}
                 <select value={x.storagePathId || 0} onchange={(e) => update(x, { storagePathId: Number(e.currentTarget.value) })} aria-label={t('storage.default')}>
                   <option value={0}>{t('storage.noDefault')}</option>
-                  {#each spChoices(x) as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
+                  {#each spChoices(x).choices as sp (sp.id)}<option value={sp.id}>{sp.name}</option>{/each}
                 </select>
               {:else}
                 <span class="dim">{spName(x.storagePathId)}</span>

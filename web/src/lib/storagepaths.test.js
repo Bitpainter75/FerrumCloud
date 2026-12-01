@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { insertAt, placeholderToken, layoutOf, docsPrefKey, tileWidth, storagePathName, placeholders, autoStoragePath, soleStoragePath, targetPreviewRequest, targetKey, targetDisplay, bulkPreviewRequest } from './storagepaths.js'
+import { insertAt, placeholderToken, layoutOf, docsPrefKey, tileWidth, storagePathName, placeholders, autoStoragePath, soleStoragePath, targetPreviewRequest, targetKey, targetDisplay, bulkPreviewRequest, storagePathChoices, storagePathUses } from './storagepaths.js'
 
 describe('storage paths', () => {
   it('inserts a placeholder at the selection', () => {
@@ -131,5 +131,23 @@ describe('bulk preview', () => {
       docId: 9, title: 'Eigen', correspondentId: 0, date: '', tagIds: [], docTypeId: 0, storagePathId: 5,
     })
     expect(bulkPreviewRequest(null, {})).toBeNull()
+  })
+
+  it('offers shared entries only shared storage paths', () => {
+    const list = [{ id: 1, private: true }, { id: 2, private: false }]
+    expect(storagePathChoices(list, true)).toEqual({ choices: [{ id: 2, private: false }], onlyPrivate: false })
+    expect(storagePathChoices(list, false).choices.map((x) => x.id)).toEqual([1, 2])
+    expect(storagePathChoices([{ id: 1, private: true }], true)).toEqual({ choices: [], onlyPrivate: true })
+    expect(storagePathChoices([{ id: 1, private: true }], false).onlyPrivate).toBe(false)
+    expect(storagePathChoices([], true).onlyPrivate).toBe(false)
+    expect(storagePathChoices(undefined, true).choices).toEqual([])
+  })
+
+  it('lists what still uses a storage path', () => {
+    expect(storagePathUses({ error: 'storage_path_in_use', correspondents: 2, tags: 0, grants: 1, documents: 0 })).toEqual([
+      { kind: 'correspondents', n: 2 },
+      { kind: 'grants', n: 1 },
+    ])
+    expect(storagePathUses(null)).toEqual([])
   })
 })

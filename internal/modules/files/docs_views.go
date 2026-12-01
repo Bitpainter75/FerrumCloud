@@ -36,6 +36,8 @@ type DocViewFilter struct {
 	// leer heißt Tabelle); für die Suche ohne Bedeutung.
 	Duplicates bool   `json:"duplicates,omitempty"`
 	Layout     string `json:"layout,omitempty"`
+	// OCRFailed: nur Dokumente mit gescheiterter Texterkennung.
+	OCRFailed bool `json:"ocrFailed,omitempty"`
 }
 
 // DocViewSort ist die gespeicherte Sortierung; leeres Feld heißt Vorgabe (Datum, neueste zuerst).
@@ -223,7 +225,7 @@ func (m *Module) loadView(ctx context.Context, userID, id int64) (DocView, error
 func (m *Module) viewCount(ctx context.Context, v *Viewer, dv DocView) (int, error) {
 	f := docFilter{Status: dv.Filter.Status, Inbox: dv.Filter.Inbox, Correspondent: dv.Filter.Correspondent,
 		Type: dv.Filter.Type, Tags: dv.Filter.Tags, Q: dv.Filter.Q, From: dv.Filter.From, To: dv.Filter.To, Range: dv.Filter.Range,
-		Sort: dv.Sort.Key, Duplicates: dv.Filter.Duplicates}
+		Sort: dv.Sort.Key, Duplicates: dv.Filter.Duplicates, OCRFailed: dv.Filter.OCRFailed}
 	res, err := m.findDocs(ctx, v, f)
 	if err != nil {
 		return 0, err

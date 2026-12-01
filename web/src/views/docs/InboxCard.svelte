@@ -8,9 +8,10 @@
   import TagPicker from './TagPicker.svelte'
   import CorrespondentPicker from './CorrespondentPicker.svelte'
   import DocTypePicker from './DocTypePicker.svelte'
+  import OcrNotice from './OcrNotice.svelte'
   import PdfEditor from '../files/PdfEditor.svelte'
   import { pdfTools, isPdf } from '../../lib/pdf.js'
-  import { fileDoc, previewDocTarget, reprocessDoc, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset } from '../../lib/docs.js'
+  import { fileDoc, previewDocTarget, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset } from '../../lib/docs.js'
   import { docData } from '../../lib/docstore.svelte.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { thumbUrl, thumbSrcset, hasThumb } from '../../lib/files.js'
@@ -131,16 +132,6 @@
     onopenother?.({ id: o.id, areaId: o.areaId, path: o.path, name: o.path.split('/').pop(), title: o.title })
   }
 
-  async function reprocess() {
-    error = ''
-    try {
-      await reprocessDoc(doc.areaId, doc.path)
-      onchanged?.()
-    } catch (err) {
-      error = errorText(err)
-    }
-  }
-
   function areaLabel(a) {
     if (!a) return ''
     return a.own ? t('files.myFiles') : a.kind === 'personal' ? t('files.sharedBy', { name: a.ownerName }) : a.name
@@ -168,6 +159,7 @@
       {#if suggested}<span class="badge">{t('docs.suggested')}</span>{/if}
       {#if doc.duplicateOf}<span class="badge dup">{t('docs.duplicate')}</span>{/if}
     </div>
+    <OcrNotice {doc} {canWrite} onretried={() => onchanged?.()} />
     {#if doc.duplicateOf}
       <div class="dupnote">
         <span>{t('docs.duplicateOf', { name: doc.duplicateOf.title || doc.duplicateOf.path })}</span>
@@ -218,7 +210,6 @@
     {#if date && !doc.date && doc.suggestion?.date === date}<p class="dim small">{t('docs.dateDetected', { date: formatDocDate(date) })}</p>{/if}
     {#if error}<p class="error small">{error}</p>{/if}
     <div class="actions">
-      {#if doc.ocr === 'failed' && canWrite}<button onclick={reprocess}><Icon name="refresh" size={16} /> {t('docs.reprocess')}</button>{/if}
       {#if pdfOk && canWrite && isPdf(doc.path)}<button onclick={() => (editingPages = true)}><Icon name="pages" size={16} /> {t('pdf.edit')}</button>{/if}
       <button onclick={() => navigate(calendarLink({ doc: { area: doc.areaId, path: doc.path } }))} title={t('calendar.fromDocument')}><Icon name="calendar" size={16} /> {t('calendar.fromDocumentShort')}</button>
       <button onclick={() => onlater?.(doc)}>{t('docs.later')}</button>

@@ -11,7 +11,7 @@
   import { navigate } from '../lib/router.svelte.js'
   import { formatDateTime } from '../lib/format.js'
   import { t, errorText } from '../lib/i18n.js'
-  import { support, currentState, enable, bellOffer, offerDismissed, dismissOffer, onWorkerMessage } from '../lib/push.js'
+  import { support, currentState, enable, bellOffer, offerDismissed, dismissOffer, restoreOffer, onWorkerMessage } from '../lib/push.js'
 
   let unread = $state(0)
   let items = $state([])
@@ -76,6 +76,12 @@
       pushBusy = false
       await checkPush()
     }
+  }
+
+  // Zurückgestelltes Angebot wieder zeigen (Fußzeile der Glocke).
+  function showOffer() {
+    restoreOffer()
+    pushLater = false
   }
 
   function later() {
@@ -152,6 +158,11 @@
       {:else}
         <p class="dim empty">{t('notify.empty')}</p>
       {/each}
+      {#if pushMode && !offer && !(pushMode === 'ready' && pushOn)}
+        <div class="foot">
+          <button class="link" onclick={showOffer}><Icon name="bell" size={14} /> {t('notify.pushReopen')}</button>
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -270,6 +281,18 @@
   .empty {
     padding: 12px 8px;
     margin: 0;
+  }
+
+  .foot {
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .foot .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .offer {

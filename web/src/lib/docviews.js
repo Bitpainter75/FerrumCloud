@@ -26,6 +26,7 @@ export function viewBody(state) {
     if (state.to) filter.to = state.to
   }
   if (state.duplicates) filter.duplicates = true
+  if (state.ocrFailed) filter.ocrFailed = true
   if (state.layout === 'tiles') filter.layout = 'tiles'
   return { filter, sort: { key: state.sort || 'date', desc: !!state.desc } }
 }
@@ -47,6 +48,7 @@ export function stateOf(view) {
     sort,
     desc: s.key ? !!s.desc : sort === 'date' || sort === 'added',
     duplicates: !!f.duplicates,
+    ocrFailed: !!f.ocrFailed,
     layout: f.layout === 'tiles' ? 'tiles' : 'table',
   }
 }

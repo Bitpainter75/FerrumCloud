@@ -30,6 +30,17 @@ export const getDoc = (area, path) => api('GET', '/m/files/docs/item' + q({ area
 export const updateDoc = (area, path, fields) => api('POST', '/m/files/docs/item', { area, path, ...fields })
 export const fileDoc = (body) => api('POST', '/m/files/docs/file', body)
 export const reprocessDoc = (area, path) => api('POST', '/m/files/docs/reprocess', { area, path })
+
+// Gründe einer gescheiterten Texterkennung, wie der Server sie am Dokument (ocrError) und im
+// Hinweis ocr_failed meldet; übersetzt unter docs.ocrReason.<Schlüssel>.
+export const ocrReasonCodes = ['ocr_timeout', 'ocr_input', 'ocr_missing', 'ocr_output', 'ocr_access', 'ocr_has_text',
+  'ocr_tool', 'ocr_encrypted', 'ocr_config', 'ocr_language', 'ocr_interrupted', 'ocr_not_pdf', 'ocr_other']
+
+// ocrReasonText: der übersetzte Grund einer gescheiterten Texterkennung, leer ohne bekannten Grund.
+export function ocrReasonText(doc, tr) {
+  const code = doc?.ocrError
+  return code && ocrReasonCodes.includes(code) ? tr('docs.ocrReason.' + code) : ''
+}
 // Zahlen je Schlagwort, Korrespondent und Dokumententyp für die linke Leiste.
 export const docFacets = () => api('GET', '/m/files/docs/facets')
 // bulkDocs: action addTags, removeTags (tagIds), setCorrespondent (correspondentId), setDocType
@@ -136,6 +147,9 @@ export function docViewerItem(d) {
   const name = d.name || (d.path || '').split('/').pop()
   const it = { key: d.areaId + ':' + d.path, name, size: d.size, mtime: d.mtime, area: d.areaId, path: d.path }
   if (d.id) it.urls = docUrls(d.id, d.mtime || 0)
+  if (d.id) it.docId = d.id
+  // Löschen im Betrachter nur mit Bearbeiten-Recht am Dokument (level 2).
+  it.canDelete = (d.level || 0) >= 2
   return it
 }
 
@@ -254,8 +268,16 @@ export function notificationText(n, tr) {
         body: count === 1 ? tr('notify.inboxOne') : tr('notify.inboxMany', { n: count }),
       }
     }
-    case 'ocr_failed':
-      return { title: tr('notify.ocrFailedTitle', { name: n.title }), body: n.body }
+    case 'ocr_failed': {
+      // Angabe: Grund (ocr_timeout usw.), Zeilenumbruch, Detailzeile; ältere Hinweise: Fehlertext.
+      const [code, ...rest] = String(n.body || '').split('\n')
+      const detail = rest.join(' ')
+      const reason = ocrReasonCodes.includes(code) ? tr('docs.ocrReason.' + code) : null
+      return {
+        title: tr('notify.ocrFailedTitle', { name: n.title }),
+        body: reason ? (detail ? `${reason} (${detail})` : reason) : n.body,
+      }
+    }
     case 'mail_failed':
       return {
         title: tr('notify.mailFailedTitle', { name: n.title }),

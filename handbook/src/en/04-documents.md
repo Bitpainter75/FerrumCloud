@@ -38,7 +38,13 @@ New files reach an inbox any way you like: uploaded, dragged in, from fetched ma
 3. **Rules**: The first matching rule suggests correspondent, document type, tags, title and storage path.
 4. **Notification**: Everyone who can read the inbox gets a notification in the bell and, if enabled, on their phone.
 
-While recognition is running, the document shows **Recognising text...**. If it fails, **Try again** gives it another go.
+While recognition is running, the document shows **Recognising text...**.
+
+### When text recognition fails
+
+If recognition does not work, the file stays as it was and the document still waits in the inbox. The card and the details panel then show **Text recognition failed** with the reason, such as "The PDF is encrypted.", "Took longer than 10 minutes." or "Language data for text recognition is missing.". **Program output** expands the exact line from text recognition; it helps when you report the problem to your administrator. The same reason appears in the notification in the bell.
+
+**Try again** runs recognition again right away, for example after you have unlocked an encrypted PDF or edited its pages in the PDF editor. Whatever you have already entered on the card (title, correspondent, date, tags) is kept; only the suggestion is worked out again. A document that was already filed without text can be retried the same way; then only recognition runs and it stays where it is. In the table such documents are marked **No text**, and the filter **Text recognition failed** shows all of them.
 
 ### Sorting your inbox
 
@@ -82,6 +88,12 @@ Create storage paths under **Manage**, **Storage paths** with **Add storage path
 | `{{ document_type }}` | Document type |
 
 Which storage path applies is decided in this order: the one chosen on the document, a rule's suggestion, the one set on the correspondent, the one set on the document type, the one set on the first tag. When the field says **Automatic: ...**, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumCloud takes it without asking.
+
+### Shared or private
+
+Like tags, storage paths come in two kinds. **Shared** ones are visible to and usable by everyone; only they can be set as a default on correspondents, document types, shared tags and shared rules, and used for **Grant access**. **Private** ones are visible only to their owner, who can choose them on their documents, private tags and own rules. While there is no shared storage path yet, the column **Default storage path** and the rule dialog show **Only shared storage paths possible** with a link to the storage paths instead of an empty list.
+
+Accounts without admin rights only create private storage paths. An administrator switches with the **private** checkbox while editing: one of your own private storage paths becomes a shared one that then belongs to everyone. The other way round, a shared storage path only becomes private when nothing else uses it any more: no correspondent, document type, someone else's tag, someone else's or shared rule, no access grant and no document outside your own area. Otherwise FerrumCloud lists what still uses it; remove those references first.
 
 ### Documents follow along
 
@@ -145,7 +157,7 @@ This way you can give the group "Family" access to the document type **Invoice**
 
 ## The table
 
-**All documents** lists every document you have access to through its categories, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, document type, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists. **Clear filters** resets everything.
+**All documents** lists every document you have access to through its categories, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, document type, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists, **Text recognition failed** documents without recognized text. **Clear filters** resets everything.
 
 Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium**, **Large** or **Extra large**. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them.
 
@@ -164,7 +176,7 @@ With several documents selected, the action bar offers:
 | **Date** | Set or remove the document date |
 | **Storage path** | Set the storage path; filed documents move right away |
 | **File** | File documents from the inbox using their storage path; the dialog shows where the first one goes |
-| **Recognize text again** | Run recognition and suggestions once more |
+| **Recognize text again** | Run recognition and suggestions once more; for filed documents without text, recognition only |
 | **Delete** | Move to the trash |
 
 ### Saved views

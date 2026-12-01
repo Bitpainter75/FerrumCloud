@@ -27,7 +27,9 @@
   //   { file(path), download(path) oder null, wenn Herunterladen nicht erlaubt ist }.
   //   Ein Eintrag kann eigene urls mitbringen (Dokumente über ihre Nummer), dazu wahlweise
   //   pdfPage(seite, kante) und pdfInfo() für die Seitenbilder auf dem Handy.
-  let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, onextracted = null } = $props()
+  // ondelete(file): Löschen in der Kopfleiste (mit Rückfrage beim Aufrufer); nur gesetzt, wenn das Recht
+  // vorhanden ist; einzelne Einträge können es mit canDelete: false abschalten.
+  let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, onextracted = null, ondelete = null } = $props()
 
   let file = $derived(items[index])
   let fileUrls = $derived(file?.urls || urls)
@@ -181,6 +183,7 @@
       {#if kind === 'markdown' || kind === 'text'}<WidthMenu />{/if}
       {#if kind === 'pdf' && canPdf && onpdfedit}<button class="btn" onclick={() => onpdfedit(file)} title={t('pdf.edit')}><Icon name="pages" /></button>{/if}
       {#if downloadHref}<a class="btn" href={downloadHref} title={t('files.download')}><Icon name="download" /></a>{/if}
+      {#if ondelete && file.canDelete !== false && (file.docId || canEdit)}<button class="btn danger" data-write onclick={() => ondelete(file)} title={t('files.delete')} aria-label={t('files.delete')}><Icon name="trash" /></button>{/if}
       <button class="btn" onclick={onclose} title={t('files.close')}><Icon name="close" /></button>
     </header>
 
@@ -296,6 +299,10 @@
 
   .title .dim {
     font-size: 0.82rem;
+  }
+
+  .btn.danger:hover {
+    color: var(--danger);
   }
 
   .btn {

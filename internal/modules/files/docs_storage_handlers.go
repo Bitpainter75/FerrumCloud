@@ -105,8 +105,48 @@ func (m *Module) storagePathForChange(r *http.Request, v *Viewer) (StoragePath, 
 	return sp, nil
 }
 
+// storagePathUpdateReq: wie beim Anlegen, private aber als Zeiger (fehlt: unverändert).
+type storagePathUpdateReq struct {
+	storagePathReq
+	Private *bool `json:"private"`
+}
+
+// storagePathUse zählt, was einen gemeinsamen Speicherpfad außer dem Konto selbst nutzt. Solange
+// etwas davon nicht 0 ist, darf er nicht privat werden (409 storage_path_in_use).
+type storagePathUse struct {
+	Error          string `json:"error"`
+	Correspondents int    `json:"correspondents"`
+	Tags           int    `json:"tags"`
+	DocTypes       int    `json:"docTypes"`
+	Rules          int    `json:"rules"`
+	Grants         int    `json:"grants"`
+	Documents      int    `json:"documents"`
+}
+
+func (u storagePathUse) inUse() bool {
+	return u.Correspondents+u.Tags+u.DocTypes+u.Rules+u.Grants+u.Documents > 0
+}
+
+// storagePathUsedByOthers zählt die Verweise, die nach dem Wechsel zu privat (Besitzer userID)
+// auf einen Speicherpfad zeigten, den ihr Besitzer nicht mehr sehen dürfte: alle
+// Korrespondenten und Typen (gemeinsam), Schlagworte und Regeln, die nicht dem Konto gehören,
+// Rechte, und Dokumente außerhalb seines persönlichen Bereichs (andere könnten sie sehen).
+func (m *Module) storagePathUsedByOthers(ctx context.Context, id, userID int64) (storagePathUse, error) {
+	u := storagePathUse{Error: "storage_path_in_use"}
+	err := m.db.QueryRowContext(ctx, `SELECT
+		(SELECT count(*) FROM correspondents WHERE storage_path_id = ?1),
+		(SELECT count(*) FROM tags WHERE storage_path_id = ?1 AND ifnull(owner_id, 0) != ?2),
+		(SELECT count(*) FROM doc_types WHERE storage_path_id = ?1),
+		(SELECT count(*) FROM rules WHERE storage_path_id = ?1 AND ifnull(owner_id, 0) != ?2),
+		(SELECT count(*) FROM doc_grants WHERE kind = ?3 AND target_id = ?1),
+		(SELECT count(*) FROM documents d WHERE d.storage_path_id = ?1 AND NOT EXISTS
+			(SELECT 1 FROM areas a WHERE a.id = d.area_id AND a.kind = 'personal' AND a.owner_id = ?2))`,
+		id, userID, grantStoragePath).Scan(&u.Correspondents, &u.Tags, &u.DocTypes, &u.Rules, &u.Grants, &u.Documents)
+	return u, err
+}
+
 func (m *Module) handleStoragePathUpdate(w http.ResponseWriter, r *http.Request) {
-	var req storagePathReq
+	var req storagePathUpdateReq
 	if err := readBody(w, r, &req); err != nil {
 		m.fail(w, err)
 		return
@@ -121,13 +161,41 @@ func (m *Module) handleStoragePathUpdate(w http.ResponseWriter, r *http.Request)
 		m.fail(w, err)
 		return
 	}
-	req.Private = sp.Private
-	if err := m.validateStoragePath(r, v, &req); err != nil {
+	// Gemeinsam und privat umschalten nur Administratoren; storagePathForChange hat schon
+	// sichergestellt, dass ein privater ihnen selbst gehört. Privat wird er für das Konto selbst.
+	private := sp.Private
+	if req.Private != nil && *req.Private != sp.Private {
+		if !v.User.IsAdmin {
+			m.fail(w, errForbidden)
+			return
+		}
+		private = *req.Private
+		if private {
+			use, err := m.storagePathUsedByOthers(r.Context(), sp.ID, v.User.ID)
+			if err != nil {
+				m.fail(w, err)
+				return
+			}
+			if use.inUse() {
+				writeJSON(w, http.StatusConflict, use)
+				return
+			}
+		}
+	}
+	req.storagePathReq.Private = private
+	if err := m.validateStoragePath(r, v, &req.storagePathReq); err != nil {
 		m.fail(w, err)
 		return
 	}
-	if _, err := m.db.ExecContext(r.Context(), "UPDATE storage_paths SET name = ?, template = ?, area_id = ? WHERE id = ?",
-		req.Name, req.Template, req.AreaID, sp.ID); err != nil {
+	var owner sql.NullInt64
+	if private {
+		owner = nullID(v.User.ID)
+		if sp.Private {
+			owner = nullID(sp.ownerID)
+		}
+	}
+	if _, err := m.db.ExecContext(r.Context(), "UPDATE storage_paths SET name = ?, template = ?, area_id = ?, owner_id = ? WHERE id = ?",
+		req.Name, req.Template, req.AreaID, owner, sp.ID); err != nil {
 		m.fail(w, uniqueErr(err, errStorageNameTaken))
 		return
 	}

@@ -1408,4 +1408,10 @@ UPDATE documents SET owner_id = (SELECT a.owner_id FROM areas a WHERE a.id = doc
 CREATE INDEX documents_owner ON documents(owner_id);
 ALTER TABLE doc_origins ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
 `,
+	// 35: Grund einer gescheiterten Texterkennung am Dokument: stabiler Schlüssel (ocr_timeout,
+	// ocr_encrypted, ...) und eine gekürzte Zeile aus der Ausgabe von ocrmypdf ohne Pfade.
+	`
+ALTER TABLE documents ADD COLUMN ocr_error TEXT NOT NULL DEFAULT '';
+ALTER TABLE documents ADD COLUMN ocr_error_detail TEXT NOT NULL DEFAULT '';
+`,
 }

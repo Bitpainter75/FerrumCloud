@@ -13,7 +13,7 @@ import (
 // Arten von Hinweisen.
 const (
 	KindInbox      = "inbox"       // Betreff: Name des Eingangs, Angabe: Zahl neuer Dokumente
-	KindOCRFailed  = "ocr_failed"  // Betreff: Dateiname, Angabe: kurze Fehlermeldung
+	KindOCRFailed  = "ocr_failed"  // Betreff: Dateiname, Angabe: Grund (ocr_timeout usw.), Zeilenumbruch, Detailzeile
 	KindMailFailed = "mail_failed" // Betreff: Postfach, Angabe: kurze Fehlermeldung
 )
 

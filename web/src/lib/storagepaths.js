@@ -126,3 +126,20 @@ export function bulkPreviewRequest(doc, { storagePathId, useSuggestion } = {}) {
   if (Number(storagePathId)) body.storagePathId = Number(storagePathId)
   return body
 }
+
+// storagePathChoices: Speicherpfade, die eine Kategorie oder Regel als Vorgabe nehmen kann.
+// Gemeinsame Einträge (shared) nehmen nur gemeinsame Speicherpfade, private auch private.
+// onlyPrivate: es gibt Speicherpfade, aber keinen gemeinsamen; dann zeigt die Oberfläche einen
+// Hinweis statt einer leeren Liste.
+export function storagePathChoices(list, shared) {
+  const all = list || []
+  const choices = shared ? all.filter((sp) => !sp.private) : all
+  return { choices, onlyPrivate: !!shared && choices.length === 0 && all.length > 0 }
+}
+
+// storagePathUses: aus der Antwort storage_path_in_use (409) die Arten mit Zahl, die einen
+// gemeinsamen Speicherpfad noch nutzen, in fester Reihenfolge ohne die Nullen.
+export const storagePathUseKinds = ['correspondents', 'tags', 'docTypes', 'rules', 'grants', 'documents']
+export function storagePathUses(data) {
+  return storagePathUseKinds.filter((k) => Number(data?.[k]) > 0).map((k) => ({ kind: k, n: Number(data[k]) }))
+}

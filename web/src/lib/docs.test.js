@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fillTemplate, formatDocDate, docTitle, nextTagColor, tagPalette, textOn, emptyRule, byId, notificationText } from './docs.js'
+import { fillTemplate, formatDocDate, docTitle, nextTagColor, tagPalette, textOn, emptyRule, byId, notificationText, ocrReasonText } from './docs.js'
 
 describe('fillTemplate', () => {
   const values = { correspondent: 'Stadtwerke', date: '2026-03-14', title: 'Rechnung März', filename: 'scan.pdf' }
@@ -70,6 +70,10 @@ describe('notificationText', () => {
     expect(notificationText({ kind: 'inbox', title: 'Eingang', body: '1' }, tr)).toEqual({ title: 'notify.inboxTitle{"name":"Eingang"}', body: 'notify.inboxOne' })
     expect(notificationText({ kind: 'inbox', title: 'Post', body: '3' }, tr).body).toBe('notify.inboxMany{"n":3}')
     expect(notificationText({ kind: 'ocr_failed', title: 'a.pdf', body: 'boom' }, tr)).toEqual({ title: 'notify.ocrFailedTitle{"name":"a.pdf"}', body: 'boom' })
+    expect(notificationText({ kind: 'ocr_failed', title: 'a.pdf', body: 'ocr_encrypted\nERROR - encrypted' }, tr).body).toBe('docs.ocrReason.ocr_encrypted (ERROR - encrypted)')
+    expect(notificationText({ kind: 'ocr_failed', title: 'a.pdf', body: 'ocr_timeout' }, tr).body).toBe('docs.ocrReason.ocr_timeout')
+    expect(ocrReasonText({ ocrError: 'ocr_tool' }, tr)).toBe('docs.ocrReason.ocr_tool')
+    expect(ocrReasonText({ ocrError: 'unknown' }, tr)).toBe('')
     expect(notificationText({ kind: 'docs_refiled', title: '4', body: '1' }, tr)).toEqual({ title: 'notify.refiledTitle{"n":4}', body: 'notify.refiledFailed{"n":1}' })
     expect(notificationText({ kind: 'docs_refiled', title: '2', body: '0' }, tr).body).toBe('')
     expect(notificationText({ kind: 'backup_failed', title: 'NAS', body: 'kaputt' }, tr)).toEqual({ title: 'notify.backupFailedTitle{"name":"NAS"}', body: 'kaputt' })

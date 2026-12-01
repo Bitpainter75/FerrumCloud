@@ -39,7 +39,7 @@ func isImageDoc(name string) bool {
 }
 
 // ocrTimeout begrenzt die Texterkennung einer Datei.
-const ocrTimeout = 10 * time.Minute
+var ocrTimeout = 10 * time.Minute
 
 // initDocs richtet die Werkzeuge der Sicht Dokumente ein. ocrmypdf ist optional; ohne gilt die
 // Texterkennung als übersprungen, und der Text kommt aus der Textebene (pdftotext).
@@ -103,7 +103,8 @@ func (m *Module) runIntake(ctx context.Context) (int, error) {
 	}
 
 	rows, err := m.db.QueryContext(ctx, "SELECT "+docColumns+` FROM documents d
-		WHERE d.trash_id IS NULL AND d.status = 'inbox' AND d.ocr_state = 'pending' ORDER BY d.id LIMIT 100`)
+		WHERE d.trash_id IS NULL AND d.ocr_state = 'pending' AND (d.status = 'inbox' OR d.status = 'filed')
+		ORDER BY d.id LIMIT 100`)
 	if err != nil {
 		return 0, err
 	}
@@ -129,7 +130,7 @@ func (m *Module) runIntake(ctx context.Context) (int, error) {
 			continue
 		}
 		done++
-		if d.InboxID != 0 {
+		if d.InboxID != 0 && d.Status == "inbox" {
 			perInbox[d.InboxID]++
 		}
 	}
@@ -191,6 +192,8 @@ func (m *Module) collectInbox(ctx context.Context, in Inbox) error {
 }
 
 // processDoc bringt ein wartendes Dokument durch Texterkennung, Datumserkennung und Regeln.
+// Abgelegte Dokumente (erneuter Versuch einer gescheiterten Texterkennung) bekommen nur die
+// Texterkennung; ihr Vorschlag und ihre Angaben bleiben unberührt.
 func (m *Module) processDoc(ctx context.Context, d docRow) error {
 	a, err := m.areas.Get(ctx, d.AreaID)
 	if err != nil {
@@ -208,25 +211,45 @@ func (m *Module) processDoc(ctx context.Context, d docRow) error {
 			ownerID = in.ownerID
 		}
 	}
+	inInbox := d.Status == "inbox"
 	// Dubletten: Prüfsumme der Datei, wie sie gekommen ist (vor der Texterkennung).
-	m.markDuplicate(ctx, root, &d, ownerID)
+	if inInbox {
+		m.markDuplicate(ctx, root, &d, ownerID)
+	}
 
 	p := d.Path
 	state := "skipped"
+	var ocrCode, ocrDetail string
 	if m.ocrPath != "" && m.ocrEnabled(ctx) {
 		newPath, err := m.ocrDoc(ctx, root, a, d)
+		if err != nil && ctx.Err() != nil {
+			// Beim Beenden abgebrochen: das Dokument bleibt wartend und kommt beim nächsten Lauf
+			// dran, statt als gescheitert zu gelten.
+			return ctx.Err()
+		}
 		if err != nil {
 			state = "failed"
-			m.log.Warn("ocr", "area", a.ID, "path", p, "error", err)
-			if d.InboxID != 0 {
+			ocrCode, ocrDetail = classifyOCRError(err, false)
+			// Ins Log nur Nummern und Schlüssel, nie der Pfad (er trägt private Dateinamen).
+			m.log.Warn("ocr", "area", a.ID, "document", d.ID, "reason", ocrCode, "detail", ocrDetail)
+			if d.InboxID != 0 && inInbox {
 				if in, ierr := m.inboxByID(ctx, d.InboxID); ierr == nil {
-					m.notifyInbox(ctx, in, notify.KindOCRFailed, lastSegment(p), shortError(err))
+					m.notifyInbox(ctx, in, notify.KindOCRFailed, lastSegment(p), ocrNotifyText(ocrCode, ocrDetail))
 				}
 			}
 		} else {
 			state = "done"
 			p = newPath
 		}
+	}
+
+	if !inInbox {
+		if _, err := m.db.ExecContext(ctx, `UPDATE documents SET path = ?, ocr_state = ?, ocr_error = ?, ocr_error_detail = ?
+			WHERE id = ?`, p, state, ocrCode, ocrDetail, d.ID); err != nil {
+			return err
+		}
+		m.reindex(a, p)
+		return nil
 	}
 
 	text, _ := m.docText(ctx, a, p)
@@ -244,11 +267,12 @@ func (m *Module) processDoc(ctx context.Context, d docRow) error {
 			func(id int64) string { return m.correspondentName(ctx, id) })
 	}
 
-	if _, err := m.db.ExecContext(ctx, `UPDATE documents SET path = ?, ocr_state = ?, sug_title = ?, sug_correspondent_id = ?,
+	if _, err := m.db.ExecContext(ctx, `UPDATE documents SET path = ?, ocr_state = ?, ocr_error = ?, ocr_error_detail = ?,
+		sug_title = ?, sug_correspondent_id = ?,
 		sug_tag_ids = ?, sug_date = ?, sug_target_area_id = ?, sug_target_path = ?, sug_rule_ids = ?, sug_storage_path_id = ?,
 		sug_doc_type_id = ?
 		WHERE id = ?`,
-		p, state, sug.Title, sug.CorrespondentID, joinIDs(sug.TagIDs), sug.Date, sug.TargetAreaID, sug.TargetPath,
+		p, state, ocrCode, ocrDetail, sug.Title, sug.CorrespondentID, joinIDs(sug.TagIDs), sug.Date, sug.TargetAreaID, sug.TargetPath,
 		joinIDs(sug.RuleIDs), sug.StoragePathID, nullID(sug.DocTypeID), d.ID); err != nil {
 		return err
 	}
@@ -277,6 +301,10 @@ func (m *Module) ocrDoc(ctx context.Context, root *os.Root, a Area, d docRow) (s
 	octx, cancel := context.WithTimeout(ctx, ocrTimeout)
 	defer cancel()
 	err = m.runOCR(octx, in, out, isImageDoc(d.Path))
+	if err != nil && errors.Is(octx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
+		// Die Frist der Texterkennung ist abgelaufen (nicht das Beenden des Programms).
+		err = fmt.Errorf("%w: %w", context.DeadlineExceeded, err)
+	}
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
@@ -327,7 +355,7 @@ func checkPDF(root *os.Root, p string) error {
 	defer f.Close()
 	head := make([]byte, 5)
 	if _, err := io.ReadFull(f, head); err != nil || !bytes.Equal(head, []byte("%PDF-")) {
-		return errors.New("ocr result is not a PDF")
+		return errOCRNotPDF
 	}
 	return nil
 }
@@ -350,7 +378,12 @@ func (m *Module) execOCR(ctx context.Context, in, out *os.File, image bool) erro
 	stderr.max = 4096
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("ocrmypdf: %w: %s", err, ocrErrorLine(stderr.String()))
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			// ExitCode ist -1, wenn ein Signal den Prozess beendet hat.
+			return &ocrFailure{Exit: ee.ExitCode(), Line: ocrErrorLine(stderr.String())}
+		}
+		return fmt.Errorf("ocrmypdf: %w", err)
 	}
 	return nil
 }

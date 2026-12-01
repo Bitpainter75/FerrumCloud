@@ -38,7 +38,13 @@ Neue Dateien landen auf jedem Weg im Eingang: hochgeladen, hineingezogen, aus de
 3. **Regeln**: Die erste passende Regel schlägt Korrespondent, Dokumententyp, Schlagworte, Titel und Speicherpfad vor.
 4. **Hinweis**: Alle, die den Eingang lesen dürfen, bekommen einen Hinweis in der Glocke und, wenn eingeschaltet, auf dem Handy.
 
-Solange die Erkennung läuft, steht am Dokument **Text wird erkannt...**. Schlägt sie fehl, versuchst du es mit **Erneut versuchen** noch einmal.
+Solange die Erkennung läuft, steht am Dokument **Text wird erkannt...**.
+
+### Wenn die Texterkennung fehlschlägt
+
+Klappt die Erkennung nicht, bleibt die Datei, wie sie war, und das Dokument wartet trotzdem im Eingang. Karte und Detailleiste zeigen dann **Texterkennung fehlgeschlagen** mit dem Grund, etwa "Das PDF ist verschlüsselt.", "Hat länger als 10 Minuten gedauert." oder "Sprachdaten der Texterkennung fehlen.". Unter **Meldung des Programms** klappst du die genaue Zeile der Texterkennung auf; sie hilft, wenn du den Fehler deiner Administration meldest. Derselbe Grund steht im Hinweis in der Glocke.
+
+Mit **Erneut versuchen** läuft die Erkennung sofort noch einmal, etwa nachdem du ein verschlüsseltes PDF entsperrt oder die Seiten im PDF-Editor bearbeitet hast. Was du an der Karte schon eingetragen hast (Titel, Korrespondent, Datum, Schlagworte), bleibt dabei stehen; nur der Vorschlag wird neu berechnet. Auch ein bereits abgelegtes Dokument ohne Text lässt sich so erneut versuchen; dann läuft nur die Erkennung, und es bleibt, wo es ist. In der Tabelle tragen solche Dokumente das Kennzeichen **Ohne Text**, und der Filter **Texterkennung fehlgeschlagen** zeigt sie alle.
 
 ### Sortieren im Eingang
 
@@ -82,6 +88,12 @@ Speicherpfade legst du unter **Verwalten**, **Speicherpfade** mit **Speicherpfad
 | `{{ document_type }}` | Dokumententyp |
 
 Welcher Speicherpfad gilt, ergibt sich in dieser Reihenfolge: der am Dokument gewählte, der Vorschlag einer Regel, der am Korrespondenten hinterlegte, der am Dokumententyp hinterlegte, der am ersten Schlagwort hinterlegte. Steht im Feld **Automatisch: ...**, siehst du, welcher es geworden ist. Darfst du überhaupt nur einen einzigen Speicherpfad verwenden, nimmt FerrumCloud ihn ohne Nachfrage.
+
+### Gemeinsam oder privat
+
+Speicherpfade gibt es wie Schlagworte in zwei Sorten. **Gemeinsame** sehen und verwenden alle; nur sie lassen sich an Korrespondenten, Dokumententypen, gemeinsamen Schlagworten und gemeinsamen Regeln als Vorgabe hinterlegen und für **Zugriff vergeben** nutzen. **Private** sieht nur ihr Besitzer; er kann sie an seinen Dokumenten, privaten Schlagworten und eigenen Regeln wählen. Gibt es noch keinen gemeinsamen Speicherpfad, steht in der Spalte **Speicherpfad als Vorgabe** und im Regel-Dialog statt einer leeren Liste **Nur gemeinsame Speicherpfade möglich**, mit einem Link zu den Speicherpfaden.
+
+Konten ohne Verwaltungsrechte legen nur private Speicherpfade an. Ein Administrator schaltet beim Bearbeiten mit dem Kästchen **privat** um: Aus einem eigenen privaten Speicherpfad wird ein gemeinsamer, der danach allen gehört. Umgekehrt wird ein gemeinsamer nur dann privat, wenn ihn nichts anderes mehr nutzt, also kein Korrespondent, Dokumententyp, fremdes Schlagwort, fremde oder gemeinsame Regel, kein Zugriff und kein Dokument außerhalb deines eigenen Bereichs. Sonst nennt FerrumCloud, was ihn noch nutzt; löse diese Verweise zuerst.
 
 ### Dokumente ziehen mit
 
@@ -145,7 +157,7 @@ So gibst du etwa der Gruppe "Familie" Zugriff auf den Dokumententyp **Rechnung**
 
 ## Die Tabelle
 
-Unter **Alle Dokumente** stehen alle Dokumente, auf die du über ihre Kategorien Zugriff hast, gleich in welchem Ordner. Oben filterst du nach **Status** (**Im Eingang** oder **Abgelegt**), Korrespondent, Dokumententyp, Schlagworten und **Zeitraum** (**Dieses Jahr**, **Letztes Jahr**, **Letzte 30 Tage** oder **Eigener Zeitraum**). **Nur Dubletten** zeigt Dokumente, deren Inhalt es schon gibt. **Filter zurücksetzen** räumt alles wieder ab.
+Unter **Alle Dokumente** stehen alle Dokumente, auf die du über ihre Kategorien Zugriff hast, gleich in welchem Ordner. Oben filterst du nach **Status** (**Im Eingang** oder **Abgelegt**), Korrespondent, Dokumententyp, Schlagworten und **Zeitraum** (**Dieses Jahr**, **Letztes Jahr**, **Letzte 30 Tage** oder **Eigener Zeitraum**). **Nur Dubletten** zeigt Dokumente, deren Inhalt es schon gibt, **Texterkennung fehlgeschlagen** Dokumente ohne erkannten Text. **Filter zurücksetzen** räumt alles wieder ab.
 
 Unter **Darstellung** wechselst du zwischen **Tabelle** und **Kacheln** mit großem Vorschaubild; die **Kachelgröße** ist **Klein**, **Mittel**, **Groß** oder **Sehr groß**. Die Vorschaubilder laden in der Schärfe, die zur Kachel und zum Bildschirm passt, auf dem Handy und auf hochauflösenden Bildschirmen also schärfer. Ein Klick auf einen Spaltenkopf sortiert. Die Detailleiste rechts zeigt alle Angaben des gewählten Dokuments und lässt dich sie ändern.
 
@@ -164,7 +176,7 @@ Hast du mehrere Dokumente ausgewählt, bietet die Aktionsleiste:
 | **Datum** | Dokumentdatum setzen oder entfernen |
 | **Speicherpfad** | Speicherpfad setzen; abgelegte Dokumente ziehen sofort um |
 | **Ablegen** | Dokumente aus dem Eingang ablegen, mit ihrem Speicherpfad; der Dialog zeigt am ersten Dokument, wohin es geht |
-| **Texterkennung erneut** | Erkennung und Vorschlag noch einmal laufen lassen |
+| **Texterkennung erneut** | Erkennung und Vorschlag noch einmal laufen lassen; bei abgelegten Dokumenten ohne Text nur die Erkennung |
 | **Löschen** | In den Papierkorb |
 
 ### Gespeicherte Ansichten

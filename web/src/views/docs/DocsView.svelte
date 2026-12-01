@@ -3,6 +3,7 @@
   // und Sortierung; im Eingangs-Modus (inbox gesetzt) stattdessen je Dokument eine Karte zum
   // Prüfen und Ablegen. Auf dem Handy werden die Zeilen zu Karten.
   import { onMount, untrack } from 'svelte'
+  import SelectDot from '../SelectDot.svelte'
   import { offline, isMarked as offlineMarked, mark as offlineMark, unmark as offlineUnmark } from '../../lib/offlinestore.svelte.js'
   import { offlineView } from '../../lib/offline.js'
   import Icon from '../Icon.svelte'
@@ -17,7 +18,7 @@
   import { navigate } from '../../lib/router.svelte.js'
   import { createView, updateView, deleteView, viewBody, stateOf, sameState } from '../../lib/docviews.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
-  import { listDocs, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset } from '../../lib/docs.js'
+  import { listDocs, docTitle, formatDocDate, bulkDocs, docThumbUrl, docThumbSrcset, ocrReasonText } from '../../lib/docs.js'
   import { docData, ensureDocData, reloadInboxes, reloadViews, reloadFacets } from '../../lib/docstore.svelte.js'
   import { parentPath, thumbUrl, thumbSrcset, hasThumb, manageRoute } from '../../lib/files.js'
   import { sizesOf, edgeMax } from '../../lib/srcset.js'
@@ -45,6 +46,8 @@
   let to = $state('')
   // Nur Dubletten zeigen (Dokumente mit gleichem Inhalt wie ein vorhandenes).
   let duplicates = $state(false)
+  // Nur Dokumente mit gescheiterter Texterkennung zeigen.
+  let ocrFailed = $state(false)
   // Darstellung: table oder tiles (Kacheln mit Vorschaubild); Kachelgröße je Browser.
   let layout = $state('table')
   let tileSize = $state(readTileSize())
@@ -81,6 +84,11 @@
     }
     apply(cachedPrefs(0))
     loadPrefs(0).then(apply)
+    // Andere Stellen (etwa der Betrachter nach dem Löschen) melden geänderte Dokumente: die
+    // Liste neu laden, Filter und Darstellung bleiben (die Auswahl wird geleert).
+    const changed = () => load(true)
+    window.addEventListener('fnx-docs-changed', changed)
+    return () => window.removeEventListener('fnx-docs-changed', changed)
   })
 
   function readTileSize() {
@@ -129,6 +137,7 @@
     sort = st.sort
     desc = st.desc
     duplicates = st.duplicates
+    ocrFailed = st.ocrFailed
     layout = st.layout
     untrack(() => load(true))
   })
@@ -159,12 +168,13 @@
     from = ''
     to = ''
     duplicates = false
+    ocrFailed = false
     tagFilter = presetTag ? [presetTag] : []
     correspondent = presetCorrespondent || 0
     docType = presetType || 0
   })
 
-  let filtersSet = $derived(hasDocFilters({ status, correspondent, type: docType, tags: tagFilter, query, range, from, to, duplicates }))
+  let filtersSet = $derived(hasDocFilters({ status, correspondent, type: docType, tags: tagFilter, query, range, from, to, duplicates, ocrFailed }))
 
   // clearFilters setzt alle Filter auf einmal zurück. Kam der Filter aus der linken Leiste
   // (Adresse mit tag=, correspondent= oder type=), geht es zurück auf die schlichte Adresse.
@@ -178,10 +188,11 @@
     from = ''
     to = ''
     duplicates = false
+    ocrFailed = false
     if (!view && (presetTag || presetCorrespondent || presetType)) navigate('/m/files/docs')
   }
 
-  let tableState = $derived({ status, correspondent, type: docType, tags: tagFilter, query, range, from, to, sort, desc, duplicates, layout })
+  let tableState = $derived({ status, correspondent, type: docType, tags: tagFilter, query, range, from, to, sort, desc, duplicates, ocrFailed, layout })
   let dirty = $derived(!!currentView && !sameState(currentView, tableState))
 
   async function saveAsView() {
@@ -274,6 +285,7 @@
     sort
     desc
     duplicates
+    ocrFailed
     untrack(() => load(true))
   })
 
@@ -292,6 +304,7 @@
         from: range === 'custom' && from ? from : undefined,
         to: range === 'custom' && to ? to : undefined,
         duplicates: duplicates && !inbox ? 1 : undefined,
+        ocr: ocrFailed && !inbox ? 'failed' : undefined,
         sort,
         desc,
         limit: pageSize,
@@ -419,6 +432,8 @@
   }
 
   let anyInbox = $derived(items.some((d) => selected.has(d.id) && d.status === 'inbox'))
+  // Erneut verarbeiten: Dokumente im Eingang und abgelegte mit gescheiterter Texterkennung.
+  let anyReprocess = $derived(items.some((d) => selected.has(d.id) && (d.status === 'inbox' || d.ocr === 'failed')))
 
   // Kacheln: ein Klick öffnet, das Kästchen wählt aus (wie in der Tabelle).
   function thumbFailed(d) {
@@ -461,6 +476,7 @@
         {/if}
         <input class="q" type="search" bind:value={query} oninput={onSearch} placeholder={t('docs.search')} aria-label={t('docs.search')} />
         <label class="dupfilter"><input type="checkbox" bind:checked={duplicates} /> {t('docs.duplicates')}</label>
+        <label class="dupfilter"><input type="checkbox" bind:checked={ocrFailed} /> {t('docs.ocrFailedFilter')}</label>
         {#if filtersSet}
           <button class="clearfilters" onclick={clearFilters} title={t('docs.clearFilters')}><Icon name="close" size={16} /><span>{t('docs.clearFilters')}</span></button>
         {/if}
@@ -552,6 +568,7 @@
                 <span class="t">{docTitle(d)}</span>
                 {#if d.status === 'inbox'}<span class="badge">{t('docs.statusInbox')}</span>{/if}
                 {#if d.duplicateOf}<span class="badge dup" title={t('docs.duplicateOf', { name: d.duplicateOf.title || d.duplicateOf.path })}>{t('docs.duplicate')}</span>{/if}
+                {#if d.ocr === 'failed'}<span class="badge dup" title={ocrReasonText(d, t) || t('docs.ocrFailed')}>{t('docs.ocrFailedShort')}</span>{/if}
                 <span class="m dim">{metaLine(d)}</span>
               </td>
               <td class="correspondent">{correspondentName[d.correspondentId] ?? ''}</td>
@@ -587,7 +604,7 @@
     <button data-prio="3" title={t('docbulk.date')} onclick={() => (bulkMode = 'setDate')}><Icon name="calendar" size={16} /><span class="lbl">{t('docbulk.date')}</span></button>
     {#if docData.storagePaths.length}<button data-prio="4" title={t('docbulk.storagePath')} onclick={() => (bulkMode = 'setStoragePath')}><Icon name="folder" size={16} /><span class="lbl">{t('docbulk.storagePath')}</span></button>{/if}
     {#if anyInbox}<button data-prio="1" title={t('docbulk.file')} onclick={() => (bulkMode = 'file')}><Icon name="check" size={16} /><span class="lbl">{t('docbulk.file')}</span></button>{/if}
-    {#if anyInbox}<button data-prio="5" title={t('docbulk.reprocessHint')} onclick={() => runBulk('reprocess')}><Icon name="refresh" size={16} /><span class="lbl">{t('docbulk.reprocess')}</span></button>{/if}
+    {#if anyReprocess}<button data-prio="5" title={t('docbulk.reprocessHint')} onclick={() => runBulk('reprocess')}><Icon name="refresh" size={16} /><span class="lbl">{t('docbulk.reprocess')}</span></button>{/if}
     {#if offline.supported}<button data-prio="5" title={t('offline.mark')} onclick={bulkOffline}><Icon name="download" size={16} /><span class="lbl">{t('offline.mark')}</span></button>{/if}
     <button data-prio="2" class="danger-text" title={t('docbulk.delete')} onclick={bulkDelete}><Icon name="trash" size={16} /><span class="lbl">{t('docbulk.delete')}</span></button>
     <span class="sep"></span>
@@ -598,7 +615,7 @@
 {#snippet tiles(list)}
   <div class="tiles" style="--tile: {tileWidth(tileSize)}px">
     {#each list as d (d.areaId + ':' + d.path)}
-      <div class="tile card" class:picked={selected.has(d.id)}>
+      <div class="tile card sel-host" class:picked={selected.has(d.id)}>
         <button class="thumb" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)} title={docTitle(d)}>
           {#if hasThumb(d.path) && !failedThumbs.has(d.areaId + ':' + d.path)}
             {#if d.id}
@@ -612,10 +629,11 @@
           <span class="badges">
             {#if d.status === 'inbox' && !inbox}<span class="badge">{t('docs.statusInbox')}</span>{/if}
             {#if d.duplicateOf}<span class="badge dup">{t('docs.duplicate')}</span>{/if}
+            {#if d.ocr === 'failed'}<span class="badge dup" title={ocrReasonText(d, t) || t('docs.ocrFailed')}>{t('docs.ocrFailedShort')}</span>{/if}
           </span>
         </button>
         {#if d.id}
-          <input class="pick" type="checkbox" checked={selected.has(d.id)} onchange={() => toggle(d)} aria-label={t('docbulk.select', { name: docTitle(d) })} />
+          <SelectDot on={selected.has(d.id)} visible={selected.size > 0} label={t('docbulk.select', { name: docTitle(d) })} onclick={() => toggle(d)} style="top: 13px; right: 13px" />
         {/if}
         <button class="info" onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)}>
           <span class="t">{docTitle(d)}</span>
@@ -1033,28 +1051,6 @@
   .tile .badges .badge {
     margin: 0;
     background: var(--surface);
-  }
-
-  .tile .pick {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    opacity: 0;
-  }
-
-  .tile:hover .pick,
-  .tile.picked .pick,
-  .tile .pick:focus-visible {
-    opacity: 1;
-  }
-
-  @media (hover: none) {
-    .tile .pick {
-      opacity: 1;
-    }
   }
 
   .tile .info {

@@ -254,15 +254,11 @@ func (m *Module) bulkOne(ctx context.Context, v *Viewer, acc *docAcc, id int64, 
 	}
 	switch req.Action {
 	case "reprocess":
-		// Texterkennung und Vorschlag erneut, wie der Einzelweg: nur im Eingang, Schreibrecht.
-		if d.Status != "inbox" {
-			return errNotInInbox
-		}
+		// Texterkennung und Vorschlag erneut, wie der Einzelweg (queueReprocess), Stufe Bearbeiten.
 		if lvl < Write {
 			return errForbidden
 		}
-		_, err := m.db.ExecContext(ctx, "UPDATE documents SET ocr_state = 'pending' WHERE id = ?", d.ID)
-		return err
+		return m.queueReprocess(ctx, d)
 	case "delete":
 		if lvl < Write {
 			return errForbidden

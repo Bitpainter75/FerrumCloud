@@ -65,6 +65,7 @@ describe('hasDocFilters', () => {
     expect(hasDocFilters({ type: 4 })).toBe(true)
     expect(hasDocFilters({ range: 'thisYear' })).toBe(true)
     expect(hasDocFilters({ duplicates: true })).toBe(true)
+    expect(hasDocFilters({ ocrFailed: true })).toBe(true)
     expect(hasDocFilters(null)).toBe(false)
   })
 })

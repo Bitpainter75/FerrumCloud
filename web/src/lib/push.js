@@ -117,6 +117,15 @@ export function offerDismissed(now = Date.now()) {
   }
 }
 
+// restoreOffer nimmt das Wegklicken zurück, damit die Glocke das Angebot wieder zeigt.
+export function restoreOffer() {
+  try {
+    localStorage.removeItem(offerKey)
+  } catch {
+    // nichts gemerkt
+  }
+}
+
 export function dismissOffer(now = Date.now()) {
   try {
     localStorage.setItem(offerKey, String(now))
