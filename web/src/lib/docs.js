@@ -271,6 +271,17 @@ export function notificationText(n, tr) {
       return { title: tr('notify.watchChangeTitle', { name: n.title }), body: n.body || tr('notify.watchChangeBody') }
     case 'watch_failed':
       return { title: tr('notify.watchFailedTitle', { name: n.title }), body: n.body }
+    case 'watch_no_match': {
+      // title: Name der Beobachtung, body: Tag, Zeilenumbruch, Namen der vorhandenen Dateien.
+      const text = String(n.body || '')
+      const cut = text.indexOf('\n')
+      const tag = cut < 0 ? text : text.slice(0, cut)
+      const names = cut < 0 ? '' : text.slice(cut + 1)
+      return {
+        title: tr('notify.watchNoMatchTitle', { name: n.title }),
+        body: tr('notify.watchNoMatchBody', { tag }) + (names ? ' ' + tr('notify.watchNoMatchFiles', { names }) : ''),
+      }
+    }
     case 'music_convert_done':
       // title: Zielordner, body: Zahl umgewandelter Titel.
       return { title: tr('notify.convertDoneTitle', { name: n.title }), body: tr('notify.convertDoneBody', { n: Number(n.body) || 0 }) }

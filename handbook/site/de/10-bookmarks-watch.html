@@ -96,6 +96,13 @@
 <li><strong>Den neuesten Release gleich jetzt laden</strong> holt die Dateien schon beim Anlegen.</li>
 </ul>
 <p>Bei jedem neuen Release meldet sich FerrumCloud, und die passenden Dateien liegen schon in deinem Ordner, wenn du nachsiehst.</p>
+<h4 id="wenn-keine-datei-mehr-passt">Wenn keine Datei mehr passt</h4>
+<p>Benennt ein Projekt seine Dateien um, passen deine Muster plötzlich nicht mehr, und es würde still nichts geladen. Deshalb meldet FerrumCloud in diesem Fall statt der neuen Version <strong>Keine passende Datei</strong> mit der Version und den Namen der vorhandenen Dateien, in der Glocke und als Benachrichtigung, einmal je Release. Im Verlauf steht beim Release deutlich <strong>Keine Datei passt zu den Mustern, nichts geladen.</strong>, und oben im Detail ein Hinweis, solange das für den neuesten Release gilt.</p>
+<ul>
+<li><strong>Muster anpassen</strong> öffnet den Dialog gleich mit der Vorschau des neuesten Releases.</li>
+<li>Ein Klick auf einen Dateinamen im Verlauf übernimmt ihn als Vorlage für ein neues Muster: Version und Versionsnummern werden dabei zu <code>*</code>, aus <code>app-1.4.0-linux-amd64.tar.gz</code> wird also <code>app-*-linux-amd64.tar.gz</code>. Auch in der Vorschau des Dialogs lässt sich jede noch nicht passende Datei so anklicken. Prüfe das Muster und speichere.</li>
+</ul>
+<p>Hast du mehrere Muster und findet nur eines nichts, lädt FerrumCloud den Rest wie gewohnt; der Verlauf nennt dann das Muster <strong>Ohne Treffer</strong>. Ein Release ganz ohne Dateien gilt nicht als dieser Fall.</p>
 <h3 id="seiten-vergleichen">Seiten vergleichen</h3>
 <p>Für die Art <strong>Seite</strong> gibst du die <strong>Adresse</strong> an. Unter <strong>Bereich (CSS-Selektor)</strong> kannst du den Vergleich auf einen Teil der Seite beschränken, etwa <code>#version</code> oder <code>main .price</code>. Das hält Werbung und wechselnde Teile heraus. Leer vergleicht die ganze Seite. Die <strong>Vorschau</strong> zeigt dir den Text, den FerrumCloud vergleichen wird.</p>
 <p>Mit einem <strong>Stichwort</strong> wird es gezielter. Unter <strong>Wann melden</strong> wählst du <strong>Bei jeder Änderung</strong>, <strong>Wenn es auftaucht</strong> oder <strong>Wenn es verschwindet</strong>, etwa wenn bei einem Artikel &quot;lieferbar&quot; erscheint.</p>

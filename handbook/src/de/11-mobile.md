@@ -67,18 +67,20 @@ Hat das Gerät keine Verbindung zum Server, steht oben **Offline, nur lesen**. D
 
 ## Benachrichtigungen auf dem Gerät
 
-FerrumCloud kann dir eine Nachricht auf das Handy oder den Rechner schicken, wenn etwas Neues ankommt, auch wenn FerrumCloud gerade geschlossen ist. Öffne im Kontomenü **Benachrichtigungen** und klicke auf **Einschalten**; der Browser fragt dann, ob er Benachrichtigungen erlauben soll. **Test senden** prüft, ob alles ankommt. Das gilt jeweils für das Gerät, auf dem du es einschaltest.
+FerrumCloud kann dir jeden Hinweis der Glocke auch als Mitteilung auf das Handy oder den Rechner schicken, auch wenn FerrumCloud gerade geschlossen ist. Am schnellsten geht das in der Glocke selbst: Solange das Gerät keine Mitteilungen bekommt, steht dort oben **Mitteilungen auf diesem Gerät einschalten** (mit **Später** blendest du das für zwei Wochen aus). Alternativ öffnest du im Kontomenü **Benachrichtigungen** und klickst auf **Einschalten**. Der Browser fragt dann, ob er Benachrichtigungen erlauben soll. **Test senden** prüft, ob alles ankommt. Das gilt jeweils für das Gerät, auf dem du es einschaltest.
 
 Benachrichtigt wirst du unter anderem bei:
 
 - neuen Dokumenten in deinen Eingängen
 - Erinnerungen an Termine und Geburtstagen am Vortag
-- neuen Releases und geänderten Seiten, die du beobachtest
+- neuen Releases und geänderten Seiten, die du beobachtest, und Releases, in denen keine Datei zu deinen Mustern passt
+- Fehlern beim Beobachten, bei der Texterkennung und beim Spiegeln von Lyrion-Favoriten
+- Dokumenten, die nach einer Änderung am Speicherpfad verschoben wurden
 - fertigen oder gescheiterten Umwandlungen von Musik
 - Fehlern beim Mailabruf
 - einer Anmeldung mit einem deiner Wiederherstellungscodes
 - für Administratoren: gescheiterten Sicherungen und Hängern des Servers
 
-Dieselben Hinweise stehen auch in der Glocke oben rechts. **Alle als gelesen markieren** räumt sie auf.
+Dieselben Hinweise stehen auch in der Glocke oben rechts. **Alle als gelesen markieren** räumt sie auf. Kommt eine Mitteilung, während FerrumCloud offen ist, zeigt die Glocke sie sofort. Ein Klick auf die Mitteilung holt FerrumCloud nach vorn und öffnet die passende Stelle, etwa den Eingang oder die Beobachtung.
 
-Auf iPhone und iPad musst du FerrumCloud zuerst zum Home-Bildschirm hinzufügen und von dort öffnen, sonst kann der Browser keine Benachrichtigungen. Sind sie im Browser gesperrt, erlaubst du sie in den Website-Einstellungen des Browsers.
+Auf iPhone und iPad musst du FerrumCloud zuerst zum Home-Bildschirm hinzufügen und von dort öffnen, sonst kann der Browser keine Benachrichtigungen. Sind sie im Browser gesperrt, sagt das die Glocke; du erlaubst sie dann über das Schloss neben der Adresse bzw. die Website-Einstellungen des Browsers, in der installierten App über die Einstellungen des Geräts. Über `http://` geht es nicht, die Glocke weist darauf hin.

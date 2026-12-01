@@ -1,14 +1,17 @@
 <script>
   // Glocke in der Kopfleiste: Zahl ungelesener Hinweise, aufklappbare Liste. Ein Klick auf einen
-  // Hinweis führt zu seinem Ziel und markiert ihn gelesen. Abfrage beim Start und jede Minute;
-  // scheitert sie (etwa ein Server ohne Hinweise), bleibt die Glocke still.
+  // Hinweis führt zu seinem Ziel und markiert ihn gelesen. Abfrage beim Start, jede Minute, beim
+  // Zurückkehren auf die Seite und sofort, wenn der Service Worker einen Push meldet; scheitert
+  // sie (etwa ein Server ohne Hinweise), bleibt die Glocke still. Hat das Gerät kein Abo für
+  // Mitteilungen, bietet die Liste an, sie einzuschalten (oder sagt, warum es nicht geht).
   import { onMount, onDestroy } from 'svelte'
   import Icon from './Icon.svelte'
   import { listNotifications, markNotificationsRead, notificationText } from '../lib/docs.js'
   import { reloadInboxes } from '../lib/docstore.svelte.js'
   import { navigate } from '../lib/router.svelte.js'
   import { formatDateTime } from '../lib/format.js'
-  import { t } from '../lib/i18n.js'
+  import { t, errorText } from '../lib/i18n.js'
+  import { support, currentState, enable, bellOffer, offerDismissed, dismissOffer, onWorkerMessage } from '../lib/push.js'
 
   let unread = $state(0)
   let items = $state([])
@@ -28,11 +31,57 @@
     }
   }
 
+  let stopWorker = () => {}
+  const onvisible = () => {
+    if (document.visibilityState === 'visible') poll()
+  }
+
   onMount(() => {
     poll()
     timer = setInterval(poll, 60000)
+    stopWorker = onWorkerMessage('fnx-notify', poll)
+    document.addEventListener('visibilitychange', onvisible)
   })
-  onDestroy(() => clearInterval(timer))
+  onDestroy(() => {
+    clearInterval(timer)
+    stopWorker()
+    document.removeEventListener('visibilitychange', onvisible)
+  })
+
+  // Mitteilungen auf diesem Gerät: Zustand erst beim Aufklappen prüfen (fragt den Server).
+  let pushMode = $state('')
+  let pushOn = $state(true)
+  let pushBusy = $state(false)
+  let pushError = $state('')
+  let pushLater = $state(offerDismissed())
+  let offer = $derived(pushMode ? bellOffer(pushMode, pushOn, pushLater) : null)
+
+  async function checkPush() {
+    pushMode = support()
+    pushOn = pushMode === 'ready' ? (await currentState().catch(() => ({ subscribed: false }))).subscribed : false
+  }
+
+  $effect(() => {
+    if (open) checkPush()
+  })
+
+  async function enablePush() {
+    pushBusy = true
+    pushError = ''
+    try {
+      await enable()
+    } catch (err) {
+      pushError = err.code === 'denied' ? t('push.deniedNow') : errorText(err)
+    } finally {
+      pushBusy = false
+      await checkPush()
+    }
+  }
+
+  function later() {
+    dismissOffer()
+    pushLater = true
+  }
 
   async function choose(n) {
     open = false
@@ -72,6 +121,24 @@
         <strong>{t('notify.title')}</strong>
         {#if unread > 0}<button class="link" onclick={readAll}>{t('notify.readAll')}</button>{/if}
       </div>
+      {#if offer}
+        <div class="offer" class:quiet={offer !== 'offer'}>
+          <Icon name="bell" size={16} />
+          <div class="otext">
+            {#if offer === 'offer'}
+              <span>{t('notify.pushOffer')}</span>
+              {#if pushError}<span class="error">{pushError}</span>{/if}
+              <span class="obtns">
+                <button class="accent" onclick={enablePush} disabled={pushBusy}>{t('notify.pushEnable')}</button>
+                <button class="link" onclick={later}>{t('notify.pushLater')}</button>
+              </span>
+            {:else}
+              <span>{offer === 'denied' ? t('notify.pushDenied') : offer === 'insecure' ? t('push.insecure') : t('push.unsupported')}</span>
+              <span class="obtns"><button class="link" onclick={later}>{t('notify.pushLater')}</button></span>
+            {/if}
+          </div>
+        </div>
+      {/if}
       {#each items as n (n.id)}
         {@const text = notificationText(n, t)}
         <button class="item" class:unread={!n.read} onclick={() => choose(n)}>
@@ -203,5 +270,44 @@
   .empty {
     padding: 12px 8px;
     margin: 0;
+  }
+
+  .offer {
+    display: flex;
+    gap: 10px;
+    margin: 2px 0 6px;
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    font-size: 0.85rem;
+  }
+
+  .offer.quiet {
+    background: var(--surface-2);
+    color: var(--text-dim);
+  }
+
+  .offer > :global(svg) {
+    flex: none;
+    margin-top: 2px;
+    color: var(--accent);
+  }
+
+  .otext {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .obtns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .error {
+    color: var(--danger);
   }
 </style>

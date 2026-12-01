@@ -96,6 +96,13 @@
 <li><strong>Load the latest release right now</strong> fetches the files as soon as you create the watch.</li>
 </ul>
 <p>With every new release FerrumCloud lets you know, and the matching files are already in your folder by the time you look.</p>
+<h4 id="when-no-file-matches-any-more">When no file matches any more</h4>
+<p>If a project renames its files, your patterns suddenly stop matching and nothing would be downloaded without a word. So in this case FerrumCloud reports <strong>No matching files</strong> instead of the new release, with the version and the names of the files that are there, in the bell and as a notification, once per release. In the history the release clearly says <strong>No file matches the patterns, nothing was downloaded.</strong>, and the top of the detail shows a note as long as this applies to the latest release.</p>
+<ul>
+<li><strong>Adjust patterns</strong> opens the dialog straight away with the preview of the latest release.</li>
+<li>Clicking a file name in the history uses it as a template for a new pattern: the version and version numbers become <code>*</code>, so <code>app-1.4.0-linux-amd64.tar.gz</code> turns into <code>app-*-linux-amd64.tar.gz</code>. In the dialog&#39;s preview you can click any file that does not match yet in the same way. Check the pattern and save.</li>
+</ul>
+<p>If you have several patterns and only one finds nothing, FerrumCloud downloads the rest as usual; the history then lists that pattern under <strong>No match</strong>. A release without any files doesn&#39;t count as this case.</p>
 <h3 id="comparing-pages">Comparing pages</h3>
 <p>For the kind <strong>Page</strong>, enter the <strong>Address</strong>. Under <strong>Part of the page (CSS selector)</strong> you can limit the comparison to part of the page, such as <code>#version</code> or <code>main .price</code>. That keeps ads and changing bits out of it. Leave it empty to compare the whole page. The <strong>Preview</strong> shows the text FerrumCloud will compare.</p>
 <p>A <strong>Keyword</strong> makes it more targeted. Under <strong>When to report</strong> choose <strong>On every change</strong>, <strong>When it appears</strong> or <strong>When it disappears</strong>, for example when an item says &quot;in stock&quot;.</p>

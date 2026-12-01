@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { urlBase64ToUint8Array, toBase64Url, support } from './push.js'
+import { urlBase64ToUint8Array, toBase64Url, support, bellOffer } from './push.js'
 
 describe('push helpers', () => {
   it('converts base64url keys in both directions', () => {
@@ -28,5 +28,17 @@ describe('push helpers', () => {
     expect(support(env('denied'))).toBe('denied')
     expect(support(env('default'))).toBe('ready')
     expect(support(env('granted'))).toBe('ready')
+  })
+})
+
+describe('bellOffer', () => {
+  it('offers push only when possible and not yet on', () => {
+    expect(bellOffer('ready', false, false)).toBe('offer')
+    expect(bellOffer('ready', true, false)).toBe(null)
+    expect(bellOffer('denied', false, false)).toBe('denied')
+    expect(bellOffer('insecure', false, false)).toBe('insecure')
+    expect(bellOffer('unsupported', false, false)).toBe('unsupported')
+    expect(bellOffer('ready', false, true)).toBe(null)
+    expect(bellOffer('denied', false, true)).toBe(null)
   })
 })

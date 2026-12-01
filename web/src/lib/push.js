@@ -92,3 +92,48 @@ export async function disable() {
 export function sendTest() {
   return api('POST', '/push/test', {})
 }
+
+// --- Angebot in der Glocke ---
+
+const offerKey = 'fnx-push-offer'
+const offerPause = 14 * 24 * 3600 * 1000
+
+// bellOffer sagt, was die Glocke über Mitteilungen auf diesem Gerät zeigt: "offer" (Knopf zum
+// Einschalten), "denied", "insecure" oder "unsupported" (kurzer Hinweis), sonst null (Abo da,
+// oder "Später" gewählt).
+export function bellOffer(mode, subscribed, dismissed) {
+  if (dismissed) return null
+  if (mode === 'ready') return subscribed ? null : 'offer'
+  return mode
+}
+
+// offerDismissed: hat dieser Browser das Angebot in den letzten 14 Tagen weggeklickt?
+export function offerDismissed(now = Date.now()) {
+  try {
+    const at = Number(localStorage.getItem(offerKey)) || 0
+    return at > 0 && now - at < offerPause
+  } catch {
+    return false
+  }
+}
+
+export function dismissOffer(now = Date.now()) {
+  try {
+    localStorage.setItem(offerKey, String(now))
+  } catch {
+    // ohne Speicher erscheint das Angebot eben wieder
+  }
+}
+
+// onWorkerMessage ruft fn für Nachrichten des Service Workers mit diesem type auf (etwa
+// "fnx-notify" bei einem Push, "fnx-navigate" nach einem Klick auf eine Mitteilung). Gibt eine
+// Funktion zum Abmelden zurück.
+export function onWorkerMessage(type, fn) {
+  const sw = globalThis.navigator?.serviceWorker
+  if (!sw) return () => {}
+  const handler = (e) => {
+    if (e.data && e.data.type === type) fn(e.data)
+  }
+  sw.addEventListener('message', handler)
+  return () => sw.removeEventListener('message', handler)
+}

@@ -67,18 +67,20 @@ When the device can't reach the server, **Offline, read only** appears at the to
 
 ## Notifications on your device
 
-FerrumCloud can send a notification to your phone or computer when something new arrives, even while FerrumCloud is closed. In the account menu open **Notifications** and click **Turn on**; the browser then asks whether to allow notifications. **Send test** checks that everything arrives. It applies to the device you turn it on for.
+FerrumCloud can send every notice from the bell as a notification to your phone or computer, even while FerrumCloud is closed. The quickest way is the bell itself: as long as the device doesn't get notifications, it shows **Turn on notifications on this device** at the top (**Later** hides this for two weeks). Alternatively open **Notifications** in the account menu and click **Turn on**. The browser then asks whether to allow notifications. **Send test** checks that everything arrives. It applies to the device you turn it on for.
 
 You are notified about, among other things:
 
 - new documents in your inboxes
 - event reminders, and birthdays the day before
-- new releases and changed pages you watch
+- new releases and changed pages you watch, and releases in which no file matches your patterns
+- errors when watching, in text recognition and when mirroring Lyrion favorites
+- documents moved after a change to a storage path
 - finished or failed music conversions
 - errors when fetching mail
 - a sign-in with one of your recovery codes
 - for administrators: failed backups and the server getting stuck
 
-The same notifications are in the bell at the top right. **Mark all as read** tidies them up.
+The same notifications are in the bell at the top right. **Mark all as read** tidies them up. If a notification arrives while FerrumCloud is open, the bell shows it right away. Clicking the notification brings FerrumCloud to the front and opens the right place, such as the inbox or the watch.
 
-On iPhone and iPad you first have to add FerrumCloud to the home screen and open it from there, otherwise the browser can't show notifications. If they are blocked in the browser, allow them in the browser's site settings.
+On iPhone and iPad you first have to add FerrumCloud to the home screen and open it from there, otherwise the browser can't show notifications. If they are blocked in the browser, the bell says so; allow them via the lock next to the address or the browser's site settings, in the installed app via the device settings. Over `http://` it isn't possible, and the bell points that out.

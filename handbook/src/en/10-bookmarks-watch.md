@@ -75,6 +75,15 @@ New releases and changes appear in the bell, as a notification on your phone, as
 
 With every new release FerrumCloud lets you know, and the matching files are already in your folder by the time you look.
 
+#### When no file matches any more
+
+If a project renames its files, your patterns suddenly stop matching and nothing would be downloaded without a word. So in this case FerrumCloud reports **No matching files** instead of the new release, with the version and the names of the files that are there, in the bell and as a notification, once per release. In the history the release clearly says **No file matches the patterns, nothing was downloaded.**, and the top of the detail shows a note as long as this applies to the latest release.
+
+- **Adjust patterns** opens the dialog straight away with the preview of the latest release.
+- Clicking a file name in the history uses it as a template for a new pattern: the version and version numbers become `*`, so `app-1.4.0-linux-amd64.tar.gz` turns into `app-*-linux-amd64.tar.gz`. In the dialog's preview you can click any file that does not match yet in the same way. Check the pattern and save.
+
+If you have several patterns and only one finds nothing, FerrumCloud downloads the rest as usual; the history then lists that pattern under **No match**. A release without any files doesn't count as this case.
+
 ### Comparing pages
 
 For the kind **Page**, enter the **Address**. Under **Part of the page (CSS selector)** you can limit the comparison to part of the page, such as `#version` or `main .price`. That keeps ads and changing bits out of it. Leave it empty to compare the whole page. The **Preview** shows the text FerrumCloud will compare.

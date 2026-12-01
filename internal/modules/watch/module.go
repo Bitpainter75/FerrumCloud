@@ -41,6 +41,8 @@ const (
 	manualWait        = 60 * time.Second
 	failNotifyAfter   = 3
 	failNotifyEvery   = 24 * time.Hour
+	maxNoMatchNames   = 8
+	maxNoMatchLen     = 300
 )
 
 // Notifier ist der Ausschnitt der Hinweise (internal/notify), den das Modul braucht.

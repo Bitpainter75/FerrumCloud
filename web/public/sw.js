@@ -193,20 +193,36 @@ self.addEventListener('push', (event) => {
   }
   const title = data.title || 'FerrumCloud'
   const link = typeof data.link === 'string' && data.link.startsWith('/') && !data.link.startsWith('//') ? data.link : '/'
+  // Die Mitteilung erscheint immer, auch bei offener App (der Browser verlangt das bei
+  // userVisibleOnly). Offene Fenster frischen zusätzlich sofort ihre Glocke auf.
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || '',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: data.tag || undefined,
-      renotify: !!data.tag,
-      data: { link },
-    }),
+    Promise.all([
+      self.registration.showNotification(title, {
+        body: data.body || '',
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        tag: data.tag || undefined,
+        renotify: !!data.tag,
+        data: { link },
+      }),
+      self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .then((windows) => windows.forEach((w) => w.postMessage({ type: 'fnx-notify' })))
+        .catch(() => {}),
+    ]),
   )
 })
 
+// appWindow: ist das Fenster die App (nicht eine Freigabe- oder veröffentlichte Seite mit
+// eigenem Einstieg)? Nur die App versteht "fnx-navigate".
+function appWindow(w) {
+  const u = new URL(w.url)
+  return u.origin === self.location.origin && !/^\/(p|s)\//.test(u.pathname)
+}
+
 // Klick auf eine Nachricht: ein offenes FerrumCloud nach vorn holen und dorthin führen, sonst eins
-// öffnen.
+// öffnen. Die App wechselt die Seite selbst (fnx-navigate, ohne Neuladen, Musik spielt weiter);
+// nur andere Fenster derselben Herkunft werden neu geladen.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const link = (event.notification.data && event.notification.data.link) || '/'
@@ -214,12 +230,17 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      for (const w of windows) {
-        if (new URL(w.url).origin === self.location.origin) {
-          await w.focus()
-          if ('navigate' in w) return w.navigate(target)
-          return undefined
-        }
+      const app = windows.find(appWindow)
+      if (app) {
+        await app.focus().catch(() => {})
+        app.postMessage({ type: 'fnx-navigate', link })
+        return undefined
+      }
+      const other = windows.find((w) => new URL(w.url).origin === self.location.origin)
+      if (other) {
+        await other.focus().catch(() => {})
+        if ('navigate' in other) return other.navigate(target).catch(() => self.clients.openWindow(target))
+        return undefined
       }
       return self.clients.openWindow(target)
     })(),

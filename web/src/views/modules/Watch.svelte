@@ -328,7 +328,7 @@
         checking={checking.has(selected.id) || !!selected.running}
         {version}
         onclose={closeDetail}
-        onedit={() => (dialog = { kind: 'edit', watch: selected })}
+        onedit={(opts) => (dialog = { kind: 'edit', watch: selected, pattern: opts?.pattern || '', preview: !!opts?.preview })}
         onduplicate={() => (dialog = { kind: 'copy', watch: selected })}
         oncheck={() => check(selected)}
         ontoggle={() => toggle(selected)}
@@ -349,7 +349,7 @@
 {/if}
 
 {#if dialog}
-  <WatchDialog watch={dialog.kind === 'edit' ? dialog.watch : null} copyFrom={dialog.kind === 'copy' ? dialog.watch : null} {areas} {interval} onclose={() => (dialog = null)} onsaved={saved} />
+  <WatchDialog watch={dialog.kind === 'edit' ? dialog.watch : null} copyFrom={dialog.kind === 'copy' ? dialog.watch : null} addPattern={dialog.pattern || ''} showPreview={!!dialog.preview} {areas} {interval} onclose={() => (dialog = null)} onsaved={saved} />
 {/if}
 
 <style>

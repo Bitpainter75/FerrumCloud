@@ -28,11 +28,14 @@
     maxPatterns,
     lastTarget,
     rememberTarget,
+    patternFromName,
   } from '../../lib/watch.js'
 
   // watch: null für neu. areas: Bereiche der Ablage für die Zielwahl. interval: Vorgabe.
   // copyFrom: neue Beobachtung mit den Einstellungen einer vorhandenen (Duplizieren).
-  let { watch = null, copyFrom = null, areas = [], interval = 60, onclose, onsaved } = $props()
+  // addPattern: Muster, das beim Öffnen angehängt wird (aus dem Verlauf, wenn keine Datei passte);
+  // showPreview oder addPattern: der Dialog zeigt gleich die Vorschau des neuesten Releases.
+  let { watch = null, copyFrom = null, addPattern = '', showPreview = false, areas = [], interval = 60, onclose, onsaved } = $props()
 
   const editing = untrack(() => !!watch)
   let f = $state(untrack(() => {
@@ -49,7 +52,7 @@
     }
     return form
   }))
-  let patternText = $state(untrack(() => f.release.assetPatterns.join('\n')))
+  let patternText = $state(untrack(() => [...f.release.assetPatterns, ...(addPattern ? [addPattern] : [])].join('\n')))
   let invalid = $state([])
   let error = $state('')
   let busy = $state(false)
@@ -113,6 +116,15 @@
       previewing = false
     }
   }
+
+  // Ein Klick auf eine Datei der Vorschau, die noch nicht passt, hängt eine Vorlage an.
+  function usePattern(name) {
+    const p = patternFromName(name, relPreview?.tag)
+    patternText = [...splitPatterns(patternText), p].join('\n')
+  }
+
+  // Aus dem Verlauf geöffnet: gleich die Vorschau zeigen, damit man das Muster prüfen kann.
+  if (untrack(() => (addPattern || showPreview) && f.kind === 'release' && f.release.repo)) showReleasePreview()
 
   function pickTarget(areaId, path) {
     f.release.area = areaId
@@ -197,7 +209,11 @@
                 {@const hit = matchesAny(patterns, a.name)}
                 <li class:hit>
                   <span class="mark">{#if hit}<Icon name="check" size={14} />{/if}</span>
-                  <span class="aname">{a.name}</span>
+                  {#if hit}
+                    <span class="aname">{a.name}</span>
+                  {:else}
+                    <button type="button" class="link aname" title={t('watch.usePattern', { p: patternFromName(a.name, relPreview.tag) })} onclick={() => usePattern(a.name)}>{a.name}</button>
+                  {/if}
                   <span class="dim small">{formatBytes(a.size)}</span>
                 </li>
               {/each}
@@ -461,6 +477,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Noch nicht passende Datei: Klick hängt eine Vorlage für ein Muster an. */
+  .link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .link:hover {
+    color: var(--accent);
+    text-decoration: underline;
   }
 
   .target {

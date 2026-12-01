@@ -17,6 +17,21 @@ const (
 	KindMailFailed = "mail_failed" // Betreff: Postfach, Angabe: kurze Fehlermeldung
 )
 
+// Kinds nennt alle Arten, die FerrumCloud anlegt. Jede braucht einen Satz in der Glocke
+// (web/src/lib/docs.js, notificationText) und im Push (internal/push, MessageFor); ein Test in
+// internal/push prüft beides gegen die Aufrufe im Quelltext. Eine neue Art kommt hier dazu.
+var Kinds = []string{
+	KindInbox, KindOCRFailed, KindMailFailed,
+	"docs_refiled",
+	"backup_failed", "backup_warning",
+	"watch_release", "watch_change", "watch_failed", "watch_no_match",
+	"music_convert_done", "music_convert_failed",
+	"lyrion_mirror",
+	"calendar_reminder", "calendar_birthday",
+	"diag_hang",
+	"recovery_code_used",
+}
+
 // keepPerUser begrenzt die gespeicherten Hinweise je Konto; ältere fallen weg.
 const keepPerUser = 200
 

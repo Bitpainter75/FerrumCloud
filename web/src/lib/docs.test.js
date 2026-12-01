@@ -77,6 +77,11 @@ describe('notificationText', () => {
     expect(notificationText({ kind: 'watch_release', title: 'app', body: 'v1.2' }, tr)).toEqual({ title: 'notify.watchReleaseTitle{"name":"app"}', body: 'v1.2' })
     expect(notificationText({ kind: 'watch_change', title: 'Shop', body: '' }, tr)).toEqual({ title: 'notify.watchChangeTitle{"name":"Shop"}', body: 'notify.watchChangeBody' })
     expect(notificationText({ kind: 'watch_failed', title: 'Shop', body: 'timeout' }, tr).title).toBe('notify.watchFailedTitle{"name":"Shop"}')
+    expect(notificationText({ kind: 'watch_no_match', title: 'app', body: 'v2\na.zip, b.deb' }, tr)).toEqual({
+      title: 'notify.watchNoMatchTitle{"name":"app"}',
+      body: 'notify.watchNoMatchBody{"tag":"v2"} notify.watchNoMatchFiles{"names":"a.zip, b.deb"}',
+    })
+    expect(notificationText({ kind: 'watch_no_match', title: 'app', body: 'v2' }, tr).body).toBe('notify.watchNoMatchBody{"tag":"v2"}')
     expect(notificationText({ kind: 'neu', title: 'x', body: 'y' }, tr)).toEqual({ title: 'x', body: 'y' })
   })
 })

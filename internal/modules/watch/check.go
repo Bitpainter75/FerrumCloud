@@ -236,10 +236,13 @@ func (m *Module) checkRelease(ctx context.Context, w *Watch, opts checkOpts) err
 	}
 	// Ältere zuerst in den Verlauf, damit der neueste oben steht.
 	var dlErr error
+	noMatch := false
 	for i := len(fresh) - 1; i >= 0; i-- {
 		r := fresh[i]
 		info := releaseInfo(r)
 		if i == 0 && cfg.Download && len(cfg.AssetPatterns) > 0 {
+			markUnmatched(info, cfg.AssetPatterns)
+			noMatch = info.NoMatch
 			dlErr = m.downloadAssets(ctx, *w, r, info)
 		}
 		summary := r.Tag
@@ -251,9 +254,34 @@ func (m *Module) checkRelease(ctx context.Context, w *Watch, opts checkOpts) err
 	w.LastChange = m.now().Unix()
 	w.Unseen = true
 	if !first {
-		m.notify(ctx, *w, "watch_release", newest.Tag)
+		if noMatch {
+			// Keine Datei passt zu den Mustern: statt "neue Version" ein eigener Hinweis, der
+			// das sagt, damit man die Muster anpasst. Je Release genau einmal, weil ein Release
+			// nur einmal neu ist.
+			names := make([]string, 0, len(newest.Assets))
+			for _, a := range newest.Assets {
+				names = append(names, a.Name)
+			}
+			m.notify(ctx, *w, "watch_no_match", noMatchBody(newest.Tag, names))
+		} else {
+			m.notify(ctx, *w, "watch_release", newest.Tag)
+		}
 	}
 	return dlErr
+}
+
+// markUnmatched trägt in info ein, welche Muster nichts trafen und ob gar keine Datei passt.
+// Ein Release ohne Dateien ist kein Fall dafür.
+func markUnmatched(info *ReleaseInfo, patterns []string) {
+	if len(info.Assets) == 0 {
+		return
+	}
+	names := make([]string, 0, len(info.Assets))
+	for _, a := range info.Assets {
+		names = append(names, a.Name)
+	}
+	info.UnmatchedPatterns = unmatchedPatterns(patterns, names)
+	info.NoMatch = len(info.UnmatchedPatterns) == len(patterns)
 }
 
 // downloadAssets lädt die Dateien des Releases, die zu den Mustern passen, in den Zielordner.

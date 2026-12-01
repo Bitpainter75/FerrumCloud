@@ -118,6 +118,21 @@ export function matchesAny(patterns, name) {
 
 export const maxPatterns = 10
 
+// patternFromName macht aus einem Dateinamen eines Releases eine Vorlage für ein Muster: der
+// Tag (auch ohne führendes v) und Versionsnummern wie 1.2.3 werden zu *, Zeichen mit eigener
+// Bedeutung im Muster maskiert, ein Komma (trennt Muster in der Eingabe) wird zu ?.
+// Beispiel: "app-1.4.0-linux-amd64.tar.gz" mit Tag "v1.4.0" ergibt "app-*-linux-amd64.tar.gz".
+export function patternFromName(name, tag = '') {
+  const mark = '\u0001'
+  let s = String(name || '')
+  const t = String(tag || '').trim()
+  const variants = [...new Set([t, t.replace(/^v/i, '')])].filter((v) => v.length > 0).sort((a, b) => b.length - a.length)
+  for (const v of variants) s = s.replace(new RegExp(escapeRe(v), 'gi'), mark)
+  s = s.replace(/\d+(?:\.\d+)+/g, mark)
+  s = s.replace(/[[\]*?\\]/g, '\\$&').replace(/,/g, '?')
+  return s.replace(new RegExp(mark + '+', 'g'), '*').replace(/\*{2,}/g, '*')
+}
+
 // splitPatterns zerlegt eine Eingabe (Zeilen oder Kommas) in Muster ohne Leerraum und Doppelte.
 export function splitPatterns(text) {
   const seen = new Set()

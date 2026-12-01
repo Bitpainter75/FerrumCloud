@@ -75,6 +75,15 @@ Neue Releases und Änderungen erscheinen in der Glocke, als Benachrichtigung auf
 
 Bei jedem neuen Release meldet sich FerrumCloud, und die passenden Dateien liegen schon in deinem Ordner, wenn du nachsiehst.
 
+#### Wenn keine Datei mehr passt
+
+Benennt ein Projekt seine Dateien um, passen deine Muster plötzlich nicht mehr, und es würde still nichts geladen. Deshalb meldet FerrumCloud in diesem Fall statt der neuen Version **Keine passende Datei** mit der Version und den Namen der vorhandenen Dateien, in der Glocke und als Benachrichtigung, einmal je Release. Im Verlauf steht beim Release deutlich **Keine Datei passt zu den Mustern, nichts geladen.**, und oben im Detail ein Hinweis, solange das für den neuesten Release gilt.
+
+- **Muster anpassen** öffnet den Dialog gleich mit der Vorschau des neuesten Releases.
+- Ein Klick auf einen Dateinamen im Verlauf übernimmt ihn als Vorlage für ein neues Muster: Version und Versionsnummern werden dabei zu `*`, aus `app-1.4.0-linux-amd64.tar.gz` wird also `app-*-linux-amd64.tar.gz`. Auch in der Vorschau des Dialogs lässt sich jede noch nicht passende Datei so anklicken. Prüfe das Muster und speichere.
+
+Hast du mehrere Muster und findet nur eines nichts, lädt FerrumCloud den Rest wie gewohnt; der Verlauf nennt dann das Muster **Ohne Treffer**. Ein Release ganz ohne Dateien gilt nicht als dieser Fall.
+
 ### Seiten vergleichen
 
 Für die Art **Seite** gibst du die **Adresse** an. Unter **Bereich (CSS-Selektor)** kannst du den Vergleich auf einen Teil der Seite beschränken, etwa `#version` oder `main .price`. Das hält Werbung und wechselnde Teile heraus. Leer vergleicht die ganze Seite. Die **Vorschau** zeigt dir den Text, den FerrumCloud vergleichen wird.

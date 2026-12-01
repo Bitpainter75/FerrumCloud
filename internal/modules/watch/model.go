@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -86,6 +87,12 @@ type ReleaseInfo struct {
 	PublishedAt int64   `json:"publishedAt"`
 	Prerelease  bool    `json:"prerelease"`
 	Assets      []Asset `json:"assets"`
+	// NoMatch: der Release hat Dateien, aber keine passt zu den Mustern (etwa weil die Dateien
+	// jetzt anders heißen). Nur gesetzt, wenn geladen werden sollte.
+	NoMatch bool `json:"noMatch,omitempty"`
+	// UnmatchedPatterns sind die Muster, die keine Datei des Releases trafen (auch wenn andere
+	// Muster etwas fanden).
+	UnmatchedPatterns []string `json:"unmatchedPatterns,omitempty"`
 }
 
 // Event ist ein Eintrag im Verlauf einer Beobachtung.
@@ -193,6 +200,46 @@ func matchAsset(patterns []string, name string) bool {
 		}
 	}
 	return false
+}
+
+// unmatchedPatterns nennt die Muster, die keinen der Namen treffen, in ihrer Reihenfolge.
+func unmatchedPatterns(patterns []string, names []string) []string {
+	var out []string
+	for _, p := range patterns {
+		hit := false
+		for _, n := range names {
+			if matchAsset([]string{p}, n) {
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// noMatchBody ist die Angabe des Hinweises watch_no_match: Tag, Zeilenumbruch, die Namen der
+// vorhandenen Dateien mit Komma (höchstens maxNoMatchNames Namen und maxNoMatchLen Zeichen,
+// der Rest als "+n"). Tags und Dateinamen enthalten keinen Zeilenumbruch.
+func noMatchBody(tag string, names []string) string {
+	var b strings.Builder
+	shown := 0
+	for _, n := range names {
+		if shown == maxNoMatchNames || (shown > 0 && b.Len()+len(n)+2 > maxNoMatchLen) {
+			break
+		}
+		if shown > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(excerpt(n, 120))
+		shown++
+	}
+	if rest := len(names) - shown; rest > 0 {
+		b.WriteString(" +" + strconv.Itoa(rest))
+	}
+	return tag + "\n" + b.String()
 }
 
 // compileSelector prüft einen CSS-Selektor; leer heißt ganze Seite.

@@ -980,3 +980,76 @@ func TestCheckRedirect(t *testing.T) {
 		t.Fatal("http download allowed")
 	}
 }
+
+func TestReleaseNoMatchingAssets(t *testing.T) {
+	e := newEnv(t)
+	e.rem.set(func(r *remote) { r.releases = []fakeRelease{rel("v1.0", 1)} })
+	w := e.create(e.anna, releaseBody(map[string]any{"assetPatterns": []string{"*linux*.tar.gz", "*.deb"}}))
+
+	// Ein Muster trifft, eines nicht: geladen wird, Ereignis nennt das Muster, kein Hinweis
+	// "keine Datei".
+	e.rem.set(func(r *remote) { r.releases = append([]fakeRelease{rel("v1.1", 2)}, r.releases...) })
+	e.check(w.ID)
+	ev := e.events(e.anna, w.ID)
+	if len(ev) != 1 || ev[0].Release.NoMatch || len(ev[0].Release.UnmatchedPatterns) != 1 || ev[0].Release.UnmatchedPatterns[0] != "*.deb" {
+		t.Fatalf("partial %+v", ev[0].Release)
+	}
+	if len(e.notesOf("watch_no_match")) != 0 || len(e.notesOf("watch_release")) != 1 {
+		t.Fatalf("notes %+v", e.notes.list())
+	}
+
+	// Dateien heißen jetzt anders: nichts geladen, Ereignis mit noMatch, Hinweis mit Tag und
+	// Namen statt "neue Version".
+	renamed := fakeRelease{tag: "v1.2", published: t0.AddDate(0, 0, 3), assets: map[string]string{
+		"app_1.2_x86_64.AppImage": "a", "app-1.2-amd64.zip": "z"}}
+	e.rem.set(func(r *remote) { r.releases = append([]fakeRelease{renamed}, r.releases...) })
+	before := len(e.files.files())
+	st := e.check(w.ID)
+	if len(e.files.files()) != before || st.LastError != "" || st.Current != "v1.2" {
+		t.Fatalf("no match state %+v files %v", st, e.files.files())
+	}
+	ev = e.events(e.anna, w.ID)
+	if !ev[0].Release.NoMatch || len(ev[0].Release.UnmatchedPatterns) != 2 {
+		t.Fatalf("no match event %+v", ev[0].Release)
+	}
+	n := e.notesOf("watch_no_match")
+	if len(n) != 1 || n[0].title != "acme/app" || n[0].body != "v1.2\napp-1.2-amd64.zip, app_1.2_x86_64.AppImage" ||
+		n[0].link != "/m/watch/"+strconv.FormatInt(w.ID, 10) {
+		t.Fatalf("no match notes %+v", n)
+	}
+	if len(e.notesOf("watch_release")) != 1 {
+		t.Fatalf("release note on no match %+v", e.notes.list())
+	}
+	// Erneute Prüfung ohne neuen Release: kein zweiter Hinweis.
+	e.check(w.ID)
+	if len(e.notesOf("watch_no_match")) != 1 {
+		t.Fatal("notified twice for one release")
+	}
+
+	// Release ohne Dateien: gewöhnlicher Hinweis, kein noMatch.
+	e.rem.set(func(r *remote) {
+		r.releases = append([]fakeRelease{{tag: "v1.3", published: t0.AddDate(0, 0, 4)}}, r.releases...)
+	})
+	e.check(w.ID)
+	ev = e.events(e.anna, w.ID)
+	if ev[0].Release.Tag != "v1.3" || ev[0].Release.NoMatch || len(ev[0].Release.UnmatchedPatterns) != 0 {
+		t.Fatalf("empty release %+v", ev[0].Release)
+	}
+	if len(e.notesOf("watch_no_match")) != 1 || len(e.notesOf("watch_release")) != 2 {
+		t.Fatalf("notes %+v", e.notes.list())
+	}
+}
+
+func TestNoMatchBodyShortens(t *testing.T) {
+	var names []string
+	for i := 0; i < 12; i++ {
+		names = append(names, "file-"+strconv.Itoa(i)+".bin")
+	}
+	got := noMatchBody("v2", names)
+	if !strings.HasPrefix(got, "v2\nfile-0.bin, ") || !strings.HasSuffix(got, " +4") {
+		t.Fatalf("body %q", got)
+	}
+	if got := noMatchBody("v2", []string{strings.Repeat("x", 500)}); len(got) > 130 {
+		t.Fatalf("long name not cut: %d", len(got))
+	}
+}

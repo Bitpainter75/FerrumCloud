@@ -13,7 +13,7 @@
   import { when, relativeTime } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { routeFor, parentPath } from '../../lib/files.js'
-  import { listEvents, listSnapshots, getSnapshot, releasesUrl, intervalText, watchState } from '../../lib/watch.js'
+  import { listEvents, listSnapshots, getSnapshot, releasesUrl, intervalText, watchState, patternFromName } from '../../lib/watch.js'
 
   let { watch, checking = false, version = 0, onclose, onedit, onduplicate, oncheck, ontoggle, ondelete } = $props()
 
@@ -91,6 +91,12 @@
     })
   })
 
+  // Der neueste Release im Verlauf hatte keine passende Datei: im Kopf deutlich sagen.
+  let lastNoMatch = $derived(watch.kind === 'release' && !!events.find((e) => e.kind === 'release')?.release?.noMatch)
+
+  // Muster anpassen: Dialog mit Vorschau, wahlweise mit einer Vorlage aus einem Dateinamen.
+  const adjust = (pattern = '') => onedit?.({ pattern, preview: true })
+
   let sortedSnapshots = $derived([...snapshots].sort((x, y) => y.at - x.at))
   let changes = $derived(parts.filter((p) => p.added || p.removed).length)
 
@@ -146,6 +152,12 @@
       {/if}
     </dl>
     {#if watch.lastError}<p class="error small">{watch.lastError}</p>{/if}
+    {#if lastNoMatch}
+      <div class="nomatch">
+        <span><Icon name="alert" size={16} /> {t('watch.lastNoMatch')}</span>
+        <button onclick={() => adjust()}>{t('watch.adjustPatterns')}</button>
+      </div>
+    {/if}
   </div>
 
   <div class="actions">
@@ -180,8 +192,21 @@
             </div>
             {#if e.summary && e.kind !== 'release'}<p class="summary" class:error={e.kind === 'error'}>{e.summary}</p>{/if}
             {#if e.release}
+              {@const pick = e.release.noMatch || e.release.unmatchedPatterns?.length > 0}
               {#if e.release.url}
                 <a class="small" href={e.release.url} target="_blank" rel="noopener noreferrer">{t('watch.releaseNotes')}</a>
+              {/if}
+              {#if e.release.noMatch}
+                <div class="nomatch">
+                  <span><Icon name="alert" size={16} /> {t('watch.noMatch')}</span>
+                  <span class="dim small">{t('watch.noMatchHint')}</span>
+                  <button onclick={() => adjust()}>{t('watch.adjustPatterns')}</button>
+                </div>
+              {:else if e.release.unmatchedPatterns?.length}
+                <p class="small unmatched">
+                  {t('watch.unmatchedPatterns', { p: e.release.unmatchedPatterns.join(', ') })}
+                  <button class="link" onclick={() => adjust()}>{t('watch.adjustPatterns')}</button>
+                </p>
               {/if}
               {#if e.release.assets?.length}
                 <ul class="assets">
@@ -192,6 +217,9 @@
                       </span>
                       {#if as.downloaded && as.path}
                         <button class="link aname" title={as.path} onclick={() => openFolder(parentPath(as.path))}>{as.name}</button>
+                      {:else if pick && !as.error}
+                        {@const p = patternFromName(as.name, e.release.tag)}
+                        <button class="link aname" title={t('watch.usePattern', { p })} onclick={() => adjust(p)}>{as.name}</button>
                       {:else}
                         <span class="aname">{as.name}</span>
                       {/if}
@@ -519,6 +547,37 @@
 
   .link:hover {
     text-decoration: underline;
+  }
+
+  /* Keine Datei passte zu den Mustern: deutlich, mit Weg zum Anpassen. */
+  .nomatch {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 4px 0;
+    padding: 8px 10px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    font-size: 0.88rem;
+  }
+
+  .nomatch > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+
+  .unmatched {
+    margin: 0;
+    color: var(--text-dim);
+    overflow-wrap: anywhere;
+  }
+
+  .unmatched .link {
+    margin-left: 6px;
   }
 
   .compare {

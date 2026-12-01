@@ -3,6 +3,7 @@ import {
   parseRepo,
   matchPattern,
   matchesAny,
+  patternFromName,
   patternRegExp,
   splitPatterns,
   intervalText,
@@ -211,5 +212,20 @@ describe('sortWatches', () => {
     expect(sortWatches(list, 'name', true).map((w) => w.name)).toEqual(['c', 'b', 'a'])
     expect(sortWatches(list, 'checked', true).map((w) => w.name)).toEqual(['a', 'c', 'b'])
     expect(sortWatches(list, 'kind', false).map((w) => w.name)).toEqual(['b', 'a', 'c'])
+  })
+})
+
+describe('patternFromName', () => {
+  it('replaces tag and version numbers', () => {
+    expect(patternFromName('app-1.4.0-linux-amd64.tar.gz', 'v1.4.0')).toBe('app-*-linux-amd64.tar.gz')
+    expect(patternFromName('tool_v2.0_x86_64.AppImage', 'v2.0')).toBe('tool_*_x86_64.AppImage')
+    expect(patternFromName('tool-3.1.2-win.zip', 'release-7')).toBe('tool-*-win.zip')
+    expect(patternFromName('plain.deb', '')).toBe('plain.deb')
+  })
+  it('escapes special characters and the result matches the name', () => {
+    const p = patternFromName('a[1],b?.zip', 'x')
+    expect(p).toBe('a\\[1\\]?b\\?.zip')
+    expect(matchPattern(p, 'a[1],b?.zip')).toBe(true)
+    expect(matchPattern(patternFromName('app-1.4.0-linux.tar.gz', 'v1.4.0'), 'app-1.5.0-linux.tar.gz')).toBe(true)
   })
 })

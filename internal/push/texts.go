@@ -63,6 +63,14 @@ func MessageFor(lang, kind, title, body, link string) Message {
 		}
 	case "watch_failed":
 		m.Title = pick("Watch failed: ", "Beobachten fehlgeschlagen: ") + title
+	case "watch_no_match":
+		// body: Tag, Zeilenumbruch, Namen der vorhandenen Dateien.
+		tag, names, _ := strings.Cut(body, "\n")
+		m.Title = pick("No matching files: ", "Keine passende Datei: ") + title
+		m.Body = pick("Release ", "Version ") + tag + pick(" has no file matching the patterns.", " hat keine Datei, die zu den Mustern passt.")
+		if names != "" {
+			m.Body += pick(" Files: ", " Dateien: ") + names
+		}
 	case "music_convert_done":
 		// title: Zielordner, body: Zahl umgewandelter Titel.
 		m.Title = pick("Conversion finished: ", "Umwandlung fertig: ") + title
