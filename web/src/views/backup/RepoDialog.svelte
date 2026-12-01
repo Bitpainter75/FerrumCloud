@@ -191,6 +191,9 @@
 
   .pick-row button {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .linkbtn {
