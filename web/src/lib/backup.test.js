@@ -109,7 +109,9 @@ describe('plan state', () => {
     const bad = { ...daily, id: 3, lastRun: sec, lastError: 'x' }
     expect(worstState([], [], now)).toBe('')
     expect(worstState([ok], [], now)).toBe('ok')
-    expect(worstState([ok, never], [], now)).toBe('never')
+    expect(worstState([ok, never], [], now)).toBe('ok')
+    expect(worstState([never, ok], [], now)).toBe('ok')
+    expect(worstState([never], [], now)).toBe('never')
     expect(worstState([ok, never, bad], [], now)).toBe('error')
     expect(worstState([{ ...bad, enabled: false }], [], now)).toBe('')
   })

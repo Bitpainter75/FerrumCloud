@@ -142,7 +142,10 @@ export function scheduleText(s, t, lang) {
 }
 
 // Rangfolge der Zustände für die Zusammenfassung: der schlechteste gewinnt.
-const rank = { ok: 0, running: 0, off: 0, never: 1, warning: 2, error: 3 }
+// Ein Plan, der noch nie lief (etwa gerade angelegt), ist kein Problem: er färbt den Punkt nur,
+// wenn kein anderer Plan etwas zu sagen hat (sonst blieb der Punkt grau, sobald ein neuer Plan
+// dazukam, Patrick 2026-12-01).
+const rank = { never: -1, ok: 0, running: 0, off: 0, warning: 2, error: 3 }
 
 // latestRun sucht den neuesten abgeschlossenen Lauf einer Art (Vorgabe: Sicherung) eines Plans.
 // Prüfungen und Probe-Wiederherstellungen zählen für den Zustand der Sicherung nicht mit.
