@@ -70,7 +70,14 @@ export async function enable() {
   const { key } = await api('GET', '/push/key')
   let sub = await reg.pushManager.getSubscription()
   if (!sub) {
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
+    try {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
+    } catch (err) {
+      // Der Browser erreicht seinen Push-Dienst nicht (in Brave etwa, solange "Google-Dienste für
+      // Push-Nachrichten" aus ist: AbortError "push service error"). Eigener Code statt "unbekannt".
+      const code = err?.name === 'NotAllowedError' ? 'denied' : 'push_service'
+      throw Object.assign(new Error(err?.message || code), { code })
+    }
   }
   await api('POST', '/push/subscribe', {
     endpoint: sub.endpoint,

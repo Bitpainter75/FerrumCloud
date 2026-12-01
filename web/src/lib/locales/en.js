@@ -571,6 +571,7 @@ export default {
   'notify.pushEnable': "Turn on notifications on this device",
   'notify.pushDenied': "Notifications for FerrumCloud are blocked in the browser. To allow them, tap the lock next to the address and allow notifications (in the installed app, use the settings of the device).",
   'notify.pushLater': "Later",
+  'error.push_service': "The browser could not register with its notification service. In Brave: Settings, Privacy and security, turn on \"Use Google services for push messaging\" and reload the page. In other browsers, reloading usually helps.",
   'notify.pushReopen': "Turn on notifications on this device",
   'notify.title': "Notifications",
   'notify.readAll': "Mark all as read",

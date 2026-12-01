@@ -570,6 +570,7 @@ export default {
   'notify.pushEnable': "Mitteilungen auf diesem Gerät einschalten",
   'notify.pushDenied': "Mitteilungen sind für FerrumCloud im Browser gesperrt. Zum Erlauben auf das Schloss neben der Adresse tippen und Benachrichtigungen zulassen (in der installierten App über die Einstellungen des Geräts).",
   'notify.pushLater': "Später",
+  'error.push_service': "Der Browser konnte sich nicht bei seinem Dienst für Mitteilungen anmelden. In Brave: Einstellungen, Datenschutz und Sicherheit, \"Google-Dienste für Push-Messaging verwenden\" einschalten und die Seite neu laden. In anderen Browsern hilft meist ein Neuladen.",
   'notify.pushReopen': "Mitteilungen auf diesem Gerät einschalten",
   'notify.title': "Hinweise",
   'notify.readAll': "Alle als gelesen markieren",
