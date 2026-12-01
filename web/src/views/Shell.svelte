@@ -69,7 +69,7 @@
 {#if current.view === 'overview'}
   <Overview {me} {onLogout} />
 {:else if current.view === 'books'}
-  <Books {me} {onLogout} />
+  <Books {me} {onLogout} query={current.query} />
 {:else if current.view === 'contacts'}
   <Contacts {me} {onLogout} />
 {:else if current.view === 'mail'}

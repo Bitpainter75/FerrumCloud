@@ -1,6 +1,6 @@
 ---
 title: Musik
-description: Musikordner, Alben, Interpreten, der Player, Bewertungen, Wiedergabelisten, Tags bearbeiten, Umwandeln und Lyrion
+description: Musikordner, Alben, Interpreten, der Player, Bewertungen, Wiedergabelisten, Tags bearbeiten, Konvertieren und Lyrion
 ---
 
 # Musik
@@ -13,9 +13,9 @@ Abgespielt wird immer im Browser auf deinem Gerät. Der Server liefert nur die D
 
 ## Musikordner wählen
 
-Die Bibliothek liest nur Ordner ein, die du dafür auswählst. So landen Hörbücher, Klingeltöne oder Tonspuren aus Videos nicht zwischen deinen Alben. Beim ersten Öffnen bittet dich die Musik deshalb: **Musikordner wählen**. Später erreichst du die Liste in der linken Leiste unter **Werkzeuge** und **Musikordner**.
+Die Bibliothek liest nur Ordner ein, die du dafür auswählst. So landen Hörbücher, Klingeltöne oder Tonspuren aus Videos nicht zwischen deinen Alben. Beim ersten Öffnen bittet dich die Musik deshalb: **Musikordner wählen**. Das führt zur Seite **Musikordner**, die du später in der linken Leiste unter **Werkzeuge** wiederfindest.
 
-![Der Dialog Musikordner](images/music-roots.png)
+![Die Seite Musikordner](images/music-roots.png)
 
 **Ordner hinzufügen** wählt einen Ordner aus der Ablage, samt allen Unterordnern. Ordner, die es nicht mehr gibt oder die du nicht mehr lesen darfst, bleiben mit einem Hinweis in der Liste stehen, zählen aber nicht.
 
@@ -32,7 +32,7 @@ Die linke Leiste der Musik bietet:
 - **Alben**, **Interpreten**, **Titel**, **Genres** und **Jahre**
 - unter **Entdecken**: **Zuletzt hinzugefügt**, **Zuletzt gespielt**, **Meist gespielt**, **Top bewertet** und **Favoriten**
 - deine **Wiedergabelisten**
-- unter **Werkzeuge**: **Musikordner**, **Tag-Einstellungen** und **Umwandlungen**
+- unter **Werkzeuge**: **Konvertierungen**, **Musikordner** und **Tag-Einstellungen**, jeweils eine eigene Seite
 - deine Lyrion-Server, falls eingerichtet
 
 **Alben** zeigt ein Raster mit Covern, sortierbar nach zuletzt hinzugefügt, Interpret, Album, Jahr, Meist gespielt, Bewertung oder Zuletzt gespielt. **Zufällige Alben** oben würfelt eine Auswahl. **Interpreten** zeigt Kacheln mit einem Cover je Interpret; ein Klick zeigt dessen Alben, nach Jahr sortiert (älteste zuerst), bis du selbst eine andere Sortierung wählst. Wie groß die Kacheln bei Alben und Interpreten sind, wählst du in der Leiste unter **Kachelgröße** (klein, mittel, groß, sehr groß); der Browser merkt sich die Wahl. **Titel** ist eine Tabelle, die du über die Spaltenköpfe sortierst.
@@ -49,10 +49,12 @@ Ein Rechtsklick (auf dem Handy langes Drücken) auf eine Albumkachel, das Cover 
 
 | Wo | Aktionen |
 |---|---|
-| Album (Kachel, Cover, Album in der Warteschlange) | **Album abspielen**, **Zufällig**, **Zur Warteschlange**, **Zu Liste**, **Album umwandeln**, **Tags bearbeiten**, **Im Ordner zeigen**, **Cover speichern unter**; in der Warteschlange zusätzlich **Auf- oder zuklappen** und **Album aus der Warteschlange entfernen** |
-| Titel (Album, Titeltabelle, Wiedergabeliste, Warteschlange) | **Abspielen**, **Zur Warteschlange**, **Zu Liste**, **Umwandeln**, **Tags bearbeiten**, **Album öffnen**, **Im Ordner zeigen**; in Warteschlange und Wiedergabeliste zusätzlich **Entfernen** |
+| Album (Kachel, Cover, Album in der Warteschlange) | **Album abspielen**, **Album konvertieren...**, **Tags bearbeiten...**, in der Warteschlange **Auf- oder zuklappen**; darunter **Zufällig**, **Zur Warteschlange**, **Zu Liste**, **Im Ordner zeigen**, **Cover speichern unter ...**; in der Warteschlange zuletzt **Album aus der Warteschlange entfernen** |
+| Titel (Album, Titeltabelle, Wiedergabeliste, Warteschlange) | **Abspielen**, **Konvertieren...**, **Tags bearbeiten...**; darunter **Zur Warteschlange**, **Zu Liste**, **Album öffnen**, **Im Ordner zeigen**; in Warteschlange und Wiedergabeliste zuletzt **Entfernen** |
 
-Mit <kbd>Strg</kbd> und Klick wählst du mehrere Titel, mit <kbd>Umschalt</kbd> und Klick einen Bereich, mit <kbd>Strg</kbd>+<kbd>A</kbd> alle; <kbd>Esc</kbd> hebt die Auswahl auf. Das Menü gilt dann für die ganze Auswahl, und auch **Tags bearbeiten** und **Umwandeln** im Kopf eines Albums nehmen nur die gewählten Titel. In der Warteschlange nimmt <kbd>Entf</kbd> die gewählten Titel heraus. Auf der Musik-Seite startet und hält die <kbd>Leertaste</kbd> die Wiedergabe.
+Die oberen Einträge heißen und stehen wie in FerrumKix.
+
+Mit <kbd>Strg</kbd> und Klick wählst du mehrere Titel, mit <kbd>Umschalt</kbd> und Klick einen Bereich, mit <kbd>Strg</kbd>+<kbd>A</kbd> alle; <kbd>Esc</kbd> hebt die Auswahl auf. Das Menü gilt dann für die ganze Auswahl, und auch **Tags bearbeiten...** und **Konvertieren...** im Kopf eines Albums nehmen nur die gewählten Titel. In der Warteschlange nimmt <kbd>Entf</kbd> die gewählten Titel heraus. Auf der Musik-Seite startet und hält die <kbd>Leertaste</kbd> die Wiedergabe.
 
 ![Kontextmenü an zwei gewählten Titeln](images/music-menu.png)
 
@@ -96,57 +98,69 @@ Unter **Wiedergabelisten** legst du mit **Neue Liste** eine Liste an. Titel und 
 
 ## Tags bearbeiten
 
-Mit **Tags bearbeiten** im Kopf eines Albums, in den Kontextmenüs der Musik oder im Kontextmenü der Ablage öffnest du den Tag-Editor für ein ganzes Album, eine Auswahl von Titeln oder eine einzelne Datei. Dafür brauchst du Schreibrecht im Ordner. Bearbeiten lassen sich MP3, FLAC, Ogg, Opus und M4A. Der Editor arbeitet wie der in FerrumKix und mit denselben Vorgaben.
+**Tags bearbeiten...** im Kopf eines Albums, in den Kontextmenüs der Musik oder im Kontextmenü der Ablage öffnet die Seite **Tags bearbeiten** für ein Album, eine beliebige Auswahl von Titeln (auch aus mehreren Alben) oder eine Datei. Sie ist aufgebaut wie der Tag-Bereich in FerrumKix und verhält sich genauso. Bearbeiten lassen sich MP3, FLAC, Ogg Vorbis, Opus und M4A; andere Dateien der Auswahl bleiben weg. Schreiben darf nur, wer Schreibrecht auf die Datei hat.
 
-- Oben stehen die Angaben des Albums (Künstler, Albumkünstler, Album, Jahr, Album-Sortierung, Genre, CDs und Titel gesamt), darunter die Tabelle der Titel mit CD, Nummer, Titel und Künstler. Felder, die bei den Titeln verschieden sind, zeigen **(verschieden)**.
-- Was in den Dateien fehlt, ist beim Öffnen schon aus Ordner- und Dateinamen vorbelegt, etwa aus einem Ordner "Künstler - Album (2001)" oder Dateien wie "03 - Titel". Geschrieben wird es erst mit **Änderungen anwenden**. **Vorschläge übernehmen** füllt leere Felder später noch einmal.
-- **Albumkünstler** folgt dem Künstler und **Album-Sortierung** dem Jahr, solange das in den Tag-Einstellungen eingeschaltet ist (Vorgabe). Tracknummern stehen mit führenden Nullen da (01 bei bis zu 99 Titeln, 001 ab 100).
-- Das **Genre** ergänzt sich beim Tippen aus deinen Genre-Vorgaben; ein eigener Wert geht trotzdem.
-- Links tauschst du das **Cover**: ein Bild vom Rechner auf die Spalte ziehen, ein Bild aus einem anderen Browser-Tab herüberziehen, mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen, **Bild hochladen**, **Aus der Ablage** oder **Bei MusicBrainz suchen**. Ein Rechtsklick auf das Cover bietet dieselben Wege und **Cover speichern unter**. Unter dem Bild stehen seine Größe und ein Hinweis, wenn es kleiner als die eingestellte Kantenlänge ist. Beim Speichern wird ein neues Cover auf diese Kantenlänge gebracht (Vorgabe 800 Punkte, nie vergrößert) und als JPEG geschrieben. Auf Wunsch legt FerrumCloud es zusätzlich als `cover.jpg` in den Ordner. Bilder aus anderen Tabs holt der Server, nur von öffentlichen Adressen und nur echte Bilder.
-- **Dateien nach Muster umbenennen** gibt den Dateien nach dem Schreiben den Namen aus dem Muster, Vorgabe `%artist% - %track% - %title%`. Ist ein Name schon belegt, bleibt die Datei, wie sie heißt, und die Meldung sagt es.
-- Unter **Aufräumen** entfernst du überflüssige Tags. Ist **Übrige Tags beim Speichern entfernen** eingeschaltet (Vorgabe), sind alle Tags außer den Feldern des Editors vorgemerkt; was bleiben soll, wählst du ab.
-- **Bewertungen in die Tags schreiben** speichert deine Sterne auch in den Dateien.
+![Die Seite Tags bearbeiten](images/music-tags.png)
 
-![Der Tag-Editor](images/music-tags.png)
+- Oben stehen **Artist** und **Album Artist**, **Album**, dann **Jahr**, **Album-Sortierung**, **Genre** und **Discnummer**. Sie gelten für alle gewählten Titel. Darunter folgen unter **Titel und Tracknummer** je Titel die Nummer und der Titel.
+- Die Felder zeigen, was im ersten Titel steht. Was dort fehlt, ist vorbelegt: **Artist** und **Album** mit dem Namen des Ordners, ein Titel mit dem Dateinamen. Fehlt irgendwo die Tracknummer, werden die Titel nach dem Dateinamen sortiert und durchgezählt.
+- Tragen die Titel verschiedene Discnummern, bleibt **Discnummer** leer, und jede Datei behält ihre eigene, bis du eine Nummer einträgst.
+- **Album Artist** folgt dem Artist und **Album-Sortierung** dem Jahr, solange das in den Tag-Einstellungen eingeschaltet ist (Vorgabe). Tracknummern stehen mit führenden Nullen da (01 bei bis zu 99 Titeln, 001 ab 100); eine eingetippte Nummer bekommt sie beim Verlassen des Feldes.
+- Das **Genre** bietet deine Genre-Vorgaben zur Wahl und ergänzt sich beim Tippen; ein eigener Wert geht trotzdem.
+- Die Zeile unter der Überschrift nennt die Zahl der Dateien und die Größe des Covers und meldet, was passiert.
 
-Die **Vorschau** zeigt dir vorher genau, was sich ändert, auch neue Dateinamen. **Änderungen anwenden** schreibt die Dateien; die alten Fassungen kommen in den Papierkorb.
+**Änderungen übernehmen** schreibt jede Datei neu, und zwar in der Datei selbst, ohne Kopie im Papierkorb. Ist **Übrige Tags beim Speichern entfernen** eingeschaltet (Vorgabe), bleibt nur, was der Editor schreibt, und von mehreren Bildern nur das erste. Danach bekommt jede Datei den Namen nach dem Muster **Dateiname beim Taggen** (Vorgabe `%artist% - %track% - %title%`). Gibt es den Namen schon, behält die Datei ihren Namen, die neuen Tags hat sie trotzdem, und die Zeile oben nennt **Zieldatei existiert bereits**.
+
+Mit dem Pfeil links oben geht es zurück, mit dem Zahnrad zu den Tag-Einstellungen.
+
+### Cover
+
+Links steht **Cover für das Taggen** mit dem Bild des ersten Titels, darunter Album, Artist, Zahl der Titel und das Maß des Bildes, bei einem zu kleinen der Hinweis **kleiner als 800 px**.
+
+- **Cover wählen ...** nimmt ein Bild von deinem Rechner.
+- Ziehe ein Bild auf die Spalte: vom Rechner, aus der Ablage oder aus einem anderen Browser-Tab (dieses Bild holt der Server, nur von öffentlichen Adressen und nur echte Bilder). Beim Ziehen lädt die Spalte mit **Bild hier ablegen** dazu ein.
+- **Cover online suchen ...** sucht bei MusicBrainz nach Album Artist (sonst Artist) und Album aus dem Formular. Passen mehrere Alben, fragt FerrumCloud **Welches Album ist es?**.
+- Ein Rechtsklick auf das Bild bietet **Cover wählen ...**, **Cover online suchen ...** und **Cover speichern unter ...**.
+
+Ein neues Cover schreibt erst **Änderungen übernehmen**: auf die eingestellte Kantenlänge gebracht (Vorgabe 800 Punkte, nie vergrößert) und als JPEG; es ersetzt alle Bilder der Datei.
 
 ### Tag-Einstellungen
 
-Unter **Werkzeuge** und **Tag-Einstellungen** (oder über das Zahnrad im Tag-Editor und im Dialog Umwandeln) stellst du für dein Konto ein, was FerrumKix in seinem Einstellungsdialog hat:
+Die Seite **Tag-Einstellungen** unter **Werkzeuge** (oder über das Zahnrad in Tag-Editor und Konverter) hat dieselben Abschnitte und Felder wie die Einstellungen von FerrumKix. Jede Änderung gilt sofort.
 
-| Einstellung | Vorgabe |
-|---|---|
-| Titelbild: Kantenlänge | 800 Punkte (64 bis 3000) |
-| Titelbild: JPEG-Güte | 95 |
-| Album Artist an Artist angleichen | an |
-| Album-Sortierung an Jahr angleichen | an |
-| Übrige Tags beim Speichern entfernen | an |
-| Tracknummer mit Nullen auffüllen | an |
-| Dateien beim Speichern umbenennen | an |
-| Dateiname beim Taggen | `%artist% - %track% - %title%` |
-| Genre-Vorgaben | leer, ein Genre je Zeile |
-| Umwandeln: Standardformat, Bitrate, VBR, Modus | MP3, 192 kbit/s, aus, ein Ergebnis je Titel |
-| Dateiname beim Umwandeln | `%track% - %artist% - %title%` |
-| Umwandeln: Tracknummer auffüllen | an |
+| Abschnitt | Einstellung | Vorgabe |
+|---|---|---|
+| Tags | Titelbild: Kantenlänge | 800 Punkte (64 bis 3000) |
+| Tags | Album Artist an Artist angleichen | an |
+| Tags | Album-Sortierung an Jahr angleichen | an |
+| Tags | Übrige Tags beim Speichern entfernen | an |
+| Tags | Tracknummer mit Nullen auffüllen | an |
+| Tags | Dateiname beim Taggen | `%artist% - %track% - %title%` |
+| Tags | Genre-Vorgaben | leer, ein Genre je Zeile |
+| Audio-Konverter | Standardformat | MP3 |
+| Audio-Konverter | MP3-Bitrate | 192 kbit/s |
+| Audio-Konverter | Variable Bitrate (VBR) | aus |
+| Audio-Konverter | Dateiname beim Konvertieren | `%track% - %artist% - %title%` |
+| Audio-Konverter | Tracknummer mit Nullen auffüllen | an |
 
-Platzhalter für Dateinamen sind `%artist%`, `%albumartist%`, `%album%`, `%title%`, `%track%`, `%totaltracks%`, `%disc%`, `%year%` und `%genre%`. Ein **Beispiel** zeigt, wie eine Datei heißen wird.
+Platzhalter für Dateinamen sind `%artist%`, `%albumartist%`, `%album%`, `%title%`, `%track%`, `%totaltracks%`, `%disc%`, `%year%` und `%genre%`. Unter jedem Muster zeigt ein **Beispiel**, wie eine Datei heißen wird. Ein leeres Feld stellt die Vorgabe wieder her.
 
 ![Die Tag-Einstellungen](images/music-tagprefs.png)
 
-## Umwandeln
+## Konvertieren
 
-**Umwandeln** im Kopf eines Albums oder in den Kontextmenüs (Album, ein Titel oder eine Auswahl) macht aus Titeln Dateien in einem anderen Format, etwa für ein Auto-Radio, das kein FLAC kann. Der Dialog zeigt die Titel nach Ordner gruppiert; ohne Haken bleibt ein Titel außen vor. Du wählst:
+**Album konvertieren...** bzw. **Konvertieren...** im Kopf eines Albums oder in den Kontextmenüs öffnet die Seite **Audio konvertieren**, aufgebaut wie der Konverter in FerrumKix. Oben stehen die Titel nach Ordner gruppiert, mit Haken (ohne Haken bleibt ein Titel außen vor), den Angaben zur Datei und rechts dem Stand (**Wartet**, **Konvertiert**, **Fertig**). Darunter wählst du:
 
-- **Format**: MP3, FLAC, Ogg Vorbis oder Opus.
-- Bei MP3 **CBR** oder **VBR** und die Bitrate 128, 192, 256 oder 320. VBR wird zu V0 (ab 256), V2 (ab 192) oder V4; Ogg Vorbis und Opus richten sich ebenfalls nach der Bitrate, FLAC packt mit Stufe 8.
-- **Zielordner**: vorgeschlagen ist der Ordner der Titel.
-- **Ergebnis**: **Ein Ergebnis je Titel**, **Gesamtauswahl zusammenführen** (eine Datei aus allen Titeln) oder **Je Ordner zusammenführen**. Zusammengeführte Dateien heißen wie das Album.
-- **Dateiname** mit den Platzhaltern der Tag-Einstellungen, etwa `%track% - %artist% - %title%`; mit `/` entstehen Unterordner.
+- **Zielformat**: MP3, FLAC oder Ogg.
+- **MP3-Qualität**: **CBR** oder **VBR** und 128, 192, 256 oder 320. VBR wird zu V0 (ab 256), V2 (ab 192) oder V4; Ogg richtet sich ebenfalls nach der Bitrate (q7, q5, q3), FLAC packt mit Stufe 8.
+- **Ausgabe**: vorgeschlagen ist der Ordner des ersten Titels; **...** wählt einen anderen.
+- **Ein Ergebnis je Titel**, **Gesamtauswahl zusammenführen** oder **Je Ordner zusammenführen**. Zusammengeführte Dateien heißen wie das Album.
 
-![Umwandeln mit Titelliste](images/music-convert.png)
+![Die Seite Audio konvertieren](images/music-convert.png)
 
-Die Vorgaben kommen aus den Tag-Einstellungen. Tags und Cover wandern mit. Gibt es eine Zieldatei schon, fragt FerrumCloud vor dem Start einmal, ob alle überschrieben werden sollen; die alten Fassungen kommen dann in den Papierkorb, sonst entsteht "Name (2)". Dasselbe Format in denselben Ordner wie die Quelle geht nicht, weil es die Quelle träfe. Den Fortschritt siehst du unter **Werkzeuge** und **Umwandlungen**; dort nimmst du fertige Dateien auch gleich in die Warteschlange, und wenn alles fertig ist, meldet sich die Glocke.
+**Konvertierung starten** wandelt die Titel nacheinander um, sortiert nach Disc und Nummer; die Statuszeile unten zeigt, woran gerade gearbeitet wird, und **Abbrechen** hält an. Die Namen kommen aus dem Muster **Dateiname beim Konvertieren**. Tags wandern mit, das Cover nicht. Gibt es Zieldateien schon, fragt FerrumCloud einmal **Vorhandene Dateien überschreiben?**; **Alle überschreiben** ersetzt sie in der Datei selbst, sonst entsteht nichts. Dasselbe Format im Ordner einer Quelle geht nicht. Der erste Fehler beendet den Lauf. Was fertig ist, kommt gleich in die Warteschlange.
+
+Anders als in FerrumKix läuft eine Konvertierung auf dem Server weiter, wenn du die Seite verlässt. Die Glocke meldet das Ende, und unter **Werkzeuge** und **Konvertierungen** findest du alle Läufe der letzten 24 Stunden; ein Klick öffnet einen wieder im Konverter.
 
 ## Lyrion
 

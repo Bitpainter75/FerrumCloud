@@ -464,23 +464,33 @@ export function categorySpec(tab, filter = {}) {
   }
 }
 
-// --- Tags bearbeiten und Umwandeln (Etappe 2) ---
+// --- Tags bearbeiten und Konvertieren (wie FerrumKix) ---
 
-// paths: nur diese Titel eines Albums (Auswahl aus einer Titelliste).
-export function getTagView(area, dir, path = '', paths = null) {
+// getTagView: die taggbaren Titel eines Albums (dir, mit CD-Ordnern) oder einer Datei (path).
+export function getTagView(area, dir, path = '') {
   const q = new URLSearchParams(path ? { area: String(area), path } : { area: String(area), dir: dir || '' })
-  for (const p of paths || []) q.append('paths', p)
   return get(`${base}/tags?${q}`)
 }
-export const previewTags = (body) => api('POST', `${base}/tags/preview`, body)
+// loadTags: die taggbaren Titel einer beliebigen Auswahl [{area, path}].
+export const loadTags = (items) => api('POST', `${base}/tags/load`, { items: items.map((x) => ({ area: x.area, path: x.path })) })
 export const applyTags = (body) => api('POST', `${base}/tags/apply`, body)
 export const coverFromFile = (area, path) => api('POST', `${base}/tagcover/file`, { area, path })
 export const coverFromMB = (id) => api('POST', `${base}/tagcover/mb`, { id })
 export const searchMB = (album, artist) => get(`${base}/mb/search?${new URLSearchParams({ album, artist: artist || '' })}`)
-export const mbThumbUrl = (id) => `/api${base}/mb/thumb?id=${encodeURIComponent(id)}`
 export const tagCoverUrl = (token) => `/api${base}/tagcover/${encodeURIComponent(token)}`
-export const getConvertFormats = () => get(`${base}/convert/formats`)
+// trackCoverOrigUrl: das Cover eines Titels, wie es vorliegt (eingebettet, sonst Bild im Ordner);
+// mit download als Datei namens name.
+export function trackCoverOrigUrl(area, path, { download = false, name = '', v = '' } = {}) {
+  const q = new URLSearchParams({ area: String(area), path })
+  if (download) {
+    q.set('download', '1')
+    q.set('name', name || 'Cover')
+  }
+  if (v) q.set('v', v)
+  return `/api${base}/tagcover/track?${q}`
+}
 export const getConversions = () => get(`${base}/convert`)
+export const getConversion = (id) => get(`${base}/convert/${id}`)
 export const startConversion = (body) => api('POST', `${base}/convert`, body)
 export const cancelConversion = (id) => api('DELETE', `${base}/convert/${id}`)
 export const clearConversions = () => api('DELETE', `${base}/convert`)
@@ -503,158 +513,17 @@ export async function uploadCover(file, fetchImpl = globalThis.fetch) {
   return data
 }
 
-// Formate, deren Tags der Server schreiben kann.
-export const tagEditableExts = ['mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a']
+// Formate, deren Tags der Server schreiben kann (WritableExtensions in FerrumKix).
+export const tagEditableExts = ['mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'm4b']
 export const isTagEditable = (name) => tagEditableExts.includes(extOf(name))
 
-// Albumfelder gelten für alle Titel, Titelfelder je Datei. Die CD-Nummer steht je Titel, weil ein
-// Album mit CD-Ordnern ("CD1", "CD2") mehrere CDs in einem Editor zeigt.
-// Wie in FerrumKix gibt es Artist und Album-Sortierung auch für das ganze Album; Artist eines
-// einzelnen Titels lässt sich in der Tabelle trotzdem ändern.
-export const albumTagFields = ['artist', 'albumArtist', 'album', 'date', 'albumSort', 'genre', 'discTotal', 'trackTotal']
-export const trackTagFields = ['title', 'artist', 'track', 'disc']
+// jobOutputs: die fertigen Dateien eines Auftrags (zusammengeführte nur einmal).
+export const jobOutputs = (j) => [...new Set((j?.items || []).filter((it) => it.status === 'done' && it.output).map((it) => it.output))]
 
-// editorState baut den Zustand des Editors aus der Antwort von GET /tags: je Feld der Wert und
-// das Original, damit nur Geändertes geschickt wird. Albumfelder, die sich zwischen Titeln
-// unterscheiden, beginnen leer und mit mixed (bleiben unverändert, solange nichts eingetippt wird).
-// Mit pad stehen die Tracknummern wie in FerrumKix gleich mit führenden Nullen da (total ist die
-// Titelzahl, nach der sich die Stellenzahl richtet).
-export function editorState(view, { pad = false } = {}) {
-  const tracks = view.tracks || []
-  const total = tracks.length
-  const num = (f, v) => {
-    if (!pad || f !== 'track' || !v) return v
-    const n = parseInt(v, 10)
-    return n > 0 ? String(n).padStart(Math.max(2, String(Math.max(total, n)).length), '0') : v
-  }
-  const album = {}
-  for (const f of albumTagFields) {
-    const vals = new Set(tracks.map((tr) => tr[f] || ''))
-    const v = vals.size === 1 ? [...vals][0] : ''
-    album[f] = { value: v, orig: v, mixed: vals.size > 1 }
-  }
-  return {
-    album,
-    tracks: tracks.map((tr) => ({
-      path: tr.path,
-      name: tr.name,
-      editable: tr.editable,
-      lost: tr.lost || [],
-      fields: Object.fromEntries(trackTagFields.map((f) => [f, { value: num(f, tr[f] || ''), orig: num(f, tr[f] || '') }])),
-    })),
-  }
-}
-
-// applySuggestions trägt Vorschläge nur in leere Felder ein und gibt die Zahl der Änderungen zurück.
-export function applySuggestions(state, suggest) {
-  let n = 0
-  for (const [k, v] of Object.entries(suggest?.album || {})) {
-    const f = state.album[k]
-    if (f && !f.value && v) {
-      f.value = v
-      n++
-    }
-  }
-  for (const tr of state.tracks) {
-    const s = suggest?.tracks?.[tr.name] || {}
-    for (const [k, v] of Object.entries(s)) {
-      const f = tr.fields[k]
-      if (f && !f.value && v) {
-        f.value = v
-        n++
-      }
-    }
-  }
-  return n
-}
-
-// tagRequest baut den Körper für Vorschau und Anwenden: nur geänderte Felder; ein gemischtes
-// Albumfeld, das leer bleibt, bleibt unverändert.
-export function tagRequest(area, dir, state, { cleanup = [], cover = null, coverFile = false, ratings = false } = {}) {
-  const album = {}
-  for (const [k, f] of Object.entries(state.album)) {
-    if (f.mixed && f.value === '') continue
-    if (f.value !== f.orig || f.mixed) album[k] = f.value.trim()
-  }
-  const tracks = state.tracks
-    .filter((tr) => tr.editable)
-    .map((tr) => {
-      const out = { path: tr.path }
-      for (const [k, f] of Object.entries(tr.fields)) if (f.value !== f.orig) out[k] = f.value.trim()
-      return out
-    })
-  const body = { area, dir: dir || '', album, tracks, cleanup, coverFile, ratings }
-  if (cover) body.cover = cover
-  return body
-}
-
-// tagDirty sagt, ob der Editor ungespeicherte Änderungen hat.
-export function tagDirty(state, { cleanup = [], cover = null } = {}) {
-  if (cover || cleanup.length) return true
-  if (Object.values(state.album).some((f) => (f.mixed ? f.value !== '' : f.value !== f.orig))) return true
-  return state.tracks.some((tr) => Object.values(tr.fields).some((f) => f.value !== f.orig))
-}
-
-// patternExample zeigt, welcher Dateiname aus einem Muster entsteht (wie outputName im Server,
-// für die Anzeige unter dem Feld).
-export function patternExample(pattern, tags, ext) {
-  const track = tags.track ? String(tags.track).padStart(2, '0') : ''
-  const year = (String(tags.date || tags.year || '').match(/\d{4}/) || [''])[0]
-  const values = {
-    artist: tags.artist || tags.albumArtist || '',
-    albumartist: tags.albumArtist || tags.artist || '',
-    album: tags.album || '',
-    track,
-    title: tags.title || '',
-    year,
-    disc: tags.disc ? String(tags.disc) : '',
-    genre: tags.genre || '',
-    name: (tags.name || '').replace(/\.[^.]+$/, ''),
-  }
-  const segs = String(pattern || '').trim().split('/')
-  return segs
-    .map((seg, i) => {
-      let v = seg.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k].replace(/\//g, '-') : m))
-      v = tidyName(v) || (i === segs.length - 1 ? values.name || '_' : '_')
-      return i === segs.length - 1 ? v + ext : v
-    })
-    .join('/')
-}
-
-function tidyName(s) {
-  let v = s.split(/\s+/).filter(Boolean).join(' ')
-  for (;;) {
-    const n = v.replaceAll('- -', '-').replaceAll('()', '').replaceAll('[]', '').split(/\s+/).filter(Boolean).join(' ')
-    if (n === v) break
-    v = n
-  }
-  return v.replace(/^[\s\-_.]+|[\s\-_.]+$/g, '')
-}
-
-// validPattern prüft ein Muster wie der Server: bekannte Platzhalter, höchstens vier Teile.
-export function validPattern(p) {
-  p = String(p || '').trim()
-  if (!p || p.length > 300 || /[\\\0]/.test(p)) return false
-  const known = ['artist', 'albumartist', 'album', 'track', 'title', 'year', 'disc', 'genre', 'name']
-  const stripped = p.replace(/\{(\w*)\}/g, (m, k) => (known.includes(k) ? '' : '\u0001'))
-  if (stripped.includes('\u0001') || /[{}]/.test(stripped)) return false
-  const parts = p.split('/')
-  return parts.length <= 4 && parts.every((x) => x.trim() && x.trim() !== '.' && x.trim() !== '..')
-}
-
-export const convertExt = { mp3: '.mp3', flac: '.flac', ogg: '.ogg', opus: '.opus' }
-
-// jobProgress fasst den Fortschritt eines Auftrags zusammen (0 bis 1).
-export function jobProgress(job) {
-  const items = job?.items || []
-  if (!items.length) return 0
-  return items.reduce((s, it) => s + (it.status === 'done' ? 1 : it.status === 'running' ? it.progress || 0 : 0), 0) / items.length
-}
-
-// musicActionLink führt aus der Ablage zum Tag-Editor bzw. zum Umwandeln eines Ordners oder
+// musicActionLink führt aus der Ablage zum Tag-Editor bzw. zum Konverter eines Ordners oder
 // einer Datei (action tags|convert).
 export function musicActionLink(action, it) {
-  const p = new URLSearchParams({ action, area: String(it.area) })
+  const p = new URLSearchParams({ tab: action, area: String(it.area) })
   if (it.isDir) p.set('dir', it.path || '')
   else p.set('file', it.path)
   return '/music?' + p

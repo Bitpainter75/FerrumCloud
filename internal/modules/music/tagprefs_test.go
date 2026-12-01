@@ -32,33 +32,44 @@ func TestFormatTrackNumberAndNames(t *testing.T) {
 	if got := kixFileName(defaultTagNamePattern, ts, 10, true); got != "AC DC - 01 - Hells Bells" {
 		t.Errorf("kixFileName = %q", got)
 	}
-	if got := kixFileName("%ARTIST% - %album% (%year%) %genre% %totaltracks%", ts, 10, true); got != "AC DC - Back in Black (1980) Rock Hard Rock 10" {
+	if got := kixFileName("%ARTIST% - %album% (%year%) %genre% %totaltracks% %unknown%", ts, 10, true); got != "AC DC - Back in Black (1980) Rock Hard Rock 10 %unknown%" {
 		t.Errorf("kixFileName upper = %q", got)
 	}
-	// Leere Platzhalter: Trenner am Rand fallen weg, ein ganz leeres Muster heißt "nicht umbenennen".
-	if got := kixFileName(defaultTagNamePattern, tagSet{Title: "Nur Titel"}, 0, true); got != "Nur Titel" {
+	// Leere Platzhalter: wie FerrumKix wird nur einmal am Rand gekürzt (Sanitize), ein ganz
+	// leeres Muster heißt "nicht umbenennen".
+	if got := kixFileName(defaultTagNamePattern, tagSet{Title: "Nur Titel"}, 0, true); got != "- Nur Titel" {
 		t.Errorf("empty artist = %q", got)
 	}
 	if got := kixFileName("%album%", tagSet{}, 0, true); got != "" {
 		t.Errorf("empty = %q", got)
 	}
-	if got := kixToBraces("$num(%track%,2) %Artist% %unknown%"); got != "{track} {artist} %unknown%" {
-		t.Errorf("kixToBraces = %q", got)
-	}
-	if !validKixPattern(defaultConvNamePattern) || !validKixPattern("%albumartist%/%year% - %album%/%track% %title%") {
-		t.Error("kix patterns should be valid")
-	}
-	if validKixPattern("../%title%") || validKixPattern("{nope}") {
-		t.Error("bad kix patterns should be invalid")
+	if got := kixFileName("$num(%track%,2) %title%", tagSet{Title: "x", Track: "3"}, 120, true); got != "003 x" {
+		t.Errorf("num = %q", got)
 	}
 	if got := normalizeNamePattern("  ", defaultTagNamePattern); got != defaultTagNamePattern {
 		t.Errorf("normalize empty = %q", got)
 	}
-	if got := outputNameOpts("{track} - {title}", tagSet{Title: "x", Track: "3"}, "a.flac", ".mp3", true, 120); got != "003 - x.mp3" {
-		t.Errorf("outputNameOpts pad = %q", got)
+	// Konverter: "- -" leerer Platzhalter fällt weg, der Titel fällt auf den Dateinamen zurück,
+	// ein Schrägstrich wird kein Unterordner.
+	it := convItem{Name: "07 Lied.flac", tags: tagSet{Track: "3"}}
+	if got := convOutputName(defaultConvNamePattern, it, 12, true, ".mp3"); got != "03 - 07 Lied.mp3" {
+		t.Errorf("convOutputName = %q", got)
 	}
-	if got := outputNameOpts("{track} - {title}", tagSet{Title: "x", Track: "3"}, "a.flac", ".mp3", false, 12); got != "3 - x.mp3" {
-		t.Errorf("outputNameOpts no pad = %q", got)
+	it = convItem{Name: "a.flac", tags: tagSet{Title: "x", Artist: "AC/DC", Track: "3"}}
+	if got := convOutputName("%artist%/%track% %title%", it, 12, false, ".ogg"); got != "AC DC 3 x.ogg" {
+		t.Errorf("convOutputName slash = %q", got)
+	}
+	if got := convOutputName("%album%", convItem{Name: "a.flac", tags: tagSet{Title: "T", Artist: "B", Track: "2"}}, 9, true, ".mp3"); got != "02 - B - T.mp3" {
+		t.Errorf("convOutputName fallback = %q", got)
+	}
+	if got := mergedName(convItem{Path: "Musik/Ordner/a.flac"}, ".mp3"); got != "Ordner.mp3" {
+		t.Errorf("mergedName = %q", got)
+	}
+	if got := strings.Join(codecArgs("mp3", 256, true), " "); got != "-c:a libmp3lame -q:a 0" {
+		t.Errorf("codec vbr %q", got)
+	}
+	if got := strings.Join(codecArgs("ogg", 192, false), " "); got != "-c:a libvorbis -q:a 5" {
+		t.Errorf("codec ogg %q", got)
 	}
 	if w, h := fitSize(1200, 1000, 800); w != 800 || h != 667 {
 		t.Errorf("fitSize %d x %d", w, h)
@@ -70,15 +81,15 @@ func TestFormatTrackNumberAndNames(t *testing.T) {
 
 func TestBuildMetaAlbumSortAndPadding(t *testing.T) {
 	ts := tagSet{Title: "T", Track: "3", TrackTotal: "12", AlbumSort: "1999", trackDigits: 2, Extra: map[string]extraTag{}}
-	mp3 := buildMeta(ts, tagFormats[".mp3"], 0, "")
+	mp3 := buildMeta(ts, tagFormats[".mp3"], "")
 	if !strings.Contains(mp3, "track=03/12\n") || !strings.Contains(mp3, "album-sort=1999\n") {
 		t.Errorf("mp3 meta %q", mp3)
 	}
-	flac := buildMeta(ts, tagFormats[".flac"], 0, "")
+	flac := buildMeta(ts, tagFormats[".flac"], "")
 	if !strings.Contains(flac, "track=03\n") || !strings.Contains(flac, "ALBUMSORT=1999\n") {
 		t.Errorf("flac meta %q", flac)
 	}
-	m4a := buildMeta(ts, tagFormats[".m4a"], 0, "")
+	m4a := buildMeta(ts, tagFormats[".m4a"], "")
 	if !strings.Contains(m4a, "track=3/12\n") || !strings.Contains(m4a, "sort_album=1999\n") {
 		t.Errorf("m4a meta %q", m4a)
 	}
@@ -97,7 +108,7 @@ func TestTagPrefsStore(t *testing.T) {
 	}
 	e.json(e.req(e.h, e.anna, "GET", "/tagprefs", nil, nil), &res)
 	d := defaultTagPrefs()
-	if res.Prefs.CoverSize != 800 || res.Prefs.CoverQuality != 95 || res.Prefs.NamePattern != d.NamePattern || !res.Prefs.RenameFiles ||
+	if res.Prefs.CoverSize != 800 || res.Prefs.CoverQuality != 95 || res.Prefs.NamePattern != d.NamePattern ||
 		!res.Prefs.AlbumArtistFollows || !res.Prefs.AlbumSortFollows || !res.Prefs.RemoveOther || !res.Prefs.PadTrack ||
 		res.Prefs.ConvFormat != "mp3" || res.Prefs.ConvBitrate != 192 || res.Prefs.ConvVBR || res.Prefs.ConvMode != "single" ||
 		res.Prefs.ConvPattern != "%track% - %artist% - %title%" || !res.Prefs.ConvPadTrack {
@@ -115,7 +126,7 @@ func TestTagPrefsStore(t *testing.T) {
 	if res.Prefs.PadTrack || res.Prefs.CoverSize != 3000 {
 		t.Fatalf("partial %+v", res.Prefs)
 	}
-	if r := e.req(e.h, e.anna, "PUT", "/tagprefs", []byte(`{"convPattern":"../%title%"}`), nil); r.code != 400 {
+	if r := e.req(e.h, e.anna, "PUT", "/tagprefs", []byte(`{"convPattern":"`+strings.Repeat("x", 301)+`"}`), nil); r.code != 400 {
 		t.Fatalf("bad pattern %d", r.code)
 	}
 	// Anderes Konto sieht die Vorgaben.
@@ -144,40 +155,22 @@ func TestRealTagRenamePadCoverScale(t *testing.T) {
 	}
 	e.json(e.req(e.h, e.anna, "POST", "/tagcover/upload", genCover(t, "1200x1000"), nil), &cov)
 	body := map[string]any{
-		"area": a, "dir": "Album", "rename": true,
-		"album": map[string]any{"album": "Platte", "albumArtist": "Band", "date": "2001", "albumSort": "2001"},
+		"album": map[string]any{"artist": "Band", "album": "Platte", "albumArtist": "Band", "year": 2001, "albumSort": "2001"},
 		"cover": map[string]any{"token": cov.Token},
 		"tracks": []map[string]any{
-			{"path": "Album/x1.mp3", "title": "Erster", "artist": "Band", "track": "1"},
-			{"path": "Album/x2.flac", "title": "Zweiter", "artist": "Band", "track": "2"},
+			{"area": a, "path": "Album/x1.mp3", "title": "Erster", "track": 1},
+			{"area": a, "path": "Album/x2.flac", "title": "Zweiter", "track": 2},
 		},
 	}
 	raw, _ := json.Marshal(body)
-	var prev struct {
-		Files []previewFile `json:"files"`
-	}
-	e.json(e.req(e.h, e.anna, "POST", "/tags/preview", raw, nil), &prev)
-	found := false
-	for _, c := range prev.Files[0].Changes {
-		if c.Key == "file" && c.New == "Band - 01 - Erster.mp3" {
-			found = true
-		}
-		if c.Key == "cover" && c.New != "800x667" {
-			t.Errorf("preview cover %+v", c)
-		}
-	}
-	if !found {
-		t.Fatalf("preview rename %+v", prev.Files)
-	}
 	var res struct {
 		Written int               `json:"written"`
-		Renamed int               `json:"renamed"`
 		Moved   map[string]string `json:"moved"`
 		Errors  []applyError      `json:"errors"`
 	}
 	r := e.req(e.h, e.anna, "POST", "/tags/apply", raw, nil)
 	e.json(r, &res)
-	if res.Written != 2 || res.Renamed != 2 || len(res.Errors) != 0 || res.Moved["Album/x2.flac"] != "Album/Band - 02 - Zweiter.flac" {
+	if res.Written != 2 || len(res.Errors) != 0 || res.Moved[metaKey(a, "Album/x2.flac")] != "Album/Band - 02 - Zweiter.flac" {
 		t.Fatalf("apply %d %s", r.code, r.body)
 	}
 	ts, cover := e.tagsOnDisk(a, "Album/Band - 01 - Erster.mp3")
@@ -199,14 +192,18 @@ func TestRealTagRenamePadCoverScale(t *testing.T) {
 	if ts.AlbumSort != "2001" || ts.Track != "2" {
 		t.Errorf("flac %+v", ts)
 	}
-	// Belegter Zielname: Fehler "exists", Tags trotzdem geschrieben.
+	// Belegter Zielname: Fehler "exists" mit dem Namen, Tags trotzdem geschrieben.
 	e.upload(e.anna, a, "Album", "x3.mp3", genAudio(t, "x3.mp3", 1, "-c:a", "libmp3lame"))
 	e.waitIndexed(e.anna, 3)
-	raw, _ = json.Marshal(map[string]any{"area": a, "dir": "Album", "rename": true, "album": map[string]any{},
-		"tracks": []map[string]any{{"path": "Album/x3.mp3", "title": "Erster", "artist": "Band", "track": "1"}}})
+	raw, _ = json.Marshal(map[string]any{"album": map[string]any{"artist": "Band"},
+		"tracks": []map[string]any{{"area": a, "path": "Album/x3.mp3", "title": "Erster", "track": 1}}})
+	res.Errors = nil
 	e.json(e.req(e.h, e.anna, "POST", "/tags/apply", raw, nil), &res)
-	if len(res.Errors) != 1 || res.Errors[0].Error != "exists" || res.Written != 1 {
+	if len(res.Errors) != 1 || res.Errors[0].Error != "exists" || res.Errors[0].Target != "Band - 01 - Erster.mp3" || res.Written != 1 {
 		t.Fatalf("exists %+v", res)
+	}
+	if ts, _ := e.tagsOnDisk(a, "Album/x3.mp3"); ts.Title != "Erster" {
+		t.Errorf("x3 %+v", ts)
 	}
 }
 
@@ -219,13 +216,14 @@ func TestRealConvertMergeOverwrite(t *testing.T) {
 	}
 	e.upload(e.anna, a, "Out", "p.txt", []byte("x"))
 	e.waitIndexed(e.anna, 2)
-	items := []map[string]any{{"area": a, "path": "Src/a.flac"}, {"area": a, "path": "Src/b.flac"}}
-	raw, _ := json.Marshal(map[string]any{"items": items, "format": "mp3", "quality": "cbr128", "area": a, "dir": "Out", "pattern": "%track% - %artist% - %title%", "mode": "all"})
+	items := []map[string]any{{"area": a, "path": "Src/b.flac"}, {"area": a, "path": "Src/a.flac"}}
+	raw, _ := json.Marshal(map[string]any{"items": items, "format": "mp3", "bitrate": 128, "area": a, "dir": "Out", "mode": "all"})
 	if r := e.req(e.h, e.anna, "POST", "/convert", raw, nil); r.code != 201 {
 		t.Fatalf("create %d %s", r.code, r.body)
 	}
 	jobs := e.waitJobs()
-	if jobs[0].Status != "done" || jobs[0].Items[0].Output != "Out/Platte.mp3" || jobs[0].Items[1].Output != "Out/Platte.mp3" {
+	// Sortiert nach Nummer wie FerrumKix: a (1) vor b (2).
+	if jobs[0].Status != "done" || jobs[0].Items[0].Path != "Src/a.flac" || jobs[0].Items[0].Output != "Out/Platte.mp3" || jobs[0].Items[1].Output != "Out/Platte.mp3" {
 		t.Fatalf("merged %+v", jobs[0])
 	}
 	f, _, _, _ := e.files.OpenMedia(context.Background(), e.anna, a, "Out/Platte.mp3")
@@ -234,7 +232,8 @@ func TestRealConvertMergeOverwrite(t *testing.T) {
 	if pr.Duration < 1.8 {
 		t.Errorf("merged duration %v", pr.Duration)
 	}
-	// Prüfung vor dem Start nennt die vorhandene Datei; mit overwrite wird sie ersetzt.
+	// Prüfung vor dem Start nennt die vorhandene Datei; mit overwrite wird sie ersetzt, ohne
+	// Kopie im Papierkorb.
 	var chk struct {
 		Existing []string `json:"existing"`
 	}
@@ -242,23 +241,28 @@ func TestRealConvertMergeOverwrite(t *testing.T) {
 	if len(chk.Existing) != 1 || chk.Existing[0] != "Out/Platte.mp3" {
 		t.Fatalf("check %+v", chk)
 	}
-	raw, _ = json.Marshal(map[string]any{"items": items, "format": "mp3", "quality": "v4", "area": a, "dir": "Out", "pattern": "%track% - %artist% - %title%", "mode": "all", "overwrite": true})
+	raw, _ = json.Marshal(map[string]any{"items": items, "format": "mp3", "bitrate": 128, "vbr": true, "area": a, "dir": "Out", "mode": "all", "overwrite": true})
 	e.req(e.h, e.anna, "POST", "/convert", raw, nil)
 	jobs = e.waitJobs()
 	if jobs[0].Items[0].Output != "Out/Platte.mp3" {
 		t.Fatalf("overwrite %+v", jobs[0])
 	}
-	// Je Titel mit Muster im Stil von FerrumKix und aufgefüllter Nummer.
-	raw, _ = json.Marshal(map[string]any{"items": items, "format": "ogg", "quality": "5", "area": a, "dir": "Out", "pattern": "%track% - %artist% - %title%"})
+	if tr := e.req(e.fh, e.anna, "GET", fmt.Sprintf("/trash?area=%d", a), nil, nil); strings.Contains(string(tr.body), "Platte") {
+		t.Fatalf("trash %s", tr.body)
+	}
+	// Je Titel mit dem Muster der Einstellungen und aufgefüllter Nummer.
+	raw, _ = json.Marshal(map[string]any{"items": items, "format": "ogg", "bitrate": 192, "area": a, "dir": "Out"})
 	e.req(e.h, e.anna, "POST", "/convert", raw, nil)
 	jobs = e.waitJobs()
 	if jobs[0].Items[1].Output != "Out/02 - Band - Tb.flac.ogg" {
 		t.Fatalf("single %+v", jobs[0].Items)
 	}
-	// Dasselbe Format in denselben Ordner lehnt der Server ab.
-	raw, _ = json.Marshal(map[string]any{"items": items, "format": "flac", "area": a, "dir": "Src", "pattern": "%title%"})
-	if r := e.req(e.h, e.anna, "POST", "/convert", raw, nil); r.code != 400 || !strings.Contains(string(r.body), "same_format_same_folder") {
-		t.Fatalf("same folder %d %s", r.code, r.body)
+	// Dasselbe Format im Ordner der Quelle lehnt der Server ab, in jedem Modus.
+	for _, mode := range []string{"single", "all", "folder"} {
+		raw, _ = json.Marshal(map[string]any{"items": items, "format": "flac", "area": a, "dir": "Src", "mode": mode})
+		if r := e.req(e.h, e.anna, "POST", "/convert", raw, nil); r.code != 400 || !strings.Contains(string(r.body), "same_format_same_folder") {
+			t.Fatalf("same folder %s %d %s", mode, r.code, r.body)
+		}
 	}
 }
 

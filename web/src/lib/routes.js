@@ -18,7 +18,7 @@ export function parseRoute(pathname) {
   const parts = path.split('/').filter(Boolean)
   if (parts.length === 0) return { view: 'home' }
   if (parts.length === 1 && parts[0] === 'overview') return { view: 'overview' }
-  if (parts.length === 1 && parts[0] === 'books') return { view: 'books' }
+  if (parts.length === 1 && parts[0] === 'books') return { view: 'books', query: query || '' }
   if (parts.length === 1 && parts[0] === 'music') return { view: 'music', query: query || '' }
   if (parts.length === 1 && parts[0] === 'contacts') return { view: 'contacts' }
   if (parts.length === 1 && parts[0] === 'mail') return { view: 'mail', query: query || '' }

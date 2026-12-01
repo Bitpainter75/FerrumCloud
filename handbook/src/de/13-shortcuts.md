@@ -140,7 +140,6 @@ Die Funktionstasten wirken nur ohne <kbd>Strg</kbd> und <kbd>Alt</kbd>; mit ihne
 | <kbd>Strg</kbd>+<kbd>A</kbd> | Alle Titel auswählen | Album, Titeltabelle, Warteschlange |
 | <kbd>Entf</kbd> | Ausgewählte Titel entfernen | Warteschlange |
 | <kbd>Esc</kbd> | Auswahl aufheben | Album, Titeltabelle, Warteschlange |
-| <kbd>Strg</kbd>+<kbd>V</kbd> | Bild als Cover einfügen | Tag-Editor |
 
 ## Bücher
 

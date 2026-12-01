@@ -1,42 +1,62 @@
 // Aktionen für Alben und Titel von überall (Musik-Seite, Warteschlange, Player): Tags bearbeiten,
-// Umwandeln, Einstellungen. Die Dialoge zeigt views/music/MusicActionHost.svelte, das mit dem
-// Player einmal eingebunden ist; so öffnen sie sich auch aus der Warteschlange auf jeder Seite.
-import { albumDirOf as albumDirInfo } from './music.js'
-import { sameAlbumDir } from './musickix.js'
+// Konvertieren und die Tag-Einstellungen. Wie FerrumKix dafür die Wiedergabeliste durch den
+// Tag-Bereich bzw. den Konverter ersetzt, öffnen sie eigene Seiten der Musik
+// (/music?tab=tags|convert|tagprefs). Eine Auswahl von Titeln liegt hier im Speicher; ein Album
+// oder eine Datei der Ablage steht in der Adresse (area, dir bzw. file).
+import { navigate } from './router.svelte.js'
 
-const albumDirOf = (p) => albumDirInfo(p).dir
+// musicTask.tags und musicTask.convert: die Auswahl {items, from} für die nächste Seite; from ist
+// die Adresse, zu der "Zurück" führt.
+export const musicTask = $state({ tags: null, convert: null })
 
-export const musicDialogs = $state({ tags: null, convert: null, prefs: null })
+const here = () => (typeof location !== 'undefined' ? location.pathname + location.search : '/music')
+const local = (list) => (list || []).filter((t) => t && t.source !== 'lyrion' && t.area && t.path)
 
-// openTags öffnet den Tag-Editor für ein Album (dir), eine Datei (path) oder eine Auswahl von
-// Titeln (tracks: {area, path}). Titel aus verschiedenen Alben bearbeitet der Editor nicht auf
-// einmal (der Server schreibt je Album); dann gilt das Album des ersten Titels. Gibt false zurück,
-// wenn die Auswahl gekürzt wurde.
+function placeQuery(tab, { area, dir = '', path = '' }) {
+  const q = new URLSearchParams({ tab, area: String(area) })
+  if (path) q.set('file', path)
+  else q.set('dir', dir || '')
+  return '/music?' + q
+}
+
+// openTags öffnet den Tag-Editor für eine Auswahl von Titeln (tracks, auch aus mehreren Alben),
+// ein Album (area, dir) oder eine Datei (area, path).
 export function openTags({ area, dir = '', path = '', tracks = null }) {
-  if (tracks && tracks.length) {
-    const local = tracks.filter((t) => t.source !== 'lyrion' && t.area && t.path)
-    if (!local.length) return false
-    const firstDir = albumDirOf(local[0].path)
-    const same = local.filter((t) => t.area === local[0].area && albumDirOf(t.path) === firstDir)
-    if (same.length === 1) musicDialogs.tags = { area: same[0].area, dir: '', path: same[0].path }
-    else musicDialogs.tags = { area: same[0].area, dir: firstDir, path: '', paths: same.map((t) => t.path) }
-    return sameAlbumDir(local, albumDirOf)
+  const from = here()
+  if (tracks) {
+    const list = local(tracks)
+    if (!list.length) return
+    musicTask.tags = { items: list, from }
+    navigate('/music?tab=tags')
+    return
   }
-  musicDialogs.tags = { area, dir, path }
-  return true
+  musicTask.tags = { items: null, from }
+  navigate(placeQuery('tags', { area, dir, path }))
 }
 
-// openConvert öffnet Umwandeln für Titel (items) oder einen Ordner (area, dir).
-export function openConvert({ area, dir = '', items = null }) {
-  const list = items ? items.filter((t) => t.source !== 'lyrion' && t.path) : null
-  if (list && !list.length) return
-  const first = list?.[0]
-  musicDialogs.convert = { area: first ? first.area : area, dir: first ? first.path.split('/').slice(0, -1).join('/') : dir, items: list }
+// openConvert öffnet den Konverter für Titel (items) oder ein Album bzw. eine Datei.
+export function openConvert({ area, dir = '', path = '', items = null }) {
+  const from = here()
+  if (items) {
+    const list = local(items)
+    if (!list.length) return
+    musicTask.convert = { items: list, from }
+    navigate('/music?tab=convert')
+    return
+  }
+  musicTask.convert = { items: null, from }
+  navigate(placeQuery('convert', { area, dir, path }))
 }
 
-// openTagPrefs öffnet die Einstellungen (Abschnitt tags oder convert).
-export function openTagPrefs(section = 'tags') {
-  musicDialogs.prefs = section
+// openTagPrefs öffnet die Seite Tag-Einstellungen.
+export function openTagPrefs() {
+  navigate('/music?tab=tagprefs')
+}
+
+// taskBack führt von Tag-Editor oder Konverter dorthin zurück, wo sie geöffnet wurden.
+export function taskBack(kind) {
+  const from = musicTask[kind]?.from
+  navigate(from && !from.includes('tab=' + kind) ? from : '/music')
 }
 
 // musicChanged sagt offenen Seiten, dass sich Dateien geändert haben (nach dem Schreiben).

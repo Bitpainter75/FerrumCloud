@@ -301,11 +301,11 @@ button {
 }
 
 /* Knöpfe mit Symbol und Text: Symbol mittig neben dem Text statt auf der Grundlinie (etwa
-   "Verbindung testen"). :where hält die Spezifität bei 0, eigene Anordnungen gehen vor. */
+   "Verbindung testen"). :where hält die Spezifität bei 0, eigene Anordnungen gehen vor. Kein
+   justify-content: Einträge der Leisten (display flex ohne eigene Ausrichtung) bleiben links. */
 :where(button:has(> svg)) {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
 }
 

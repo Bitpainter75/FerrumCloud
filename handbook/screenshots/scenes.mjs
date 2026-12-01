@@ -194,11 +194,11 @@ export async function defineMain(env) {
     await lookup('/api/me')
     await api.put('/api/m/music/state', { queue: [], index: 0, position: 0, shuffle: false, repeat: 'off', replayGain: 'auto', volume: 0.8 })
   })
-  scene('music-roots', '/music', async (page) => {
-    await page.getByText(T('roots.action'), { exact: true }).first().click()
+  scene('music-roots', '/music?tab=roots', async (page) => {
+    await page.locator('.roots').first().waitFor()
     await sleep(800)
   })
-  // Kontextmenü an zwei gewählten Titeln (Strg+Klick), Tag-Editor, Tag-Einstellungen, Umwandeln.
+  // Kontextmenü an zwei gewählten Titeln (Strg+Klick), Tag-Editor, Tag-Einstellungen, Konverter.
   scene('music-menu', albumUrl, async (page) => {
     const rows = page.locator('.albumview .trow')
     await rows.nth(1).locator('.tname').click({ modifiers: ['Control'] })
@@ -208,18 +208,17 @@ export async function defineMain(env) {
     await sleep(600)
   })
   scene('music-tags', albumUrl, async (page) => {
-    await page.locator('button', { hasText: T('tags.action') }).first().click()
-    await page.locator('.albumfields input').first().waitFor()
+    await page.locator('.abtns button', { hasText: T('music.menu.tags') }).first().click()
+    await page.locator('.tagpage .row input').first().waitFor()
     await sleep(1500)
   }, { wait: 1000 })
-  scene('music-tagprefs', '/music', async (page) => {
-    await page.getByText(T('tagprefs.title'), { exact: true }).first().click()
+  scene('music-tagprefs', '/music?tab=tagprefs', async (page) => {
     await page.locator('textarea').first().waitFor()
     await sleep(600)
   })
   scene('music-convert', albumUrl, async (page) => {
-    await page.locator('button', { hasText: T('convert.action') }).first().click()
-    await page.locator('.queue .trow').first().waitFor()
+    await page.locator('.abtns button', { hasText: T('music.menu.convertAlbum') }).first().click()
+    await page.locator('.conv .trow').first().waitFor()
     await sleep(800)
   })
 

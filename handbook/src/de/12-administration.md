@@ -70,7 +70,7 @@ Unter **Verwaiste Ordner** findest du persönliche Ordner von Konten, die frühe
 
 Musik- und Bücherordner wählt jedes Konto selbst. Als Administrator kannst du Ordner zusätzlich allen Konten, Gruppen oder einzelnen Konten zuweisen, etwa die gemeinsame Musiksammlung der Familie. Sie erscheinen dann bei den gewählten Konten unter **Vom Administrator** neben deren eigenen Ordnern.
 
-Zuweisen geht an zwei Stellen: in deinem eigenen Dialog **Musikordner** bzw. **Bücherordner** über **Anderen Konten zuweisen** bei einem Ordner, und unter **Konten** im Abschnitt **Bibliotheksordner** mit **Ordner zuweisen**. Unter **Für wen** wählst du **Alle Konten**, Gruppen oder einzelne Konten, auch zusammen.
+Zuweisen geht an zwei Stellen: auf deiner eigenen Seite **Musikordner** bzw. **Bücherordner** über **Anderen Konten zuweisen** bei einem Ordner, und unter **Konten** im Abschnitt **Bibliotheksordner** mit **Ordner zuweisen**. Unter **Für wen** wählst du **Alle Konten**, Gruppen oder einzelne Konten, auch zusammen.
 
 Rechte vergibt eine Zuweisung nicht: ein Ordner zählt nur für Konten, die ihn lesen dürfen. Die Liste zeigt dir, wie vielen Konten das Leserecht fehlt.
 

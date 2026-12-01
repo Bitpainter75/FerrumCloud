@@ -57,21 +57,15 @@ func TestMultiDiscAlbum(t *testing.T) {
 		t.Fatalf("order: %q", got)
 	}
 
-	// Der Tag-Editor des Albums umfasst beide CDs und schlägt die CD-Nummer vor.
-	var tags struct {
-		Tracks  []trackTags    `json:"tracks"`
-		Suggest tagSuggestions `json:"suggest"`
-	}
+	// Der Tag-Editor des Albums umfasst beide CDs.
+	var tags tagsView
 	q = url.Values{"area": {fmt.Sprint(a)}, "dir": {"Musik/Erstes"}}
 	r := e.req(e.h, e.anna, "GET", "/tags?"+q.Encode(), nil, nil)
 	if r.code != 200 {
 		t.Fatalf("tags: %d %s", r.code, r.body)
 	}
 	e.json(r, &tags)
-	if len(tags.Tracks) != 3 || tags.Tracks[2].Name != "CD2/01 zwei.mp3" {
+	if len(tags.Tracks) != 3 || tags.Tracks[2].Path != "Musik/Erstes/CD2/01 zwei.mp3" {
 		t.Fatalf("tag tracks: %+v", tags.Tracks)
-	}
-	if tags.Suggest.Tracks["CD2/01 zwei.mp3"]["disc"] != "2" {
-		t.Fatalf("disc suggestion: %+v", tags.Suggest.Tracks)
 	}
 }

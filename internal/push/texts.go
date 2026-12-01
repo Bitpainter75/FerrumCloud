@@ -84,14 +84,14 @@ func MessageFor(lang, kind, title, body, link string) Message {
 			m.Body += pick(" Files: ", " Dateien: ") + names
 		}
 	case "music_convert_done":
-		// title: Zielordner, body: Zahl umgewandelter Titel.
-		m.Title = pick("Conversion finished: ", "Umwandlung fertig: ") + title
-		m.Body = strings.TrimSpace(body) + pick(" tracks converted.", " Titel umgewandelt.")
+		// title: Zielordner, body: Zahl konvertierter Titel.
+		m.Title = pick("Conversion finished: ", "Konvertierung fertig: ") + title
+		m.Body = strings.TrimSpace(body) + pick(" tracks converted.", " Titel konvertiert.")
 	case "music_convert_failed":
-		// title: Zielordner, body: "fertig|fehlgeschlagen".
-		done, failed, _ := strings.Cut(body, "|")
-		m.Title = pick("Conversion with errors: ", "Umwandlung mit Fehlern: ") + title
-		m.Body = strings.TrimSpace(done) + pick(" converted, ", " umgewandelt, ") + strings.TrimSpace(failed) + pick(" failed.", " fehlgeschlagen.")
+		// title: Zielordner, body: "fertig|fehlgeschlagen"; der erste Fehler beendet den Lauf.
+		done, _, _ := strings.Cut(body, "|")
+		m.Title = pick("Conversion stopped with an error: ", "Konvertierung mit Fehler: ") + title
+		m.Body = strings.TrimSpace(done) + pick(" converted, then an error.", " konvertiert, danach Fehler.")
 	case "docs_refiled":
 		// title: Zahl verschobener Dokumente, body: Zahl derer, die nicht gingen.
 		moved, _ := strconv.Atoi(strings.TrimSpace(title))

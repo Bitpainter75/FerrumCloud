@@ -56,6 +56,15 @@ describe('help', () => {
     expect(at('/nowhere/at/all')).toBe('/help/de/')
   })
 
+  it('opens the section of a page of music and books', () => {
+    expect(helpUrlForRoute('de', parseRoute('/music?tab=tags'))).toBe('/help/de/08-music.html#tags-bearbeiten')
+    expect(helpUrlForRoute('de', parseRoute('/music?tab=roots'))).toBe('/help/de/08-music.html#musikordner-wählen')
+    expect(helpUrlForRoute('en', parseRoute('/music?tab=tagprefs'))).toBe('/help/en/08-music.html#tag-settings')
+    expect(helpUrlForRoute('en', parseRoute('/music?tab=convert&job=3'))).toBe('/help/en/08-music.html#converting')
+    expect(helpUrlForRoute('de', parseRoute('/books?tab=roots'))).toBe('/help/de/09-books.html#bücherordner-wählen')
+    expect(helpUrlForRoute('de', parseRoute('/music?tab=albums'))).toBe('/help/de/08-music.html')
+  })
+
   it('recognises F1 without modifiers', () => {
     expect(isHelpKey({ key: 'F1' })).toBe(true)
     expect(isHelpKey({ key: 'F1', ctrlKey: true })).toBe(false)

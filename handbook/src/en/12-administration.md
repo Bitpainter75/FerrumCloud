@@ -70,7 +70,7 @@ Under **Orphaned folders** you find personal folders of accounts that were delet
 
 Every account chooses its own music and book folders. As an administrator you can additionally assign folders to all accounts, to groups or to single accounts, such as the family's shared music collection. They then show up for the chosen accounts under **From the administrator**, next to their own folders.
 
-You can assign them in two places: in your own **Music folders** or **Book folders** dialog, with **Assign to other accounts** next to a folder, and under **Accounts** in the **Library folders** section with **Assign folder**. Under **For whom** choose **All accounts**, groups or single accounts, or a mix.
+You can assign them in two places: on your own **Music folders** or **Book folders** page, with **Assign to other accounts** next to a folder, and under **Accounts** in the **Library folders** section with **Assign folder**. Under **For whom** choose **All accounts**, groups or single accounts, or a mix.
 
 An assignment doesn't grant permissions: a folder only counts for accounts that may read it. The list tells you how many accounts lack read access.
 

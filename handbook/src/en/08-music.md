@@ -13,9 +13,9 @@ Music always plays in the browser on your device. The server only delivers the f
 
 ## Choosing your music folders
 
-The library only reads folders you choose for it. That way audiobooks, ringtones or soundtracks from videos don't end up among your albums. So the first time you open Music it asks you to **Choose music folders**. Later you'll find the list in the side bar under **Tools** and **Music folders**.
+The library only reads folders you choose for it. That way audiobooks, ringtones or soundtracks from videos don't end up among your albums. So the first time you open Music it asks you to **Choose music folders**. That takes you to the **Music folders** page, which you'll find later in the side bar under **Tools**.
 
-![The music folders dialog](images/music-roots.png)
+![The Music folders page](images/music-roots.png)
 
 **Add folder** picks a folder from your files, including all its subfolders. Folders that no longer exist or that you can no longer read stay in the list with a note but don't count.
 
@@ -32,7 +32,7 @@ The side bar of Music offers:
 - **Albums**, **Artists**, **Tracks**, **Genres** and **Years**
 - under **Discover**: **Recently added**, **Recently played**, **Most played**, **Top rated** and **Favorites**
 - your **Playlists**
-- under **Tools**: **Music folders**, **Tag settings** and **Conversions**
+- under **Tools**: **Conversions**, **Music folders** and **Tag settings**, each a page of its own
 - your Lyrion servers, if you have set any up
 
 **Albums** shows a grid of covers that you can sort by recently added, artist, album, year, most played, rating or recently played. **Random albums** at the top rolls the dice for you. **Artists** shows tiles with a cover for each artist; a click shows their albums sorted by year (oldest first), until you pick another sort order. Choose how large the album and artist tiles are under **Tile size** in the bar (small, medium, large, extra large); the browser remembers your choice. **Tracks** is a table you sort by clicking the column headers.
@@ -49,10 +49,12 @@ A right click (a long press on a phone) on an album tile, the cover in an album'
 
 | Where | Actions |
 |---|---|
-| Album (tile, cover, album in the queue) | **Play album**, **Shuffle**, **Add to queue**, **Add to playlist**, **Convert album**, **Edit tags**, **Show in folder**, **Save cover as**; in the queue also **Expand or collapse** and **Remove album from queue** |
-| Track (album, track table, playlist, queue) | **Play**, **Add to queue**, **Add to playlist**, **Convert**, **Edit tags**, **Open album**, **Show in folder**; in the queue and in playlists also **Remove** |
+| Album (tile, cover, album in the queue) | **Play album**, **Convert album...**, **Edit tags...**, in the queue **Expand or collapse**; below them **Shuffle**, **Add to queue**, **Add to playlist**, **Show in folder**, **Save cover as ...**; in the queue last **Remove album from queue** |
+| Track (album, track table, playlist, queue) | **Play**, **Convert...**, **Edit tags...**; below them **Add to queue**, **Add to playlist**, **Open album**, **Show in folder**; in the queue and in playlists last **Remove** |
 
-<kbd>Ctrl</kbd> and click selects several tracks, <kbd>Shift</kbd> and click a range, <kbd>Ctrl</kbd>+<kbd>A</kbd> all of them; <kbd>Esc</kbd> clears the selection. The menu then applies to the whole selection, and **Edit tags** and **Convert** in an album's header also take only the selected tracks. In the queue <kbd>Del</kbd> removes the selected tracks. On the music page the <kbd>Space</kbd> bar starts and pauses playback.
+The top entries are named and ordered as in FerrumKix.
+
+<kbd>Ctrl</kbd> and click selects several tracks, <kbd>Shift</kbd> and click a range, <kbd>Ctrl</kbd>+<kbd>A</kbd> all of them; <kbd>Esc</kbd> clears the selection. The menu then applies to the whole selection, and **Edit tags...** and **Convert...** in an album's header also take only the selected tracks. In the queue <kbd>Del</kbd> removes the selected tracks. On the music page the <kbd>Space</kbd> bar starts and pauses playback.
 
 ![Context menu on two selected tracks](images/music-menu.png)
 
@@ -96,57 +98,69 @@ Under **Playlists**, **New playlist** creates a playlist. Add tracks and albums 
 
 ## Editing tags
 
-**Edit tags** in an album's header, in the context menus of the music page or in the context menu of your files opens the tag editor for a whole album, a selection of tracks or a single file. You need write permission in the folder. MP3, FLAC, Ogg, Opus and M4A can be edited. The editor works like the one in FerrumKix, with the same defaults.
+**Edit tags...** in an album's header, in the music context menus or in the context menu of your files opens the **Edit tags** page for an album, any selection of tracks (also from several albums) or a single file. It is laid out like the tag area in FerrumKix and behaves the same way. MP3, FLAC, Ogg Vorbis, Opus and M4A can be edited; other files of the selection are left out. Writing needs write permission on the file.
 
-- At the top are the album details (artist, album artist, album, year, album sort, genre, total discs and tracks), below them the table of tracks with disc, number, title and artist. Fields that differ between tracks show **(mixed)**.
-- Whatever the files are missing is prefilled from folder and file names when the editor opens, such as a folder "Artist - Album (2001)" or files like "03 - Title". It's written only with **Apply changes**. **Apply suggestions** fills empty fields again later.
-- **Album artist** follows the artist and **Album sort** follows the year while that's switched on in the tag settings (default). Track numbers show leading zeros (01 for up to 99 tracks, 001 from 100).
-- **Genre** completes while you type from your genre presets; your own value still works.
-- On the left you change the **Cover**: drag a picture from your computer onto the column, drag one over from another browser tab, paste it with <kbd>Ctrl</kbd>+<kbd>V</kbd>, **Upload image**, **From files** or **Search MusicBrainz**. A right click on the cover offers the same and **Save cover as**. Below the picture you see its size and a note if it's smaller than the configured edge length. When saving, a new cover is scaled to that edge length (default 800 pixels, never enlarged) and written as JPEG. If you like, FerrumCloud also saves it as `cover.jpg` in the folder. Pictures from other tabs are fetched by the server, only from public addresses and only real images.
-- **Rename files by pattern** gives the files the name from the pattern after writing, default `%artist% - %track% - %title%`. If a name is taken, the file keeps its name and the message says so.
-- Under **Clean up** you remove unneeded tags. With **Remove other tags when saving** switched on (default), every tag except the editor fields is marked; uncheck what should stay.
-- **Write ratings into tags** also stores your stars in the files.
+![The Edit tags page](images/music-tags.png)
 
-![The tag editor](images/music-tags.png)
+- At the top are **Artist** and **Album artist**, **Album**, then **Year**, **Album sort order**, **Genre** and **Disc number**. They apply to all selected tracks. Below, under **Titles and track numbers**, each track has its number and title.
+- The fields show what the first track contains. Whatever is missing there is prefilled: **Artist** and **Album** with the folder name, a title with the file name. If any track number is missing, the tracks are sorted by file name and numbered.
+- If the tracks carry different disc numbers, **Disc number** stays empty and each file keeps its own until you enter a number.
+- **Album artist** follows the artist and **Album sort order** the year as long as this is switched on in the tag settings (default). Track numbers have leading zeros (01 up to 99 tracks, 001 from 100); a number you type gets them when you leave the field.
+- **Genre** offers your genre presets and completes as you type; a value of your own still works.
+- The line under the heading shows the number of files and the size of the cover and reports what happens.
 
-The **Preview** shows exactly what will change beforehand, new file names included. **Apply changes** writes the files; the old versions go to the trash.
+**Apply changes** rewrites each file, in the file itself, without a copy in the trash. With **Remove remaining tags on saving** switched on (default), only what the editor writes is kept, and of several pictures only the first. Afterwards each file gets the name from the **File name when tagging** pattern (default `%artist% - %track% - %title%`). If that name is taken, the file keeps its name, still has the new tags, and the line at the top says **Target file already exists**.
+
+The arrow at the top left takes you back, the gear to the tag settings.
+
+### Cover
+
+On the left, **Cover for tagging** shows the picture of the first track, with album, artist, number of tracks and the size of the picture below it, for a small one with the note **smaller than 800 px**.
+
+- **Choose cover ...** takes a picture from your computer.
+- Drag a picture onto the column: from your computer, from your files or from another browser tab (the server fetches that one, only from public addresses and only real images). While you drag, the column invites you with **Drop image here**.
+- **Search cover online ...** searches MusicBrainz for the album artist (otherwise the artist) and album from the form. If several albums match, FerrumCloud asks **Which album is it?**.
+- A right click on the picture offers **Choose cover ...**, **Search cover online ...** and **Save cover as ...**.
+
+A new cover is written only with **Apply changes**: brought to the edge length you set (default 800 pixels, never enlarged) and saved as JPEG; it replaces all pictures in the file.
 
 ### Tag settings
 
-Under **Tools** and **Tag settings** (or with the gear in the tag editor and in the convert dialog) you set for your account what FerrumKix has in its settings dialog:
+The **Tag settings** page under **Tools** (or the gear in the tag editor and the converter) has the same sections and fields as the FerrumKix settings. Every change takes effect at once.
 
-| Setting | Default |
-|---|---|
-| Cover: edge length | 800 pixels (64 to 3000) |
-| Cover: JPEG quality | 95 |
-| Album artist follows artist | on |
-| Album sort follows year | on |
-| Remove other tags when saving | on |
-| Pad track number with zeros | on |
-| Rename files when saving | on |
-| File name when tagging | `%artist% - %track% - %title%` |
-| Genre presets | empty, one genre per line |
-| Converting: default format, bitrate, VBR, mode | MP3, 192 kbit/s, off, one result per track |
-| File name when converting | `%track% - %artist% - %title%` |
-| Converting: pad track number | on |
+| Section | Setting | Default |
+|---|---|---|
+| Tags | Cover art: edge length | 800 pixels (64 to 3000) |
+| Tags | Match album artist to artist | on |
+| Tags | Match album sort order to year | on |
+| Tags | Remove remaining tags on saving | on |
+| Tags | Pad track number with zeros | on |
+| Tags | File name when tagging | `%artist% - %track% - %title%` |
+| Tags | Genre presets | empty, one genre per line |
+| Audio converter | Default format | MP3 |
+| Audio converter | MP3 bitrate | 192 kbit/s |
+| Audio converter | Variable bitrate (VBR) | off |
+| Audio converter | File name when converting | `%track% - %artist% - %title%` |
+| Audio converter | Pad track number with zeros | on |
 
-Placeholders for file names are `%artist%`, `%albumartist%`, `%album%`, `%title%`, `%track%`, `%totaltracks%`, `%disc%`, `%year%` and `%genre%`. An **Example** shows what a file will be called.
+Placeholders for file names are `%artist%`, `%albumartist%`, `%album%`, `%title%`, `%track%`, `%totaltracks%`, `%disc%`, `%year%` and `%genre%`. Under each pattern an **Example** shows what a file will be called. An empty field restores the default.
 
 ![The tag settings](images/music-tagprefs.png)
 
 ## Converting
 
-**Convert** in an album's header or in the context menus (album, one track or a selection) creates files in another format, for a car stereo that can't play FLAC for example. The dialog lists the tracks grouped by folder; a track without a tick is left out. You choose:
+**Convert album...** or **Convert...** in an album's header or in the context menus opens the **Convert audio** page, laid out like the converter in FerrumKix. At the top are the tracks grouped by folder, with check boxes (an unchecked track is left out), the file details and on the right the state (**Waiting**, **Converting**, **Done**). Below you choose:
 
-- **Format**: MP3, FLAC, Ogg Vorbis or Opus.
-- For MP3 **CBR** or **VBR** and the bitrate 128, 192, 256 or 320. VBR becomes V0 (from 256), V2 (from 192) or V4; Ogg Vorbis and Opus follow the bitrate too, FLAC compresses at level 8.
-- **Target folder**: the folder of the tracks is suggested.
-- **Result**: **One result per track**, **Merge the whole selection** (one file from all tracks) or **Merge per folder**. Merged files are named after the album.
-- **File name** with the placeholders of the tag settings, such as `%track% - %artist% - %title%`; `/` creates subfolders.
+- **Output format**: MP3, FLAC or Ogg.
+- **MP3 quality**: **CBR** or **VBR** and 128, 192, 256 or 320. VBR becomes V0 (from 256), V2 (from 192) or V4; Ogg also follows the bitrate (q7, q5, q3), FLAC compresses at level 8.
+- **Output**: the folder of the first track is suggested; **...** picks another one.
+- **One output per track**, **Merge entire selection** or **Merge each folder**. Merged files are named after the album.
 
-![Converting with the track list](images/music-convert.png)
+![The Convert audio page](images/music-convert.png)
 
-The defaults come from the tag settings. Tags and covers come along. If a target file already exists, FerrumCloud asks once before starting whether to overwrite them all; the old versions then go to the trash, otherwise you get "Name (2)". The same format into the same folder as the source isn't possible, as it would hit the source. Follow the progress under **Tools** and **Conversions**; there you can also add finished files to the queue, and when it's all done the bell lets you know.
+**Start conversion** converts the tracks one after another, sorted by disc and number; the status line at the bottom shows what is being worked on, and **Cancel** stops. Names come from the **File name when converting** pattern. Tags are carried over, the cover is not. If target files already exist, FerrumCloud asks once **Overwrite existing files?**; **Overwrite all** replaces them in the file itself, otherwise nothing happens. The same format in a source folder is not possible. The first error ends the run. Whatever is finished goes straight into the queue.
+
+Unlike FerrumKix, a conversion keeps running on the server when you leave the page. The bell reports the end, and under **Tools** and **Conversions** you find all runs of the last 24 hours; a click opens one again in the converter.
 
 ## Lyrion
 

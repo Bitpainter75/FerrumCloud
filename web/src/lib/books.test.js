@@ -33,7 +33,8 @@ describe('book files', () => {
   })
 
   it('routes the library', () => {
-    expect(parseRoute('/books')).toEqual({ view: 'books' })
+    expect(parseRoute('/books')).toEqual({ view: 'books', query: '' })
+    expect(parseRoute('/books?tab=roots')).toEqual({ view: 'books', query: 'tab=roots' })
   })
 
   it('builds the library query', () => {

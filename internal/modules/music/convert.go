@@ -1,12 +1,10 @@
 package music
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -22,10 +20,18 @@ import (
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
 )
 
-// Umwandeln (Etappe 2): Titel und Alben nach MP3, FLAC, Ogg Vorbis oder Opus in einen Ordner der
-// Ablage. Die Aufträge liegen nur im Speicher (eine Warteschlange je Installation), höchstens
-// zwei Titel werden gleichzeitig umgewandelt. Tags und Cover gehen mit; geschrieben wird über
-// files.CreateMedia, also nie über eine vorhandene Datei ("Name (2)").
+// Konvertieren wie FerrumKix (AudioConversionService): Titel nach MP3, FLAC oder Ogg in einen
+// Ordner der Ablage, mit den Modi "Ein Ergebnis je Titel", "Gesamtauswahl zusammenführen" und
+// "Je Ordner zusammenführen". Die Titel laufen nacheinander, sortiert nach Disc, Nummer und Pfad;
+// der erste Fehler beendet den Lauf. Tags kommen aus der Quelle (-map_metadata 0) samt Titel,
+// Artist, Album, Album Artist, Nummer, Jahr und Genre; ein Cover geht wie in FerrumKix nicht mit
+// (nur der Tonstrom wird übernommen). Namen nach dem Muster der Einstellungen; vorhandene Ziele
+// werden nach der einen Rückfrage überschrieben (files.OverwriteMedia, ohne Papierkorb), sonst
+// bekommt die neue Datei "Name (2)".
+//
+// Anders als in FerrumKix läuft ein Auftrag auf dem Server weiter, wenn die Seite geschlossen
+// wird; deshalb liegen die Aufträge im Speicher (eine Warteschlange je Installation), höchstens
+// zwei ffmpeg laufen gleichzeitig, und am Ende kommt ein Hinweis (Glocke und Push).
 
 const (
 	maxConvItems      = 500
@@ -33,78 +39,84 @@ const (
 	maxConvActiveUser = 5
 	convKeep          = 24 * time.Hour
 	convTimeout       = 30 * time.Minute
-	defaultPattern    = "{track} {title}"
+	// maxMergeInputs begrenzt die Titel einer zusammengeführten Datei (je Titel ein offener
+	// Dateideskriptor).
+	maxMergeInputs = 200
 )
 
-// convFormat ist ein Zielformat mit den erlaubten Qualitätsstufen.
+// convFormat ist ein Zielformat (wie OutputFormat in FerrumKix: MP3, FLAC, Ogg).
 type convFormat struct {
-	ext     string
-	muxer   string
-	tags    tagFormat
-	quality map[string][]string // Stufe: Argumente für ffmpeg
-	def     string
-	cover   bool // angehängtes Bild möglich (sonst METADATA_BLOCK_PICTURE)
+	ext   string
+	muxer string
 }
 
 var convFormats = map[string]convFormat{
-	"mp3": {ext: ".mp3", muxer: "mp3", tags: tagFormats[".mp3"], def: "v0", cover: true, quality: map[string][]string{
-		"cbr128": {"-c:a", "libmp3lame", "-b:a", "128k"},
-		"cbr192": {"-c:a", "libmp3lame", "-b:a", "192k"},
-		"cbr256": {"-c:a", "libmp3lame", "-b:a", "256k"},
-		"cbr320": {"-c:a", "libmp3lame", "-b:a", "320k"},
-		"v0":     {"-c:a", "libmp3lame", "-q:a", "0"},
-		"v2":     {"-c:a", "libmp3lame", "-q:a", "2"},
-		"v4":     {"-c:a", "libmp3lame", "-q:a", "4"},
-	}},
-	"flac": {ext: ".flac", muxer: "flac", tags: tagFormats[".flac"], def: "8", cover: true, quality: levels("flac", "-compression_level", 0, 8)},
-	"ogg":  {ext: ".ogg", muxer: "ogg", tags: tagFormats[".ogg"], def: "6", quality: levels("libvorbis", "-q:a", 0, 10)},
-	"opus": {ext: ".opus", muxer: "ogg", tags: tagFormats[".opus"], def: "160", quality: map[string][]string{
-		"96":  {"-c:a", "libopus", "-b:a", "96k"},
-		"128": {"-c:a", "libopus", "-b:a", "128k"},
-		"160": {"-c:a", "libopus", "-b:a", "160k"},
-		"192": {"-c:a", "libopus", "-b:a", "192k"},
-		"256": {"-c:a", "libopus", "-b:a", "256k"},
-	}},
+	"mp3":  {ext: ".mp3", muxer: "mp3"},
+	"flac": {ext: ".flac", muxer: "flac"},
+	"ogg":  {ext: ".ogg", muxer: "ogg"},
 }
 
-func levels(codec, opt string, lo, hi int) map[string][]string {
-	out := map[string][]string{}
-	for i := lo; i <= hi; i++ {
-		out[strconv.Itoa(i)] = []string{"-c:a", codec, opt, strconv.Itoa(i)}
+// codecArgs sind die Einstellungen des Kodierers wie in FerrumKix: MP3 mit fester Bitrate oder
+// VBR (V0 ab 256, V2 ab 192, sonst V4), FLAC Stufe 8, Ogg Vorbis q7 ab 256, q5 ab 192, sonst q3.
+func codecArgs(format string, bitrate int, vbr bool) []string {
+	switch format {
+	case "flac":
+		return []string{"-c:a", "flac", "-compression_level", "8"}
+	case "ogg":
+		q := "3"
+		if bitrate >= 256 {
+			q = "7"
+		} else if bitrate >= 192 {
+			q = "5"
+		}
+		return []string{"-c:a", "libvorbis", "-q:a", q}
 	}
-	return out
+	if vbr {
+		q := "4"
+		if bitrate >= 256 {
+			q = "0"
+		} else if bitrate >= 192 {
+			q = "2"
+		}
+		return []string{"-c:a", "libmp3lame", "-q:a", q}
+	}
+	return []string{"-c:a", "libmp3lame", "-b:a", strconv.Itoa(bitrate) + "k"}
 }
 
-// convItem ist ein Titel eines Auftrags.
+// convItem ist ein Titel eines Auftrags. Status: queued (Wartet), running (Konvertiert bzw.
+// Wird zusammengeführt), done (Fertig), failed, canceled.
 type convItem struct {
-	Area     int64   `json:"area"`
-	Path     string  `json:"path"`
-	Name     string  `json:"name"`
-	Status   string  `json:"status"` // queued, running, done, failed, canceled
-	Progress float64 `json:"progress"`
-	Output   string  `json:"output,omitempty"`
-	Error    string  `json:"error,omitempty"`
+	Area   int64  `json:"area"`
+	Path   string `json:"path"`
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Output string `json:"output,omitempty"`
+	Error  string `json:"error,omitempty"`
+	tags   tagSet
 }
 
 // convJob ist ein Auftrag.
 type convJob struct {
-	ID      int64  `json:"id"`
-	Status  string `json:"status"` // queued, running, done, failed, canceled
-	Format  string `json:"format"`
-	Quality string `json:"quality"`
-	Area    int64  `json:"area"`
-	Dir     string `json:"dir"`
-	Pattern string `json:"pattern"`
-	// Mode: single (ein Ergebnis je Titel), all (alles zu einer Datei), folder (je Ordner eine
-	// Datei), wie die Modi in FerrumKix.
-	Mode      string     `json:"mode"`
-	Overwrite bool       `json:"overwrite"`
-	PadTrack  bool       `json:"padTrack"`
-	Items     []convItem `json:"items"`
-	Created   int64      `json:"created"`
-	Finished  int64      `json:"finished,omitempty"`
-	user      auth.User
-	cancel    context.CancelFunc
+	ID        int64  `json:"id"`
+	Status    string `json:"status"` // queued, running, done, failed, canceled
+	Format    string `json:"format"`
+	Bitrate   int    `json:"bitrate"`
+	VBR       bool   `json:"vbr"`
+	Area      int64  `json:"area"`
+	Dir       string `json:"dir"`
+	Mode      string `json:"mode"` // single, all, folder
+	Overwrite bool   `json:"overwrite"`
+	// Error ist die Meldung, mit der der Lauf endete (wie die Statuszeile in FerrumKix).
+	Error    string     `json:"error,omitempty"`
+	Detail   string     `json:"detail,omitempty"`
+	Items    []convItem `json:"items"`
+	Created  int64      `json:"created"`
+	Finished int64      `json:"finished,omitempty"`
+	pattern  string
+	padName  bool // Auffüllen im Dateinamen (Einstellung des Konverters)
+	padTag   bool // Auffüllen im Tag (Einstellung der Tags, wie AddMetadata in FerrumKix)
+	user     auth.User
+	cancel   context.CancelFunc
 }
 
 // convQueue hält alle Aufträge der Installation.
@@ -117,143 +129,57 @@ type convQueue struct {
 	ctx    context.Context
 }
 
-// Start legt den Kontext fest, mit dessen Ende laufende Umwandlungen abbrechen.
+// Start legt den Kontext fest, mit dessen Ende laufende Konvertierungen abbrechen.
 func (m *Module) Start(ctx context.Context) {
 	m.conv.mu.Lock()
 	m.conv.ctx = ctx
 	m.conv.mu.Unlock()
 }
 
-// Wait wartet auf laufende Umwandlungen (nach dem Ende des Kontexts von Start).
+// Wait wartet auf laufende Konvertierungen (nach dem Ende des Kontexts von Start).
 func (m *Module) Wait() { m.conv.wg.Wait() }
 
 type convReq struct {
-	Items []struct {
-		Area int64  `json:"area"`
-		Path string `json:"path"`
-	} `json:"items"`
-	Format  string `json:"format"`
-	Quality string `json:"quality"`
-	Area    int64  `json:"area"`
-	Dir     string `json:"dir"`
-	Pattern string `json:"pattern"`
-	Mode    string `json:"mode"`
-	// Overwrite: vorhandene Zieldateien ersetzen (alte Fassung in den Papierkorb); sonst
-	// bekommen sie wie bisher "Name (2)".
-	Overwrite bool  `json:"overwrite"`
-	PadTrack  *bool `json:"padTrack"`
+	Items     []tagItem `json:"items"`
+	Format    string    `json:"format"`
+	Bitrate   int       `json:"bitrate"`
+	VBR       bool      `json:"vbr"`
+	Area      int64     `json:"area"`
+	Dir       string    `json:"dir"`
+	Mode      string    `json:"mode"`
+	Overwrite bool      `json:"overwrite"`
 }
 
-// validPattern prüft ein Namensmuster: nur bekannte Platzhalter, höchstens drei Ordnerebenen,
-// keine leeren Teile, kein "." oder "..".
-func validPattern(p string) bool {
-	p = strings.TrimSpace(p)
-	if p == "" || len(p) > 300 || strings.ContainsAny(p, "\\\x00") {
-		return false
+// checkConvReq prüft Format, Bitrate, Modus, Titelzahl und die Sperre gegen dasselbe Format im
+// Ordner der Quelle.
+func checkConvReq(req *convReq) error {
+	if _, ok := convFormats[req.Format]; !ok {
+		return apiError{http.StatusBadRequest, "invalid_format"}
 	}
-	rest := p
-	for {
-		i := strings.IndexByte(rest, '{')
-		if i < 0 {
-			break
-		}
-		j := strings.IndexByte(rest[i:], '}')
-		if j < 0 {
-			return false
-		}
-		switch rest[i+1 : i+j] {
-		case "artist", "albumartist", "album", "track", "totaltracks", "title", "year", "disc", "genre", "name":
-		default:
-			return false
-		}
-		rest = rest[i+j+1:]
+	req.Bitrate = nearestBitrate(req.Bitrate)
+	switch req.Mode {
+	case "":
+		req.Mode = "single"
+	case "single", "all", "folder":
+	default:
+		return apiError{http.StatusBadRequest, "invalid_mode"}
 	}
-	if strings.Contains(rest, "}") {
-		return false
+	if len(req.Items) == 0 || len(req.Items) > maxConvItems {
+		return errBadRequest
 	}
-	parts := strings.Split(p, "/")
-	if len(parts) > 4 {
-		return false
-	}
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if part == "" || part == "." || part == ".." {
-			return false
-		}
-	}
-	return true
+	return convSameFolderCheck(*req)
 }
 
-// outputName setzt den Dateinamen aus Muster und Tags zusammen. Jeder Teil wird zu einem
-// gültigen Namen; fehlende Angaben werden leer, doppelte Trenner fallen weg.
-func outputName(pattern string, ts tagSet, srcName, ext string) string {
-	return outputNameOpts(pattern, ts, srcName, ext, true, 0)
-}
-
-// outputNameOpts wie outputName; pad füllt die Tracknummer auf (mindestens zwei Stellen, sonst so
-// viele wie total, die Titelzahl des Ordners), total ergibt auch {totaltracks}.
-func outputNameOpts(pattern string, ts tagSet, srcName, ext string, pad bool, total int) string {
-	artist := ts.Artist
-	if artist == "" {
-		artist = ts.AlbumArtist
-	}
-	albumArtist := ts.AlbumArtist
-	if albumArtist == "" {
-		albumArtist = ts.Artist
-	}
-	n, _ := strconv.Atoi(ts.Track)
-	track := formatTrackNumber(n, total, pad)
-	totalText := ""
-	if total > 0 {
-		totalText = strconv.Itoa(total)
-	}
-	title := ts.Title
-	if title == "" {
-		_, title = parseFileName(srcName)
-	}
-	year := ""
-	if y := yearOf(ts.Date); y > 0 {
-		year = strconv.Itoa(y)
-	}
-	r := strings.NewReplacer("{artist}", artist, "{albumartist}", albumArtist, "{album}", ts.Album,
-		"{track}", track, "{totaltracks}", totalText, "{title}", title, "{year}", year, "{disc}", ts.Disc, "{genre}", ts.Genre,
-		"{name}", strings.TrimSuffix(srcName, path.Ext(srcName)))
-	var parts []string
-	segs := strings.Split(strings.TrimSpace(pattern), "/")
-	for i, seg := range segs {
-		// Platzhalter dürfen keinen Schrägstrich ins Muster bringen.
-		v := r.Replace(seg)
-		v = strings.ReplaceAll(v, "/", "-")
-		v = tidyName(v)
-		fallback := "_"
-		if i == len(segs)-1 {
-			fallback = strings.TrimSuffix(srcName, path.Ext(srcName))
+// convSameFolderCheck: dasselbe Format im Ordner einer Quelle lehnt FerrumKix ab, in jedem Modus
+// (IsSameFormatInSourceFolder).
+func convSameFolderCheck(req convReq) error {
+	ext := convFormats[req.Format].ext
+	for _, it := range req.Items {
+		if it.Area == req.Area && parentDir(it.Path) == req.Dir && strings.EqualFold(path.Ext(it.Path), ext) {
+			return apiError{http.StatusBadRequest, "same_format_same_folder"}
 		}
-		v = files.SafeFileName(v, fallback)
-		if v == "" || v == "." || v == ".." || strings.HasPrefix(v, ".") {
-			v = "_" + v
-		}
-		parts = append(parts, v)
 	}
-	last := len(parts) - 1
-	parts[last] = truncateUTF8(parts[last], 200-len(ext)) + ext
-	return strings.Join(parts, "/")
-}
-
-// tidyName entfernt Trenner, die durch leere Platzhalter übrig bleiben ("01 - " oder " -  - ").
-func tidyName(s string) string {
-	s = strings.Join(strings.Fields(s), " ")
-	for {
-		t := strings.ReplaceAll(s, "- -", "-")
-		t = strings.ReplaceAll(t, "()", "")
-		t = strings.ReplaceAll(t, "[]", "")
-		t = strings.Join(strings.Fields(t), " ")
-		if t == s {
-			break
-		}
-		s = t
-	}
-	return strings.Trim(s, " -_.")
+	return nil
 }
 
 // handleConvertCreate legt einen Auftrag an.
@@ -263,37 +189,8 @@ func (m *Module) handleConvertCreate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	f, ok := convFormats[req.Format]
-	if !ok {
-		m.fail(w, apiError{http.StatusBadRequest, "invalid_format"})
-		return
-	}
-	if req.Quality == "" {
-		req.Quality = f.def
-	}
-	if _, ok := f.quality[req.Quality]; !ok {
-		m.fail(w, apiError{http.StatusBadRequest, "invalid_quality"})
-		return
-	}
-	if req.Pattern == "" {
-		req.Pattern = defaultPattern
-	}
-	// Muster im Stil von FerrumKix (%artist%) gehen ebenso.
-	req.Pattern = kixToBraces(req.Pattern)
-	if !validPattern(req.Pattern) {
-		m.fail(w, apiError{http.StatusBadRequest, "invalid_pattern"})
-		return
-	}
-	if len(req.Items) == 0 || len(req.Items) > maxConvItems {
-		m.fail(w, errBadRequest)
-		return
-	}
-	switch req.Mode {
-	case "":
-		req.Mode = "single"
-	case "single", "all", "folder":
-	default:
-		m.fail(w, apiError{http.StatusBadRequest, "invalid_mode"})
+	if err := checkConvReq(&req); err != nil {
+		m.fail(w, err)
 		return
 	}
 	u := userOf(r)
@@ -301,17 +198,14 @@ func (m *Module) handleConvertCreate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	pad := true
-	if req.PadTrack != nil {
-		pad = *req.PadTrack
-	}
-	if err := convSameFolderCheck(req); err != nil {
+	prefs, err := m.loadTagPrefs(r.Context(), u)
+	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	job := &convJob{Status: "queued", Format: req.Format, Quality: req.Quality, Area: req.Area, Dir: req.Dir,
-		Pattern: strings.TrimSpace(req.Pattern), Mode: req.Mode, Overwrite: req.Overwrite, PadTrack: pad,
-		Created: m.now().Unix(), user: u}
+	job := &convJob{Status: "queued", Format: req.Format, Bitrate: req.Bitrate, VBR: req.VBR, Area: req.Area,
+		Dir: req.Dir, Mode: req.Mode, Overwrite: req.Overwrite, Created: m.now().Unix(), user: u,
+		pattern: prefs.ConvPattern, padName: prefs.ConvPadTrack, padTag: prefs.PadTrack}
 	seen := map[string]bool{}
 	for _, it := range req.Items {
 		key := metaKey(it.Area, it.Path)
@@ -400,62 +294,157 @@ func (m *Module) setItem(j *convJob, i int, fn func(*convItem)) {
 	m.conv.mu.Unlock()
 }
 
-// runJob wandelt die Titel eines Auftrags nacheinander um; je Titel ein Platz der gemeinsamen
-// Grenze von zwei.
+// readItemTags liest die Tags aller Titel und liefert sie wie FerrumKix sortiert nach Disc,
+// Nummer und Pfad (ohne Groß/Klein). Nicht lesbare Titel behalten leere Tags.
+func (m *Module) readItemTags(ctx context.Context, u auth.User, items []convItem) []convItem {
+	out := append([]convItem(nil), items...)
+	for i := range out {
+		it := &out[i]
+		it.tags = tagSet{Extra: map[string]extraTag{}}
+		in, _, _, err := m.lib.OpenMedia(ctx, u, it.Area, it.Path)
+		if err != nil {
+			continue
+		}
+		if raw, _, err := m.rawTags(ctx, in); err == nil {
+			it.tags = tagSetFromRaw(raw)
+		}
+		in.Close()
+	}
+	sortConvItems(out)
+	return out
+}
+
+func sortConvItems(items []convItem) {
+	num := func(s string) int { n, _ := strconv.Atoi(s); return n }
+	sort.SliceStable(items, func(a, b int) bool {
+		x, y := items[a], items[b]
+		if dx, dy := num(x.tags.Disc), num(y.tags.Disc); dx != dy {
+			return dx < dy
+		}
+		if tx, ty := num(x.tags.Track), num(y.tags.Track); tx != ty {
+			return tx < ty
+		}
+		return strings.ToLower(x.Path) < strings.ToLower(y.Path)
+	})
+}
+
+// runJob arbeitet einen Auftrag ab: nach dem Modus Titel für Titel, je Ordner oder alles
+// zusammen. Der erste Fehler beendet den Lauf (wie in FerrumKix).
 func (m *Module) runJob(ctx context.Context, j *convJob) {
 	defer m.conv.wg.Done()
 	defer j.cancel()
+	m.conv.mu.Lock()
+	j.Status = "running"
+	items := append([]convItem(nil), j.Items...)
+	m.conv.mu.Unlock()
+	sorted := m.readItemTags(ctx, j.user, items)
+	m.conv.mu.Lock()
+	j.Items = sorted
+	m.conv.mu.Unlock()
+	var err error
 	for _, group := range convGroups(j) {
 		if ctx.Err() != nil {
 			break
 		}
-		if len(group) == 1 && j.Mode == "single" {
-			m.runItem(ctx, j, group[0])
-			continue
+		if j.Mode == "single" {
+			err = m.runItem(ctx, j, group[0])
+		} else {
+			err = m.runMerged(ctx, j, group)
 		}
-		m.runMerged(ctx, j, group)
+		if err != nil {
+			break
+		}
 	}
-	m.finishJob(ctx, j)
+	m.finishJob(ctx, j, err)
 }
 
-// runItem wandelt einen Titel um (ein Platz der gemeinsamen Grenze von zwei).
-func (m *Module) runItem(ctx context.Context, j *convJob, i int) {
+// convGroups teilt die Titel eines Auftrags nach dem Modus in Gruppen (Stellen in j.Items).
+func convGroups(j *convJob) [][]int {
+	switch j.Mode {
+	case "all":
+		g := make([]int, len(j.Items))
+		for i := range j.Items {
+			g[i] = i
+		}
+		return [][]int{g}
+	case "folder":
+		var out [][]int
+		at := map[string]int{}
+		for i, it := range j.Items {
+			k := strconv.FormatInt(it.Area, 10) + ":" + parentDir(it.Path)
+			if n, ok := at[k]; ok {
+				out[n] = append(out[n], i)
+				continue
+			}
+			at[k] = len(out)
+			out = append(out, []int{i})
+		}
+		return out
+	}
+	out := make([][]int, len(j.Items))
+	for i := range j.Items {
+		out[i] = []int{i}
+	}
+	return out
+}
+
+// folderCount ist die Zahl der Titel des Auftrags im Ordner von p (Stellenzahl der Nummer und
+// %totaltracks%, wie in FerrumKix je Album gezählt).
+func (j *convJob) folderCount(area int64, p string) int {
+	dir := parentDir(p)
+	n := 0
+	for _, it := range j.Items {
+		if it.Area == area && parentDir(it.Path) == dir {
+			n++
+		}
+	}
+	return n
+}
+
+// acquire nimmt einen Platz der gemeinsamen Grenze von zwei ffmpeg.
+func (m *Module) acquire(ctx context.Context) bool {
 	select {
 	case m.conv.sem <- struct{}{}:
+		return true
 	case <-ctx.Done():
+		return false
 	}
-	if ctx.Err() != nil {
-		return
+}
+
+// runItem wandelt einen Titel um.
+func (m *Module) runItem(ctx context.Context, j *convJob, i int) error {
+	if !m.acquire(ctx) {
+		return ctx.Err()
 	}
-	m.conv.mu.Lock()
-	j.Status = "running"
-	j.Items[i].Status = "running"
-	m.conv.mu.Unlock()
+	m.setItem(j, i, func(it *convItem) { it.Status = "running" })
 	out, err := m.convertOne(ctx, j, i)
 	<-m.conv.sem
-	m.setItem(j, i, func(it *convItem) {
-		switch {
-		case err == nil:
-			it.Status, it.Progress, it.Output = "done", 1, out
-		case ctx.Err() != nil:
-			it.Status = "canceled"
-		default:
-			it.Status = "failed"
-			it.Error = convErrorCode(err)
-		}
-	})
+	m.setItem(j, i, func(it *convItem) { setItemResult(it, out, err, ctx) })
 	if err != nil && ctx.Err() == nil {
 		m.log.Warn("music convert", "job", j.ID, "error", err)
+	}
+	return err
+}
+
+func setItemResult(it *convItem, out string, err error, ctx context.Context) {
+	switch {
+	case err == nil:
+		it.Status, it.Output = "done", out
+	case ctx.Err() != nil:
+		it.Status = "canceled"
+	default:
+		it.Status = "failed"
+		it.Error = convErrorCode(err)
 	}
 }
 
 // finishJob setzt den Endstand und meldet ihn (Glocke und Push).
-func (m *Module) finishJob(ctx context.Context, j *convJob) {
+func (m *Module) finishJob(ctx context.Context, j *convJob, runErr error) {
 	m.conv.mu.Lock()
 	done, failed := 0, 0
 	for i := range j.Items {
 		switch j.Items[i].Status {
-		case "queued", "running":
+		case "running":
 			j.Items[i].Status = "canceled"
 		case "done":
 			done++
@@ -464,24 +453,26 @@ func (m *Module) finishJob(ctx context.Context, j *convJob) {
 		}
 	}
 	switch {
-	case ctx.Err() != nil && done+failed < len(j.Items):
-		j.Status = "canceled"
-	case failed > 0:
+	case runErr != nil && ctx.Err() == nil:
 		j.Status = "failed"
+		j.Error = convErrorCode(runErr)
+		j.Detail = convDetail(runErr)
+	case ctx.Err() != nil && done < len(j.Items):
+		j.Status = "canceled"
 	default:
 		j.Status = "done"
 	}
 	j.Finished = m.now().Unix()
-	status, uid, dir := j.Status, j.user.ID, j.Dir
+	status, uid, dir, id := j.Status, j.user.ID, j.Dir, j.ID
 	m.conv.mu.Unlock()
 	if status == "canceled" || m.notifier == nil {
 		return
 	}
 	kind := "music_convert_done"
 	body := strconv.Itoa(done)
-	if failed > 0 {
+	if status == "failed" {
 		kind = "music_convert_failed"
-		body = strconv.Itoa(done) + "|" + strconv.Itoa(failed)
+		body = strconv.Itoa(done) + "|" + strconv.Itoa(max(1, failed))
 	}
 	title := path.Base(dir)
 	if dir == "" {
@@ -490,7 +481,8 @@ func (m *Module) finishJob(ctx context.Context, j *convJob) {
 	// Eigener Kontext: der Auftrag ist fertig, der Hinweis soll auch beim Beenden noch hinaus.
 	nctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := m.notifier.Create(nctx, uid, kind, title, body, "/music?tab=conversions"); err != nil {
+	link := "/music?tab=convert&job=" + strconv.FormatInt(id, 10)
+	if err := m.notifier.Create(nctx, uid, kind, title, body, link); err != nil {
 		m.log.Warn("music convert notify", "error", err)
 	}
 }
@@ -499,8 +491,113 @@ func convErrorCode(err error) string {
 	if status, code := files.MediaErrorStatus(err); status != http.StatusInternalServerError && code != "" {
 		return code
 	}
+	var ae apiError
+	if errors.As(err, &ae) {
+		return ae.code
+	}
 	return "convert_failed"
 }
+
+// convDetail ist die letzte Zeile der Meldung von ffmpeg (FerrumKix zeigt sie in der
+// Statuszeile). Sie nennt nur Dateideskriptoren, keine Pfade.
+func convDetail(err error) string {
+	var fe ffmpegError
+	if !errors.As(err, &fe) {
+		return ""
+	}
+	lines := strings.Split(strings.TrimSpace(fe.stderr), "\n")
+	return truncateUTF8(strings.TrimSpace(lines[len(lines)-1]), 300)
+}
+
+type ffmpegError struct {
+	err    error
+	stderr string
+}
+
+func (e ffmpegError) Error() string { return "ffmpeg: " + e.err.Error() + ": " + e.stderr }
+
+// --- Namen wie FerrumKix ---
+
+// convValues sind die Werte eines Titels für Muster und Tags (FileTagValues in FerrumKix): der
+// Titel fällt auf den Dateinamen ohne Endung zurück, die Titelzahl ist die des Ordners im Lauf.
+func convValues(it convItem, total int) kixValues {
+	v := valuesOf(it.tags, total)
+	v.Artist = strings.TrimSpace(v.Artist)
+	if strings.TrimSpace(v.Title) == "" {
+		v.Title = strings.TrimSuffix(it.Name, path.Ext(it.Name))
+	}
+	return v
+}
+
+// convOutputName ist der Dateiname eines umgewandelten Titels (OutputFileName in FerrumKix): das
+// Muster des Konverters, Reste leerer Platzhalter ("- -") entfernt; bleibt nichts, dann Nummer
+// und Anzeigetitel ("Artist - Titel").
+func convOutputName(pattern string, it convItem, total int, pad bool, ext string) string {
+	v := convValues(it, total)
+	name := kixBuildName(normalizeNamePattern(pattern, defaultConvNamePattern), v, pad)
+	for strings.Contains(name, "- -") {
+		name = strings.ReplaceAll(name, "- -", "-")
+	}
+	name = strings.TrimSpace(strings.Trim(strings.TrimSpace(name), "-_."))
+	if name == "" {
+		display := strings.TrimSuffix(it.Name, path.Ext(it.Name))
+		if t := strings.TrimSpace(it.tags.Title); t != "" {
+			display = t
+			if a := strings.TrimSpace(it.tags.Artist); a != "" {
+				display = a + " - " + t
+			}
+		}
+		if v.Track > 0 {
+			display = formatTrackNumber(v.Track, total, pad) + " - " + display
+		}
+		name = display
+	}
+	return files.SafeFileName(truncateUTF8(name, 200-len(ext)), "Titel") + ext
+}
+
+// mergedName ist der Name einer zusammengeführten Datei: Album des ersten Titels, sonst der
+// Ordnername, sonst "Zusammengeführt" (wie FerrumKix).
+func mergedName(first convItem, ext string) string {
+	stem := strings.TrimSpace(first.tags.Album)
+	if stem == "" {
+		stem = path.Base(parentDir(first.Path))
+	}
+	if stem == "" || stem == "." || stem == "/" {
+		stem = "Zusammengeführt"
+	}
+	return files.SafeFileName(truncateUTF8(stem, 200-len(ext)), "Titel") + ext
+}
+
+// metadataArgs setzt die Tags wie AddMetadata in FerrumKix: nur Felder mit Wert, die Nummer mit
+// der Auffüllung der Tag-Einstellung (ohne Gesamtzahl).
+func metadataArgs(v kixValues, it convItem, total int, padTag bool) []string {
+	var args []string
+	add := func(k, val string) {
+		val = strings.TrimSpace(strings.Map(func(r rune) rune {
+			if r < 0x20 || r == 0x7f {
+				return ' '
+			}
+			return r
+		}, val))
+		if val != "" {
+			args = append(args, "-metadata", k+"="+val)
+		}
+	}
+	add("title", it.tags.Title)
+	add("artist", it.tags.Artist)
+	add("album", it.tags.Album)
+	add("album_artist", it.tags.AlbumArtist)
+	if v.Track > 0 {
+		add("track", formatTrackNumber(v.Track, total, padTag))
+	}
+	if v.Year > 0 {
+		add("date", strconv.Itoa(v.Year))
+	}
+	add("genre", it.tags.Genre)
+	return args
+}
+
+// --- Umwandeln ---
 
 // convertOne wandelt einen Titel um und gibt den Pfad der neuen Datei zurück.
 func (m *Module) convertOne(ctx context.Context, j *convJob, i int) (string, error) {
@@ -509,104 +606,98 @@ func (m *Module) convertOne(ctx context.Context, j *convJob, i int) (string, err
 	}
 	it := j.Items[i]
 	f := convFormats[j.Format]
-	in, _, mf, err := m.lib.OpenMedia(ctx, j.user, it.Area, it.Path)
+	in, _, _, err := m.lib.OpenMedia(ctx, j.user, it.Area, it.Path)
 	if err != nil {
 		return "", err
 	}
 	defer in.Close()
-	raw, hasCover, err := m.rawTags(ctx, in)
-	if err != nil {
-		return "", err
-	}
-	ts := tagSetFromRaw(raw)
-	// Programmangaben der Quelle passen nicht zur neuen Datei.
-	for k := range ts.Extra {
-		if k == "encoder" || k == "encoded_by" || k == "itunsmpb" || k == "itunnorm" || strings.HasPrefix(k, "r128_") {
-			delete(ts.Extra, k)
-		}
-	}
-	duration := 0.0
-	if pr, err := m.probe(ctx, in); err == nil {
-		duration = pr.Duration
-	}
-	var cover []byte
-	if hasCover {
-		if data, _, err := m.cover(ctx, in); err == nil {
-			cover = data
-		}
-	}
-	total := j.folderCount(it.Path)
-	name := outputNameOpts(j.Pattern, ts, mf.Name, f.ext, j.PadTrack, total)
-	if j.PadTrack {
-		ts.trackDigits = len(formatTrackNumber(max(1, total), total, true))
-	}
-	write := func(out *os.File) error {
-		return m.runConvert(ctx, in, out, f, j.Quality, ts, cover, duration, func(p float64) {
-			m.setItem(j, i, func(it *convItem) { it.Progress = p })
-		})
-	}
-	return m.writeOutput(ctx, j, name, write)
+	total := j.folderCount(it.Area, it.Path)
+	v := convValues(it, total)
+	name := convOutputName(j.pattern, it, total, j.padName, f.ext)
+	meta := metadataArgs(v, it, total, j.padTag)
+	return m.writeOutput(ctx, j, name, func(out *os.File) error {
+		args := []string{"-nostats", "-v", "error", "-i", toolInput, "-map_metadata", "0", "-map", "0:a:0"}
+		args = append(args, meta...)
+		return m.runFfmpeg(ctx, args, j, []*os.File{in, out}, toolOutput)
+	})
 }
 
-// writeOutput legt die Zieldatei an; mit Overwrite ersetzt sie eine vorhandene (die alte
-// Fassung kommt in den Papierkorb), sonst bekommt sie einen freien Namen.
-func (m *Module) writeOutput(ctx context.Context, j *convJob, name string, write func(out *os.File) error) (string, error) {
-	if j.Overwrite {
-		p := path.Join(j.Dir, name)
-		if m.lib.MediaExists(ctx, j.user, j.Area, p) {
-			if _, err := m.lib.ReplaceMedia(ctx, j.user, j.Area, p, func(_, out *os.File) error { return write(out) }); err != nil {
-				return "", err
-			}
-			return p, nil
-		}
+// runMerged führt die Titel einer Gruppe zu einer Datei zusammen.
+func (m *Module) runMerged(ctx context.Context, j *convJob, group []int) error {
+	if !m.acquire(ctx) {
+		return ctx.Err()
 	}
-	return m.lib.CreateMedia(ctx, j.user, j.Area, j.Dir, name, write)
+	for _, i := range group {
+		m.setItem(j, i, func(it *convItem) { it.Status = "running" })
+	}
+	out, err := m.convertMerged(ctx, j, group)
+	<-m.conv.sem
+	for _, i := range group {
+		m.setItem(j, i, func(it *convItem) { setItemResult(it, out, err, ctx) })
+	}
+	if err != nil && ctx.Err() == nil {
+		m.log.Warn("music convert merge", "job", j.ID, "error", err)
+	}
+	return err
 }
 
-// runConvert ruft ffmpeg auf und meldet den Fortschritt aus -progress (out_time_us gegen die
-// Dauer).
-func (m *Module) runConvert(ctx context.Context, in, out *os.File, f convFormat, quality string, ts tagSet, cover []byte, duration float64, progress func(float64)) error {
+// convertMerged hängt die Titel mit dem concat-Filter von ffmpeg aneinander. Die Tags kommen wie
+// in FerrumKix aus der ersten Quelle (-map_metadata 0), ein Cover geht nicht mit.
+func (m *Module) convertMerged(ctx context.Context, j *convJob, group []int) (string, error) {
+	if runtime.GOOS != "linux" {
+		return "", errors.New("ffmpeg only on linux")
+	}
+	if len(group) > maxMergeInputs {
+		return "", apiError{http.StatusRequestEntityTooLarge, "too_many_tracks"}
+	}
+	f := convFormats[j.Format]
+	var inputs []*os.File
+	defer func() {
+		for _, in := range inputs {
+			in.Close()
+		}
+	}()
+	for _, i := range group {
+		it := j.Items[i]
+		in, _, _, err := m.lib.OpenMedia(ctx, j.user, it.Area, it.Path)
+		if err != nil {
+			return "", err
+		}
+		inputs = append(inputs, in)
+	}
+	name := mergedName(j.Items[group[0]], f.ext)
+	n := len(inputs)
+	return m.writeOutput(ctx, j, name, func(out *os.File) error {
+		args := []string{"-nostats", "-v", "error"}
+		var filter strings.Builder
+		for i := range inputs {
+			args = append(args, "-i", "/proc/self/fd/"+strconv.Itoa(3+i))
+			fmt.Fprintf(&filter, "[%d:a:0]", i)
+		}
+		fmt.Fprintf(&filter, "concat=n=%d:v=0:a=1[a]", n)
+		args = append(args, "-filter_complex", filter.String(), "-map", "[a]", "-map_metadata", "0")
+		files := append(append([]*os.File{}, inputs...), out)
+		return m.runFfmpeg(ctx, args, j, files, "/proc/self/fd/"+strconv.Itoa(3+n))
+	})
+}
+
+// runFfmpeg hängt Kodierer, Format und Ziel an und ruft ffmpeg auf.
+func (m *Module) runFfmpeg(ctx context.Context, args []string, j *convJob, extra []*os.File, target string) error {
 	ctx, cancel := context.WithTimeout(ctx, convTimeout)
 	defer cancel()
-	picture := ""
-	if cover != nil && !f.cover {
-		mime := sniffImage(cover)
-		if mime != "" {
-			w, h := imageSize(cover)
-			picture = pictureBlock(cover, mime, w, h)
-		}
-	}
-	args := []string{"-nostats", "-v", "error", "-i", toolInput, "-f", "ffmetadata", "-i", "pipe:0",
-		"-map", "0:a:0"}
-	if cover != nil && f.cover {
-		args = append(args, "-map", "0:v:0?", "-c:v", "copy", "-disposition:v:0", "attached_pic")
-	}
-	args = append(args, f.quality[quality]...)
-	args = append(args, "-map_metadata", "1", "-map_metadata:s:a", "1")
-	if f.muxer == "mp3" {
-		args = append(args, "-id3v2_version", "4")
-	}
-	args = append(args, "-fflags", "+bitexact", "-progress", "pipe:1", "-f", f.muxer, "-y", toolOutput)
+	args = append(args, codecArgs(j.Format, j.Bitrate, j.VBR)...)
+	args = append(args, "-f", convFormats[j.Format].muxer, "-y", target)
 	cmd := exec.CommandContext(ctx, m.ffmpeg, args...)
-	cmd.ExtraFiles = []*os.File{in, out}
-	cmd.Stdin = strings.NewReader(buildMeta(ts, f.tags, 0, picture))
+	cmd.ExtraFiles = extra
 	var stderr bytes.Buffer
 	cmd.Stderr = &capWriter{b: &stderr, n: 4096}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	readProgress(stdout, duration, progress)
-	if err := cmd.Wait(); err != nil {
+	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("ffmpeg convert: %w: %s", err, strings.TrimSpace(stderr.String()))
+		return ffmpegError{err: err, stderr: strings.TrimSpace(stderr.String())}
 	}
-	st, err := out.Stat()
+	st, err := extra[len(extra)-1].Stat()
 	if err != nil {
 		return err
 	}
@@ -616,36 +707,65 @@ func (m *Module) runConvert(ctx context.Context, in, out *os.File, f convFormat,
 	return nil
 }
 
-// readProgress wertet die Zeilen von "-progress pipe:1" aus.
-func readProgress(r io.Reader, duration float64, progress func(float64)) {
-	sc := bufio.NewScanner(r)
-	last := -1.0
-	for sc.Scan() {
-		k, v, ok := strings.Cut(sc.Text(), "=")
-		if !ok {
-			continue
-		}
-		switch k {
-		case "out_time_us", "out_time_ms": // beide in Mikrosekunden
-			us, err := strconv.ParseFloat(v, 64)
-			if err != nil || duration <= 0 {
-				continue
+// writeOutput legt die Zieldatei an; mit Overwrite ersetzt sie eine vorhandene in der Datei
+// selbst (wie FerrumKix, ohne Papierkorb), sonst bekommt sie einen freien Namen ("Name (2)").
+func (m *Module) writeOutput(ctx context.Context, j *convJob, name string, write func(out *os.File) error) (string, error) {
+	if j.Overwrite {
+		p := path.Join(j.Dir, name)
+		if m.lib.MediaExists(ctx, j.user, j.Area, p) {
+			if _, err := m.lib.OverwriteMedia(ctx, j.user, j.Area, p, func(_, out *os.File) error { return write(out) }); err != nil {
+				return "", err
 			}
-			p := us / 1e6 / duration
-			if p > 0.99 {
-				p = 0.99
-			}
-			if p >= 0 && p-last >= 0.01 {
-				last = p
-				progress(p)
-			}
-		case "progress":
-			if v == "end" {
-				progress(1)
-			}
+			return p, nil
 		}
 	}
-	io.Copy(io.Discard, r)
+	return m.lib.CreateMedia(ctx, j.user, j.Area, j.Dir, name, write)
+}
+
+// --- Wege ---
+
+// handleConvertCheck nennt vor dem Start die Zieldateien, die es schon gibt (FerrumKix fragt
+// dann einmal für den ganzen Lauf: alle überschreiben oder abbrechen).
+func (m *Module) handleConvertCheck(w http.ResponseWriter, r *http.Request) {
+	var req convReq
+	if err := readJSON(w, r, &req, 1<<20); err != nil {
+		m.fail(w, err)
+		return
+	}
+	if err := checkConvReq(&req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	u := userOf(r)
+	ctx := r.Context()
+	prefs, err := m.loadTagPrefs(ctx, u)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	j := &convJob{Mode: req.Mode, Dir: req.Dir, user: u}
+	for _, it := range req.Items {
+		j.Items = append(j.Items, convItem{Area: it.Area, Path: it.Path, Name: path.Base(it.Path)})
+	}
+	j.Items = m.readItemTags(ctx, u, j.Items)
+	f := convFormats[req.Format]
+	seen := map[string]bool{}
+	existing := []string{}
+	for _, group := range convGroups(j) {
+		it := j.Items[group[0]]
+		var name string
+		if req.Mode == "single" {
+			name = convOutputName(prefs.ConvPattern, it, j.folderCount(it.Area, it.Path), prefs.ConvPadTrack, f.ext)
+		} else {
+			name = mergedName(it, f.ext)
+		}
+		p := path.Join(req.Dir, name)
+		if !seen[p] && m.lib.MediaExists(ctx, u, req.Area, p) {
+			existing = append(existing, p)
+		}
+		seen[p] = true
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"existing": existing})
 }
 
 // handleConvertList liefert die eigenen Aufträge, neueste zuerst.
@@ -668,6 +788,21 @@ func (m *Module) handleConvertList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"jobs": out, "active": active})
+}
+
+// handleConvertGet liefert einen eigenen Auftrag (die Seite des Konverters verfolgt ihn).
+func (m *Module) handleConvertGet(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	u := userOf(r)
+	m.conv.mu.Lock()
+	defer m.conv.mu.Unlock()
+	for _, j := range m.conv.jobs {
+		if j.ID == id && j.user.ID == u.ID {
+			writeJSON(w, http.StatusOK, j.snapshot())
+			return
+		}
+	}
+	writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
 }
 
 // handleConvertCancel bricht einen eigenen Auftrag ab; ein beendeter wird aus der Liste entfernt.
@@ -705,24 +840,4 @@ func (m *Module) handleConvertClear(w http.ResponseWriter, r *http.Request) {
 	m.conv.jobs = keep
 	m.conv.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
-}
-
-// handleConvertFormats nennt Formate und Stufen samt Vorgabe für die Oberfläche.
-func (m *Module) handleConvertFormats(w http.ResponseWriter, r *http.Request) {
-	type fmtView struct {
-		ID      string   `json:"id"`
-		Quality []string `json:"quality"`
-		Default string   `json:"default"`
-	}
-	order := map[string][]string{
-		"mp3":  {"v0", "v2", "v4", "cbr320", "cbr256", "cbr192", "cbr128"},
-		"flac": {"0", "1", "2", "3", "4", "5", "6", "7", "8"},
-		"ogg":  {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"},
-		"opus": {"96", "128", "160", "192", "256"},
-	}
-	var out []fmtView
-	for _, id := range []string{"mp3", "flac", "ogg", "opus"} {
-		out = append(out, fmtView{ID: id, Quality: order[id], Default: convFormats[id].def})
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"formats": out, "pattern": defaultConvNamePattern})
 }

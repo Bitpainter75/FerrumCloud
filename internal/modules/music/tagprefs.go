@@ -13,10 +13,11 @@ import (
 	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 )
 
-// Einstellungen für Tags und Umwandeln je Konto, mit denselben Vorgaben wie FerrumKix (Patricks
-// Desktop-Player): Kantenlänge und JPEG-Güte des Covers, Dateiname nach dem Taggen, Album
-// Artist folgt Artist, Album-Sortierung folgt Jahr, übrige Tags entfernen, Tracknummer auffüllen,
-// Genre-Vorgaben; für das Umwandeln Format, Bitrate, VBR, Modus, Dateiname und Auffüllen.
+// Einstellungen für Tags und Konvertieren je Konto, mit denselben Werten und Vorgaben wie
+// FerrumKix (AppSettingsService): Kantenlänge und JPEG-Güte des Covers (die Güte hat wie dort
+// kein Feld in der Oberfläche), Album Artist folgt Artist, Album-Sortierung folgt Jahr, übrige
+// Tags entfernen, Tracknummer auffüllen, Dateiname beim Taggen, Genre-Vorgaben; für den
+// Konverter Standardformat, Bitrate, VBR, Modus (ebenfalls ohne Feld), Dateiname und Auffüllen.
 // Gespeichert ohne Migration als JSON in settings unter music.tagprefs.<Konto> mit dem
 // Anlagezeitpunkt des Kontos (wie die Musikordner): eine wiederverwendete Kontonummer erbt nichts.
 
@@ -27,7 +28,7 @@ const (
 	maxGenreLen            = 100
 )
 
-// convBitrates sind die Bitraten, unter denen das Umwandeln wählen lässt (wie FerrumKix).
+// convBitrates sind die Bitraten, unter denen der Konverter wählen lässt (wie FerrumKix).
 var convBitrates = []int{128, 192, 256, 320}
 
 // tagPrefs sind die Einstellungen eines Kontos.
@@ -35,7 +36,6 @@ type tagPrefs struct {
 	CoverSize          int      `json:"coverSize"`
 	CoverQuality       int      `json:"coverQuality"`
 	NamePattern        string   `json:"namePattern"`
-	RenameFiles        bool     `json:"renameFiles"`
 	AlbumArtistFollows bool     `json:"albumArtistFollows"`
 	AlbumSortFollows   bool     `json:"albumSortFollows"`
 	RemoveOther        bool     `json:"removeOther"`
@@ -51,7 +51,7 @@ type tagPrefs struct {
 
 func defaultTagPrefs() tagPrefs {
 	return tagPrefs{
-		CoverSize: 800, CoverQuality: 95, NamePattern: defaultTagNamePattern, RenameFiles: true,
+		CoverSize: 800, CoverQuality: 95, NamePattern: defaultTagNamePattern,
 		AlbumArtistFollows: true, AlbumSortFollows: true, RemoveOther: true, PadTrack: true,
 		Genres: []string{}, ConvFormat: "mp3", ConvBitrate: 192, ConvMode: "single",
 		ConvPattern: defaultConvNamePattern, ConvPadTrack: true,
@@ -171,8 +171,10 @@ func (m *Module) handleTagPrefsPut(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	// Wie FerrumKix nimmt das Muster jeden Text; was im Dateinamen nicht stehen darf, ersetzt
+	// erst das Benennen.
 	for _, pat := range []string{p.NamePattern, p.ConvPattern} {
-		if strings.TrimSpace(pat) != "" && !validKixPattern(normalizeNamePattern(pat, "x")) {
+		if len(pat) > 300 || strings.ContainsRune(pat, 0) {
 			m.fail(w, apiError{http.StatusBadRequest, "invalid_pattern"})
 			return
 		}
@@ -191,20 +193,10 @@ func (m *Module) handleTagPrefsPut(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"prefs": p, "defaults": defaultTagPrefs()})
 }
 
-// --- Muster im Stil von FerrumKix (%artist%) ---
+// --- Dateinamen nach Muster wie FerrumKix (TagWriteService.BuildFileName) ---
 
 // kixPlaceholders sind die Platzhalter der Dateinamen (Schreibweise wie in FerrumKix).
 var kixPlaceholders = []string{"artist", "albumartist", "album", "title", "track", "totaltracks", "disc", "year", "genre"}
-
-// kixToBraces übersetzt ein Muster mit %name% in die Schreibweise {name} des Umwandelns. Ein
-// unbekannter Name bleibt als Text stehen (wie in FerrumKix).
-func kixToBraces(p string) string {
-	p = numFunction.ReplaceAllString(p, "$1")
-	for _, n := range kixPlaceholders {
-		p = replaceFold(p, "%"+n+"%", "{"+n+"}")
-	}
-	return p
-}
 
 // replaceFold ersetzt old ohne Rücksicht auf Groß- und Kleinschreibung.
 func replaceFold(s, old, repl string) string {
@@ -221,12 +213,6 @@ func replaceFold(s, old, repl string) string {
 		b.WriteString(repl)
 		s, lo = s[i+len(old):], lo[i+len(old):]
 	}
-}
-
-// validKixPattern prüft ein Muster mit %name% oder {name}: Platzhalter in geschweiften Klammern
-// müssen bekannt sein, höchstens vier Teile, keine leeren Teile.
-func validKixPattern(p string) bool {
-	return validPattern(kixToBraces(p))
 }
 
 // formatTrackNumber setzt die Tracknummer wie FerrumKix: mit Auffüllen mindestens zwei Stellen,
@@ -246,43 +232,49 @@ func formatTrackNumber(n, total int, pad bool) string {
 	return s
 }
 
-// kixFileName setzt den Dateinamen (ohne Endung) nach dem Taggen wie FerrumKix: Platzhalter
-// füllen, unzulässige Zeichen zu Leerzeichen, doppelte Leerzeichen zusammen, Trenner am Rand weg.
-// Ein leeres Ergebnis heißt: nicht umbenennen.
-func kixFileName(pattern string, ts tagSet, total int, pad bool) string {
-	n, _ := strconv.Atoi(ts.Track)
-	year := ""
-	if y := yearOf(ts.Date); y > 0 {
-		year = strconv.Itoa(y)
+// kixBuildName setzt ein Muster in einen Dateinamen ohne Endung um (BuildFileName in
+// FerrumKix): Platzhalter ohne Rücksicht auf Groß/Klein füllen, ein unbekannter bleibt als Text
+// stehen; fehlende Zahlen sind leer statt 0. Danach Sanitize: unzulässige Zeichen zu
+// Leerzeichen, doppelte Leerzeichen zusammen, Trenner (-, _, .) am Rand weg. Als unzulässig gilt
+// hier der Satz von Windows, damit die Namen auch auf Freigaben des NAS gültig sind.
+func kixBuildName(pattern string, v kixValues, pad bool) string {
+	itoa := func(n int) string {
+		if n <= 0 {
+			return ""
+		}
+		return strconv.Itoa(n)
 	}
-	totalText := ""
-	if total > 0 {
-		totalText = strconv.Itoa(total)
-	}
-	genre := strings.TrimSpace(strings.NewReplacer("//", " ", "/", " ").Replace(ts.Genre))
 	vals := map[string]string{
-		"artist": ts.Artist, "albumartist": ts.AlbumArtist, "album": ts.Album, "title": ts.Title,
-		"track": formatTrackNumber(n, total, pad), "totaltracks": totalText, "disc": digitsOnly(ts.Disc),
-		"year": year, "genre": genre,
+		"artist": v.Artist, "albumartist": v.AlbumArtist, "album": v.Album, "title": v.Title,
+		"genre": singleGenre(v.Genre), "track": formatTrackNumber(v.Track, v.TotalTracks, pad),
+		"totaltracks": itoa(v.TotalTracks), "disc": itoa(v.Disc), "year": itoa(v.Year),
 	}
 	text := numFunction.ReplaceAllString(pattern, "$1")
 	for _, k := range kixPlaceholders {
 		text = replaceFold(text, "%"+k+"%", strings.TrimSpace(vals[k]))
 	}
 	text = strings.Map(func(r rune) rune {
-		if r < 0x20 || strings.ContainsRune(`/\:*?"<>|`, r) {
+		if r < 0x20 || r == 0x7f || strings.ContainsRune(`/\:*?"<>|`, r) {
 			return ' '
 		}
 		return r
 	}, text)
-	text = strings.Join(strings.Fields(text), " ")
-	for {
-		t := strings.Trim(strings.TrimSpace(text), "-_.")
-		t = strings.TrimSpace(t)
-		if t == text {
-			break
-		}
-		text = t
+	for strings.Contains(text, "  ") {
+		text = strings.ReplaceAll(text, "  ", " ")
 	}
+	text = strings.TrimSpace(strings.Trim(strings.TrimSpace(text), "-_."))
 	return truncateUTF8(text, 200)
+}
+
+// valuesOf macht aus gelesenen Tags die Werte für ein Muster.
+func valuesOf(ts tagSet, total int) kixValues {
+	track, _ := strconv.Atoi(ts.Track)
+	disc, _ := strconv.Atoi(ts.Disc)
+	return kixValues{Artist: ts.Artist, AlbumArtist: ts.AlbumArtist, Album: ts.Album, Genre: ts.Genre,
+		AlbumSort: ts.AlbumSort, Title: ts.Title, Year: yearOf(ts.Date), Disc: disc, Track: track, TotalTracks: total}
+}
+
+// kixFileName ist der Dateiname (ohne Endung) nach dem Taggen; leer heißt: nicht umbenennen.
+func kixFileName(pattern string, ts tagSet, total int, pad bool) string {
+	return kixBuildName(normalizeNamePattern(pattern, defaultTagNamePattern), valuesOf(ts, total), pad)
 }

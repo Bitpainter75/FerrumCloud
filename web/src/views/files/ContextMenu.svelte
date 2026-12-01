@@ -43,7 +43,7 @@
       {:else if it.href}
         <a class="item" class:danger={it.danger} href={it.href} role="menuitem" onclick={onclose}><Icon name={it.icon} size={18} /><span>{it.label}</span></a>
       {:else}
-        <button class="item" class:danger={it.danger} role="menuitem" onclick={() => { onclose(); it.action() }}><Icon name={it.icon} size={18} /><span>{it.label}</span></button>
+        <button class="item" class:danger={it.danger} role="menuitem" disabled={it.disabled} onclick={() => { onclose(); it.action() }}><Icon name={it.icon} size={18} /><span>{it.label}</span></button>
       {/if}
     {/each}
   </div>
@@ -103,6 +103,11 @@
 
   .sheet .item {
     padding: 13px 12px;
+  }
+
+  .item:disabled {
+    opacity: 0.45;
+    pointer-events: none;
   }
 
   .item:hover {

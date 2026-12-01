@@ -1,17 +1,18 @@
 <script>
-  // Umwandlungen des Kontos: je Auftrag Format, Ziel und Fortschritt je Titel, Abbrechen und
-  // Entfernen. Solange etwas läuft, fragt die Liste jede Sekunde nach. Fertige Dateien lassen sich
-  // wie in FerrumKix gleich in die Warteschlange nehmen.
+  // Konvertierungen des Kontos. Anders als in FerrumKix laufen sie auf dem Server weiter, wenn die
+  // Seite des Konverters verlassen wird; hier stehen sie mit Format, Stand je Titel, Abbrechen und
+  // Entfernen, ein Klick auf den Auftrag öffnet ihn wieder im Konverter. Solange etwas läuft,
+  // fragt die Liste jede Sekunde nach.
   import { onMount, onDestroy } from 'svelte'
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { routeFor, parentPath } from '../../lib/files.js'
-  import { getConversions, cancelConversion, clearConversions, jobProgress, trackFromFile } from '../../lib/music.js'
+  import { getConversions, cancelConversion, clearConversions, trackFromFile, jobOutputs } from '../../lib/music.js'
+  import { convStatus } from '../../lib/musickix.js'
   import { enqueue } from '../../lib/player.svelte.js'
 
-  // Fertige Dateien eines Auftrags (zusammengeführte nur einmal).
-  const outputs = (j) => [...new Set(j.items.filter((it) => it.status === 'done' && it.output).map((it) => it.output))]
+  const outputs = jobOutputs
 
   let jobs = $state([])
   let error = $state('')
@@ -80,10 +81,10 @@
           <Icon name={open.has(j.id) ? 'chevron-down' : 'chevron-right'} size={16} />
         </button>
         <div class="grow">
-          <strong>{t('convert.fmt.' + j.format)}</strong>
-          {#if j.mode && j.mode !== 'single'}<span class="dim small">{t('convert.mode.' + j.mode)}</span>{/if}
+          <button class="link" onclick={() => navigate('/music?tab=convert&job=' + j.id)}><strong>{t('conv.fmt.' + j.format)}</strong></button>
+          {#if j.mode && j.mode !== 'single'}<span class="dim small">{t('conv.mode.' + j.mode)}</span>{/if}
           <span class="dim small">{t('convert.jobInfo', { n: j.items.length, done: c.done })}{c.failed ? ', ' + t('convert.failedCount', { n: c.failed }) : ''}</span>
-          <div class="bar"><span style="width: {Math.round(jobProgress(j) * 100)}%"></span></div>
+          <div class="bar"><span style="width: {Math.round((c.done / Math.max(1, j.items.length)) * 100)}%"></span></div>
         </div>
         <span class="status small" class:err={j.status === 'failed'}>{t('convert.status.' + j.status)}</span>
         {#if outputs(j).length}
@@ -101,14 +102,12 @@
           {#each j.items as it (it.area + ':' + it.path)}
             <li class="small">
               <span class="name" title={it.path}>{it.name}</span>
-              {#if it.status === 'running'}
-                <span class="dim">{Math.round((it.progress || 0) * 100)} %</span>
-              {:else if it.status === 'done'}
+              {#if it.status === 'done'}
                 <button class="link" onclick={() => navigate(routeFor(j.area, parentPath(it.output)))} title={it.output}>{it.output.split('/').pop()}</button>
               {:else if it.status === 'failed'}
                 <span class="error">{errorText({ code: it.error })}</span>
               {:else}
-                <span class="dim">{t('convert.status.' + it.status)}</span>
+                <span class="dim">{convStatus(it, j.mode)}</span>
               {/if}
             </li>
           {/each}

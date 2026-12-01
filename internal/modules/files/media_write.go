@@ -22,6 +22,18 @@ import (
 // ihren Platz; Pfad, Rechte, Freigaben und Dokumenteintrag bleiben. Schreibrecht zählt auf der
 // Datei selbst wie beim Bearbeiten von Text. Rückgabe sind die Angaben der neuen Datei.
 func (m *Module) ReplaceMedia(ctx context.Context, u auth.User, areaID int64, p string, fn func(in, out *os.File) error) (os.FileInfo, error) {
+	return m.replaceMedia(ctx, u, areaID, p, fn, true)
+}
+
+// OverwriteMedia wie ReplaceMedia, aber ohne Kopie der alten Fassung im Papierkorb: die neue
+// Fassung tritt einfach an ihre Stelle (atomar über die Zwischendatei). Für die Musik (Tags
+// schreiben, beim Konvertieren vorhandene Ziele überschreiben), die wie FerrumKix in der Datei
+// selbst arbeitet. Alle übrigen Dateiwege behalten die Kopie im Papierkorb.
+func (m *Module) OverwriteMedia(ctx context.Context, u auth.User, areaID int64, p string, fn func(in, out *os.File) error) (os.FileInfo, error) {
+	return m.replaceMedia(ctx, u, areaID, p, fn, false)
+}
+
+func (m *Module) replaceMedia(ctx context.Context, u auth.User, areaID int64, p string, fn func(in, out *os.File) error, keepCopy bool) (os.FileInfo, error) {
 	v, err := m.access.ViewerFor(ctx, u)
 	if err != nil {
 		return nil, err
@@ -61,7 +73,11 @@ func (m *Module) ReplaceMedia(ctx context.Context, u auth.User, areaID int64, p 
 		root.Remove(tmp)
 		return nil, err
 	}
-	if _, err := m.replaceWithTmp(ctx, root, t.area, t.path, tmp, u.ID); err != nil {
+	if keepCopy {
+		if _, err := m.replaceWithTmp(ctx, root, t.area, t.path, tmp, u.ID); err != nil {
+			return nil, err
+		}
+	} else if err := m.swapTmp(ctx, root, t.area, t.path, tmp); err != nil {
 		return nil, err
 	}
 	m.reindex(t.area, t.path)

@@ -5,8 +5,11 @@
   // Abfrage der Adresse wählt, was offen ist: album=<id>, area und dir (ein Ordner der Ablage),
   // list=<id>, tab=<Kategorie>, dazu die Filter artist, genre, year, decade; lyrion=<Server> mit
   // lalbum=<Album> und artist=<Interpret> zeigt die Bibliothek eines Lyrion-Servers;
-  // tab=conversions die Umwandlungen; action=tags|convert mit area, dir und wahlweise file öffnet
-  // den Tag-Editor bzw. Umwandeln (Einstieg aus dem Kontextmenü der Ablage).
+  // Eigene Seiten unter "Werkzeuge": tab=tags (Tag-Editor), tab=convert (Konverter, mit job=<id>
+  // ein laufender oder fertiger Auftrag), tab=conversions (Konvertierungen), tab=roots
+  // (Musikordner), tab=tagprefs (Tag-Einstellungen). Tag-Editor und Konverter nehmen eine Auswahl
+  // aus musicTask oder area mit dir bzw. file (Einstieg aus dem Kontextmenü der Ablage; die alte
+  // Form action=tags|convert geht ebenso).
   import SortMenu from '../SortMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
@@ -20,11 +23,14 @@
   import MoveDialog from '../files/MoveDialog.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import { longpress } from '../files/press.js'
-  import { openTags, openConvert, openTagPrefs } from '../../lib/musicactions.svelte.js'
+  import { openTags, openConvert, musicTask, taskBack } from '../../lib/musicactions.svelte.js'
   import { trackMenuItems, albumMenuItems } from '../../lib/musicmenu.js'
   import { selectClick, contextTargets } from '../../lib/musickix.js'
   import ConversionList from '../music/ConversionList.svelte'
-  import RootsDialog from '../music/RootsDialog.svelte'
+  import RootsPage from '../music/RootsPage.svelte'
+  import TagEditorPage from '../music/TagEditorPage.svelte'
+  import ConverterPage from '../music/ConverterPage.svelte'
+  import TagPrefsPage from '../music/TagPrefsPage.svelte'
   import { hasActiveRoots } from '../../lib/libroots.js'
   import LyrionView from '../music/LyrionView.svelte'
   import LyrionServersDialog from '../music/LyrionServersDialog.svelte'
@@ -131,7 +137,10 @@
   let roots = $state(null) // Musikordner des Kontos (null: noch nicht geladen)
   let assignedRoots = $state([]) // vom Administrator zugewiesene Musikordner
   let rootsActive = $derived(roots !== null && hasActiveRoots(roots, assignedRoots))
-  let rootsDialog = $state(false)
+  // Auswahl und Ort für Tag-Editor und Konverter (Seiten tab=tags und tab=convert); key erneuert
+  // die Seite bei jedem Öffnen.
+  let task = $state(null) // {items, area, dir, file, job, key}
+  let taskKey = 0
   // Lyrion: eigene Server, offener Server (lyrion=<id>), Album (lalbum) und Interpret (lartist).
   let lyrionServers = $state([])
   let lyrion = $state(0)
@@ -302,15 +311,15 @@
     genre = p.get('genre') || ''
     year = Number(p.get('year')) || 0
     decade = Number(p.get('decade')) || 0
-    const action = p.get('action')
-    if (action && p.get('area')) {
-      const a = Number(p.get('area'))
-      const file = p.get('file') || ''
-      const d = file ? parentPath(file) : p.get('dir') || ''
-      if (action === 'tags') openTags({ area: a, dir: d, path: file })
-      if (action === 'convert') openConvert({ area: a, dir: d, items: file ? [trackFromFile(a, file)] : null })
-      return openDir(a, d)
+    // Alte Einstiege aus der Ablage (action=tags|convert) zeigen dieselben Seiten.
+    if (p.get('action') === 'tags' || p.get('action') === 'convert') tab = p.get('action')
+    if (tab === 'tags' || tab === 'convert') {
+      const a = Number(p.get('area')) || 0
+      const items = !a ? musicTask[tab]?.items || null : null
+      task = { items, area: a, dir: p.get('dir') || '', file: p.get('file') || '', job: Number(p.get('job')) || 0, key: ++taskKey }
+      return
     }
+    if (tab === 'roots' || tab === 'tagprefs' || tab === 'conversions') return
     if (p.get('album')) return openAlbum(p.get('album'), false)
     if (p.get('list')) return openList(Number(p.get('list')), false)
     if (p.get('area')) return openDir(Number(p.get('area')), p.get('dir') || '')
@@ -615,9 +624,9 @@
         <button class="item sub" class:here={list?.id === l.id} onclick={() => openList(l.id)}><span>{l.name}</span></button>
       {/each}
       <div class="section">{t('music.tools')}</div>
-      <button class="item" class:here={tab === 'conversions' && !album && !list} onclick={() => go('/music?tab=conversions')}><Icon name="convert" size={18} /><span>{t('convert.listTitle')}</span></button>
-      <button class="item" onclick={() => (rootsDialog = true)}><Icon name="folder" size={18} /><span>{t('roots.action')}</span></button>
-      <button class="item" onclick={() => openTagPrefs('tags')}><Icon name="settings" size={18} /><span>{t('tagprefs.title')}</span></button>
+      <button class="item" class:here={(tab === 'conversions' || tab === 'convert') && !album && !list && !lyrion} onclick={() => go('/music?tab=conversions')}><Icon name="convert" size={18} /><span>{t('convert.listTitle')}</span></button>
+      <button class="item" class:here={tab === 'roots' && !lyrion} onclick={() => go('/music?tab=roots')}><Icon name="folder" size={18} /><span>{t('roots.action')}</span></button>
+      <button class="item" class:here={tab === 'tagprefs' && !lyrion} onclick={() => go('/music?tab=tagprefs')}><Icon name="settings" size={18} /><span>{t('tagprefs.title')}</span></button>
       <div class="section srow"><span>{t('lyrion.title')}</span><button class="ghost" title={t('lyrion.servers')} aria-label={t('lyrion.servers')} onclick={() => (lyrionManage = true)}><Icon name="settings" size={14} /></button></div>
       {#each lyrionServers as s (s.id)}
         <button class="item" class:here={lyrion === s.id} onclick={() => go('/music?lyrion=' + s.id)}><Icon name="server" size={18} /><span>{s.name}</span></button>
@@ -681,8 +690,8 @@
               </button>
             {/if}
             <button onclick={() => navigate(routeFor(a.area, a.dir))}><Icon name="folder" size={16} /> {t('files.showInFolder')}</button>
-            <button onclick={() => (asel.size ? openTags({ tracks: album.tracks.filter((x) => asel.has(x.path)) }) : openTags({ area: a.area, dir: a.dir }))}><Icon name="tag" size={16} /> {t('tags.action')}</button>
-            <button onclick={() => openConvert({ area: a.area, dir: a.dir, items: asel.size ? album.tracks.filter((x) => asel.has(x.path)) : album.tracks })}><Icon name="convert" size={16} /> {t('convert.action')}</button>
+            <button onclick={() => openTags({ tracks: asel.size ? album.tracks.filter((x) => asel.has(x.path)) : album.tracks })}><Icon name="tag" size={16} /> {t('music.menu.tags')}</button>
+            <button onclick={() => openConvert({ items: asel.size ? album.tracks.filter((x) => asel.has(x.path)) : album.tracks })}><Icon name="convert" size={16} /> {asel.size ? t('music.menu.convert') : t('music.menu.convertAlbum')}</button>
             <button title={t('music.menu.more')} aria-label={t('music.menu.more')} onclick={albumHeadMenu}><Icon name="more" size={16} /></button>
           </div>
         </div>
@@ -737,12 +746,32 @@
     </section>
   {:else if tab === 'conversions'}
     <ConversionList />
+  {:else if tab === 'tags' && task}
+    {#key task.key}
+      <TagEditorPage items={task.items} area={task.area} dir={task.dir} file={task.file} onback={() => taskBack('tags')} />
+    {/key}
+  {:else if tab === 'convert' && task}
+    {#key task.key}
+      <ConverterPage items={task.items} area={task.area} dir={task.dir} file={task.file} jobId={task.job} onback={() => taskBack('convert')} />
+    {/key}
+  {:else if tab === 'roots'}
+    <RootsPage
+      kind="music"
+      isAdmin={!!me?.isAdmin}
+      onchange={(r, a) => {
+        assignedRoots = a || []
+        roots = r
+        artists = []
+      }}
+    />
+  {:else if tab === 'tagprefs'}
+    <TagPrefsPage />
   {:else if roots && !rootsActive && tab !== 'lists'}
     <div class="noroots card">
       <Icon name="folder" size={32} />
       <h2>{t('roots.emptyTitle')}</h2>
       <p class="dim">{t('roots.emptyText')}</p>
-      <button class="primary" onclick={() => (rootsDialog = true)}>{t('roots.pick')}</button>
+      <button class="primary" onclick={() => go('/music?tab=roots')}>{t('roots.pick')}</button>
     </div>
   {:else if tab === 'artists' && !artist}
     {#if artists.length}
@@ -872,19 +901,6 @@
   <LyrionServersDialog servers={lyrionServers} onchanged={(l) => (lyrionServers = l)} onclose={() => (lyrionManage = false)} />
 {/if}
 
-{#if rootsDialog}
-  <RootsDialog
-    kind="music"
-    isAdmin={!!me?.isAdmin}
-    onclose={() => (rootsDialog = false)}
-    onchange={(r, a) => {
-      assignedRoots = a || []
-      roots = r
-      artists = []
-      if (!album && !list) loadCategory()
-    }}
-  />
-{/if}
 
 {#if ctx}
   <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />

@@ -42,10 +42,10 @@ type Library interface {
 	// Für Tags bearbeiten und Umwandeln (Etappe 2).
 	CheckWritable(ctx context.Context, u auth.User, areaID int64, dir string) error
 	ReadFileAs(ctx context.Context, u auth.User, areaID int64, p string, max int64) (string, []byte, error)
-	ReplaceMedia(ctx context.Context, u auth.User, areaID int64, p string, fn func(in, out *os.File) error) (os.FileInfo, error)
+	// Schreiben in der Datei selbst wie FerrumKix: ohne Kopie im Papierkorb.
+	OverwriteMedia(ctx context.Context, u auth.User, areaID int64, p string, fn func(in, out *os.File) error) (os.FileInfo, error)
 	CreateMedia(ctx context.Context, u auth.User, areaID int64, dir, name string, fn func(out *os.File) error) (string, error)
-	PutMediaFile(ctx context.Context, u auth.User, areaID int64, dir, name string, data []byte) (string, error)
-	// Dateiname nach Muster (Tags) und Rückfrage vor dem Überschreiben (Umwandeln).
+	// Dateiname nach Muster (Tags) und Rückfrage vor dem Überschreiben (Konvertieren).
 	RenameMedia(ctx context.Context, u auth.User, areaID int64, p, name string) (string, error)
 	MediaExists(ctx context.Context, u auth.User, areaID int64, p string) bool
 }
@@ -184,17 +184,17 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("POST /tagcover/url", m.handleTagCoverURL)
 	mux.HandleFunc("POST /convert/check", m.handleConvertCheck)
 	mux.HandleFunc("GET /tags", m.handleTags)
-	mux.HandleFunc("POST /tags/preview", m.handleTagsPreview)
+	mux.HandleFunc("POST /tags/load", m.handleTagsLoad)
 	mux.HandleFunc("POST /tags/apply", m.handleTagsApply)
+	mux.HandleFunc("GET /tagcover/track", m.handleTagCoverTrack)
 	mux.HandleFunc("POST /tagcover/upload", m.handleTagCoverUpload)
 	mux.HandleFunc("POST /tagcover/file", m.handleTagCoverFile)
 	mux.HandleFunc("POST /tagcover/mb", m.handleTagCoverMB)
 	mux.HandleFunc("GET /tagcover/{token}", m.handleTagCoverGet)
 	mux.HandleFunc("GET /mb/search", m.handleMBSearch)
-	mux.HandleFunc("GET /mb/thumb", m.handleMBThumb)
-	mux.HandleFunc("GET /convert/formats", m.handleConvertFormats)
 	mux.HandleFunc("GET /convert", m.handleConvertList)
 	mux.HandleFunc("POST /convert", m.handleConvertCreate)
+	mux.HandleFunc("GET /convert/{id}", m.handleConvertGet)
 	mux.HandleFunc("DELETE /convert", m.handleConvertClear)
 	mux.HandleFunc("DELETE /convert/{id}", m.handleConvertCancel)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

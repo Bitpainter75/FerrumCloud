@@ -11,7 +11,7 @@ Deine E-Books öffnen sich in FerrumCloud in einem Leser, der sich merkt, wo du 
 
 ## Bücherordner wählen
 
-Wie bei der Musik zeigt die Bibliothek nur Bücher aus Ordnern, die du dafür auswählst. Beim ersten Öffnen bittet sie dich: **Bücherordner wählen**. Später findest du die Liste unter **Werkzeuge** und **Bücherordner**. Ordner, die dir ein Administrator zugewiesen hat, stehen dort unter **Vom Administrator** und lassen sich für dich ausblenden.
+Wie bei der Musik zeigt die Bibliothek nur Bücher aus Ordnern, die du dafür auswählst. Beim ersten Öffnen bittet sie dich: **Bücherordner wählen**. Das führt zur Seite **Bücherordner**, die du später unter **Werkzeuge** wiederfindest. Ordner, die dir ein Administrator zugewiesen hat, stehen dort unter **Vom Administrator** und lassen sich für dich ausblenden.
 
 In deinen Bücherordnern zählen EPUB, MOBI, AZW3, FB2, CBZ und auch PDF als Buch. Bücher mit Kopierschutz kann FerrumCloud nicht öffnen. PDF öffnen sich im Betrachter der Ablage, ohne Lesestand und Markierungen.
 

@@ -58,7 +58,7 @@ Ein Klick wählt eine Datei aus, ein Doppelklick öffnet sie. <kbd>Strg</kbd> er
 
 Sobald etwas ausgewählt ist, steht oben die Aktionsleiste: **Herunterladen** (eine Datei direkt, mehrere als ZIP), **Kopieren**, **Verschieben**, **Löschen**, **Link teilen** (bei genau einem Eintrag), **Alle auswählen** und **Auswahl umkehren**.
 
-Ein Rechtsklick öffnet das Kontextmenü. Was darin steht, hängt von der Datei und deinen Rechten ab, unter anderem: **Öffnen**, **In neuem Reiter öffnen**, **Bearbeiten**, **Herunterladen**, **Umbenennen**, **Verschieben**, **Kopieren**, **Link teilen**, **Rechte**, **Als Wiki markieren**, **Seiten bearbeiten** (PDF), **Hier entpacken** (Archive), **Als ZIP speichern**, **Termin zu diesem Dokument anlegen**, **Offline verfügbar**, **Details** und **Löschen**. Für Musik kommen **Abspielen**, **Zur Warteschlange**, **Tags bearbeiten** und **Umwandeln** dazu.
+Ein Rechtsklick öffnet das Kontextmenü. Was darin steht, hängt von der Datei und deinen Rechten ab, unter anderem: **Öffnen**, **In neuem Reiter öffnen**, **Bearbeiten**, **Herunterladen**, **Umbenennen**, **Verschieben**, **Kopieren**, **Link teilen**, **Rechte**, **Als Wiki markieren**, **Seiten bearbeiten** (PDF), **Hier entpacken** (Archive), **Als ZIP speichern**, **Termin zu diesem Dokument anlegen**, **Offline verfügbar**, **Details** und **Löschen**. Für Musik kommen **Abspielen**, **Zur Warteschlange**, **Tags bearbeiten...** und **Konvertieren...** dazu.
 
 Du kannst Einträge auch mit der Maus ziehen: auf einen Ordner in der Liste, im Baum oder in den Brotkrumen. Mit gedrückter <kbd>Strg</kbd>-Taste wird kopiert statt verschoben. Beim Umbenennen und Verschieben ziehen Rechte, Freigabelinks, Versionen und Links in Wiki-Seiten mit.
 

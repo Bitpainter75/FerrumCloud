@@ -1,5 +1,5 @@
 <script>
-  // Ordner des Kontos für eine Bibliothek (Musik, Bücher): welche Ordner der Ablage sie einliest
+  // Seite "Musikordner" bzw. "Bücherordner": welche Ordner der Ablage eine Bibliothek einliest
   // (mit Unterordnern). Laden und Speichern kommen als Props, Vorgabe sind die Musikordner.
   // Hinzufügen über die Ordnerwahl der Ablage, Entfernen je Eintrag; jede Änderung wird gleich
   // gespeichert. Ordner, die es nicht mehr gibt oder die nicht lesbar sind, bleiben mit Hinweis.
@@ -9,7 +9,7 @@
   // mit Zielen und Hinweisen, "Für wen" ändern, entfernen, neuen Ordner zuweisen; ein eigener
   // Ordner lässt sich mit einem Knopf direkt zuweisen.
   import { onMount } from 'svelte'
-  import Dialog from '../files/Dialog.svelte'
+  import PageBar from '../PageBar.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import LibraryTargetsDialog from './LibraryTargetsDialog.svelte'
   import Icon from '../Icon.svelte'
@@ -29,7 +29,6 @@
   } from '../../lib/libroots.js'
 
   let {
-    onclose,
     onchange,
     load = getRoots,
     store = putRoots,
@@ -170,7 +169,15 @@
   const mine = (id) => assigned.find((a) => a.id === id)
 </script>
 
-<Dialog {title} wide {onclose}>
+<PageBar icon="folder" {title} newLabel={t('roots.add')} onnew={areas.length ? () => (picking = 'own') : null}>
+  {#snippet tools()}
+    {#if admin}
+      <button class="tool-trigger" disabled={!areas.length} onclick={() => (picking = 'assign')} title={t('libroots.add')}><Icon name="users" size={18} /><span class="lbl">{t('libroots.add')}</span></button>
+    {/if}
+  {/snippet}
+</PageBar>
+
+<div class="page">
   <p class="dim small">{hint}</p>
   {#if loaded && !roots.length && !assigned.length && !admin?.length}<p class="dim">{none}</p>{/if}
   <ul class="roots">
@@ -259,10 +266,8 @@
     {#if admin}
       <button disabled={!areas.length} onclick={() => (picking = 'assign')}><Icon name="users" size={14} /> {t('libroots.add')}</button>
     {/if}
-    <span class="grow"></span>
-    <button class="primary" onclick={onclose}>{t('tags.close')}</button>
   </div>
-</Dialog>
+</div>
 
 {#if picking}
   <MoveDialog
@@ -282,6 +287,10 @@
 {/if}
 
 <style>
+  .page {
+    max-width: 860px;
+  }
+
   .roots {
     display: flex;
     flex-direction: column;

@@ -16,12 +16,12 @@
   import { sizesOf, edgeMax } from '../../lib/srcset.js'
   import { relativeTime } from '../../lib/backup.js'
   import { getLibrary, percent, hasCoverThumb, bookTileSizes, bookTileWidth, libraryOfflineItem, getBookRoots, putBookRoots } from '../../lib/books.js'
-  import RootsDialog from '../music/RootsDialog.svelte'
+  import RootsPage from '../music/RootsPage.svelte'
   import Viewer from '../files/Viewer.svelte'
   import { offlineSupported } from '../../lib/offline.js'
   import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
 
-  let { me, onLogout } = $props()
+  let { me, onLogout, query = '' } = $props()
 
   let drawer = $state(false)
   let items = $state([])
@@ -40,7 +40,8 @@
   let lang = $derived(currentLanguage())
   // Ohne Bücherordner zeigt die Seite statt der Bibliothek den Hinweis zum Wählen.
   let rootsSet = $state(true)
-  let rootsDialog = $state(false)
+  // Seite Bücherordner (tab=roots) statt der Bibliothek.
+  let rootsPage = $derived(new URLSearchParams(query || '').get('tab') === 'roots')
   // PDF öffnen im Betrachter der Ablage (der E-Book-Leser kann kein PDF).
   let pdf = $state(null)
   // Größe der Cover im Raster, je Browser gemerkt.
@@ -107,6 +108,7 @@
   }
 
   function pick(kind, value) {
+    if (rootsPage) navigate('/books')
     if (kind === 'status') status = value
     if (kind === 'author') author = author === value ? '' : value
     if (kind === 'series') serie = serie === value ? '' : value
@@ -145,7 +147,7 @@
     <nav class="side">
       <div class="section">{t('books.title')}</div>
       {#each statuses as s (s)}
-        <button class="item" class:here={status === s && !author && !serie} onclick={() => ((author = ''), (serie = ''), pick('status', s))}>
+        <button class="item" class:here={status === s && !author && !serie && !rootsPage} onclick={() => ((author = ''), (serie = ''), pick('status', s))}>
           <Icon name="book" size={18} /><span>{t('books.status.' + (s || 'all'))}</span>
         </button>
       {/each}
@@ -162,13 +164,25 @@
         {/each}
       {/if}
       <div class="section">{t('books.tools')}</div>
-      <button class="item" onclick={() => ((drawer = false), (rootsDialog = true))}>
+      <button class="item" class:here={rootsPage} onclick={() => ((drawer = false), navigate('/books?tab=roots'))}>
         <Icon name="folder" size={18} /><span>{t('books.roots.title')}</span>
       </button>
     </nav>
   {/snippet}
 
 
+  {#if rootsPage}
+    <RootsPage
+      kind="books"
+      isAdmin={!!me?.isAdmin}
+      load={getBookRoots}
+      store={putBookRoots}
+      title={t('books.roots.title')}
+      hint={t('books.roots.hint')}
+      none={t('books.roots.none')}
+      onchange={() => load()}
+    />
+  {:else}
   {#if rootsSet}
     <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))}>
       {#snippet tools()}
@@ -206,7 +220,7 @@
       <Icon name="folder" size={32} />
       <h2>{t('books.roots.emptyTitle')}</h2>
       <p class="dim">{t('books.roots.emptyText')}</p>
-      <button class="primary" onclick={() => (rootsDialog = true)}>{t('books.roots.pick')}</button>
+      <button class="primary" onclick={() => navigate('/books?tab=roots')}>{t('books.roots.pick')}</button>
     </div>
   {:else if loading && items.length === 0}
     <p class="dim">{t('app.loading')}</p>
@@ -241,21 +255,9 @@
       {/each}
     </div>
   {/if}
+  {/if}
 </AppFrame>
 
-{#if rootsDialog}
-  <RootsDialog
-    kind="books"
-    isAdmin={!!me?.isAdmin}
-    load={getBookRoots}
-    store={putBookRoots}
-    title={t('books.roots.title')}
-    hint={t('books.roots.hint')}
-    none={t('books.roots.none')}
-    onclose={() => (rootsDialog = false)}
-    onchange={() => load()}
-  />
-{/if}
 
 {#if pdf}
   <Viewer items={[pdf]} index={0} onclose={() => (pdf = null)} onindex={() => {}} />

@@ -2,6 +2,7 @@
 // await:
 //   if (!(await askConfirm(t('...')))) return
 //   const name = await askText(t('...'), 'Vorgabe')   // null bei Abbruch
+//   const i = await askChoice(titel, frage, ['a', 'b'])   // -1 bei Abbruch
 // Angezeigt werden sie von AskHost.svelte, das einmal in App.svelte steht.
 
 let current = $state(null)
@@ -12,16 +13,26 @@ export const asking = {
   },
 }
 
+const cancelValue = (c) => (c.kind === 'text' ? null : c.kind === 'choice' ? -1 : false)
+
 function open(request) {
   return new Promise((resolve) => {
     // Eine offene Frage wird als abgebrochen beantwortet, bevor die neue erscheint.
-    if (current) current.resolve(current.kind === 'text' ? null : false)
+    if (current) current.resolve(cancelValue(current))
     current = { ...request, resolve }
   })
 }
 
-export function askConfirm(message, { okLabel = '', danger = false } = {}) {
-  return open({ kind: 'confirm', message, okLabel, danger })
+// askConfirm: Rückfrage mit Ja und Abbrechen. title, details (weitere Zeilen unter der Frage)
+// und cancelLabel sind wahlweise.
+export function askConfirm(message, { okLabel = '', danger = false, title = '', details = '', cancelLabel = '' } = {}) {
+  return open({ kind: 'confirm', message, okLabel, danger, title, details, cancelLabel })
+}
+
+// askChoice: eine Wahl aus einer Liste (die erste ist vorgewählt); Rückgabe die Stelle oder -1
+// bei Abbruch.
+export function askChoice(title, message, choices, { okLabel = '', cancelLabel = '' } = {}) {
+  return open({ kind: 'choice', title, message, choices, okLabel, cancelLabel })
 }
 
 export function askText(message, initial = '', { password = false } = {}) {

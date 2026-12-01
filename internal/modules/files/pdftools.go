@@ -510,17 +510,25 @@ func (m *Module) replaceWithTmp(ctx context.Context, root *os.Root, a Area, p, t
 		root.Remove(tmp)
 		return "", err
 	}
+	if err := m.swapTmp(ctx, root, a, p, tmp); err != nil {
+		return "", err
+	}
+	return p, nil
+}
+
+// swapTmp setzt die Zwischendatei an die Stelle der Datei p (ohne Kopie im Papierkorb).
+func (m *Module) swapTmp(ctx context.Context, root *os.Root, a Area, p, tmp string) error {
 	if err := checkNoSymlink(root, p); err != nil {
 		root.Remove(tmp)
-		return "", err
+		return err
 	}
 	if err := root.Rename(tmp, p); err != nil {
 		root.Remove(tmp)
-		return "", err
+		return err
 	}
 	// Neuer Inhalt, neue Prüfsumme (Erkennung von Dubletten).
 	m.updateChecksum(ctx, a, p)
-	return p, nil
+	return nil
 }
 
 // trashCopy legt eine Kopie einer Datei in den Papierkorb, ohne die Datei anzufassen.

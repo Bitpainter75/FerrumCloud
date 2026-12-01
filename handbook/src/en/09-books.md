@@ -11,7 +11,7 @@ In FerrumCloud your e-books open in a reader that remembers where you stopped, o
 
 ## Choosing your book folders
 
-Just like music, the library only shows books from folders you choose for it. The first time you open it, it asks you to **Choose book folders**. Later you'll find the list under **Tools** and **Book folders**. Folders an administrator has assigned to you appear there under **From the administrator**, and you can hide them for yourself.
+Just like music, the library only shows books from folders you choose for it. The first time you open it, it asks you to **Choose book folders**. That takes you to the **Book folders** page, which you'll find later under **Tools**. Folders an administrator has assigned to you appear there under **From the administrator**, and you can hide them for yourself.
 
 In your book folders, EPUB, MOBI, AZW3, FB2, CBZ and also PDF count as books. FerrumCloud can't open copy-protected books. PDF files open in the file viewer, without reading position or highlights.
 

@@ -31,8 +31,8 @@
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/music.png" alt="Music with album grid and player bar">
 
 <h2 id="choosing-your-music-folders">Choosing your music folders</h2>
-<p>The library only reads folders you choose for it. That way audiobooks, ringtones or soundtracks from videos don&#39;t end up among your albums. So the first time you open Music it asks you to <strong>Choose music folders</strong>. Later you&#39;ll find the list in the side bar under <strong>Tools</strong> and <strong>Music folders</strong>.</p>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-roots.png" alt="The music folders dialog">
+<p>The library only reads folders you choose for it. That way audiobooks, ringtones or soundtracks from videos don&#39;t end up among your albums. So the first time you open Music it asks you to <strong>Choose music folders</strong>. That takes you to the <strong>Music folders</strong> page, which you&#39;ll find later in the side bar under <strong>Tools</strong>.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-roots.png" alt="The Music folders page">
 
 <p><strong>Add folder</strong> picks a folder from your files, including all its subfolders. Folders that no longer exist or that you can no longer read stay in the list with a note but don&#39;t count.</p>
 <p>Under <strong>From the administrator</strong> are folders an administrator has assigned to you, such as the family&#39;s shared music collection. <strong>Show</strong> turns each of them on or off for you.</p>
@@ -46,7 +46,7 @@
 <li><strong>Albums</strong>, <strong>Artists</strong>, <strong>Tracks</strong>, <strong>Genres</strong> and <strong>Years</strong></li>
 <li>under <strong>Discover</strong>: <strong>Recently added</strong>, <strong>Recently played</strong>, <strong>Most played</strong>, <strong>Top rated</strong> and <strong>Favorites</strong></li>
 <li>your <strong>Playlists</strong></li>
-<li>under <strong>Tools</strong>: <strong>Music folders</strong>, <strong>Tag settings</strong> and <strong>Conversions</strong></li>
+<li>under <strong>Tools</strong>: <strong>Conversions</strong>, <strong>Music folders</strong> and <strong>Tag settings</strong>, each a page of its own</li>
 <li>your Lyrion servers, if you have set any up</li>
 </ul>
 <p><strong>Albums</strong> shows a grid of covers that you can sort by recently added, artist, album, year, most played, rating or recently played. <strong>Random albums</strong> at the top rolls the dice for you. <strong>Artists</strong> shows tiles with a cover for each artist; a click shows their albums sorted by year (oldest first), until you pick another sort order. Choose how large the album and artist tiles are under <strong>Tile size</strong> in the bar (small, medium, large, extra large); the browser remembers your choice. <strong>Tracks</strong> is a table you sort by clicking the column headers.</p>
@@ -65,14 +65,15 @@
 </thead>
 <tbody><tr>
 <td>Album (tile, cover, album in the queue)</td>
-<td><strong>Play album</strong>, <strong>Shuffle</strong>, <strong>Add to queue</strong>, <strong>Add to playlist</strong>, <strong>Convert album</strong>, <strong>Edit tags</strong>, <strong>Show in folder</strong>, <strong>Save cover as</strong>; in the queue also <strong>Expand or collapse</strong> and <strong>Remove album from queue</strong></td>
+<td><strong>Play album</strong>, <strong>Convert album...</strong>, <strong>Edit tags...</strong>, in the queue <strong>Expand or collapse</strong>; below them <strong>Shuffle</strong>, <strong>Add to queue</strong>, <strong>Add to playlist</strong>, <strong>Show in folder</strong>, <strong>Save cover as ...</strong>; in the queue last <strong>Remove album from queue</strong></td>
 </tr>
 <tr>
 <td>Track (album, track table, playlist, queue)</td>
-<td><strong>Play</strong>, <strong>Add to queue</strong>, <strong>Add to playlist</strong>, <strong>Convert</strong>, <strong>Edit tags</strong>, <strong>Open album</strong>, <strong>Show in folder</strong>; in the queue and in playlists also <strong>Remove</strong></td>
+<td><strong>Play</strong>, <strong>Convert...</strong>, <strong>Edit tags...</strong>; below them <strong>Add to queue</strong>, <strong>Add to playlist</strong>, <strong>Open album</strong>, <strong>Show in folder</strong>; in the queue and in playlists last <strong>Remove</strong></td>
 </tr>
 </tbody></table></div>
-<p><kbd>Ctrl</kbd> and click selects several tracks, <kbd>Shift</kbd> and click a range, <kbd>Ctrl</kbd>+<kbd>A</kbd> all of them; <kbd>Esc</kbd> clears the selection. The menu then applies to the whole selection, and <strong>Edit tags</strong> and <strong>Convert</strong> in an album&#39;s header also take only the selected tracks. In the queue <kbd>Del</kbd> removes the selected tracks. On the music page the <kbd>Space</kbd> bar starts and pauses playback.</p>
+<p>The top entries are named and ordered as in FerrumKix.</p>
+<p><kbd>Ctrl</kbd> and click selects several tracks, <kbd>Shift</kbd> and click a range, <kbd>Ctrl</kbd>+<kbd>A</kbd> all of them; <kbd>Esc</kbd> clears the selection. The menu then applies to the whole selection, and <strong>Edit tags...</strong> and <strong>Convert...</strong> in an album&#39;s header also take only the selected tracks. In the queue <kbd>Del</kbd> removes the selected tracks. On the music page the <kbd>Space</kbd> bar starts and pauses playback.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-menu.png" alt="Context menu on two selected tracks">
 
 <p>FerrumCloud recognizes albums with several discs by subfolders like &quot;CD1&quot;, &quot;CD 2&quot; or &quot;Disc 3&quot;: they belong to the album above them, and the track list shows a heading for each disc.</p>
@@ -120,93 +121,114 @@
 <h2 id="playlists">Playlists</h2>
 <p>Under <strong>Playlists</strong>, <strong>New playlist</strong> creates a playlist. Add tracks and albums with <strong>Add to playlist</strong>, or save the queue. A playlist can be renamed, <strong>Export as M3U</strong> saves it, and you can delete it; <strong>Import M3U</strong> reads an existing list. Deleting a playlist of course leaves the music files alone.</p>
 <h2 id="editing-tags">Editing tags</h2>
-<p><strong>Edit tags</strong> in an album&#39;s header, in the context menus of the music page or in the context menu of your files opens the tag editor for a whole album, a selection of tracks or a single file. You need write permission in the folder. MP3, FLAC, Ogg, Opus and M4A can be edited. The editor works like the one in FerrumKix, with the same defaults.</p>
-<ul>
-<li>At the top are the album details (artist, album artist, album, year, album sort, genre, total discs and tracks), below them the table of tracks with disc, number, title and artist. Fields that differ between tracks show <strong>(mixed)</strong>.</li>
-<li>Whatever the files are missing is prefilled from folder and file names when the editor opens, such as a folder &quot;Artist - Album (2001)&quot; or files like &quot;03 - Title&quot;. It&#39;s written only with <strong>Apply changes</strong>. <strong>Apply suggestions</strong> fills empty fields again later.</li>
-<li><strong>Album artist</strong> follows the artist and <strong>Album sort</strong> follows the year while that&#39;s switched on in the tag settings (default). Track numbers show leading zeros (01 for up to 99 tracks, 001 from 100).</li>
-<li><strong>Genre</strong> completes while you type from your genre presets; your own value still works.</li>
-<li>On the left you change the <strong>Cover</strong>: drag a picture from your computer onto the column, drag one over from another browser tab, paste it with <kbd>Ctrl</kbd>+<kbd>V</kbd>, <strong>Upload image</strong>, <strong>From files</strong> or <strong>Search MusicBrainz</strong>. A right click on the cover offers the same and <strong>Save cover as</strong>. Below the picture you see its size and a note if it&#39;s smaller than the configured edge length. When saving, a new cover is scaled to that edge length (default 800 pixels, never enlarged) and written as JPEG. If you like, FerrumCloud also saves it as <code>cover.jpg</code> in the folder. Pictures from other tabs are fetched by the server, only from public addresses and only real images.</li>
-<li><strong>Rename files by pattern</strong> gives the files the name from the pattern after writing, default <code>%artist% - %track% - %title%</code>. If a name is taken, the file keeps its name and the message says so.</li>
-<li>Under <strong>Clean up</strong> you remove unneeded tags. With <strong>Remove other tags when saving</strong> switched on (default), every tag except the editor fields is marked; uncheck what should stay.</li>
-<li><strong>Write ratings into tags</strong> also stores your stars in the files.</li>
-</ul>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-tags.png" alt="The tag editor">
+<p><strong>Edit tags...</strong> in an album&#39;s header, in the music context menus or in the context menu of your files opens the <strong>Edit tags</strong> page for an album, any selection of tracks (also from several albums) or a single file. It is laid out like the tag area in FerrumKix and behaves the same way. MP3, FLAC, Ogg Vorbis, Opus and M4A can be edited; other files of the selection are left out. Writing needs write permission on the file.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-tags.png" alt="The Edit tags page">
 
-<p>The <strong>Preview</strong> shows exactly what will change beforehand, new file names included. <strong>Apply changes</strong> writes the files; the old versions go to the trash.</p>
+<ul>
+<li>At the top are <strong>Artist</strong> and <strong>Album artist</strong>, <strong>Album</strong>, then <strong>Year</strong>, <strong>Album sort order</strong>, <strong>Genre</strong> and <strong>Disc number</strong>. They apply to all selected tracks. Below, under <strong>Titles and track numbers</strong>, each track has its number and title.</li>
+<li>The fields show what the first track contains. Whatever is missing there is prefilled: <strong>Artist</strong> and <strong>Album</strong> with the folder name, a title with the file name. If any track number is missing, the tracks are sorted by file name and numbered.</li>
+<li>If the tracks carry different disc numbers, <strong>Disc number</strong> stays empty and each file keeps its own until you enter a number.</li>
+<li><strong>Album artist</strong> follows the artist and <strong>Album sort order</strong> the year as long as this is switched on in the tag settings (default). Track numbers have leading zeros (01 up to 99 tracks, 001 from 100); a number you type gets them when you leave the field.</li>
+<li><strong>Genre</strong> offers your genre presets and completes as you type; a value of your own still works.</li>
+<li>The line under the heading shows the number of files and the size of the cover and reports what happens.</li>
+</ul>
+<p><strong>Apply changes</strong> rewrites each file, in the file itself, without a copy in the trash. With <strong>Remove remaining tags on saving</strong> switched on (default), only what the editor writes is kept, and of several pictures only the first. Afterwards each file gets the name from the <strong>File name when tagging</strong> pattern (default <code>%artist% - %track% - %title%</code>). If that name is taken, the file keeps its name, still has the new tags, and the line at the top says <strong>Target file already exists</strong>.</p>
+<p>The arrow at the top left takes you back, the gear to the tag settings.</p>
+<h3 id="cover">Cover</h3>
+<p>On the left, <strong>Cover for tagging</strong> shows the picture of the first track, with album, artist, number of tracks and the size of the picture below it, for a small one with the note <strong>smaller than 800 px</strong>.</p>
+<ul>
+<li><strong>Choose cover ...</strong> takes a picture from your computer.</li>
+<li>Drag a picture onto the column: from your computer, from your files or from another browser tab (the server fetches that one, only from public addresses and only real images). While you drag, the column invites you with <strong>Drop image here</strong>.</li>
+<li><strong>Search cover online ...</strong> searches MusicBrainz for the album artist (otherwise the artist) and album from the form. If several albums match, FerrumCloud asks <strong>Which album is it?</strong>.</li>
+<li>A right click on the picture offers <strong>Choose cover ...</strong>, <strong>Search cover online ...</strong> and <strong>Save cover as ...</strong>.</li>
+</ul>
+<p>A new cover is written only with <strong>Apply changes</strong>: brought to the edge length you set (default 800 pixels, never enlarged) and saved as JPEG; it replaces all pictures in the file.</p>
 <h3 id="tag-settings">Tag settings</h3>
-<p>Under <strong>Tools</strong> and <strong>Tag settings</strong> (or with the gear in the tag editor and in the convert dialog) you set for your account what FerrumKix has in its settings dialog:</p>
+<p>The <strong>Tag settings</strong> page under <strong>Tools</strong> (or the gear in the tag editor and the converter) has the same sections and fields as the FerrumKix settings. Every change takes effect at once.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
+<th>Section</th>
 <th>Setting</th>
 <th>Default</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Cover: edge length</td>
+<td>Tags</td>
+<td>Cover art: edge length</td>
 <td>800 pixels (64 to 3000)</td>
 </tr>
 <tr>
-<td>Cover: JPEG quality</td>
-<td>95</td>
-</tr>
-<tr>
-<td>Album artist follows artist</td>
+<td>Tags</td>
+<td>Match album artist to artist</td>
 <td>on</td>
 </tr>
 <tr>
-<td>Album sort follows year</td>
+<td>Tags</td>
+<td>Match album sort order to year</td>
 <td>on</td>
 </tr>
 <tr>
-<td>Remove other tags when saving</td>
+<td>Tags</td>
+<td>Remove remaining tags on saving</td>
 <td>on</td>
 </tr>
 <tr>
+<td>Tags</td>
 <td>Pad track number with zeros</td>
 <td>on</td>
 </tr>
 <tr>
-<td>Rename files when saving</td>
-<td>on</td>
-</tr>
-<tr>
+<td>Tags</td>
 <td>File name when tagging</td>
 <td><code>%artist% - %track% - %title%</code></td>
 </tr>
 <tr>
+<td>Tags</td>
 <td>Genre presets</td>
 <td>empty, one genre per line</td>
 </tr>
 <tr>
-<td>Converting: default format, bitrate, VBR, mode</td>
-<td>MP3, 192 kbit/s, off, one result per track</td>
+<td>Audio converter</td>
+<td>Default format</td>
+<td>MP3</td>
 </tr>
 <tr>
+<td>Audio converter</td>
+<td>MP3 bitrate</td>
+<td>192 kbit/s</td>
+</tr>
+<tr>
+<td>Audio converter</td>
+<td>Variable bitrate (VBR)</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Audio converter</td>
 <td>File name when converting</td>
 <td><code>%track% - %artist% - %title%</code></td>
 </tr>
 <tr>
-<td>Converting: pad track number</td>
+<td>Audio converter</td>
+<td>Pad track number with zeros</td>
 <td>on</td>
 </tr>
 </tbody></table></div>
-<p>Placeholders for file names are <code>%artist%</code>, <code>%albumartist%</code>, <code>%album%</code>, <code>%title%</code>, <code>%track%</code>, <code>%totaltracks%</code>, <code>%disc%</code>, <code>%year%</code> and <code>%genre%</code>. An <strong>Example</strong> shows what a file will be called.</p>
+<p>Placeholders for file names are <code>%artist%</code>, <code>%albumartist%</code>, <code>%album%</code>, <code>%title%</code>, <code>%track%</code>, <code>%totaltracks%</code>, <code>%disc%</code>, <code>%year%</code> and <code>%genre%</code>. Under each pattern an <strong>Example</strong> shows what a file will be called. An empty field restores the default.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-tagprefs.png" alt="The tag settings">
 
 <h2 id="converting">Converting</h2>
-<p><strong>Convert</strong> in an album&#39;s header or in the context menus (album, one track or a selection) creates files in another format, for a car stereo that can&#39;t play FLAC for example. The dialog lists the tracks grouped by folder; a track without a tick is left out. You choose:</p>
+<p><strong>Convert album...</strong> or <strong>Convert...</strong> in an album&#39;s header or in the context menus opens the <strong>Convert audio</strong> page, laid out like the converter in FerrumKix. At the top are the tracks grouped by folder, with check boxes (an unchecked track is left out), the file details and on the right the state (<strong>Waiting</strong>, <strong>Converting</strong>, <strong>Done</strong>). Below you choose:</p>
 <ul>
-<li><strong>Format</strong>: MP3, FLAC, Ogg Vorbis or Opus.</li>
-<li>For MP3 <strong>CBR</strong> or <strong>VBR</strong> and the bitrate 128, 192, 256 or 320. VBR becomes V0 (from 256), V2 (from 192) or V4; Ogg Vorbis and Opus follow the bitrate too, FLAC compresses at level 8.</li>
-<li><strong>Target folder</strong>: the folder of the tracks is suggested.</li>
-<li><strong>Result</strong>: <strong>One result per track</strong>, <strong>Merge the whole selection</strong> (one file from all tracks) or <strong>Merge per folder</strong>. Merged files are named after the album.</li>
-<li><strong>File name</strong> with the placeholders of the tag settings, such as <code>%track% - %artist% - %title%</code>; <code>/</code> creates subfolders.</li>
+<li><strong>Output format</strong>: MP3, FLAC or Ogg.</li>
+<li><strong>MP3 quality</strong>: <strong>CBR</strong> or <strong>VBR</strong> and 128, 192, 256 or 320. VBR becomes V0 (from 256), V2 (from 192) or V4; Ogg also follows the bitrate (q7, q5, q3), FLAC compresses at level 8.</li>
+<li><strong>Output</strong>: the folder of the first track is suggested; <strong>...</strong> picks another one.</li>
+<li><strong>One output per track</strong>, <strong>Merge entire selection</strong> or <strong>Merge each folder</strong>. Merged files are named after the album.</li>
 </ul>
-<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-convert.png" alt="Converting with the track list">
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/music-convert.png" alt="The Convert audio page">
 
-<p>The defaults come from the tag settings. Tags and covers come along. If a target file already exists, FerrumCloud asks once before starting whether to overwrite them all; the old versions then go to the trash, otherwise you get &quot;Name (2)&quot;. The same format into the same folder as the source isn&#39;t possible, as it would hit the source. Follow the progress under <strong>Tools</strong> and <strong>Conversions</strong>; there you can also add finished files to the queue, and when it&#39;s all done the bell lets you know.</p>
+<p><strong>Start conversion</strong> converts the tracks one after another, sorted by disc and number; the status line at the bottom shows what is being worked on, and <strong>Cancel</strong> stops. Names come from the <strong>File name when converting</strong> pattern. Tags are carried over, the cover is not. If target files already exist, FerrumCloud asks once <strong>Overwrite existing files?</strong>; <strong>Overwrite all</strong> replaces them in the file itself, otherwise nothing happens. The same format in a source folder is not possible. The first error ends the run. Whatever is finished goes straight into the queue.</p>
+<p>Unlike FerrumKix, a conversion keeps running on the server when you leave the page. The bell reports the end, and under <strong>Tools</strong> and <strong>Conversions</strong> you find all runs of the last 24 hours; a click opens one again in the converter.</p>
 <h2 id="lyrion">Lyrion</h2>
 <p>If you have a Lyrion Media Server at home, add it in the side bar of Music: with the gear in the <strong>Lyrion</strong> section and <strong>Add Lyrion server</strong>. Enter a <strong>Name</strong> and the <strong>Address</strong> with port, such as <code>http://nas:9002</code>, plus user and password if the server asks for one. <strong>Test connection</strong> shows how many albums and players the server has.</p>
 <p>The server then appears as an entry of its own. You browse its albums, filter by <strong>Favorites</strong> or artist and play albums in the browser. The star sets or removes favorites on the server. <strong>Refresh library</strong> lets the server look for new files.</p>
@@ -218,7 +240,7 @@
 <div class="pager"><a class="pn prev" href="07-contacts-calendar.html"><span>Previous</span><b>Contacts and calendar</b></a><a class="pn next" href="09-books.html"><span>Next</span><b>Books</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#choosing-your-music-folders">Choosing your music folders</a></li><li><a href="#the-library">The library</a></li><li class="sub"><a href="#context-menus-and-selection">Context menus and selection</a></li><li><a href="#the-player">The player</a></li><li class="sub"><a href="#formats">Formats</a></li><li><a href="#ratings-and-favorites">Ratings and favorites</a></li><li><a href="#playlists">Playlists</a></li><li><a href="#editing-tags">Editing tags</a></li><li class="sub"><a href="#tag-settings">Tag settings</a></li><li><a href="#converting">Converting</a></li><li><a href="#lyrion">Lyrion</a></li><li class="sub"><a href="#playing-on-a-lyrion-player">Playing on a Lyrion player</a></li><li class="sub"><a href="#mirroring-favorites">Mirroring favorites</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#choosing-your-music-folders">Choosing your music folders</a></li><li><a href="#the-library">The library</a></li><li class="sub"><a href="#context-menus-and-selection">Context menus and selection</a></li><li><a href="#the-player">The player</a></li><li class="sub"><a href="#formats">Formats</a></li><li><a href="#ratings-and-favorites">Ratings and favorites</a></li><li><a href="#playlists">Playlists</a></li><li><a href="#editing-tags">Editing tags</a></li><li class="sub"><a href="#cover">Cover</a></li><li class="sub"><a href="#tag-settings">Tag settings</a></li><li><a href="#converting">Converting</a></li><li><a href="#lyrion">Lyrion</a></li><li class="sub"><a href="#playing-on-a-lyrion-player">Playing on a Lyrion player</a></li><li class="sub"><a href="#mirroring-favorites">Mirroring favorites</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

@@ -58,7 +58,7 @@ A click selects a file, a double-click opens it. <kbd>Ctrl</kbd> adds to the sel
 
 As soon as something is selected, the action bar appears at the top: **Download** (a single file directly, several as a ZIP), **Copy**, **Move**, **Delete**, **Share link** (for exactly one item), **Select all** and **Invert selection**.
 
-A right-click opens the context menu. What's in it depends on the file and your permissions, including: **Open**, **Open in new tab**, **Edit**, **Download**, **Rename**, **Move**, **Copy**, **Share link**, **Permissions**, **Mark as wiki**, **Edit pages** (PDF), **Extract here** (archives), **Save as ZIP**, **Create an event for this document**, **Available offline**, **Details** and **Delete**. For music there are also **Play**, **Add to queue**, **Edit tags** and **Convert**.
+A right-click opens the context menu. What's in it depends on the file and your permissions, including: **Open**, **Open in new tab**, **Edit**, **Download**, **Rename**, **Move**, **Copy**, **Share link**, **Permissions**, **Mark as wiki**, **Edit pages** (PDF), **Extract here** (archives), **Save as ZIP**, **Create an event for this document**, **Available offline**, **Details** and **Delete**. For music there are also **Play**, **Add to queue**, **Edit tags...** and **Convert...**.
 
 You can also drag items with the mouse: onto a folder in the list, in the tree or in the breadcrumbs. Hold <kbd>Ctrl</kbd> to copy instead of move. When you rename or move something, its permissions, share links, versions and links in wiki pages move along with it.
 

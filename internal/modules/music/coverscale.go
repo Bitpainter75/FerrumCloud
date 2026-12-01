@@ -41,7 +41,7 @@ func scaleCoverData(data []byte, edge, quality int) ([]byte, int, int, error) {
 	w, h := fitSize(b.Dx(), b.Dy(), edge)
 	if w != b.Dx() || h != b.Dy() {
 		dst := image.NewRGBA(image.Rect(0, 0, w, h))
-		draw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)
+		draw.BiLinear.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)
 		img = dst
 	}
 	var out bytes.Buffer

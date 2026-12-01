@@ -76,7 +76,7 @@ Benachrichtigt wirst du unter anderem bei:
 - neuen Releases und geänderten Seiten, die du beobachtest, und Releases, in denen keine Datei zu deinen Mustern passt
 - Fehlern beim Beobachten, bei der Texterkennung und beim Spiegeln von Lyrion-Favoriten
 - Dokumenten, die nach einer Änderung am Speicherpfad verschoben wurden
-- fertigen oder gescheiterten Umwandlungen von Musik
+- fertigen oder gescheiterten Konvertierungen von Musik
 - Fehlern beim Mailabruf
 - einer Anmeldung mit einem deiner Wiederherstellungscodes
 - für Administratoren: gescheiterten Sicherungen und Hängern des Servers

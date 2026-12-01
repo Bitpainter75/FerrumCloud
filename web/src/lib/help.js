@@ -22,6 +22,29 @@ const chapters = {
   admin: '12-administration.html',
 }
 
+// Abschnitte für die eigenen Seiten der Musik und der Bücher (tab in der Adresse), je Sprache des
+// Handbuchs mit dem Anker der Überschrift.
+const sections = {
+  music: {
+    roots: { de: 'musikordner-wählen', en: 'choosing-your-music-folders' },
+    tags: { de: 'tags-bearbeiten', en: 'editing-tags' },
+    tagprefs: { de: 'tag-einstellungen', en: 'tag-settings' },
+    convert: { de: 'konvertieren', en: 'converting' },
+    conversions: { de: 'konvertieren', en: 'converting' },
+  },
+  books: {
+    roots: { de: 'bücherordner-wählen', en: 'choosing-your-book-folders' },
+  },
+}
+
+// helpSection nennt den Anker zur Seite einer Route ('' heißt keiner).
+export function helpSection(lang, route) {
+  const view = route?.view
+  if (view !== 'music' && view !== 'books') return ''
+  const tab = new URLSearchParams(route.query || '').get('tab') || ''
+  return sections[view][tab]?.[helpLang(lang)] || ''
+}
+
 // helpChapter nennt die Seite des Handbuchs zu einem Eintrag der Symbolleiste ('' heißt Startseite).
 export function helpChapter(railId) {
   return chapters[railId] || ''
@@ -42,7 +65,9 @@ export function helpUrl(lang, page = '') {
 // Die Seite Bereiche liegt in der Ablage, beschrieben ist sie bei der Verwaltung.
 export function helpUrlForRoute(lang, route) {
   if (route?.view === 'module' && route.id === 'files' && (route.rest || '').split('?')[0] === 'areas') return helpUrl(lang, chapters.admin)
-  return helpUrl(lang, helpChapter(railActive(activeNav(route))))
+  const page = helpChapter(railActive(activeNav(route)))
+  const anchor = helpSection(lang, route)
+  return helpUrl(lang, page + (anchor ? '#' + anchor : ''))
 }
 
 // isHelpKey: F1 ohne Umschalt, STRG, Alt oder Befehlstaste öffnet die Hilfe.

@@ -1,22 +1,25 @@
 import { describe, it, expect } from 'vitest'
 import {
   formatTrackNo,
-  sameNumber,
   yearOf,
   applyFollowUps,
   completeGenre,
   parseGenres,
   kixFileName,
-  convFileExample,
-  validKixPattern,
-  convQuality,
+  patternPreview,
+  tagEditorForm,
+  tagApplyBody,
+  numberText,
   convertGroups,
+  formatText,
+  fileSizeText,
+  displayTitle,
+  sameFormatInSourceFolder,
   imageSource,
   selectClick,
   contextTargets,
-  sameAlbumDir,
+  defaultTagPrefs,
 } from './musickix.js'
-import { editorState } from './music.js'
 
 describe('Tags wie in FerrumKix', () => {
   it('füllt Tracknummern nach der Titelzahl auf', () => {
@@ -25,28 +28,49 @@ describe('Tags wie in FerrumKix', () => {
     expect(formatTrackNo(7, 100)).toBe('007')
     expect(formatTrackNo('3', 0, false)).toBe('3')
     expect(formatTrackNo('', 10)).toBe('')
-    expect(sameNumber('07', '7')).toBe(true)
-    expect(sameNumber('', '')).toBe(true)
     expect(yearOf('1973-03-01')).toBe(1973)
+    expect(numberText(0, 10)).toBe('')
+    expect(numberText(3, 10, { padTrack: false })).toBe('3')
+  })
+
+  it('belegt den Editor wie FerrumKix vor', () => {
+    const tracks = [
+      { area: 1, path: 'Musik/Die Band/02 Zwei.mp3', title: '', artist: '', album: '', track: 0, disc: 1, year: 0 },
+      { area: 1, path: 'Musik/Die Band/01 Eins.mp3', title: 'Eins', artist: 'A', album: 'X', albumArtist: 'VA', track: 1, disc: 2, year: 2001, genre: 'Rock', albumSort: 'alt' },
+    ]
+    // Ohne Nummer wird nach dem Dateinamen sortiert und durchgezählt; die Felder der Auswahl
+    // kommen aus dem ersten Titel, Artist und Album schlägt der Ordner vor.
+    const f = tagEditorForm(tracks, { ...defaultTagPrefs, albumArtistFollows: false, albumSortFollows: false })
+    expect(f.rows.map((r) => [r.title, r.number])).toEqual([
+      ['Eins', '01'],
+      ['02 Zwei', '02'],
+    ])
+    expect([f.artist, f.album, f.albumArtist, f.year, f.genre, f.albumSort]).toEqual(['A', 'X', 'VA', '2001', 'Rock', 'alt'])
+    // Verschiedene Discnummern: das Feld bleibt leer, jede Datei behält ihre.
+    expect(f.disc).toBe('')
+    expect(f.discMixed).toBe(true)
+    const g = tagEditorForm([tracks[0]])
+    expect([g.artist, g.album, g.disc, g.albumArtist]).toEqual(['Die Band', 'Die Band', '1', 'Die Band'])
   })
 
   it('lässt Album Artist und Album-Sortierung folgen', () => {
-    const s = editorState({ tracks: [{ path: 'a/1.mp3', editable: true, artist: 'Band', albumArtist: '', date: '2001', albumSort: 'x' }] }, { pad: true })
-    expect(applyFollowUps(s, { albumArtistFollows: true, albumSortFollows: true })).toBe(2)
-    expect(s.album.albumArtist.value).toBe('Band')
-    expect(s.album.albumSort.value).toBe('2001')
-    // Ohne Jahr bleibt die Sortierung, bei gemischtem Artist der Album Artist.
-    const m = editorState({ tracks: [{ path: 'a/1.mp3', artist: 'A', albumArtist: 'VA', albumSort: '12' }, { path: 'a/2.mp3', artist: 'B', albumArtist: 'VA', albumSort: '12' }] })
-    expect(applyFollowUps(m, { albumArtistFollows: true, albumSortFollows: true })).toBe(0)
-    expect(m.album.albumArtist.value).toBe('VA')
-    expect(m.album.albumSort.value).toBe('12')
+    const form = { artist: 'Band', albumArtist: 'x', year: '2001', albumSort: 'alt' }
+    applyFollowUps(form, { albumArtistFollows: true, albumSortFollows: true })
+    expect(form.albumArtist).toBe('Band')
+    expect(form.albumSort).toBe('2001')
+    // Ohne Jahr bleibt die Sortierung (etwa die Folgennummer eines Hörspiels).
+    const h = { artist: 'B', albumArtist: '', year: '', albumSort: '12' }
+    applyFollowUps(h, { albumArtistFollows: false, albumSortFollows: true })
+    expect(h).toEqual({ artist: 'B', albumArtist: '', year: '', albumSort: '12' })
   })
 
-  it('zeigt Nummern im Editor gleich aufgefüllt', () => {
-    const tracks = Array.from({ length: 12 }, (_, i) => ({ path: `a/${i}.mp3`, editable: true, track: String(i + 1) }))
-    const s = editorState({ tracks }, { pad: true })
-    expect(s.tracks[2].fields.track.value).toBe('03')
-    expect(s.tracks[2].fields.track.orig).toBe('03')
+  it('baut den Körper wie OnSaveClick', () => {
+    const form = { artist: 'A', albumArtist: 'B', album: 'C', year: '1999', genre: 'Pop', albumSort: 'x', disc: '', discMixed: true, rows: [{ area: 1, path: 'p.mp3', title: 'T', number: '03' }] }
+    const body = tagApplyBody(form, { albumArtistFollows: true, albumSortFollows: true }, 'tok')
+    expect(body.album).toEqual({ artist: 'A', albumArtist: 'A', album: 'C', year: 1999, genre: 'Pop', albumSort: '1999', disc: 0, keepDisc: true })
+    expect(body.tracks).toEqual([{ area: 1, path: 'p.mp3', title: 'T', track: 3 }])
+    expect(body.cover).toEqual({ token: 'tok' })
+    expect(tagApplyBody({ ...form, disc: '2' }, {}).album.keepDisc).toBe(false)
   })
 
   it('vervollständigt Genres aus den Vorgaben', () => {
@@ -59,44 +83,44 @@ describe('Tags wie in FerrumKix', () => {
   })
 
   it('setzt Dateinamen wie der Server', () => {
-    const tags = { artist: 'AC/DC', title: 'Hells Bells', track: 1, album: 'Back: in Black', date: '1980' }
-    expect(kixFileName('%artist% - %track% - %title%', tags, { total: 10 })).toBe('AC DC - 01 - Hells Bells')
-    expect(kixFileName('%artist% - %track% - %title%', { title: 'Nur' })).toBe('Nur')
-    expect(kixFileName('$num(%track%,2) %title%', tags, { pad: false })).toBe('1 Hells Bells')
-    expect(convFileExample('%track% - %artist% - %title%', tags, '.mp3', { total: 10 })).toBe('01 - AC-DC - Hells Bells.mp3')
-    expect(convFileExample('%albumartist%/%year% - %album%/%track% %title%', tags, '.ogg', { total: 100 })).toBe('AC-DC/1980 - Back: in Black/001 Hells Bells.ogg')
-    expect(convFileExample('%track% - %artist% - %title%', { title: 'X', track: 2 }, '.mp3', { pad: false })).toBe('2 - X.mp3')
-    expect(validKixPattern('%track% - %title%')).toBe(true)
-    expect(validKixPattern('{nope}')).toBe(false)
-    expect(validKixPattern('../%title%')).toBe(false)
+    const v = { artist: 'AC/DC', title: 'Hells Bells', track: 1, total: 10, album: 'Back: in Black', year: 1980 }
+    expect(kixFileName('%artist% - %track% - %title%', v)).toBe('AC DC - 01 - Hells Bells')
+    // Wie FerrumKix wird am Rand nur einmal gekürzt.
+    expect(kixFileName('%artist% - %track% - %title%', { title: 'Nur' })).toBe('- Nur')
+    expect(kixFileName('$num(%track%,2) %title% %nope%', v, false)).toBe('1 Hells Bells %nope%')
+    expect(patternPreview('', '%artist% - %track% - %title%', true, '.mp3')).toBe('Pink Floyd - 06 - Money.mp3')
+    expect(patternPreview('%track% - %artist% - %title%', '', false, '.ogg')).toBe('6 - Pink Floyd - Money.ogg')
   })
 })
 
-describe('Umwandeln wie in FerrumKix', () => {
-  it('übersetzt Bitrate und VBR in Stufen', () => {
-    expect(convQuality('mp3', 192, false)).toBe('cbr192')
-    expect(convQuality('mp3', 320, true)).toBe('v0')
-    expect(convQuality('mp3', 192, true)).toBe('v2')
-    expect(convQuality('mp3', 128, true)).toBe('v4')
-    expect(convQuality('flac', 128, false)).toBe('8')
-    expect(convQuality('ogg', 256)).toBe('7')
-    expect(convQuality('ogg', 192)).toBe('5')
-    expect(convQuality('ogg', 128)).toBe('3')
-    expect(convQuality('opus', 320)).toBe('256')
-  })
-
+describe('Konverter wie in FerrumKix', () => {
   it('gruppiert nach Ordner in der Reihenfolge der Auswahl', () => {
     const g = convertGroups([
-      { area: 1, path: 'A/1.mp3', album: 'Eins' },
+      { area: 1, path: 'A/1.mp3', album: 'Eins', albumArtist: 'Band', year: 1999 },
       { area: 1, path: 'A/2.mp3' },
       { area: 1, path: 'B/1.mp3' },
       { area: 1, path: 'A/3.mp3' },
     ])
     expect(g.map((x) => [x.title, x.items.length])).toEqual([
-      ['Eins', 2],
+      ['Band - Eins [1999]', 2],
       ['B', 1],
       ['A', 1],
     ])
+  })
+
+  it('zeigt die Zeilen wie FerrumKix', () => {
+    expect(formatText({ path: 'a.mp3', sampleRate: 44100, bitrate: 320000, size: 13.32 * 1048576 }, 'de')).toBe('MP3 :: 44 kHz, 320 kbps, 13,32 MB')
+    expect(formatText({ path: 'a.flac', codec: 'FLAC' })).toBe('FLAC')
+    expect(fileSizeText(2048 * 1048576, 'en')).toBe('2.00 GB')
+    expect(displayTitle({ artist: 'A', title: 'T', path: 'x.mp3' })).toBe('A - T')
+    expect(displayTitle({ path: 'Ordner/x y.mp3' })).toBe('x y')
+  })
+
+  it('erkennt dasselbe Format im Ordner der Quelle', () => {
+    const tr = [{ area: 1, path: 'A/x.MP3' }]
+    expect(sameFormatInSourceFolder(tr, 1, 'A', 'mp3')).toBe(true)
+    expect(sameFormatInSourceFolder(tr, 1, 'A', 'flac')).toBe(false)
+    expect(sameFormatInSourceFolder(tr, 1, 'B', 'mp3')).toBe(false)
   })
 })
 
@@ -132,11 +156,5 @@ describe('Auswahl in Titellisten', () => {
     expect(contextTargets(sel, keys, 2)).toEqual(['a', 'c'])
     expect(contextTargets(sel, keys, 1)).toEqual(['b'])
     expect(contextTargets(new Set(['a']), keys, 0)).toEqual(['a'])
-  })
-
-  it('erkennt Titel eines Albums', () => {
-    const dirOf = (p) => p.split('/').slice(0, -1).join('/')
-    expect(sameAlbumDir([{ area: 1, path: 'A/1' }, { area: 1, path: 'A/2' }], dirOf)).toBe(true)
-    expect(sameAlbumDir([{ area: 1, path: 'A/1' }, { area: 2, path: 'A/2' }], dirOf)).toBe(false)
   })
 })

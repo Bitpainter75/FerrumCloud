@@ -140,7 +140,6 @@ The function keys only work without <kbd>Ctrl</kbd> and <kbd>Alt</kbd>; with tho
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | Select all tracks | Album, track table, queue |
 | <kbd>Del</kbd> | Remove selected tracks | Queue |
 | <kbd>Esc</kbd> | Clear the selection | Album, track table, queue |
-| <kbd>Ctrl</kbd>+<kbd>V</kbd> | Paste an image as cover | Tag editor |
 
 ## Books
 

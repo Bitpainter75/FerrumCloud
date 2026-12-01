@@ -8,7 +8,6 @@
   import PlayerBar from './PlayerBar.svelte'
   import PlayerFull from './PlayerFull.svelte'
   import MiniPlayer from './MiniPlayer.svelte'
-  import MusicActionHost from './MusicActionHost.svelte'
   import { pipSupported, clampPosition, putState, showPlayerBar } from '../../lib/music.js'
   import { route } from '../../lib/router.svelte.js'
   import { restoreDevice } from '../../lib/lyrionremote.svelte.js'
@@ -230,7 +229,6 @@
   <PlayerFull />
 {/if}
 
-<MusicActionHost />
 
 <style>
   .float {

@@ -1,7 +1,10 @@
-// Kontextmenüs für Alben und Titel der Musik (Rechtsklick, langes Drücken), mit den Aktionen von
-// FerrumKix (Abspielen, Konvertieren, Tags bearbeiten, Auf- oder zuklappen, Aus Liste entfernen)
-// und denen, die es in FerrumCloud schon gab (Warteschlange, Wiedergabeliste, Ordner, Cover).
-// Die Einträge sind Objekte für files/ContextMenu.svelte.
+// Kontextmenüs für Alben und Titel der Musik (Rechtsklick, langes Drücken). Oben stehen die
+// Einträge von FerrumKix in dessen Reihenfolge und Wortlaut (Titel: Abspielen, Konvertieren...,
+// Tags bearbeiten...; Album: Album abspielen, Album konvertieren..., Tags bearbeiten..., Auf- oder
+// zuklappen), "Aus Liste entfernen" wie dort nach einem Trenner ganz unten. Dazwischen, durch
+// einen Trenner abgesetzt, was es nur in FerrumCloud gibt (Zufall, Warteschlange,
+// Wiedergabeliste, Album öffnen, Ordner, Cover speichern unter). Objekte für
+// files/ContextMenu.svelte.
 import { t } from './i18n.js'
 import { playList, enqueue } from './player.svelte.js'
 import { openTags, openConvert } from './musicactions.svelte.js'
@@ -17,22 +20,16 @@ const isLocal = (x) => x && x.source !== 'lyrion' && x.path
 export function trackMenuItems(list, extra = {}) {
   const local = list.filter(isLocal)
   const editable = local.filter((x) => isTagEditable(x.path || x.name))
-  const many = list.length > 1
-  const items = [
-    {
-      icon: 'play',
-      label: many ? t('music.menu.playSelection', { n: list.length }) : t('music.play'),
-      action: extra.play || (() => playList(list.map((x) => ({ ...x, enabled: true })), 0)),
-    },
-  ]
-  if (!extra.inQueue) items.push({ icon: 'queue-music', label: t('music.addQueue'), action: () => enqueue(list) })
-  if (extra.addToList && local.length) items.push({ icon: 'plus', label: t('music.addList'), action: () => extra.addToList(local) })
-  if (local.length || extra.album) items.push({ divider: true })
+  const items = [{ icon: 'play', label: t('music.menu.play'), action: extra.play || (() => playList(list.map((x) => ({ ...x, enabled: true })), 0)) }]
   if (local.length) items.push({ icon: 'convert', label: t('music.menu.convert'), action: () => openConvert({ items: local }) })
   if (editable.length) items.push({ icon: 'tag', label: t('music.menu.tags'), action: () => openTags({ tracks: editable }) })
-  if (extra.album) items.push({ icon: 'disc', label: t('music.menu.openAlbum'), action: extra.album })
-  if (local.length === 1) items.push({ icon: 'folder', label: t('files.showInFolder'), action: () => navigate(routeFor(local[0].area, parentPath(local[0].path))) })
-  if (extra.remove) items.push({ divider: true }, { icon: 'close', label: extra.removeLabel || t('music.remove'), danger: true, action: extra.remove })
+  const more = []
+  if (!extra.inQueue) more.push({ icon: 'queue-music', label: t('music.addQueue'), action: () => enqueue(list) })
+  if (extra.addToList && local.length) more.push({ icon: 'plus', label: t('music.addList'), action: () => extra.addToList(local) })
+  if (extra.album) more.push({ icon: 'disc', label: t('music.menu.openAlbum'), action: extra.album })
+  if (local.length === 1) more.push({ icon: 'folder', label: t('files.showInFolder'), action: () => navigate(routeFor(local[0].area, parentPath(local[0].path))) })
+  if (more.length) items.push({ divider: true }, ...more)
+  if (extra.remove) items.push({ divider: true }, { icon: 'close', label: extra.removeLabel || t('music.menu.remove'), danger: true, action: extra.remove })
   return items
 }
 
@@ -43,23 +40,25 @@ export function trackMenuItems(list, extra = {}) {
 export function albumMenuItems(album, tracks, extra = {}) {
   const local = album.source !== 'lyrion' && album.area
   const run = (fn) => async () => fn(await tracks())
-  const items = [
-    { icon: 'play', label: t('music.menu.playAlbum'), action: extra.play || run((l) => playList(l.map((x) => ({ ...x, enabled: x.enabled !== false })), 0)) },
-    { icon: 'shuffle', label: t('music.shufflePlay'), action: run((l) => playList(l.map((x) => ({ ...x, enabled: x.enabled !== false })), 0, { shuffle: true })) },
-  ]
-  if (!extra.queued) items.push({ icon: 'queue-music', label: t('music.addQueue'), action: run((l) => enqueue(l)) })
-  if (extra.addToList && local) items.push({ icon: 'plus', label: t('music.addList'), action: run((l) => extra.addToList(l)) })
-  if (extra.open) items.push({ icon: 'disc', label: t('music.menu.openAlbum'), action: extra.open })
-  if (extra.toggle) items.push({ icon: 'chevron-down', label: t('music.menu.toggle'), action: extra.toggle })
+  const items = [{ icon: 'play', label: t('music.menu.playAlbum'), action: extra.play || run((l) => playList(l.map((x) => ({ ...x, enabled: x.enabled !== false })), 0)) }]
   if (local) {
     items.push(
-      { divider: true },
-      { icon: 'convert', label: t('music.menu.convertAlbum'), action: run((l) => openConvert({ area: album.area, dir: album.dir, items: l.filter(isLocal) })) },
-      { icon: 'tag', label: t('music.menu.tags'), action: () => openTags({ area: album.area, dir: album.dir }) },
+      { icon: 'convert', label: t('music.menu.convertAlbum'), action: run((l) => openConvert({ items: l.filter(isLocal) })) },
+      { icon: 'tag', label: t('music.menu.tags'), action: run((l) => openTags({ tracks: l.filter(isLocal) })) },
+    )
+  }
+  if (extra.toggle) items.push({ icon: 'chevron-down', label: t('music.menu.toggle'), action: extra.toggle })
+  const more = [{ icon: 'shuffle', label: t('music.shufflePlay'), action: run((l) => playList(l.map((x) => ({ ...x, enabled: x.enabled !== false })), 0, { shuffle: true })) }]
+  if (!extra.queued) more.push({ icon: 'queue-music', label: t('music.addQueue'), action: run((l) => enqueue(l)) })
+  if (extra.addToList && local) more.push({ icon: 'plus', label: t('music.addList'), action: run((l) => extra.addToList(l)) })
+  if (extra.open) more.push({ icon: 'disc', label: t('music.menu.openAlbum'), action: extra.open })
+  if (local) {
+    more.push(
       { icon: 'folder', label: t('files.showInFolder'), action: () => navigate(routeFor(album.area, album.dir)) },
       { icon: 'download', label: t('tags.coverSaveAs'), href: coverOriginalUrl(album.area, album.dir) },
     )
   }
+  items.push({ divider: true }, ...more)
   if (extra.remove) items.push({ divider: true }, { icon: 'close', label: t('music.menu.removeAlbum'), danger: true, action: extra.remove })
   return items
 }

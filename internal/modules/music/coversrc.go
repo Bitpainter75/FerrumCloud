@@ -39,7 +39,7 @@ const (
 	coverTokenTTL   = 24 * time.Hour
 	maxCoverPixels  = 50_000_000
 	maxThumbBytes   = 2 << 20
-	mbSearchLimit   = 15
+	mbSearchLimit   = 10
 	netTimeout      = 15 * time.Second
 	mbMinInterval   = time.Second
 	coverTokenLimit = 50
@@ -311,15 +311,11 @@ func (m *Module) netGet(ctx context.Context, target, accept string, max int64) (
 	return data, nil
 }
 
-type mbRelease struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Artist  string `json:"artist"`
-	Date    string `json:"date"`
-	Country string `json:"country"`
-	Tracks  int    `json:"tracks"`
-	Format  string `json:"format"`
-	Type    string `json:"type"`
+// mbAlbum ist ein Album (Release-Group) bei MusicBrainz, wie AlbumMatch in FerrumKix.
+type mbAlbum struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Label string `json:"label"` // "Artist - Titel  ·  Jahr  ·  Art" für die Auswahl
 }
 
 // luceneQuote setzt einen Suchbegriff für MusicBrainz in Anführungszeichen.
@@ -328,7 +324,8 @@ func luceneQuote(s string) string {
 	return `"` + s + `"`
 }
 
-// handleMBSearch sucht Veröffentlichungen nach Album und Künstler.
+// handleMBSearch sucht Alben (Release-Groups) nach Album und Artist wie FerrumKix: beides als
+// Phrase, höchstens zehn Treffer; tragen Treffer genau den gesuchten Namen, bleiben nur diese.
 func (m *Module) handleMBSearch(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	album, artist := strings.TrimSpace(q.Get("album")), strings.TrimSpace(q.Get("artist"))
@@ -336,7 +333,7 @@ func (m *Module) handleMBSearch(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errBadRequest)
 		return
 	}
-	query := "release:" + luceneQuote(album)
+	query := "releasegroup:" + luceneQuote(album)
 	if artist != "" {
 		query += " AND artist:" + luceneQuote(artist)
 	}
@@ -344,66 +341,65 @@ func (m *Module) handleMBSearch(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	target := m.mbBase + "/release/?" + url.Values{"query": {query}, "fmt": {"json"},
+	target := m.mbBase + "/release-group/?" + url.Values{"query": {query}, "fmt": {"json"},
 		"limit": {strconv.Itoa(mbSearchLimit)}}.Encode()
 	data, err := m.netGet(r.Context(), target, "application/json", 4<<20)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	list, err := parseMBReleases(data)
+	list, err := parseMBAlbums(data, album)
 	if err != nil {
 		m.fail(w, apiError{http.StatusBadGateway, "remote_failed"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"releases": list})
+	writeJSON(w, http.StatusOK, map[string]any{"albums": list})
 }
 
-// parseMBReleases liest die Suchantwort von MusicBrainz.
-func parseMBReleases(data []byte) ([]mbRelease, error) {
+// parseMBAlbums liest die Suchantwort von MusicBrainz und behält bei genauen Treffern nur diese.
+func parseMBAlbums(data []byte, wanted string) ([]mbAlbum, error) {
 	var res struct {
-		Releases []struct {
+		Groups []struct {
 			ID           string `json:"id"`
 			Title        string `json:"title"`
-			Date         string `json:"date"`
-			Country      string `json:"country"`
-			TrackCount   int    `json:"track-count"`
+			PrimaryType  string `json:"primary-type"`
+			FirstRelease string `json:"first-release-date"`
 			ArtistCredit []struct {
 				Name       string `json:"name"`
 				JoinPhrase string `json:"joinphrase"`
 			} `json:"artist-credit"`
-			ReleaseGroup struct {
-				PrimaryType string `json:"primary-type"`
-			} `json:"release-group"`
-			Media []struct {
-				Format string `json:"format"`
-			} `json:"media"`
-		} `json:"releases"`
+		} `json:"release-groups"`
 	}
 	if err := json.Unmarshal(data, &res); err != nil {
 		return nil, err
 	}
-	out := []mbRelease{}
-	for _, rel := range res.Releases {
-		if !reMBID.MatchString(rel.ID) {
+	all := []mbAlbum{}
+	exact := []mbAlbum{}
+	for _, g := range res.Groups {
+		if !reMBID.MatchString(g.ID) {
 			continue
 		}
 		var artist strings.Builder
-		for _, ac := range rel.ArtistCredit {
+		for _, ac := range g.ArtistCredit {
 			artist.WriteString(ac.Name + ac.JoinPhrase)
 		}
-		var formats []string
-		seen := map[string]bool{}
-		for _, md := range rel.Media {
-			if md.Format != "" && !seen[md.Format] {
-				seen[md.Format] = true
-				formats = append(formats, md.Format)
-			}
+		parts := []string{artist.String() + " - " + g.Title}
+		if len(g.FirstRelease) >= 4 {
+			parts = append(parts, g.FirstRelease[:4])
 		}
-		out = append(out, mbRelease{ID: rel.ID, Title: rel.Title, Artist: artist.String(), Date: rel.Date,
-			Country: rel.Country, Tracks: rel.TrackCount, Format: strings.Join(formats, ", "), Type: rel.ReleaseGroup.PrimaryType})
+		if g.PrimaryType != "" {
+			parts = append(parts, g.PrimaryType)
+		}
+		a := mbAlbum{ID: g.ID, Title: g.Title, Label: strings.Join(parts, "  ·  ")}
+		all = append(all, a)
+		if strings.EqualFold(strings.TrimSpace(g.Title), strings.TrimSpace(wanted)) {
+			exact = append(exact, a)
+		}
 	}
-	return out, nil
+	if len(exact) > 0 {
+		return exact, nil
+	}
+	return all, nil
 }
 
 // sniffImage erkennt JPEG und PNG an den ersten Bytes.
@@ -417,58 +413,22 @@ func sniffImage(data []byte) string {
 	return ""
 }
 
-// handleMBThumb liefert das kleine Cover einer Veröffentlichung (250 Punkte) über den Server,
-// damit der Browser keine fremde Adresse aufruft. Zwischengespeichert unter cache/music/mb.
-func (m *Module) handleMBThumb(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get("id")
-	if !reMBID.MatchString(id) {
-		m.fail(w, errBadRequest)
-		return
-	}
-	cached := filepath.Join(m.cacheDir, "mb", id+"-250")
-	data, err := os.ReadFile(cached)
-	if err != nil {
-		data, err = m.netGet(r.Context(), m.caaBase+"/release/"+id+"/front-250", "image/*", maxThumbBytes)
-		if err != nil {
-			m.fail(w, err)
-			return
-		}
-		if sniffImage(data) == "" {
-			m.fail(w, errNotFound)
-			return
-		}
-		if err := writeAtomic(cached, data); err != nil {
-			m.log.Warn("music mb thumb cache", "error", err)
-		}
-	}
-	mime := sniffImage(data)
-	if mime == "" {
-		m.fail(w, errNotFound)
-		return
-	}
-	w.Header().Set("Content-Type", mime)
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
-	w.Write(data)
-}
-
-// caaSizes sind die Größen beim Cover Art Archive, die der eingestellten Kantenlänge am nächsten
-// kommen, ohne darunter zu liegen (wie FerrumKix), danach das Original.
-func caaSizes(edge int) []string {
+// caaSize ist die Größe beim Cover Art Archive zur eingestellten Kantenlänge (CoverUrlFor in
+// FerrumKix): bis 250, 500, 1200 Punkte die passende Fassung, darüber das Original.
+func caaSize(edge int) string {
 	switch {
 	case edge <= 250:
-		return []string{"front-250", "front"}
+		return "front-250"
 	case edge <= 500:
-		return []string{"front-500", "front"}
+		return "front-500"
 	case edge <= 1200:
-		return []string{"front-1200", "front"}
+		return "front-1200"
 	}
-	return []string{"front"}
+	return "front"
 }
 
-// handleTagCoverMB holt das große Cover einer Veröffentlichung {id} vom Cover Art Archive
-// (Größe nach der Einstellung, sonst das Original) und legt es als Marke ab.
+// handleTagCoverMB holt das Cover eines Albums (Release-Group) {id} vom Cover Art Archive in der
+// Größe nach der Einstellung und legt es als Marke ab. Ohne Cover dort 404 no_cover.
 func (m *Module) handleTagCoverMB(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ID string `json:"id"`
@@ -481,20 +441,15 @@ func (m *Module) handleTagCoverMB(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errBadRequest)
 		return
 	}
-	var data []byte
 	prefs, err := m.loadTagPrefs(r.Context(), userOf(r))
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	for _, size := range caaSizes(prefs.CoverSize) {
-		data, err = m.netGet(r.Context(), m.caaBase+"/release/"+req.ID+"/"+size, "image/*", maxCoverBytes)
-		if err == nil {
-			break
-		}
-		if !errors.Is(err, errNotFound) {
-			break
-		}
+	data, err := m.netGet(r.Context(), m.caaBase+"/release-group/"+req.ID+"/"+caaSize(prefs.CoverSize), "image/*", maxCoverBytes)
+	if errors.Is(err, errNotFound) {
+		m.fail(w, apiError{http.StatusNotFound, "no_cover"})
+		return
 	}
 	if err != nil {
 		m.fail(w, err)
@@ -502,7 +457,7 @@ func (m *Module) handleTagCoverMB(w http.ResponseWriter, r *http.Request) {
 	}
 	tok, c, err := m.storeCover(userOf(r), data)
 	if err != nil {
-		m.fail(w, err)
+		m.fail(w, apiError{http.StatusBadRequest, "cover_unreadable"})
 		return
 	}
 	writeJSON(w, http.StatusOK, coverJSON(tok, c))

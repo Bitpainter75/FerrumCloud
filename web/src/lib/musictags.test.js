@@ -1,83 +1,24 @@
 import { describe, it, expect } from 'vitest'
-import { editorState, applySuggestions, tagRequest, tagDirty, patternExample, validPattern, jobProgress, isTagEditable, musicActionLink } from './music.js'
+import { isTagEditable, musicActionLink, jobOutputs } from './music.js'
 import { menuKeys } from './filemenu.js'
 
-const view = {
-  area: 3,
-  dir: 'Musik/Album',
-  tracks: [
-    { path: 'Musik/Album/01.mp3', name: '01.mp3', editable: true, title: '', artist: 'A', track: '1', album: 'X', genre: 'Rock' },
-    { path: 'Musik/Album/02.mp3', name: '02.mp3', editable: true, title: 'Zwei', artist: 'A', track: '', album: 'X', genre: 'Pop' },
-    { path: 'Musik/Album/03.wma', name: '03.wma', editable: false, title: 'Drei' },
-  ],
-  suggest: { album: { albumArtist: 'Band', album: 'Nein' }, tracks: { '01.mp3': { title: 'Eins' }, '02.mp3': { track: '2', title: 'nicht' } } },
-}
-
 describe('Tag-Editor', () => {
-  it('erkennt gemeinsame und gemischte Albumfelder', () => {
-    const s = editorState(view)
-    expect(s.album.genre.mixed).toBe(true)
-    expect(s.album.genre.value).toBe('')
-    expect(s.album.album.mixed).toBe(true) // die WMA-Datei hat kein Album
-    expect(s.tracks[0].fields.title.orig).toBe('')
-  })
-
-  it('übernimmt Vorschläge nur in leere Felder', () => {
-    const s = editorState(view)
-    s.album.album.value = 'X'
-    const n = applySuggestions(s, view.suggest)
-    expect(n).toBe(3)
-    expect(s.album.albumArtist.value).toBe('Band')
-    expect(s.album.album.value).toBe('X')
-    expect(s.tracks[0].fields.title.value).toBe('Eins')
-    expect(s.tracks[1].fields.title.value).toBe('Zwei')
-    expect(s.tracks[1].fields.track.value).toBe('2')
-  })
-
-  it('schickt nur Geändertes und lässt leere gemischte Felder stehen', () => {
-    const s = editorState(view)
-    expect(tagDirty(s)).toBe(false)
-    s.tracks[0].fields.title.value = ' Eins '
-    s.album.albumArtist.value = 'Band'
-    expect(tagDirty(s)).toBe(true)
-    const body = tagRequest(3, 'Musik/Album', s, { cleanup: ['comment'], cover: { token: 'x' }, coverFile: true })
-    expect(body.album).toEqual({ albumArtist: 'Band' })
-    expect(body.tracks).toEqual([{ path: 'Musik/Album/01.mp3', title: 'Eins' }, { path: 'Musik/Album/02.mp3' }])
-    expect(body.cleanup).toEqual(['comment'])
-    expect(body.cover).toEqual({ token: 'x' })
-    s.album.genre.value = 'Jazz'
-    expect(tagRequest(3, '', s).album.genre).toBe('Jazz')
-  })
-
   it('kennt die schreibbaren Formate', () => {
     expect(isTagEditable('a.FLAC')).toBe(true)
     expect(isTagEditable('a.wma')).toBe(false)
+    expect(isTagEditable('Hörbuch.m4b')).toBe(true)
   })
 })
 
-describe('Umwandeln', () => {
-  const tags = { artist: 'AC/DC', album: 'Back in Black', title: 'Hells Bells', track: 1, year: 1980, name: '01.flac' }
-
-  it('zeigt das Beispiel wie der Server', () => {
-    expect(patternExample('{track} {title}', tags, '.mp3')).toBe('01 Hells Bells.mp3')
-    expect(patternExample('{artist} - {album} ({year})/{track} - {title}', tags, '.ogg')).toBe('AC-DC - Back in Black (1980)/01 - Hells Bells.ogg')
-    expect(patternExample('{genre} - {title}', tags, '.opus')).toBe('Hells Bells.opus')
-    expect(patternExample('{genre}', tags, '.mp3')).toBe('01.mp3')
-  })
-
-  it('prüft Muster', () => {
-    expect(validPattern('{artist}/{track} {title}')).toBe(true)
-    for (const bad of ['', '{x}', '../{title}', 'a//b', '{title', 'a/b/c/d/e', 'a\\b']) expect(validPattern(bad)).toBe(false)
-  })
-
-  it('rechnet den Fortschritt', () => {
-    expect(jobProgress({ items: [{ status: 'done' }, { status: 'running', progress: 0.5 }, { status: 'queued' }, { status: 'failed' }] })).toBe(0.375)
-    expect(jobProgress({ items: [] })).toBe(0)
+describe('Konvertieren', () => {
+  it('nennt fertige Dateien eines Auftrags einmal', () => {
+    expect(jobOutputs({ items: [{ status: 'done', output: 'a.mp3' }, { status: 'done', output: 'a.mp3' }, { status: 'failed' }] })).toEqual(['a.mp3'])
+    expect(jobOutputs(null)).toEqual([])
   })
 
   it('führt aus der Ablage zur Musik', () => {
-    expect(musicActionLink('tags', { area: 2, path: 'A/B', isDir: true })).toBe('/music?action=tags&area=2&dir=A%2FB')
-    expect(musicActionLink('convert', { area: 2, path: 'A/x.mp3', isDir: false })).toBe('/music?action=convert&area=2&file=A%2Fx.mp3')
+    expect(musicActionLink('tags', { area: 2, path: 'A/B', isDir: true })).toBe('/music?tab=tags&area=2&dir=A%2FB')
+    expect(musicActionLink('convert', { area: 2, path: 'A/x.mp3', isDir: false })).toBe('/music?tab=convert&area=2&file=A%2Fx.mp3')
   })
 
   it('zeigt die Einträge im Kontextmenü', () => {
