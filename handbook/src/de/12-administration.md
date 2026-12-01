@@ -85,7 +85,7 @@ FerrumCloud sichert den Server selbst, mit BorgBackup: auf eine Hetzner Storage 
 | **Übersicht** | Je Plan Zustand, letzter und nächster Lauf, neuestes Archiv, belegter Platz; **Jetzt sichern**; die letzten Läufe |
 | **Pläne** | Was wohin gesichert wird, wann, und wie viele Archive bleiben |
 | **Repositorys** | Die Speicherorte von Borg |
-| **Archive** | Inhalt der Sicherungen durchsehen und wiederherstellen |
+| **Archive** | Inhalt der Sicherungen durchsehen, zwei Archive vergleichen und wiederherstellen |
 | **SSH-Schlüssel** | Schlüssel für die Verbindung zu SSH-Zielen |
 | **Ohne FerrumCloud wiederherstellen** | Anleitung für den Ernstfall |
 
@@ -129,6 +129,18 @@ Neben der regelmäßigen Prüfung kannst du in der Detailleiste eines Plans jede
 ### Wiederherstellen
 
 Unter **Archive** wählst du ein Repository und ein Archiv und blätterst durch seine Ordner. Wähle Dateien oder Ordner aus und klicke auf **Wiederherstellen**. FerrumCloud fragt **In welchen Ordner der Ablage?** und legt dort einen neuen Ordner an. Es überschreibt nie etwas Vorhandenes.
+
+### Was hat sich geändert?
+
+In der Liste der Archive zeigt **Unterschied zum vorherigen** neben einem Archiv, was sich seit dem Archiv davor geändert hat. Als vorheriges gilt das nächstältere Archiv derselben Reihe, also mit gleichem Namen bis auf Datum und Uhrzeit; gibt es keines, ist der Knopf ausgegraut. Mit dem Knopf daneben (**Vergleichen mit ...**) wählst du ein beliebiges anderes Archiv desselben Repositorys; das ältere der beiden gilt dann als das ältere Archiv.
+
+Der Vergleich läuft auf dem Server im Hintergrund; bei großen Archiven auf einer Storage Box dauert er einige Minuten. Solange zeigt die Seite, wie viele Änderungen schon gefunden sind und wie lange er läuft, **Abbrechen** beendet ihn. Das Ergebnis wird gespeichert: öffnest du denselben Vergleich wieder, ist er sofort da. Während eines Vergleichs ist das Repository belegt, Sicherungen darauf warten so lange.
+
+![Der Unterschied zwischen zwei Archiven](images/backup-diff.png)
+
+Oben stehen die Zahlen: hinzugefügte, entfernte und geänderte Dateien, Dateien, bei denen sich nur Rechte, Besitzer oder Zeit geändert haben, und wie viele Daten dazugekommen und weggefallen sind. Ein Klick auf eine Zahl zeigt nur diese Einträge, ein zweiter wieder alle. Darunter siehst du, in welchen Ordnern sich am meisten getan hat; ein Klick auf einen Ordner grenzt alles auf ihn ein, die Pfadangabe darüber führt zurück. Ordner oberhalb der gesicherten Quellen werden übersprungen.
+
+Die Liste nennt je Eintrag die Art der Änderung, Name und Ordner und die Größe der Änderung. **Filter** in der Leiste wählt die Arten, **Sortieren** ordnet nach Pfad oder nach Größe der Änderung, und das Suchfeld oben sucht im Pfad. Je Eintrag holt **Älteres** ihn aus dem älteren Archiv zurück (für entfernte und geänderte Dateien), **Neueres** aus dem neueren (für neue und geänderte). Wie beim Wiederherstellen oben landet er in einem neuen Ordner der Ablage, nichts wird überschrieben. Bei sehr vielen Änderungen zeigt die Seite die ersten 200 000.
 
 ### Ohne FerrumCloud wiederherstellen
 

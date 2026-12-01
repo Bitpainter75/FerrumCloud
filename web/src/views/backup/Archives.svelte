@@ -9,7 +9,8 @@
   import { listRepositories, listArchives, listArchive, deleteArchive, restoreArchive, minimalSelection, childName, when, backupPath } from '../../lib/backup.js'
   import { get } from '../../lib/api.js'
   import { formatBytes } from '../../lib/format.js'
-  import { askConfirm } from '../../lib/ask.svelte.js'
+  import { askConfirm, askChoice } from '../../lib/ask.svelte.js'
+  import { previousArchive, orderPair, diffPath } from '../../lib/backupdiff.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { listnav } from '../../lib/listnav.js'
@@ -145,6 +146,22 @@
     }
   }
 
+  // Unterschied zum vorherigen Archiv derselben Reihe bzw. zu einem frei gewählten.
+  function diffPrevious(a) {
+    const prev = previousArchive(archives, a)
+    if (prev) navigate(diffPath(repoId, prev.name, a.name))
+  }
+
+  async function compareWith(a) {
+    const others = archives.filter((x) => x.name !== a.name)
+    if (!others.length) return
+    const i = await askChoice(t('backup.diff.compareTitle'), t('backup.diff.compareText', { name: a.name }),
+      others.map((x) => x.name + (x.start ? ' (' + fmtStart(x.start) + ')' : '')), { okLabel: t('backup.diff.compare') })
+    if (i < 0) return
+    const [o, n] = orderPair(a, others[i])
+    navigate(diffPath(repoId, o.name, n.name))
+  }
+
   const fmtStart = (s) => (typeof s === 'number' ? when(s) : s ? new Date(s).toLocaleString() : '')
   let ownArea = $derived(areas.find((a) => a.own) ?? areas[0])
 </script>
@@ -203,6 +220,7 @@
 {:else if archives}
   <div class="bk-list" use:listnav={{ activate: false }}>
     {#each archives as a (a.name)}
+      {@const prev = previousArchive(archives, a)}
       <div class="card bk-row">
         <Icon name="archive" size={20} />
         <button class="bk-row-text open" data-nav onclick={() => openArchive(a)}>
@@ -212,6 +230,8 @@
           </span>
         </button>
         <div class="bk-row-actions">
+          <button disabled={!prev} title={prev ? t('backup.diff.toPreviousTitle', { name: prev.name }) : t('backup.diff.noPrevious')} onclick={() => diffPrevious(a)}><Icon name="diff" size={16} /> <span class="lbl">{t('backup.diff.toPrevious')}</span></button>
+          <button disabled={archives.length < 2} title={t('backup.diff.compareWith')} aria-label={t('backup.diff.compareWith')} onclick={() => compareWith(a)}><Icon name="columns" size={16} /></button>
           <button title={t('backup.archive.open')} onclick={() => openArchive(a)}><Icon name="folder" size={16} /></button>
           <button title={t('backup.archive.delete')} onclick={() => remove(a)}><Icon name="trash" size={16} /></button>
         </div>
@@ -326,5 +346,17 @@
 
   .sz {
     flex: none;
+  }
+
+  .bk-row-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  @media (max-width: 900px) {
+    .bk-row-actions .lbl {
+      display: none;
+    }
   }
 </style>

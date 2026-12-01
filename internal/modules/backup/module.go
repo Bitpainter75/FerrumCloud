@@ -79,6 +79,9 @@ type Module struct {
 
 	// randIntN wählt die Datei der Probe-Wiederherstellung; austauschbar für Tests.
 	randIntN func(n int) int
+
+	// diffState hält laufende Vergleiche zweier Archive (diff.go).
+	diffState *diffState
 }
 
 // New baut das Modul. Borg-Cache, Einstellungen, known_hosts und kurzlebige Schlüsseldateien
@@ -152,6 +155,7 @@ func (m *Module) Start(ctx context.Context) {
 			os.Remove(p)
 		}
 	}
+	m.cleanupDiffs()
 }
 
 // Wait wartet, bis alle Läufe beendet sind. Erst nach dem Ende des Kontexts von Start sinnvoll.

@@ -51,6 +51,7 @@ export const iconMap = {
   dashboard: 'squares-four',
   deploy: 'paper-plane-tilt',
   devices: 'devices',
+  diff: 'git-diff',
   disc: 'vinyl-record',
   download: 'download-simple',
   drop: 'drop',

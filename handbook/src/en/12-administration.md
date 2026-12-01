@@ -85,7 +85,7 @@ FerrumCloud backs up the server itself, with BorgBackup: to a Hetzner Storage Bo
 | **Overview** | For each plan its state, last and next run, newest archive and used space; **Back up now**; the latest runs |
 | **Plans** | What is backed up where and when, and how many archives are kept |
 | **Repositories** | Borg's storage locations |
-| **Archives** | Browse the contents of backups and restore |
+| **Archives** | Browse the contents of backups, compare two archives and restore |
 | **SSH keys** | Keys for connecting to SSH targets |
 | **Restore without FerrumCloud** | A guide for when things go wrong |
 
@@ -129,6 +129,18 @@ Besides the regular check, the details panel of a plan lets you choose **Check n
 ### Restoring
 
 Under **Archives** choose a repository and an archive and browse its folders. Select files or folders and click **Restore**. FerrumCloud asks **Into which folder of your files?** and creates a new folder there. It never overwrites anything that exists.
+
+### What has changed?
+
+In the list of archives, **Difference to previous** next to an archive shows what has changed since the archive before it. The previous one is the next older archive of the same series, that is with the same name apart from date and time; if there is none, the button is greyed out. The button next to it (**Compare with ...**) lets you pick any other archive of the same repository; the older of the two then counts as the older archive.
+
+The comparison runs on the server in the background; for large archives on a Storage Box it takes a few minutes. Meanwhile the page shows how many changes have been found so far and how long it has been running, **Cancel** stops it. The result is stored: if you open the same comparison again, it is there at once. While a comparison runs the repository is busy, backups to it wait until it has finished.
+
+![The difference between two archives](images/backup-diff.png)
+
+At the top are the numbers: added, removed and modified files, files where only permissions, owner or time changed, and how much data was added and removed. Clicking a number shows only those entries, a second click shows all again. Below you see which folders changed the most; clicking a folder narrows everything to it, the path above leads back. Folders above the backed up sources are skipped.
+
+The list shows for each entry the kind of change, name and folder and the size of the change. **Filter** in the bar chooses the kinds, **Sort** orders by path or by size of the change, and the search field at the top searches the path. For each entry **Older** brings it back from the older archive (for removed and modified files), **Newer** from the newer one (for added and modified ones). As with restoring above, it lands in a new folder of your files, nothing is overwritten. With very many changes the page shows the first 200,000.
 
 ### Restoring without FerrumCloud
 

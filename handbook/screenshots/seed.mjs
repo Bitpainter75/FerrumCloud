@@ -502,11 +502,29 @@ async function backup() {
         await sleep(1000)
       }
     }
+    // Ein paar Dateien, die sich bis zur zweiten Sicherung ändern (Unterschied zwischen zwei
+    // Archiven): eine wird geändert, eine entfernt, ein Ordner mit Belegen kommt hinzu.
+    const Dd = D.backup.diff
+    const home = path.join(src, String(state.ids.archive), Dd.folder)
+    fs.mkdirSync(home, { recursive: true })
+    const lines = (n, word) => Array.from({ length: n }, (_, i) => `${word} ${i + 1}`).join('\n') + '\n'
+    fs.writeFileSync(path.join(home, Dd.list), lines(12, '-'))
+    fs.writeFileSync(path.join(home, Dd.old), lines(40, Dd.old))
     const run = await anna.post(`${B}/plans/${plan.id}/run`)
     await wait(run.runId, 'Backup-Lauf')
     const check = await anna.post(`${B}/plans/${plan.id}/check`, { full: false })
     await wait(check.runId, 'Backup-Prüfung')
     state.ids.backupPlan = plan.id
+    state.ids.backupRepo = repo.id
+    // Archivnamen tragen Sekunden; die zweite Sicherung braucht eine neue.
+    await sleep(1500)
+    fs.appendFileSync(path.join(home, Dd.list), lines(30, '+'))
+    fs.rmSync(path.join(home, Dd.old))
+    const receipts = path.join(home, Dd.newDir)
+    fs.mkdirSync(receipts, { recursive: true })
+    Dd.newFiles.forEach((n, i) => fs.writeFileSync(path.join(receipts, n), lines(200 * (i + 1), n)))
+    const run2 = await anna.post(`${B}/plans/${plan.id}/run`)
+    await wait(run2.runId, 'Backup-Lauf 2')
   } catch (e) {
     log('Backup übersprungen:', e.message)
   }

@@ -33,6 +33,11 @@ func (m *Module) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /repositories/{id}/archives/{name}/list", m.handleArchiveList)
 	mux.HandleFunc("DELETE /repositories/{id}/archives/{name}", m.handleArchiveDelete)
 	mux.HandleFunc("POST /repositories/{id}/archives/{name}/restore", m.handleRestore)
+	mux.HandleFunc("POST /repositories/{id}/diff", m.handleDiffStart)
+	mux.HandleFunc("GET /diffs/{id}", m.handleDiff)
+	mux.HandleFunc("POST /diffs/{id}/cancel", m.handleDiffCancel)
+	mux.HandleFunc("GET /diffs/{id}/entries", m.handleDiffEntries)
+	mux.HandleFunc("GET /diffs/{id}/tree", m.handleDiffTree)
 
 	mux.HandleFunc("GET /plans", m.handlePlans)
 	mux.HandleFunc("POST /plans", m.handlePlanCreate)
@@ -413,6 +418,7 @@ func (m *Module) handleRepoDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	os.Remove(m.knownHostsFor(id))
+	m.dropRepoDiffs(id)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -645,6 +651,8 @@ func (m *Module) handleArchiveDelete(w http.ResponseWriter, r *http.Request) {
 			m.fail(w, apiError{status: 502, code: "borg_failed", message: res.message()})
 			return
 		}
+		// Ein später gleichnamiges Archiv darf keinen alten Vergleich erben.
+		m.dropRepoDiffs(repo.ID)
 		m.refreshRepo(ctx, repo.ID, acc)
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})

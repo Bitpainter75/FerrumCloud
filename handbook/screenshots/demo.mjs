@@ -320,7 +320,11 @@ Band: 2,4 und 5 GHz
       page2: { name: 'Termine der Stadtbibliothek', url: 'https://bibliothek.example.org/termine' },
       downloads: 'Downloads',
     },
-    backup: { repo: 'Externe Festplatte', plan: 'Familie täglich', archive: 'familie-{now}', dir: 'familie' },
+    backup: {
+      repo: 'Externe Festplatte', plan: 'Familie täglich', archive: 'familie-{now}', dir: 'familie',
+      // Änderungen zwischen den beiden Sicherungen (Unterschied zum vorherigen Archiv)
+      diff: { folder: 'Haushalt', list: 'Einkaufsliste.txt', old: 'Entwurf Urlaubsplanung.txt', newDir: 'Belege 2026', newFiles: ['Quittung Fahrrad.txt', 'Rechnung Heizung.txt', 'Garantie Waschmaschine.txt'] },
+    },
     overview: {
       weather: { name: 'Musterstadt', admin: 'Beispielland', country: 'Deutschland', lat: 52.52, lon: 13.41 },
       notePath: 'Notizen/Pinnwand.md',
@@ -654,7 +658,10 @@ Band: 2.4 and 5 GHz
       page2: { name: 'Town library events', url: 'https://library.example.org/events' },
       downloads: 'Downloads',
     },
-    backup: { repo: 'External drive', plan: 'Family daily', archive: 'family-{now}', dir: 'family' },
+    backup: {
+      repo: 'External drive', plan: 'Family daily', archive: 'family-{now}', dir: 'family',
+      diff: { folder: 'Household', list: 'Shopping list.txt', old: 'Draft holiday plan.txt', newDir: 'Receipts 2026', newFiles: ['Bike receipt.txt', 'Heating invoice.txt', 'Washer warranty.txt'] },
+    },
     overview: {
       weather: { name: 'Maplewood', admin: 'Example State', country: 'United States', lat: 52.52, lon: 13.41 },
       notePath: 'Notes/Pinboard.md',

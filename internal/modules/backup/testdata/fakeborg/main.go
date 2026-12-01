@@ -33,8 +33,20 @@ type call struct {
 }
 
 const (
-	fakeInfo   = `{"cache":{"stats":{"total_size":5000,"unique_csize":1200}},"encryption":{"mode":"repokey-blake2"},"repository":{"id":"abc"}}`
-	fakeList   = `{"archives":[{"name":"docs-2026-11-28T03:00:00Z","start":"2026-11-28T03:00:00.000000"},{"name":"docs-2026-11-29T03:00:00Z","start":"2026-11-29T03:00:00.000000"}]}`
+	fakeInfo = `{"cache":{"stats":{"total_size":5000,"unique_csize":1200}},"encryption":{"mode":"repokey-blake2"},"repository":{"id":"abc"}}`
+	fakeList = `{"archives":[{"name":"docs-2026-11-28T03:00:00Z","start":"2026-11-28T03:00:00.000000"},{"name":"docs-2026-11-29T03:00:00Z","start":"2026-11-29T03:00:00.000000"}]}`
+	// Ausgabe von borg diff --json-lines (Borg 1.4): Ordner mit nur geänderten Zeiten,
+	// geänderter Inhalt, Rechte, neuer Ordner mit Datei, entfernter Ordner mit Datei, Besitzer.
+	fakeDiff = `{"changes": [{"new_mtime": "2026-12-02T00:34:27.096678", "old_mtime": "2026-12-02T00:34:26.945675", "type": "mtime"}], "path": "src"}
+{"changes": [{"added": 9, "removed": 4, "type": "modified"}, {"new_mtime": "2026-12-02T00:34:27.091677", "old_mtime": "2026-12-02T00:34:26.945675", "type": "mtime"}], "path": "src/a/b/f2"}
+{"changes": [{"new_mode": "-rw-------", "old_mode": "-rw-r--r--", "type": "mode"}], "path": "src/a/f1"}
+{"changes": [{"type": "added directory"}], "path": "src/new"}
+{"changes": [{"size": 5000, "type": "added"}], "path": "src/new/big"}
+{"changes": [{"type": "removed directory"}], "path": "src/c"}
+{"changes": [{"size": 3, "type": "removed"}], "path": "src/c/gone"}
+{"changes": [{"new_group": "users", "new_user": "anna", "old_group": "users", "old_user": "root", "type": "owner"}], "path": "src/a/owned"}
+{"changes": [{"type": "changed link"}], "path": "src/a/link"}
+`
 	fakeCreate = `{"archive":{"name":"x","stats":{"original_size":300,"compressed_size":200,"deduplicated_size":100,"nfiles":3}}}`
 )
 
@@ -94,6 +106,8 @@ func main() {
 			if !strings.Contains(joined, "--short") {
 				r.Stdout = fakeList
 			}
+		case "diff":
+			r.Stdout = fakeDiff
 		case "create":
 			r.Stdout = fakeCreate
 			r.Stderr = []string{`{"type":"archive_progress","original_size":100,"compressed_size":80,"deduplicated_size":50,"nfiles":1,"path":"src/a","finished":false}`}

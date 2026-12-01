@@ -62,11 +62,14 @@ export const backupPages = [
   { id: 'guide', icon: 'info', label: 'backup.nav.guide' },
 ]
 
-// pageOf zerlegt den Rest der Adresse ("archives?repo=3") in Unterseite und Abfrage.
+// pageOf zerlegt den Rest der Adresse ("archives/diff?repo=3") in Unterseite, Teil darunter
+// (sub, etwa der Vergleich zweier Archive) und Abfrage.
 export function pageOf(rest) {
   const [path, query] = String(rest || '').split('?')
-  const id = path.split('/').filter(Boolean)[0] || ''
-  return { page: backupPages.some((p) => p.id === id) ? id : '', query: new URLSearchParams(query || '') }
+  const parts = path.split('/').filter(Boolean)
+  const id = parts[0] || ''
+  const page = backupPages.some((p) => p.id === id) ? id : ''
+  return { page, sub: page ? parts[1] || '' : '', query: new URLSearchParams(query || '') }
 }
 
 export const backupPath = (page, query) => '/m/backup' + (page ? '/' + page : '') + (query ? '?' + query : '')

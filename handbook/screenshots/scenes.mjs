@@ -274,6 +274,18 @@ export async function defineMain(env) {
     await sleep(600)
   }
   scene('backup', '/m/backup', backupPlan)
+  // Unterschied der beiden Sicherungen der Demodaten: Archive auflisten, das neueste mit dem
+  // vorherigen vergleichen (Knopf in der Liste der Archive), dann den Ordner files wählen.
+  scene('backup-diff', () => '/m/backup/archives?repo=' + ids.backupRepo, async (page) => {
+    if (!ids.backupRepo) return
+    await page.getByRole('button', { name: T('backup.diff.toPrevious') }).first().click()
+    await page.locator('.sums').waitFor({ timeout: 60000 })
+    await page.locator('.entry').first().waitFor({ timeout: 10000 })
+    // Auf die Dateien der Ablage eingrenzen (ohne die Datenbank von FerrumCloud selbst).
+    await page.locator('.folder', { hasText: 'files' }).first().click()
+    await page.locator('.crumb.current', { hasText: 'files' }).waitFor({ timeout: 10000 })
+    await sleep(800)
+  })
   // Ordnerwahl des Servers aus einem neuen Plan (Quellen); sie beginnt im Datenverzeichnis
   // des Demo-Servers (Temp-Ordner).
   scene('server-folder', '/m/backup/plans', async (page) => {

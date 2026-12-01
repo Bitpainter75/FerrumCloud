@@ -7,6 +7,7 @@
   import Plans from '../backup/Plans.svelte'
   import Repositories from '../backup/Repositories.svelte'
   import Archives from '../backup/Archives.svelte'
+  import ArchiveDiff from '../backup/ArchiveDiff.svelte'
   import Keys from '../backup/Keys.svelte'
   import Guide from '../backup/Guide.svelte'
 
@@ -18,6 +19,8 @@
   <Plans query={p.query.toString()} />
 {:else if p.page === 'repositories'}
   <Repositories />
+{:else if p.page === 'archives' && p.sub === 'diff'}
+  {#key p.query.toString()}<ArchiveDiff repoId={Number(p.query.get('repo')) || 0} older={p.query.get('older') || ''} newer={p.query.get('newer') || ''} />{/key}
 {:else if p.page === 'archives'}
   {#key p.query.get('repo')}<Archives repoId={Number(p.query.get('repo')) || 0} {me} />{/key}
 {:else if p.page === 'keys'}

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestRealBorg läuft gegen ein echtes lokales Repository, wenn borg installiert ist: anlegen,
@@ -185,5 +186,63 @@ func TestRealBorgSelfCheckTestRestore(t *testing.T) {
 	e.mustDo("POST", "/plans/"+itoa(int(plan.ID))+"/testrestore", nil, 202).json(t, &run)
 	if tr := e.waitRun(run.RunID); tr.Status != statusOK || !strings.Contains(tr.Message, "restored") {
 		t.Fatalf("test restore %+v\nlog %+v", tr.Run, tr.Log)
+	}
+}
+
+// TestRealBorgDiff vergleicht zwei echte Archive: geänderte, neue und entfernte Dateien.
+func TestRealBorgDiff(t *testing.T) {
+	borg, err := exec.LookPath("borg")
+	if err != nil {
+		t.Skip("borg not installed")
+	}
+	e := newEnv(t)
+	e.m.borgPath = borg
+	src := t.TempDir()
+	docs := filepath.Join(src, "docs")
+	os.MkdirAll(filepath.Join(docs, "alt"), 0o755)
+	os.WriteFile(filepath.Join(docs, "a.txt"), []byte("Inhalt A"), 0o644)
+	os.WriteFile(filepath.Join(docs, "alt", "weg.txt"), []byte("weg"), 0o644)
+	repoURL := filepath.Join(t.TempDir(), "repo")
+	var repo Repository
+	e.mustDo("POST", "/repositories", map[string]any{"name": "echt", "kind": "local", "url": repoURL,
+		"passphrase": "echte-passphrase", "init": true}, 201).json(t, &repo)
+	var plan Plan
+	e.mustDo("POST", "/plans", map[string]any{
+		"name": "echt", "enabled": true, "mode": "single", "repositoryId": repo.ID,
+		"selection": map[string]any{"mode": "list", "paths": []string{docs}},
+		"schedule":  map[string]any{"kind": "manual"}, "prune": map[string]any{"daily": 5},
+	}, 201).json(t, &plan)
+	if r := e.waitRun(e.startRun(plan.ID)); r.Status != statusOK {
+		t.Fatalf("run 1 %+v", r.Run)
+	}
+	// Archivnamen haben Sekunden; der zweite Lauf braucht eine neue.
+	time.Sleep(1100 * time.Millisecond)
+	os.WriteFile(filepath.Join(docs, "a.txt"), []byte("Inhalt A, länger"), 0o644)
+	os.RemoveAll(filepath.Join(docs, "alt"))
+	os.MkdirAll(filepath.Join(docs, "neu"), 0o755)
+	os.WriteFile(filepath.Join(docs, "neu", "b.bin"), make([]byte, 4000), 0o644)
+	if r := e.waitRun(e.startRun(plan.ID)); r.Status != statusOK {
+		t.Fatalf("run 2 %+v", r.Run)
+	}
+	var archives []Archive
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).json(t, &archives)
+	if len(archives) != 2 {
+		t.Fatalf("archives %+v", archives)
+	}
+	d := e.waitDiff(e.startDiff(repo.ID, archives[1].Name, archives[0].Name, 202).ID)
+	s := d.Summary
+	if d.Status != diffOK || s.Added != 1 || s.Removed != 1 || s.Modified != 1 || s.DirsAdded != 1 || s.DirsRemoved != 1 {
+		t.Fatalf("diff %+v", d)
+	}
+	var p diffPageResp
+	e.mustDo("GET", "/diffs/"+d.ID+"/entries?change=modified", nil, 200).json(t, &p)
+	rel := strings.TrimPrefix(filepath.Join(docs, "a.txt"), "/")
+	if p.Total != 1 || p.Items[0].Path != rel || p.Items[0].Added == 0 {
+		t.Fatalf("modified %+v", p)
+	}
+	var tree DiffTree
+	e.mustDo("GET", "/diffs/"+d.ID+"/tree?auto=1", nil, 200).json(t, &tree)
+	if tree.Dir != strings.TrimPrefix(docs, "/") || len(tree.Folders) != 2 || tree.Files.Modified != 1 {
+		t.Fatalf("tree %+v", tree)
 	}
 }
