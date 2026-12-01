@@ -87,6 +87,6 @@ Seiten, die erst im Browser per JavaScript entstehen, kann FerrumCloud nicht ver
 
 ### Abstand und Verwaltung
 
-Unter **Prüfen** legst du fest, wie oft nachgesehen wird, von alle 15 Minuten bis täglich; in der Vorgabe stündlich. **Jetzt prüfen** sieht sofort nach, **Pausieren** hält eine Beobachtung an, ohne sie zu löschen. **Duplizieren** legt eine neue Beobachtung mit denselben Einstellungen an, etwa für ein weiteres Repository mit gleichem Muster und Zielordner; du änderst dann nur noch Name und Adresse. Der **Verlauf** zeigt alle Ereignisse.
+Unter **Prüfen** legst du fest, wie oft nachgesehen wird, von alle 15 Minuten bis täglich; in der Vorgabe stündlich. **Jetzt prüfen** sieht sofort nach, **Pausieren** hält eine Beobachtung an, ohne sie zu löschen. **Duplizieren** legt eine neue Beobachtung mit denselben Einstellungen an, etwa für ein weiteres Repository mit gleichem Muster und Zielordner; du änderst dann nur noch Name und Adresse. Der **Verlauf** zeigt alle Ereignisse. Die Liste sortierst du über **Sortieren** nach letzter Änderung (Vorgabe, Ungesehene zuerst), Name, zuletzt geprüft oder Art; ein zweiter Klick kehrt die Richtung um.
 
 Klappt eine Prüfung mehrmals hintereinander nicht, bekommst du einen Hinweis, höchstens einmal am Tag. Löschst du eine Beobachtung, bleiben bereits geladene Dateien in der Ablage.

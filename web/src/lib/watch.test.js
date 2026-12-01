@@ -197,3 +197,19 @@ describe('lastTarget', () => {
     delete globalThis.localStorage
   })
 })
+
+describe('sortWatches', () => {
+  it('sorts by change with unseen first, by name and by last check', async () => {
+    const { sortWatches } = await import('./watch.js')
+    const list = [
+      { name: 'b', unseen: false, lastChange: 30, lastCheck: 1, kind: 'page' },
+      { name: 'a', unseen: true, lastChange: 10, lastCheck: 3, kind: 'release' },
+      { name: 'c', unseen: false, lastChange: 20, lastCheck: 2, kind: 'release' },
+    ]
+    expect(sortWatches(list).map((w) => w.name)).toEqual(['a', 'b', 'c'])
+    expect(sortWatches(list, 'name', false).map((w) => w.name)).toEqual(['a', 'b', 'c'])
+    expect(sortWatches(list, 'name', true).map((w) => w.name)).toEqual(['c', 'b', 'a'])
+    expect(sortWatches(list, 'checked', true).map((w) => w.name)).toEqual(['a', 'c', 'b'])
+    expect(sortWatches(list, 'kind', false).map((w) => w.name)).toEqual(['b', 'a', 'c'])
+  })
+})

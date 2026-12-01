@@ -289,3 +289,23 @@ export function watchErrors(f) {
   if (!Number.isInteger(m) || m < 15 || m > 1440) bad.push('interval')
   return [...new Set(bad)]
 }
+
+// Sortierung der Liste. Vorgabe "changed": Ungesehene zuerst, dann die letzte Änderung, neueste
+// oben (wie bisher). Bei gleichem Wert entscheidet der Name.
+export const watchSortFields = ['changed', 'name', 'checked', 'kind']
+
+export function defaultWatchDesc(key) {
+  return key === 'changed' || key === 'checked'
+}
+
+export function sortWatches(list, key = 'changed', desc = defaultWatchDesc(key)) {
+  const byName = (x, y) => (x.name || '').localeCompare(y.name || '')
+  const dir = desc ? -1 : 1
+  const cmp = {
+    changed: (x, y) => Number(y.unseen) - Number(x.unseen) || dir * ((x.lastChange || 0) - (y.lastChange || 0)),
+    name: (x, y) => dir * byName(x, y),
+    checked: (x, y) => dir * ((x.lastCheck || 0) - (y.lastCheck || 0)),
+    kind: (x, y) => dir * (x.kind || '').localeCompare(y.kind || ''),
+  }[key] || (() => 0)
+  return [...list].sort((x, y) => cmp(x, y) || byName(x, y))
+}

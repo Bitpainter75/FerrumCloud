@@ -8,6 +8,7 @@
   import { onMount, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
+  import SortMenu from '../SortMenu.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import WatchDialog from '../watch/WatchDialog.svelte'
   import WatchDetail from '../watch/WatchDetail.svelte'
@@ -28,6 +29,9 @@
     watchPath,
     filters,
     filterWatches,
+    sortWatches,
+    watchSortFields,
+    defaultWatchDesc,
     watchState,
     watchForm,
     watchBody,
@@ -43,6 +47,18 @@
   let filter = $state('all')
   let query = $state('')
   let dialog = $state(null)
+  // Sortierung der Liste, je Browser gemerkt.
+  const savedSort = (() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('fnx-watch-sort') || 'null')
+      if (v && watchSortFields.includes(v.key)) return v
+    } catch {
+      // Vorgabe
+    }
+    return { key: 'changed', desc: true }
+  })()
+  let sortKey = $state(savedSort.key)
+  let sortDesc = $state(!!savedSort.desc)
   let ctx = $state(null)
   let drawer = $state(false)
   let checking = $state(new Set())
@@ -63,8 +79,23 @@
   let shown = $derived(
     filterWatches(watches, filter)
       .filter((w) => !query.trim() || matchesQuery(w, query.trim().toLowerCase()))
-      .sort((x, y) => Number(y.unseen) - Number(x.unseen) || (y.lastChange || 0) - (x.lastChange || 0) || x.name.localeCompare(y.name)),
+      .slice(),
   )
+  let sorted = $derived(sortWatches(shown, sortKey, sortDesc))
+  let sortFieldItems = $derived(watchSortFields.map((f) => ({ id: f, label: t('watch.sortBy.' + f) })))
+
+  function setSort(key) {
+    if (key === sortKey) sortDesc = !sortDesc
+    else {
+      sortKey = key
+      sortDesc = defaultWatchDesc(key)
+    }
+    try {
+      localStorage.setItem('fnx-watch-sort', JSON.stringify({ key: sortKey, desc: sortDesc }))
+    } catch {
+      // nicht gemerkt
+    }
+  }
 
   function matchesQuery(w, q) {
     return [w.name, w.current, w.release?.repo, w.page?.url].some((s) => (s || '').toLowerCase().includes(q))
@@ -232,6 +263,7 @@
           <span class="crumb-ico"><Icon name={filterIcons[filter]} size={18} /></span>
           <strong>{t('watch.filter.' + filter)}</strong>
           <span class="dim small total">{t('watch.count', { n: shown.length })}</span>
+          <SortMenu fields={sortFieldItems} key={sortKey} desc={sortDesc} onpick={setSort} />
           <button class="plain" title={t('watch.reload')} aria-label={t('watch.reload')} onclick={load}><Icon name="refresh" size={18} /></button>
         </div>
       </div>
@@ -254,7 +286,7 @@
           {/if}
         {:else}
           <div class="list">
-            {#each shown as w (w.id)}
+            {#each sorted as w (w.id)}
               {@const st = watchState(w)}
               <div
                 class="row"
