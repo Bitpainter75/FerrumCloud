@@ -81,6 +81,21 @@ func (m *Module) insertKey(ctx context.Context, name, private, public, fingerpri
 	return SSHKey{ID: id, Name: name, PublicKey: public, Fingerprint: fingerprint, CreatedAt: now}, nil
 }
 
+// SSHPrivateKey liefert den privaten Teil eines Schlüssels im OpenSSH-Format für andere Module
+// (Auf Server übertragen). Unbekannte Nummern ergeben den Fehler invalid_key (400).
+func (m *Module) SSHPrivateKey(ctx context.Context, id int64) (string, error) {
+	return m.privateKey(ctx, id)
+}
+
+// SSHKeyExists sagt, ob es den Schlüssel gibt.
+func (m *Module) SSHKeyExists(ctx context.Context, id int64) (bool, error) {
+	_, err := m.getKey(ctx, id)
+	if errors.Is(err, errNotFound) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // privateKey entschlüsselt den privaten Teil eines Schlüssels.
 func (m *Module) privateKey(ctx context.Context, id int64) (string, error) {
 	var sealed string
@@ -99,8 +114,10 @@ func (m *Module) deleteKey(ctx context.Context, id int64) error {
 		return err
 	}
 	var n int
+	// Auch Ziele des Moduls deploy (Auf Server übertragen) verwenden diese Schlüssel.
 	if err := m.db.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM backup_repositories WHERE ssh_key_id = ?) +
-		(SELECT COUNT(*) FROM backup_plans WHERE base_ssh_key_id = ?)`, id, id).Scan(&n); err != nil {
+		(SELECT COUNT(*) FROM backup_plans WHERE base_ssh_key_id = ?) +
+		(SELECT COUNT(*) FROM deploy_targets WHERE ssh_key_id = ?)`, id, id, id).Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {

@@ -49,6 +49,7 @@ export const iconMap = {
   convert: 'arrows-left-right',
   copy: 'copy',
   dashboard: 'squares-four',
+  deploy: 'paper-plane-tilt',
   devices: 'devices',
   disc: 'vinyl-record',
   download: 'download-simple',

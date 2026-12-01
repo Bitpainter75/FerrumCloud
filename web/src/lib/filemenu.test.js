@@ -17,6 +17,13 @@ describe('menuKeys', () => {
     expect(menuKeys({ ...base, isDir: true, canManage: false, wiki: 'open' })).not.toContain('rights')
   })
 
+  it('offers the transfer to a server only on single folders for admins', () => {
+    expect(menuKeys({ ...base, isDir: true, deploy: true })).toContain('deploy')
+    expect(menuKeys({ ...base, isDir: true, deploy: false })).not.toContain('deploy')
+    expect(menuKeys({ ...base, isDir: false, deploy: true })).not.toContain('deploy')
+    expect(menuKeys({ ...base, isDir: true, multi: true, deploy: true })).not.toContain('deploy')
+  })
+
   it('reads only without write rights', () => {
     const k = menuKeys({ ...base, canWrite: false, canManage: false })
     expect(k).not.toContain('rename')

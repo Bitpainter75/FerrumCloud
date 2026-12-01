@@ -14,6 +14,7 @@
   import Accounts from './modules/Accounts.svelte'
   import Settings from './modules/Settings.svelte'
   import Backup from './modules/Backup.svelte'
+  import Deploy from './modules/Deploy.svelte'
   import Bookmarks from './modules/Bookmarks.svelte'
   import Watch from './modules/Watch.svelte'
   import Overview from './modules/Overview.svelte'
@@ -31,7 +32,7 @@
   let modules = $state([])
 
   // Seiten der Verwaltung. Ein Modul ohne Eintrag zeigt einen Hinweis statt einer Seite.
-  const pages = { system: System, accounts: Accounts, settings: Settings, backup: Backup }
+  const pages = { system: System, accounts: Accounts, settings: Settings, backup: Backup, deploy: Deploy }
 
   onMount(async () => {
     modules = await get('/modules').catch(() => [])

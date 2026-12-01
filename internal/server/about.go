@@ -30,7 +30,7 @@ type aboutTool struct {
 }
 
 // Externe Programme, die FerrumCloud aufruft, wenn sie installiert sind.
-var aboutTools = []string{"pdftotext", "pdftoppm", "ocrmypdf", "tesseract", "gs", "weasyprint", "borg", "ssh", "qpdf", "pikepdf", "ffmpeg", "ffprobe"}
+var aboutTools = []string{"pdftotext", "pdftoppm", "ocrmypdf", "tesseract", "gs", "weasyprint", "borg", "ssh", "qpdf", "pikepdf", "ffmpeg", "ffprobe", "rclone"}
 
 // Python-Bibliotheken unter den Programmen: vorhanden heißt, python3 kann sie laden. Einmal je
 // Prozess geprüft, weil der Start von Python spürbar dauert.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verwaltung: FerrumCloud Handbuch</title>
-<meta name="description" content="Für Administratoren: Einstellungen, Konten und Gruppen, Bereiche und Zugriff, Bibliotheksordner, Backup und Wiederherstellen, System, Diagnose und Notfallzugang">
+<meta name="description" content="Für Administratoren: Einstellungen, Konten und Gruppen, Bereiche und Zugriff, Bibliotheksordner, Backup und Wiederherstellen, Auf Server übertragen, System, Diagnose und Notfallzugang">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="stylesheet" href="../assets/docs.css">
@@ -26,7 +26,7 @@
 <article>
 <p class="kicker chapnum">Kapitel 12</p>
 <h1 id="verwaltung">Verwaltung</h1>
-<p>Dieses Kapitel richtet sich an Administratoren, also an die Personen, die FerrumCloud eingerichtet haben und betreuen. Alles hier erreichst du über den letzten Eintrag der Symbolleiste, <strong>Einstellungen</strong>. Seine Leiste nennt <strong>Einstellungen</strong>, <strong>Konten</strong>, <strong>Bereiche</strong> und <strong>System</strong>, darunter die Seiten des <strong>Backup</strong>.</p>
+<p>Dieses Kapitel richtet sich an Administratoren, also an die Personen, die FerrumCloud eingerichtet haben und betreuen. Alles hier erreichst du über den letzten Eintrag der Symbolleiste, <strong>Einstellungen</strong>. Seine Leiste nennt <strong>Einstellungen</strong>, <strong>Konten</strong>, <strong>Bereiche</strong>, <strong>Auf Server übertragen</strong> und <strong>System</strong>, darunter die Seiten des <strong>Backup</strong>.</p>
 <p>Administratoren müssen immer einen zweiten Faktor haben. Und auch als Administrator siehst du die persönlichen Bereiche, Mails, Lesezeichen und Kalender anderer nicht, solange sie sie nicht mit dir teilen.</p>
 <h2 id="einstellungen">Einstellungen</h2>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/settings.png" alt="Die Einstellungen der Installation">
@@ -175,6 +175,33 @@
 <p>Unter <strong>Archive</strong> wählst du ein Repository und ein Archiv und blätterst durch seine Ordner. Wähle Dateien oder Ordner aus und klicke auf <strong>Wiederherstellen</strong>. FerrumCloud fragt <strong>In welchen Ordner der Ablage?</strong> und legt dort einen neuen Ordner an. Es überschreibt nie etwas Vorhandenes.</p>
 <h3 id="ohne-ferrumcloud-wiederherstellen">Ohne FerrumCloud wiederherstellen</h3>
 <p>Für den Ernstfall, wenn FerrumCloud selbst nicht mehr läuft, gibt es die Seite <strong>Ohne FerrumCloud wiederherstellen</strong>. Sie zeigt Schritt für Schritt, wie du mit Borg auf einem beliebigen Linux-Rechner an deine Daten kommst, mit den passenden Befehlen für deine Repositorys. Dafür brauchst du drei Dinge, die du getrennt aufbewahren solltest: die Passphrase, den exportierten Repository-Schlüssel und einen eigenen SSH-Zugang zum Ziel.</p>
+<h2 id="auf-server-übertragen">Auf Server übertragen</h2>
+<p>Mit <strong>Auf Server übertragen</strong> bringst du einen Ordner der Ablage mit einem Klick auf einen Webserver, etwa die Dateien einer Website, die du in FerrumCloud bearbeitest. Übertragen wird per SFTP, angemeldet wird mit einem SSH-Schlüssel aus dem Backup. Auf dem Server braucht der Benutzer nur SFTP, eine Shell ist nicht nötig.</p>
+<h3 id="ein-ziel-einrichten">Ein Ziel einrichten</h3>
+<ol>
+<li>Unter <strong>Backup</strong>, <strong>SSH-Schlüssel</strong> einen Schlüssel erzeugen und seinen öffentlichen Teil auf dem Webserver in <code>~/.ssh/authorized_keys</code> des Benutzers eintragen.</li>
+<li>Auf der Seite <strong>Auf Server übertragen</strong> <strong>Neues Ziel</strong> wählen. Schneller geht es aus der Ablage: im Kontextmenü eines Ordners <strong>Auf Server übertragen</strong>. Hat der Ordner noch kein Ziel, öffnet sich ein neues mit diesem Ordner; hat er eins, öffnet sich gleich dessen Vorschau.</li>
+<li><strong>Ordner in der Ablage</strong>, <strong>Server</strong> (Name oder IP-Adresse), <strong>Port</strong> (Vorgabe 22), <strong>Benutzer</strong>, <strong>SSH-Schlüssel</strong> und <strong>Zielordner auf dem Server</strong> angeben, etwa <code>/var/www/html</code>.</li>
+<li><strong>Verbindung testen</strong>: FerrumCloud holt den Host-Schlüssel des Servers, zeigt seinen Fingerabdruck und listet den Zielordner auf. Vergleiche den Fingerabdruck mit dem Server (<code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>). Beim Speichern wird er gemerkt; zeigt der Server später einen anderen, scheitert jede Übertragung, bis du erneut testest und speicherst. Änderst du Server oder Port, ist ein neuer Test nötig.</li>
+<li>Speichern.</li>
+</ol>
+<p>Dazu gibt es:</p>
+<ul>
+<li><strong>Dateien auf dem Server löschen, die es im Ordner nicht gibt</strong>: ausgeschaltet (Vorgabe) kommen nur neue und geänderte Dateien auf den Server. Eingeschaltet wird der Zielordner zur genauen Kopie des Ordners: alles andere darin wird gelöscht. Prüfe den Zielordner dann besonders genau und sieh dir vorher die Vorschau an.</li>
+<li><strong>Ausschlüsse</strong>: ein Muster je Zeile, Vorgabe <code>.git/**</code> und <code>.DS_Store</code>. Ausgeschlossenes wird weder übertragen noch auf dem Server gelöscht. Der interne Ordner von FerrumCloud und Verknüpfungen (Symlinks) werden nie übertragen.</li>
+<li><strong>Automatisch übertragen</strong>: <strong>Nur von Hand</strong> oder in festem Abstand von 15 Minuten bis einmal am Tag.</li>
+</ul>
+<h3 id="vorschau-und-übertragen">Vorschau und Übertragen</h3>
+<p>Die <strong>Vorschau</strong> (Lupe) vergleicht den Ordner mit dem Server, ohne etwas zu ändern, und zeigt, was <strong>Neu</strong> ist, was <strong>Geändert</strong> wurde und was <strong>Wird gelöscht</strong>. Verglichen wird nach Größe und Änderungszeit. Aus der Vorschau überträgst du mit <strong>Jetzt übertragen</strong>. Eine Übertragung zeigt ihren Fortschritt live mit Protokoll und lässt sich abbrechen; was schon übertragen ist, bleibt dann auf dem Server. Scheitert eine Übertragung oder endet sie mit Warnungen, bekommen alle Administratoren einen Hinweis. Unter <strong>Läufe</strong> stehen die letzten 100 Übertragungen und Vorschauen eines Ziels.</p>
+<p>Benennst du den Ordner in der Ablage um oder verschiebst ihn, zieht das Ziel mit. Löschst du ihn, scheitert die nächste Übertragung mit einer klaren Meldung; holst du ihn aus dem Papierkorb an dieselbe Stelle zurück, geht es weiter. FerrumCloud liest den Ordner mit den Rechten des Administrators, der das Ziel zuletzt gespeichert hat.</p>
+<h3 id="schreibrechte-auf-dem-server">Schreibrechte auf dem Server</h3>
+<p>FerrumCloud meldet sich als gewöhnlicher Benutzer an und kann kein <code>sudo</code>. Damit er in den Ordner des Webservers schreiben darf, bekommt er das Recht über die Gruppe des Webservers. Auf Debian oder Ubuntu mit der Gruppe <code>www-data</code> und dem Benutzer <code>deploy</code> sieht das etwa so aus:</p>
+<pre><code>sudo usermod -aG www-data deploy
+sudo chgrp -R www-data /var/www/site
+sudo chmod -R g+w /var/www/site
+sudo find /var/www/site -type d -exec chmod g+s {} +
+</code></pre>
+<p>Die erste Zeile nimmt den Benutzer in die Gruppe auf (gilt ab der nächsten Anmeldung), die zweite und dritte geben der Gruppe den Ordner samt Schreibrecht, die letzte sorgt dafür, dass neue Dateien und Ordner ebenfalls der Gruppe gehören. Neue Dateien bekommen die Rechte, die der SFTP-Dienst vorgibt, meist nur Lesen für die Gruppe. Sollen auch andere Mitglieder der Gruppe sie ändern, stelle in <code>/etc/ssh/sshd_config</code> die Zeile <code>Subsystem sftp internal-sftp -u 0002</code> ein und starte den SSH-Dienst neu.</p>
 <h2 id="system">System</h2>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/system.png" alt="Die Seite System">
 
@@ -196,7 +223,7 @@
 <div class="pager"><a class="pn prev" href="11-mobile.html"><span>Zurück</span><b>Unterwegs</b></a><a class="pn next" href="13-shortcuts.html"><span>Weiter</span><b>Tastenkürzel</b></a></div>
 <footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#einstellungen">Einstellungen</a></li><li class="sub"><a href="#der-datenbank-schnappschuss">Der Datenbank-Schnappschuss</a></li><li><a href="#konten-und-gruppen">Konten und Gruppen</a></li><li><a href="#bereiche-und-zugriff">Bereiche und Zugriff</a></li><li><a href="#bibliotheksordner-zuweisen">Bibliotheksordner zuweisen</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#einrichten-in-drei-schritten">Einrichten in drei Schritten</a></li><li class="sub"><a href="#ein-plan">Ein Plan</a></li><li class="sub"><a href="#prüfen">Prüfen</a></li><li class="sub"><a href="#wiederherstellen">Wiederherstellen</a></li><li class="sub"><a href="#ohne-ferrumcloud-wiederherstellen">Ohne FerrumCloud wiederherstellen</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#diagnose">Diagnose</a></li><li><a href="#notfallzugang">Notfallzugang</a></li><li><a href="#über-ferrumcloud">Über FerrumCloud</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#einstellungen">Einstellungen</a></li><li class="sub"><a href="#der-datenbank-schnappschuss">Der Datenbank-Schnappschuss</a></li><li><a href="#konten-und-gruppen">Konten und Gruppen</a></li><li><a href="#bereiche-und-zugriff">Bereiche und Zugriff</a></li><li><a href="#bibliotheksordner-zuweisen">Bibliotheksordner zuweisen</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#einrichten-in-drei-schritten">Einrichten in drei Schritten</a></li><li class="sub"><a href="#ein-plan">Ein Plan</a></li><li class="sub"><a href="#prüfen">Prüfen</a></li><li class="sub"><a href="#wiederherstellen">Wiederherstellen</a></li><li class="sub"><a href="#ohne-ferrumcloud-wiederherstellen">Ohne FerrumCloud wiederherstellen</a></li><li><a href="#auf-server-übertragen">Auf Server übertragen</a></li><li class="sub"><a href="#ein-ziel-einrichten">Ein Ziel einrichten</a></li><li class="sub"><a href="#vorschau-und-übertragen">Vorschau und Übertragen</a></li><li class="sub"><a href="#schreibrechte-auf-dem-server">Schreibrechte auf dem Server</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#diagnose">Diagnose</a></li><li><a href="#notfallzugang">Notfallzugang</a></li><li><a href="#über-ferrumcloud">Über FerrumCloud</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script src="../assets/docs.js"></script>

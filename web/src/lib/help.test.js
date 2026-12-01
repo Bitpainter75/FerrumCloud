@@ -49,7 +49,7 @@ describe('help', () => {
     expect(at('/books')).toBe('/help/de/09-books.html')
     expect(at('/m/bookmarks')).toBe('/help/de/10-bookmarks-watch.html')
     expect(at('/m/watch')).toBe('/help/de/10-bookmarks-watch.html')
-    for (const p of ['/m/settings', '/m/accounts', '/m/areas', '/m/system', '/m/backup/guide']) {
+    for (const p of ['/m/settings', '/m/accounts', '/m/areas', '/m/system', '/m/deploy', '/m/backup/guide']) {
       expect(at(p)).toBe('/help/de/12-administration.html')
     }
     expect(at('/nowhere/at/all')).toBe('/help/de/')

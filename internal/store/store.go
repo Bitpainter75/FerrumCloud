@@ -1425,4 +1425,46 @@ ALTER TABLE trash_sites ADD COLUMN custom_css TEXT NOT NULL DEFAULT '';
 	`
 ALTER TABLE backup_repositories ADD COLUMN plan_defaults TEXT NOT NULL DEFAULT '';
 `,
+	// 38: Übertragen auf einen Server (Modul deploy): ein Ziel ist ein Ordner der Ablage, der per
+	// SFTP in einen Ordner eines Webservers übertragen wird, mit einem SSH-Schlüssel des Backups.
+	// run_as ist das Konto (Administrator), das das Ziel zuletzt gespeichert hat; mit seinen
+	// Rechten wird der Ordner gelesen. Bereich gelöscht nimmt das Ziel mit; Verschieben zieht mit (movePaths).
+	// Läufe (Übertragen und Vorschau) mit Zahlen und den letzten Zeilen des Protokolls.
+	`
+CREATE TABLE deploy_targets (
+	id                   INTEGER PRIMARY KEY,
+	name                 TEXT    NOT NULL,
+	area_id              INTEGER NOT NULL REFERENCES areas(id) ON DELETE CASCADE,
+	path                 TEXT    NOT NULL,
+	host                 TEXT    NOT NULL,
+	port                 INTEGER NOT NULL DEFAULT 22,
+	username             TEXT    NOT NULL,
+	ssh_key_id           INTEGER NOT NULL REFERENCES backup_ssh_keys(id),
+	remote_path          TEXT    NOT NULL,
+	delete_extra         INTEGER NOT NULL DEFAULT 0,
+	excludes             TEXT    NOT NULL DEFAULT '[]',
+	interval_minutes     INTEGER NOT NULL DEFAULT 0,
+	next_run             INTEGER NOT NULL DEFAULT 0,
+	last_run             INTEGER NOT NULL DEFAULT 0,
+	last_ok              INTEGER NOT NULL DEFAULT 0,
+	last_error           TEXT    NOT NULL DEFAULT '',
+	host_key_fingerprint TEXT    NOT NULL DEFAULT '',
+	run_as               INTEGER REFERENCES users(id) ON DELETE SET NULL,
+	created_by           INTEGER REFERENCES users(id) ON DELETE SET NULL,
+	created_at           INTEGER NOT NULL
+);
+CREATE INDEX deploy_targets_path ON deploy_targets(area_id, path);
+CREATE TABLE deploy_runs (
+	id          INTEGER PRIMARY KEY,
+	target_id   INTEGER NOT NULL REFERENCES deploy_targets(id) ON DELETE CASCADE,
+	kind        TEXT    NOT NULL CHECK (kind IN ('sync', 'preview')),
+	status      TEXT    NOT NULL,
+	message     TEXT    NOT NULL DEFAULT '',
+	started_at  INTEGER NOT NULL,
+	finished_at INTEGER NOT NULL DEFAULT 0,
+	stats       TEXT    NOT NULL DEFAULT '{}',
+	log         TEXT    NOT NULL DEFAULT ''
+);
+CREATE INDEX deploy_runs_target ON deploy_runs(target_id, started_at);
+`,
 }

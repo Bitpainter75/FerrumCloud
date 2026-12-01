@@ -24,6 +24,7 @@ var Kinds = []string{
 	KindInbox, KindOCRFailed, KindMailFailed,
 	"docs_refiled",
 	"backup_failed", "backup_warning",
+	"deploy_failed", "deploy_warning",
 	"watch_release", "watch_change", "watch_failed", "watch_no_match",
 	"music_convert_done", "music_convert_failed",
 	"lyrion_mirror",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration: FerrumCloud Manual</title>
-<meta name="description" content="For administrators: settings, accounts and groups, areas and access, library folders, backup and restore, system, diagnostics and emergency access">
+<meta name="description" content="For administrators: settings, accounts and groups, areas and access, library folders, backup and restore, transfer to server, system, diagnostics and emergency access">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="stylesheet" href="../assets/docs.css">
@@ -26,7 +26,7 @@
 <article>
 <p class="kicker chapnum">Chapter 12</p>
 <h1 id="administration">Administration</h1>
-<p>This chapter is for administrators, the people who set up and look after FerrumCloud. You reach everything here through the last entry on the rail, <strong>Settings</strong>. Its side bar lists <strong>Settings</strong>, <strong>Accounts</strong>, <strong>Areas</strong> and <strong>System</strong>, with the pages of the <strong>Backup</strong> below.</p>
+<p>This chapter is for administrators, the people who set up and look after FerrumCloud. You reach everything here through the last entry on the rail, <strong>Settings</strong>. Its side bar lists <strong>Settings</strong>, <strong>Accounts</strong>, <strong>Areas</strong>, <strong>Transfer to server</strong> and <strong>System</strong>, with the pages of the <strong>Backup</strong> below.</p>
 <p>Administrators always need a second factor. And even as an administrator you don&#39;t see other people&#39;s personal areas, mail, bookmarks or calendars unless they share them with you.</p>
 <h2 id="settings">Settings</h2>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/settings.png" alt="The settings of the installation">
@@ -175,6 +175,33 @@
 <p>Under <strong>Archives</strong> choose a repository and an archive and browse its folders. Select files or folders and click <strong>Restore</strong>. FerrumCloud asks <strong>Into which folder of your files?</strong> and creates a new folder there. It never overwrites anything that exists.</p>
 <h3 id="restoring-without-ferrumcloud">Restoring without FerrumCloud</h3>
 <p>For the worst case, when FerrumCloud itself no longer runs, there&#39;s the page <strong>Restore without FerrumCloud</strong>. It shows step by step how to get at your data with Borg on any Linux machine, with the right commands for your repositories. You need three things for it that you should keep separately: the passphrase, the exported repository key and an SSH login of your own to the target.</p>
+<h2 id="transfer-to-server">Transfer to server</h2>
+<p>With <strong>Transfer to server</strong> you bring a folder of your files to a web server with one click, for example the files of a website you edit in FerrumCloud. The transfer runs over SFTP and signs in with an SSH key from the backup section. On the server the user only needs SFTP, a shell is not required.</p>
+<h3 id="setting-up-a-target">Setting up a target</h3>
+<ol>
+<li>Under <strong>Backup</strong>, <strong>SSH keys</strong> create a key and add its public part to <code>~/.ssh/authorized_keys</code> of the user on the web server.</li>
+<li>On the page <strong>Transfer to server</strong> choose <strong>New target</strong>. It&#39;s quicker from your files: <strong>Transfer to server</strong> in the context menu of a folder. If the folder has no target yet, a new one opens with this folder; if it has one, its preview opens right away.</li>
+<li>Fill in <strong>Folder in your files</strong>, <strong>Server</strong> (name or IP address), <strong>Port</strong> (default 22), <strong>User</strong>, <strong>SSH key</strong> and <strong>Target folder on the server</strong>, for example <code>/var/www/html</code>.</li>
+<li><strong>Test connection</strong>: FerrumCloud fetches the host key of the server, shows its fingerprint and lists the target folder. Compare the fingerprint with the server (<code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>). It&#39;s remembered when you save; if the server shows a different one later, every transfer fails until you test and save again. If you change the server or the port, a new test is needed.</li>
+<li>Save.</li>
+</ol>
+<p>There&#39;s also:</p>
+<ul>
+<li><strong>Delete files on the server that are not in the folder</strong>: when off (the default), only new and changed files go to the server. When on, the target folder becomes an exact copy of the folder: everything else in it is deleted. Check the target folder especially carefully then and look at the preview first.</li>
+<li><strong>Exclusions</strong>: one pattern per line, default <code>.git/**</code> and <code>.DS_Store</code>. Excluded files are neither transferred nor deleted on the server. FerrumCloud&#39;s internal folder and links (symlinks) are never transferred.</li>
+<li><strong>Transfer automatically</strong>: <strong>Only manually</strong> or at a fixed interval from 15 minutes to once a day.</li>
+</ul>
+<h3 id="preview-and-transfer">Preview and transfer</h3>
+<p>The <strong>Preview</strong> (magnifier) compares the folder with the server without changing anything and shows what is <strong>New</strong>, what <strong>Changed</strong> and what <strong>Will be deleted</strong>. It compares size and modification time. From the preview you transfer with <strong>Transfer now</strong>. A transfer shows its progress live with a log and can be cancelled; files already transferred then stay on the server. If a transfer fails or ends with warnings, all administrators get a notification. <strong>Runs</strong> lists the last 100 transfers and previews of a target.</p>
+<p>If you rename or move the folder in your files, the target follows. If you delete it, the next transfer fails with a clear message; if you restore it from the trash to the same place, it continues. FerrumCloud reads the folder with the rights of the administrator who last saved the target.</p>
+<h3 id="write-access-on-the-server">Write access on the server</h3>
+<p>FerrumCloud signs in as an ordinary user and can&#39;t use <code>sudo</code>. To let it write into the folder of the web server, it gets the right through the web server&#39;s group. On Debian or Ubuntu with the group <code>www-data</code> and the user <code>deploy</code> it looks like this:</p>
+<pre><code>sudo usermod -aG www-data deploy
+sudo chgrp -R www-data /var/www/site
+sudo chmod -R g+w /var/www/site
+sudo find /var/www/site -type d -exec chmod g+s {} +
+</code></pre>
+<p>The first line adds the user to the group (effective from the next sign in), the second and third give the group the folder with write access, the last makes new files and folders belong to the group as well. New files get the permissions the SFTP service sets, usually read only for the group. If other members of the group should change them too, set the line <code>Subsystem sftp internal-sftp -u 0002</code> in <code>/etc/ssh/sshd_config</code> and restart the SSH service.</p>
 <h2 id="system">System</h2>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/system.png" alt="The system page">
 
@@ -196,7 +223,7 @@
 <div class="pager"><a class="pn prev" href="11-mobile.html"><span>Previous</span><b>On the go</b></a><a class="pn next" href="13-shortcuts.html"><span>Next</span><b>Keyboard shortcuts</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#settings">Settings</a></li><li class="sub"><a href="#the-database-snapshot">The database snapshot</a></li><li><a href="#accounts-and-groups">Accounts and groups</a></li><li><a href="#areas-and-access">Areas and access</a></li><li><a href="#assigning-library-folders">Assigning library folders</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#setting-up-in-three-steps">Setting up in three steps</a></li><li class="sub"><a href="#a-plan">A plan</a></li><li class="sub"><a href="#checking">Checking</a></li><li class="sub"><a href="#restoring">Restoring</a></li><li class="sub"><a href="#restoring-without-ferrumcloud">Restoring without FerrumCloud</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#diagnostics">Diagnostics</a></li><li><a href="#emergency-access">Emergency access</a></li><li><a href="#about-ferrumcloud">About FerrumCloud</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#settings">Settings</a></li><li class="sub"><a href="#the-database-snapshot">The database snapshot</a></li><li><a href="#accounts-and-groups">Accounts and groups</a></li><li><a href="#areas-and-access">Areas and access</a></li><li><a href="#assigning-library-folders">Assigning library folders</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#setting-up-in-three-steps">Setting up in three steps</a></li><li class="sub"><a href="#a-plan">A plan</a></li><li class="sub"><a href="#checking">Checking</a></li><li class="sub"><a href="#restoring">Restoring</a></li><li class="sub"><a href="#restoring-without-ferrumcloud">Restoring without FerrumCloud</a></li><li><a href="#transfer-to-server">Transfer to server</a></li><li class="sub"><a href="#setting-up-a-target">Setting up a target</a></li><li class="sub"><a href="#preview-and-transfer">Preview and transfer</a></li><li class="sub"><a href="#write-access-on-the-server">Write access on the server</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#diagnostics">Diagnostics</a></li><li><a href="#emergency-access">Emergency access</a></li><li><a href="#about-ferrumcloud">About FerrumCloud</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

@@ -6,7 +6,8 @@
 //      offline, wiki: 'open' | 'mark' | '', kind (Schnellfilter), dual (Hälfte),
 //      isAudio (Audiodatei: abspielen und zur Warteschlange; Ordner bekommen das immer),
 //      tagEditable (Audiodatei, deren Tags der Server schreiben kann),
-//      tabs (Reiter der Werkbank sichtbar: Ordner "In neuem Reiter öffnen") }
+//      tabs (Reiter der Werkbank sichtbar: Ordner "In neuem Reiter öffnen"),
+//      deploy (Administrator mit Modul deploy: Ordner "Auf Server übertragen") }
 export function menuKeys(c) {
   if (c.kind) return ['open', 'download', 'showInFolder', 'details']
   const out = []
@@ -35,6 +36,7 @@ export function menuKeys(c) {
   if (!c.multi && c.canManage && c.sharesEnabled) out.push('share')
   if (!c.multi && c.isDir && c.canManage) out.push('rights')
   if (!c.multi && c.isDir && c.wiki) out.push(c.wiki === 'open' ? 'openWiki' : 'markWiki')
+  if (!c.multi && c.isDir && c.deploy) out.push('deploy')
   if (!c.multi && c.pdfOk && c.canWrite && !c.isDir && c.isPdf) out.push('pdfEdit')
   if (c.multi && c.pdfOk && c.canWrite && c.allPdf) out.push('pdfMerge')
   if (!c.multi && !c.isDir && c.canWrite && c.isArchive) out.push('extract')

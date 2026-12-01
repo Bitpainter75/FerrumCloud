@@ -289,6 +289,13 @@ func movePaths(ctx context.Context, tx *sql.Tx, fromArea int64, from string, toA
 		WHERE area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {
 		return err
 	}
+	// Ziele für "Auf Server übertragen" (Modul deploy) zeigen auf den neuen Ort. Beim Löschen
+	// bleiben sie stehen: ein Lauf scheitert dann mit klarer Meldung, und ein aus dem Papierkorb
+	// an dieselbe Stelle zurückgeholter Ordner wird wieder übertragen.
+	if _, err := tx.ExecContext(ctx, `UPDATE deploy_targets SET area_id = ?, path = ? || substr(path, length(?) + 1)
+		WHERE area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {
+		return err
+	}
 	// Markierte Wikis bleiben Wikis, auch in einem anderen Bereich.
 	if _, err := tx.ExecContext(ctx, `UPDATE wikis SET area_id = ?, path = ? || substr(path, length(?) + 1)
 		WHERE area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {

@@ -44,7 +44,8 @@ Frontend (bundled into the web interface):
 Programs in the container image (called as separate programs, not compiled in):
   WeasyPrint                                BSD-3-Clause (mails as PDF)
   BorgBackup                                BSD-3-Clause (backups)
-  OpenSSH                                   BSD (connections to backup servers)
+  OpenSSH                                   BSD (connections to backup servers, host keys for transfers)
+  rclone                                    MIT (transfer folders to a web server over SFTP)
   qpdf                                      Apache-2.0 (PDF pages: rotate, delete, split, merge)
   pikepdf                                   MPL-2.0 (PDF editor: pages from several files, crop, blank pages, metadata)
   img2pdf                                   LGPL-3.0-or-later (images as PDF pages)

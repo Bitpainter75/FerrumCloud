@@ -40,6 +40,7 @@ describe('railEntries', () => {
     expect(railActive('backup')).toBe('admin')
     expect(railActive(activeNav(parseRoute('/m/areas')))).toBe('admin')
     expect(railActive('accounts')).toBe('admin')
+    expect(railActive(activeNav(parseRoute('/m/deploy?area=1&path=x')))).toBe('admin')
     expect(railActive('')).toBe('')
   })
 })

@@ -25,6 +25,7 @@ import (
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/bookmarks"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/calendar"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/contacts"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/deploy"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/lyrion"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/mail"
@@ -157,6 +158,18 @@ func run() error {
 			return err
 		}
 	}
+	// Auf Server übertragen (nur Administratoren): Ordner der Ablage per SFTP auf einen
+	// Webserver, mit den SSH-Schlüsseln des Backups; den Ordner löst die Ablage mit den Rechten
+	// des Administrators auf, der das Ziel gespeichert hat.
+	deployModule := deploy.New(db, cfg.DataDir, log)
+	deployModule.SetNotifier(notifications)
+	deployModule.SetKeys(backupModule)
+	deployModule.SetFolders(filesModule, files.ErrorStatus)
+	for _, j := range deployModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
 
 	// Beobachten (jedes Konto für sich): Hinweise über dieselben Wege, Release-Dateien über die
 	// Prüfungen der Ablage.
@@ -234,6 +247,9 @@ func run() error {
 		return err
 	}
 	if err := reg.Add(backupModule); err != nil {
+		return err
+	}
+	if err := reg.Add(deployModule); err != nil {
 		return err
 	}
 	systemModule := system.New(sched, version)
@@ -345,6 +361,7 @@ func run() error {
 	filesModule.Start(ctx)
 	mailModule.Start(ctx)
 	backupModule.Start(ctx)
+	deployModule.Start(ctx)
 	watchModule.Start(ctx)
 	musicModule.Start(ctx)
 
@@ -363,6 +380,7 @@ func run() error {
 			stop()
 			sched.Wait()
 			backupModule.Wait()
+			deployModule.Wait()
 			watchModule.Wait()
 			musicModule.Wait()
 			lyrionModule.Wait()
@@ -380,6 +398,8 @@ func run() error {
 	// Laufende Sicherungen haben mit stop() ein SIGINT bekommen; warten, bis Borg beendet ist
 	// (höchstens 30 Sekunden je Aufruf, dann hart).
 	backupModule.Wait()
+	// Laufende Übertragungen auf Server bekommen ebenso ein SIGINT.
+	deployModule.Wait()
 	// Laufende Prüfungen und Downloads brechen mit stop() ab; halbe Dateien bleiben nur im
 	// internen Ordner und werden dort entfernt.
 	watchModule.Wait()

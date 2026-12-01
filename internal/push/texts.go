@@ -62,6 +62,10 @@ func MessageFor(lang, kind, title, body, link string) Message {
 		m.Title = pick("Backup failed: ", "Sicherung fehlgeschlagen: ") + title
 	case "backup_warning":
 		m.Title = pick("Backup finished with warnings: ", "Sicherung mit Warnungen: ") + title
+	case "deploy_failed":
+		m.Title = pick("Transfer to server failed: ", "Übertragen auf den Server fehlgeschlagen: ") + title
+	case "deploy_warning":
+		m.Title = pick("Transfer to server finished with warnings: ", "Übertragen auf den Server mit Warnungen: ") + title
 	case "watch_release":
 		m.Title = pick("New release of ", "Neue Version von ") + title
 	case "watch_change":

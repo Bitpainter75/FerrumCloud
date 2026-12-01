@@ -59,6 +59,8 @@
   import { isAudioName, isTagEditable, musicActionLink, audioFilesOf, folderTracks, albumOrder } from '../../lib/music.js'
   import { playList, enqueue } from '../../lib/player.svelte.js'
   import { calendarLink } from '../../lib/calendar.js'
+  import { nav, ensureNav } from '../../lib/navstate.svelte.js'
+  import { deployPath } from '../../lib/deploy.js'
   import { pdfTools, isPdf } from '../../lib/pdf.js'
   import { archiveSupported, archiveBaseName, extractArchive, createArchive } from '../../lib/archive.js'
   import { findConflicts, resolveConflicts, uploadItem, uploadParams, moveErrors } from '../../lib/conflicts.js'
@@ -1282,6 +1284,12 @@
     return menuItems(it, list, multi, simplePlace(), { open: () => open(it), details: () => openDetails(it), kind: loc.kind })
   }
 
+  // "Auf Server übertragen" nur für Administratoren, wenn der Server das Modul meldet.
+  let canDeploy = $derived(!!me?.isAdmin && !!nav.modules?.includes('deploy'))
+  $effect(() => {
+    if (me?.isAdmin) ensureNav()
+  })
+
   // menuItems baut das Kontextmenü für einen Ort (einfache Ansicht oder Hälfte). Welche Einträge
   // erscheinen, entscheidet menuKeys (lib/filemenu.js); hier stehen nur die Aktionen dazu.
   function menuItems(it, list, multi, place, o) {
@@ -1304,6 +1312,7 @@
       isAudio: !it.isDir && isAudioName(it.name),
       tagEditable: !it.isDir && isTagEditable(it.name),
       tabs: tabsShown && !o.dual && !o.kind,
+      deploy: canDeploy,
     })
     const areaObj = areas.find((a) => a.id === place.area)
     const entries = {
@@ -1332,6 +1341,7 @@
       pdfMerge: { icon: 'merge', label: t('pdf.merge'), action: () => (dialog = { kind: 'pdfmerge', list, place }) },
       extract: { icon: 'folder-up', label: t('archive.extractHere'), action: () => extractHere(it, place) },
       saveZip: { icon: 'archive', label: t('archive.saveZip'), action: () => saveZip(list, place) },
+      deploy: { icon: 'deploy', label: t('deploy.menu'), action: () => navigate(deployPath(it.area, it.path)) },
       event: { icon: 'calendar', label: t('calendar.fromDocument'), action: () => navigate(calendarLink({ doc: { area: it.area, path: it.path } })) },
       offline: { icon: 'download', label: isMarked(offlineItemOf(it)) ? t('offline.unmark') : t('offline.mark'), action: () => toggleOffline(it) },
       details: { icon: 'info', label: t('files.details'), action: o.details },

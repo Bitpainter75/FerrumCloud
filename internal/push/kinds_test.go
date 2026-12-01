@@ -19,6 +19,8 @@ var kindSamples = map[string][2]string{
 	"docs_refiled":         {"3", "1"},
 	"backup_failed":        {"NAS", "repository missing"},
 	"backup_warning":       {"NAS", "file changed"},
+	"deploy_failed":        {"Website", "connection refused"},
+	"deploy_warning":       {"Website", "2 errors"},
 	"watch_release":        {"acme/app", "v1.2"},
 	"watch_change":         {"Shop", ""},
 	"watch_failed":         {"Shop", "HTTP 500"},

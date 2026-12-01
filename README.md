@@ -40,6 +40,8 @@ FerrumCloud is a sibling of [FerrumPix](https://github.com/Bitpainter75/FerrumPi
 
 **Backups you can trust.** Administrators back up the server with Borg, to a Hetzner Storage Box, another SSH server or a local disk. FerrumCloud checks the backups regularly, tries a test restore now and then, and there is a step by step guide to get your data back even if FerrumCloud itself is gone.
 
+**From your files to your web server.** Administrators can transfer a folder, for example the files of a website, to a web server over SFTP with one click, see a preview of what changes first, or let it happen at a fixed interval.
+
 It comes in English and German, in five themes with your choice of accent color.
 
 ## Manual

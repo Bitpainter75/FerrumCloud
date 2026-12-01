@@ -1,11 +1,11 @@
 ---
 title: Administration
-description: For administrators: settings, accounts and groups, areas and access, library folders, backup and restore, system, diagnostics and emergency access
+description: For administrators: settings, accounts and groups, areas and access, library folders, backup and restore, transfer to server, system, diagnostics and emergency access
 ---
 
 # Administration
 
-This chapter is for administrators, the people who set up and look after FerrumCloud. You reach everything here through the last entry on the rail, **Settings**. Its side bar lists **Settings**, **Accounts**, **Areas** and **System**, with the pages of the **Backup** below.
+This chapter is for administrators, the people who set up and look after FerrumCloud. You reach everything here through the last entry on the rail, **Settings**. Its side bar lists **Settings**, **Accounts**, **Areas**, **Transfer to server** and **System**, with the pages of the **Backup** below.
 
 Administrators always need a second factor. And even as an administrator you don't see other people's personal areas, mail, bookmarks or calendars unless they share them with you.
 
@@ -127,6 +127,43 @@ Under **Archives** choose a repository and an archive and browse its folders. Se
 ### Restoring without FerrumCloud
 
 For the worst case, when FerrumCloud itself no longer runs, there's the page **Restore without FerrumCloud**. It shows step by step how to get at your data with Borg on any Linux machine, with the right commands for your repositories. You need three things for it that you should keep separately: the passphrase, the exported repository key and an SSH login of your own to the target.
+
+## Transfer to server
+
+With **Transfer to server** you bring a folder of your files to a web server with one click, for example the files of a website you edit in FerrumCloud. The transfer runs over SFTP and signs in with an SSH key from the backup section. On the server the user only needs SFTP, a shell is not required.
+
+### Setting up a target
+
+1. Under **Backup**, **SSH keys** create a key and add its public part to `~/.ssh/authorized_keys` of the user on the web server.
+2. On the page **Transfer to server** choose **New target**. It's quicker from your files: **Transfer to server** in the context menu of a folder. If the folder has no target yet, a new one opens with this folder; if it has one, its preview opens right away.
+3. Fill in **Folder in your files**, **Server** (name or IP address), **Port** (default 22), **User**, **SSH key** and **Target folder on the server**, for example `/var/www/html`.
+4. **Test connection**: FerrumCloud fetches the host key of the server, shows its fingerprint and lists the target folder. Compare the fingerprint with the server (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). It's remembered when you save; if the server shows a different one later, every transfer fails until you test and save again. If you change the server or the port, a new test is needed.
+5. Save.
+
+There's also:
+
+- **Delete files on the server that are not in the folder**: when off (the default), only new and changed files go to the server. When on, the target folder becomes an exact copy of the folder: everything else in it is deleted. Check the target folder especially carefully then and look at the preview first.
+- **Exclusions**: one pattern per line, default `.git/**` and `.DS_Store`. Excluded files are neither transferred nor deleted on the server. FerrumCloud's internal folder and links (symlinks) are never transferred.
+- **Transfer automatically**: **Only manually** or at a fixed interval from 15 minutes to once a day.
+
+### Preview and transfer
+
+The **Preview** (magnifier) compares the folder with the server without changing anything and shows what is **New**, what **Changed** and what **Will be deleted**. It compares size and modification time. From the preview you transfer with **Transfer now**. A transfer shows its progress live with a log and can be cancelled; files already transferred then stay on the server. If a transfer fails or ends with warnings, all administrators get a notification. **Runs** lists the last 100 transfers and previews of a target.
+
+If you rename or move the folder in your files, the target follows. If you delete it, the next transfer fails with a clear message; if you restore it from the trash to the same place, it continues. FerrumCloud reads the folder with the rights of the administrator who last saved the target.
+
+### Write access on the server
+
+FerrumCloud signs in as an ordinary user and can't use `sudo`. To let it write into the folder of the web server, it gets the right through the web server's group. On Debian or Ubuntu with the group `www-data` and the user `deploy` it looks like this:
+
+```
+sudo usermod -aG www-data deploy
+sudo chgrp -R www-data /var/www/site
+sudo chmod -R g+w /var/www/site
+sudo find /var/www/site -type d -exec chmod g+s {} +
+```
+
+The first line adds the user to the group (effective from the next sign in), the second and third give the group the folder with write access, the last makes new files and folders belong to the group as well. New files get the permissions the SFTP service sets, usually read only for the group. If other members of the group should change them too, set the line `Subsystem sftp internal-sftp -u 0002` in `/etc/ssh/sshd_config` and restart the SSH service.
 
 ## System
 

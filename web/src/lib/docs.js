@@ -291,6 +291,10 @@ export function notificationText(n, tr) {
       return { title: tr('notify.backupFailedTitle', { name: n.title }), body: n.body }
     case 'backup_warning':
       return { title: tr('notify.backupWarningTitle', { name: n.title }), body: n.body }
+    case 'deploy_failed':
+      return { title: tr('notify.deployFailedTitle', { name: n.title }), body: n.body }
+    case 'deploy_warning':
+      return { title: tr('notify.deployWarningTitle', { name: n.title }), body: n.body }
     case 'watch_release':
       return { title: tr('notify.watchReleaseTitle', { name: n.title }), body: n.body }
     case 'watch_change':

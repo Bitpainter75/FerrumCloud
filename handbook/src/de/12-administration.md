@@ -1,11 +1,11 @@
 ---
 title: Verwaltung
-description: Für Administratoren: Einstellungen, Konten und Gruppen, Bereiche und Zugriff, Bibliotheksordner, Backup und Wiederherstellen, System, Diagnose und Notfallzugang
+description: Für Administratoren: Einstellungen, Konten und Gruppen, Bereiche und Zugriff, Bibliotheksordner, Backup und Wiederherstellen, Auf Server übertragen, System, Diagnose und Notfallzugang
 ---
 
 # Verwaltung
 
-Dieses Kapitel richtet sich an Administratoren, also an die Personen, die FerrumCloud eingerichtet haben und betreuen. Alles hier erreichst du über den letzten Eintrag der Symbolleiste, **Einstellungen**. Seine Leiste nennt **Einstellungen**, **Konten**, **Bereiche** und **System**, darunter die Seiten des **Backup**.
+Dieses Kapitel richtet sich an Administratoren, also an die Personen, die FerrumCloud eingerichtet haben und betreuen. Alles hier erreichst du über den letzten Eintrag der Symbolleiste, **Einstellungen**. Seine Leiste nennt **Einstellungen**, **Konten**, **Bereiche**, **Auf Server übertragen** und **System**, darunter die Seiten des **Backup**.
 
 Administratoren müssen immer einen zweiten Faktor haben. Und auch als Administrator siehst du die persönlichen Bereiche, Mails, Lesezeichen und Kalender anderer nicht, solange sie sie nicht mit dir teilen.
 
@@ -127,6 +127,43 @@ Unter **Archive** wählst du ein Repository und ein Archiv und blätterst durch 
 ### Ohne FerrumCloud wiederherstellen
 
 Für den Ernstfall, wenn FerrumCloud selbst nicht mehr läuft, gibt es die Seite **Ohne FerrumCloud wiederherstellen**. Sie zeigt Schritt für Schritt, wie du mit Borg auf einem beliebigen Linux-Rechner an deine Daten kommst, mit den passenden Befehlen für deine Repositorys. Dafür brauchst du drei Dinge, die du getrennt aufbewahren solltest: die Passphrase, den exportierten Repository-Schlüssel und einen eigenen SSH-Zugang zum Ziel.
+
+## Auf Server übertragen
+
+Mit **Auf Server übertragen** bringst du einen Ordner der Ablage mit einem Klick auf einen Webserver, etwa die Dateien einer Website, die du in FerrumCloud bearbeitest. Übertragen wird per SFTP, angemeldet wird mit einem SSH-Schlüssel aus dem Backup. Auf dem Server braucht der Benutzer nur SFTP, eine Shell ist nicht nötig.
+
+### Ein Ziel einrichten
+
+1. Unter **Backup**, **SSH-Schlüssel** einen Schlüssel erzeugen und seinen öffentlichen Teil auf dem Webserver in `~/.ssh/authorized_keys` des Benutzers eintragen.
+2. Auf der Seite **Auf Server übertragen** **Neues Ziel** wählen. Schneller geht es aus der Ablage: im Kontextmenü eines Ordners **Auf Server übertragen**. Hat der Ordner noch kein Ziel, öffnet sich ein neues mit diesem Ordner; hat er eins, öffnet sich gleich dessen Vorschau.
+3. **Ordner in der Ablage**, **Server** (Name oder IP-Adresse), **Port** (Vorgabe 22), **Benutzer**, **SSH-Schlüssel** und **Zielordner auf dem Server** angeben, etwa `/var/www/html`.
+4. **Verbindung testen**: FerrumCloud holt den Host-Schlüssel des Servers, zeigt seinen Fingerabdruck und listet den Zielordner auf. Vergleiche den Fingerabdruck mit dem Server (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Beim Speichern wird er gemerkt; zeigt der Server später einen anderen, scheitert jede Übertragung, bis du erneut testest und speicherst. Änderst du Server oder Port, ist ein neuer Test nötig.
+5. Speichern.
+
+Dazu gibt es:
+
+- **Dateien auf dem Server löschen, die es im Ordner nicht gibt**: ausgeschaltet (Vorgabe) kommen nur neue und geänderte Dateien auf den Server. Eingeschaltet wird der Zielordner zur genauen Kopie des Ordners: alles andere darin wird gelöscht. Prüfe den Zielordner dann besonders genau und sieh dir vorher die Vorschau an.
+- **Ausschlüsse**: ein Muster je Zeile, Vorgabe `.git/**` und `.DS_Store`. Ausgeschlossenes wird weder übertragen noch auf dem Server gelöscht. Der interne Ordner von FerrumCloud und Verknüpfungen (Symlinks) werden nie übertragen.
+- **Automatisch übertragen**: **Nur von Hand** oder in festem Abstand von 15 Minuten bis einmal am Tag.
+
+### Vorschau und Übertragen
+
+Die **Vorschau** (Lupe) vergleicht den Ordner mit dem Server, ohne etwas zu ändern, und zeigt, was **Neu** ist, was **Geändert** wurde und was **Wird gelöscht**. Verglichen wird nach Größe und Änderungszeit. Aus der Vorschau überträgst du mit **Jetzt übertragen**. Eine Übertragung zeigt ihren Fortschritt live mit Protokoll und lässt sich abbrechen; was schon übertragen ist, bleibt dann auf dem Server. Scheitert eine Übertragung oder endet sie mit Warnungen, bekommen alle Administratoren einen Hinweis. Unter **Läufe** stehen die letzten 100 Übertragungen und Vorschauen eines Ziels.
+
+Benennst du den Ordner in der Ablage um oder verschiebst ihn, zieht das Ziel mit. Löschst du ihn, scheitert die nächste Übertragung mit einer klaren Meldung; holst du ihn aus dem Papierkorb an dieselbe Stelle zurück, geht es weiter. FerrumCloud liest den Ordner mit den Rechten des Administrators, der das Ziel zuletzt gespeichert hat.
+
+### Schreibrechte auf dem Server
+
+FerrumCloud meldet sich als gewöhnlicher Benutzer an und kann kein `sudo`. Damit er in den Ordner des Webservers schreiben darf, bekommt er das Recht über die Gruppe des Webservers. Auf Debian oder Ubuntu mit der Gruppe `www-data` und dem Benutzer `deploy` sieht das etwa so aus:
+
+```
+sudo usermod -aG www-data deploy
+sudo chgrp -R www-data /var/www/site
+sudo chmod -R g+w /var/www/site
+sudo find /var/www/site -type d -exec chmod g+s {} +
+```
+
+Die erste Zeile nimmt den Benutzer in die Gruppe auf (gilt ab der nächsten Anmeldung), die zweite und dritte geben der Gruppe den Ordner samt Schreibrecht, die letzte sorgt dafür, dass neue Dateien und Ordner ebenfalls der Gruppe gehören. Neue Dateien bekommen die Rechte, die der SFTP-Dienst vorgibt, meist nur Lesen für die Gruppe. Sollen auch andere Mitglieder der Gruppe sie ändern, stelle in `/etc/ssh/sshd_config` die Zeile `Subsystem sftp internal-sftp -u 0002` ein und starte den SSH-Dienst neu.
 
 ## System
 
