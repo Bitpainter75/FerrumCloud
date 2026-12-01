@@ -6,6 +6,7 @@
   import '../backup/backup.css'
   import { onMount, onDestroy } from 'svelte'
   import Icon from '../Icon.svelte'
+  import PageBar from '../PageBar.svelte'
   import Dialog from '../files/Dialog.svelte'
   import TargetDialog from '../deploy/TargetDialog.svelte'
   import PreviewDialog from '../deploy/PreviewDialog.svelte'
@@ -29,7 +30,7 @@
   import { navigate } from '../../lib/router.svelte.js'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
 
-  let { rest = '' } = $props()
+  let { rest = '', icon = 'send', title = '' } = $props()
 
   let data = $state(null)
   let areas = $state([])
@@ -118,11 +119,12 @@
   const stateOf = (x) => (x.runId ? 'running' : x.state)
 </script>
 
-<div class="bk-head">
-  <h2>{t('deploy.title')}</h2>
-  <button class="accent" onclick={() => (editing = { target: null, area: 0, path: '' })}><Icon name="plus" size={16} /> {t('deploy.add')}</button>
-</div>
-<p class="dim bk-small" style="margin-top: -4px">{t('deploy.intro')}</p>
+<PageBar {icon} title={title || t('deploy.title')} newLabel={t('deploy.add')} onnew={() => (editing = { target: null, area: 0, path: '' })}>
+  {#snippet tools()}
+    <button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={load}><Icon name="refresh" size={18} /></button>
+  {/snippet}
+</PageBar>
+<p class="dim bk-small bk-intro">{t('deploy.intro')}</p>
 {#if error}<p class="error">{error}</p>{/if}
 {#if data && !data.rcloneFound}<p class="bk-note warn">{t('deploy.rcloneMissing')}</p>{/if}
 

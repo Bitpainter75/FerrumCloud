@@ -3,6 +3,7 @@
   // Mehrfachauswahl, Wiederherstellen in einen neuen Ordner der Ablage, Archiv löschen.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
+  import BackupBar from './BackupBar.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import RunDialog from './RunDialog.svelte'
   import { listRepositories, listArchives, listArchive, deleteArchive, restoreArchive, minimalSelection, childName, when, backupPath } from '../../lib/backup.js'
@@ -147,15 +148,14 @@
   let ownArea = $derived(areas.find((a) => a.own) ?? areas[0])
 </script>
 
-<div class="bk-head">
-  <h2>{t('backup.nav.archives')}</h2>
-  {#if repos.length}
-    <select value={repoId || 0} onchange={(e) => navigate(backupPath('archives', 'repo=' + e.currentTarget.value))} aria-label={t('backup.plan.repository')}>
-      {#if !repoId}<option value={0} disabled>{t('backup.choose')}</option>{/if}
-      {#each repos as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
-    </select>
-  {/if}
-</div>
+<BackupBar page="archives" tools={repos.length ? repoTools : null} />
+{#snippet repoTools()}
+  <select value={repoId || 0} onchange={(e) => navigate(backupPath('archives', 'repo=' + e.currentTarget.value))} aria-label={t('backup.plan.repository')} title={t('backup.plan.repository')}>
+    {#if !repoId}<option value={0} disabled>{t('backup.choose')}</option>{/if}
+    {#each repos as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+  </select>
+  {#if repoId}<button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={() => { archive = null; loadArchives() }}><Icon name="refresh" size={18} /></button>{/if}
+{/snippet}
 {#if error}<p class="error">{error}</p>{/if}
 {#if info}<p class="bk-info">{info}</p>{/if}
 

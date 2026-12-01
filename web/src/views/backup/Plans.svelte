@@ -7,6 +7,7 @@
   import Icon from '../Icon.svelte'
   import PlanDialog from './PlanDialog.svelte'
   import PlanPanel from './PlanPanel.svelte'
+  import BackupBar from './BackupBar.svelte'
   import { getOverview, runPlan, planState, dotClass, relativeTime, scheduleText, backupPath, planIdsOfQuery } from '../../lib/backup.js'
   import { navigate, route } from '../../lib/router.svelte.js'
   import { loadPref, savePref } from '../../lib/theme.js'
@@ -97,14 +98,16 @@
   const stop = (e) => e.stopPropagation()
 </script>
 
+<BackupBar page="plans" newLabel={t('backup.plan.add')} onnew={() => (editing = 'new')}>
+  {#snippet tools()}
+    <button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={load}><Icon name="refresh" size={18} /></button>
+    <button class="bk-panel-btn" class:on={panelOpen} aria-pressed={panelOpen} title={t('backup.panel.toggle')} aria-label={t('backup.panel.toggle')} onclick={togglePanel}><Icon name="info" size={18} /></button>
+  {/snippet}
+</BackupBar>
+
 <div class="bk-layout">
   <div class="bk-main">
-    <div class="bk-head">
-      <h2>{t('backup.nav.plans')}</h2>
-      <button class="accent" onclick={() => (editing = 'new')}><Icon name="plus" size={16} /> {t('backup.plan.add')}</button>
-      <button class="bk-panel-btn" class:on={panelOpen} title={t('backup.panel.toggle')} aria-label={t('backup.panel.toggle')} onclick={togglePanel}><Icon name="info" size={18} /></button>
-    </div>
-    <p class="dim bk-small" style="margin-top: -4px">{t('backup.plan.intro')}</p>
+    <p class="dim bk-small bk-intro">{t('backup.plan.intro')}</p>
     {#if error}<p class="error">{error}</p>{/if}
 
     {#if data}

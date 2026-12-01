@@ -153,8 +153,11 @@
   border-color: var(--accent);
 }
 
-/* Seite mit Detailleiste eines Plans (Übersicht, Pläne): Inhalt links, Leiste rechts. */
+/* Seite mit Detailleiste eines Plans (Übersicht, Pläne): Inhalt links über die ganze Breite,
+   Leiste rechts am Fensterrand wie in der Ablage (Kanten über --gap-edge, Oberkante
+   --panel-top). Eine Höchstbreite des Inhalts ließe die Leiste mitten im Fenster stehen. */
 .bk-layout {
+  flex: 1;
   display: flex;
   gap: 14px;
   align-items: flex-start;
@@ -164,7 +167,11 @@
 .bk-main {
   flex: 1;
   min-width: 0;
-  max-width: 1100px;
+}
+
+/* Kurzer Einleitungstext unter der Leiste einer Seite. */
+.bk-intro {
+  margin: 0 0 12px;
 }
 
 /* Wählbare Pläne (Kachel der Übersicht, Zeile der Pläne) und gewählter Zustand wie in der
@@ -188,20 +195,11 @@
   outline-offset: 2px;
 }
 
-/* Knopf "Details" im Kopf: schaltet die Detailleiste ein und aus. */
-.bk-head .bk-panel-btn {
-  padding: 7px 9px;
-}
-
-.bk-head .bk-panel-btn.on {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
+/* Knopf "Details" in der Werkzeuggruppe der Leiste: schaltet die Detailleiste ein und aus. Als
+   Blatt von unten (bis 1100 px) gibt es nichts zu schalten. */
 @media (max-width: 1100px) {
-  /* Als Blatt von unten gibt es nichts zu schalten. */
-  .bk-head .bk-panel-btn {
-    display: none;
+  .bk-panel-btn {
+    display: none !important;
   }
 }
 

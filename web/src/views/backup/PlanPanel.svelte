@@ -156,22 +156,27 @@
     {#if !plan}
       <p class="dim pad">{t('backup.panel.hint')}</p>
     {:else}
-      <div class="pad body">
-        <div class="state">
-          <span class="bk-dot {dotClass(st)}"></span>
-          <strong>{t('backup.state.' + st)}</strong>
-        </div>
-        {#if st === 'error' && plan.lastError}<p class="error bk-small">{plan.lastError}</p>{/if}
-        {#if error}<p class="error bk-small">{error}</p>{/if}
+      <div class="pad state">
+        <span class="bk-dot {dotClass(st)}"></span>
+        <strong>{t('backup.state.' + st)}</strong>
+      </div>
+      {#if st === 'error' && plan.lastError}<p class="error msgline">{plan.lastError}</p>{/if}
+      {#if error}<p class="error msgline">{error}</p>{/if}
 
-        <div class="acts">
-          <button class="accent" disabled={!canRun} onclick={() => start(runPlan)}><Icon name="play" size={16} /> {t('backup.runNow')}</button>
-          <button disabled={!canRun} onclick={() => start(checkPlan)}><Icon name="check" size={16} /> {t('backup.check.now')}</button>
-          <button disabled={!canRun} onclick={() => start(testRestorePlan)}><Icon name="search" size={16} /> {t('backup.testRestore.now')}</button>
-          <button onclick={() => (editing = true)}><Icon name="edit" size={16} /> {t('backup.edit')}</button>
-        </div>
+      <!-- Knöpfe wie in den Detailleisten der Ablage und der Dokumente: oben die Hauptaktion,
+           darunter die übrigen als Liste, jeder mit ganzer Beschriftung (vorher in zwei Spalten,
+           "Probe-Wiederherstellung" war abgeschnitten). -->
+      <div class="actions">
+        <button class="accent" disabled={!canRun} onclick={() => start(runPlan)}><Icon name="play" size={16} />{t('backup.runNow')}</button>
+        <button onclick={() => (editing = true)}><Icon name="edit" size={16} />{t('backup.edit')}</button>
+      </div>
+      <div class="more">
+        <button disabled={!canRun} onclick={() => start(checkPlan)}><Icon name="check" size={16} />{t('backup.check.now')}</button>
+        <button disabled={!canRun} onclick={() => start(testRestorePlan)}><Icon name="search" size={16} />{t('backup.testRestore.now')}</button>
+      </div>
 
-        <dl class="bk-facts">
+      <h4>{t('files.basicInfo')}</h4>
+      <dl>
           <dt>{t('backup.panel.target')}</dt>
           <dd>{plan.mode === 'single' ? (repos[0]?.name || '?') : t('backup.plan.perFolderTo', { url: plan.base?.url || '' })}</dd>
           <dt>{t('backup.panel.schedule')}</dt>
@@ -194,11 +199,11 @@
           <dd>{formatBytes(sizeOriginal)}</dd>
           <dt>{t('backup.size.deduplicated')}</dt>
           <dd>{formatBytes(sizeDedup)}</dd>
-        </dl>
+      </dl>
 
-        {#if repos.length}
-          <h4>{t('backup.nav.repositories')} <span class="dim">{repos.length}</span></h4>
-          <ul class="repos">
+      {#if repos.length}
+        <h4>{t('backup.nav.repositories')} <span class="dim">{repos.length}</span></h4>
+        <ul class="repos">
             {#each repos as r (r.id)}
               <li>
                 <a href={backupPath('archives', 'repo=' + r.id)} onclick={(e) => goArchives(e, r)} title={r.url}>{r.name}</a>
@@ -208,8 +213,8 @@
           </ul>
         {/if}
 
-        <h4>{t('backup.panel.history')}</h4>
-        <div class="runs">
+      <h4>{t('backup.panel.history')}</h4>
+      <div class="runs">
           {#each runs as r (r.id)}
             <div class="run" class:open={open === r.id}>
               <button class="run-row" onclick={() => toggle(r)} aria-expanded={open === r.id}>
@@ -237,7 +242,6 @@
           {:else}
             <p class="dim bk-small">{loading ? t('app.loading') : t('backup.noRuns')}</p>
           {/each}
-        </div>
       </div>
     {/if}
   </div>
@@ -267,7 +271,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: 0;
   }
 
   .scroll {
@@ -307,60 +310,81 @@
   }
 
   .pad {
-    padding: 12px 14px 0;
-  }
-
-  .body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    padding: 12px 14px;
   }
 
   .state {
     display: flex;
     align-items: center;
     gap: 8px;
+    padding-bottom: 0;
   }
 
-  .error {
-    margin: 0;
+  .msgline {
+    margin: 8px 14px 0;
+    font-size: 0.85rem;
   }
 
-  /* Vier Knöpfe in zwei Spalten, damit sie bei jeder Breite der Leiste ordentlich stehen. */
-  .acts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+  /* Knöpfe wie in den Detailleisten der Ablage und der Dokumente (DocDetails: .actions als Reihe,
+     .more als Liste darunter); jeder Knopf mit ganzer Beschriftung. */
+  .actions,
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px 0;
   }
 
-  .acts button {
+  .more {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .actions button,
+  .more button {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: 6px;
-    min-width: 0;
-    padding: 7px 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .del:hover {
     color: var(--danger);
   }
 
+  /* Überschriften und Angaben genau wie in der Detailleiste der Ablage (files/Details.svelte). */
   h4 {
-    margin: 8px 0 0;
-    font-size: 0.85rem;
+    margin: 16px 14px 8px;
+    font-size: 0.95rem;
+  }
+
+  h4 .dim {
+    font-weight: 400;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    margin: 0;
+    padding: 0 14px;
+    font-size: 0.9rem;
+  }
+
+  dt {
     color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .repos {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 14px;
+    font-size: 0.9rem;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -384,6 +408,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding: 0 14px;
   }
 
   .run {

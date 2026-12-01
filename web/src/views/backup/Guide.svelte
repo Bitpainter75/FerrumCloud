@@ -5,6 +5,7 @@
   // in docs/wiederherstellen-ohne-ferrumcloud.md.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
+  import BackupBar from './BackupBar.svelte'
   import { getOverview, keyExportUrl, sshParts, isStorageBox, guideCommands } from '../../lib/backup.js'
   import { t, errorText } from '../../lib/i18n.js'
 
@@ -37,10 +38,8 @@
   }
 </script>
 
-<div class="bk-head">
-  <h2>{t('backup.guide.title')}</h2>
-</div>
-<p class="dim bk-small" style="margin-top: -4px">{t('backup.guide.intro')}</p>
+<BackupBar page="guide" />
+<p class="dim bk-small bk-intro">{t('backup.guide.intro')}</p>
 {#if error}<p class="error">{error}</p>{/if}
 
 {#if data}

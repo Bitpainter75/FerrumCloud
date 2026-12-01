@@ -3,6 +3,7 @@
   // Schlüssel exportieren, Archive ansehen, Eintrag entfernen (das Repository selbst bleibt).
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
+  import BackupBar from './BackupBar.svelte'
   import RepoDialog from './RepoDialog.svelte'
   import RunDialog from './RunDialog.svelte'
   import Menu from '../Menu.svelte'
@@ -84,12 +85,19 @@
   const planName = (id) => plans.find((p) => p.id === id)?.name || ''
 </script>
 
-<div class="bk-head">
-  <h2>{t('backup.nav.repositories')}</h2>
-  <button onclick={() => (dialog = { init: false })}><Icon name="link" size={16} /> {t('backup.repo.attach')}</button>
-  <button class="accent" onclick={() => (dialog = { init: true })}><Icon name="plus" size={16} /> {t('backup.repo.create')}</button>
-</div>
-<p class="dim bk-small" style="margin-top: -4px">{t('backup.repo.intro')}</p>
+<BackupBar
+  page="repositories"
+  newLabel={t('backup.repo.new')}
+  newItems={[
+    { icon: 'plus', label: t('backup.repo.create'), action: () => (dialog = { init: true }) },
+    { icon: 'link', label: t('backup.repo.attach'), action: () => (dialog = { init: false }) },
+  ]}
+>
+  {#snippet tools()}
+    <button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={load}><Icon name="refresh" size={18} /></button>
+  {/snippet}
+</BackupBar>
+<p class="dim bk-small bk-intro">{t('backup.repo.intro')}</p>
 {#if error}<p class="error">{error}</p>{/if}
 {#if info}<p class="bk-info">{info}</p>{/if}
 

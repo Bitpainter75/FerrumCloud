@@ -19,10 +19,41 @@
     info = null,
     tools = null,
   } = $props()
+
+  // Platz in der Leiste (Patrick, 2026-12-01): die Karte mit dem Titel nimmt nur, was sie braucht,
+  // die Werkzeuge ihre natürliche Breite. Passt die Reihe nicht (der Titel ist schon auf seiner
+  // Mindestbreite), fallen erst die Beschriftungen der Werkzeuge weg (Stufe 1), dann die von "Neu"
+  // (Stufe 2), statt dass etwas abgeschnitten wird. need[i] ist die Breite, mit der Stufe i
+  // überlief; ist so viel Platz wieder da, kommen die Beschriftungen zurück.
+  let bar = $state(null)
+  let level = $state(0)
+  const need = []
+
+  function measure() {
+    if (!bar) return
+    const avail = bar.clientWidth
+    if (bar.scrollWidth > avail + 1 && level < 2) {
+      need[level] = bar.scrollWidth
+      level++
+      // Nach dem Umschalten noch einmal messen: vielleicht reicht auch diese Stufe nicht.
+      requestAnimationFrame(measure)
+      return
+    }
+    while (level > 0 && need[level - 1] !== undefined && need[level - 1] <= avail) level--
+  }
+
+  $effect(() => {
+    if (!bar || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => measure())
+    ro.observe(bar)
+    for (const el of bar.children) ro.observe(el)
+    measure()
+    return () => ro.disconnect()
+  })
 </script>
 
 <HeaderSlot>
-<div class="pagebar">
+<div class="pagebar" class:lv1={level >= 1} class:lv2={level >= 2} bind:this={bar}>
   {#if newItems}
     <span class="pb-new" data-write>
       <Menu items={newItems} label={newLabel}>
@@ -82,6 +113,40 @@
     min-height: var(--bar-h, 44px);
     padding: 4px 12px;
     overflow: hidden;
+  }
+
+  /* Am Rechner mit einer Reihe: der Titel nimmt nur, was er braucht, die Werkzeuge stehen direkt
+     dahinter, der Rest der Reihe bleibt frei bis zu Glocke und Konto ([Neu] [Ort] [Werkzeuge] ...).
+     Wird es eng, schrumpft der Titel bis auf eine Mindestbreite und kürzt mit Auslassung. */
+  @media (min-width: 1100px) {
+    .pb-title {
+      flex: 0 1 auto;
+      min-width: min(160px, 100%);
+    }
+  }
+
+  /* Auswahlfelder in den Werkzeugen nicht breiter als nötig: das längste Element einer Liste (etwa
+     ein Interpret) bestimmte sonst die Breite. */
+  .pb-tools > :global(select) {
+    max-width: 14em;
+    text-overflow: ellipsis;
+  }
+
+  .pb-tools > :global(*) {
+    flex-shrink: 0;
+  }
+
+  /* Zu wenig Platz: erst die Beschriftungen der Werkzeuge, dann die von "Neu". */
+  .lv1 .pb-tools :global(.lbl) {
+    display: none;
+  }
+
+  .lv2 .new-btn .lbl {
+    display: none;
+  }
+
+  .lv2 .new-btn {
+    padding: 0 12px;
   }
 
   .pb-title strong {

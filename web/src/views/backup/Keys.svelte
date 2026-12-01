@@ -4,6 +4,7 @@
   // Hetzner Storage Box.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
+  import BackupBar from './BackupBar.svelte'
   import Dialog from '../files/Dialog.svelte'
   import { listKeys, createKey, importKey, deleteKey, when } from '../../lib/backup.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
@@ -81,11 +82,18 @@
   }
 </script>
 
-<div class="bk-head">
-  <h2>{t('backup.nav.keys')}</h2>
-  <button onclick={() => (importing = { name: '', privateKey: '' })}><Icon name="upload" size={16} /> {t('backup.key.import')}</button>
-  <button class="accent" disabled={busy} onclick={generate}><Icon name="plus" size={16} /> {t('backup.key.generate')}</button>
-</div>
+<BackupBar
+  page="keys"
+  newLabel={t('backup.key.new')}
+  newItems={[
+    { icon: 'plus', label: t('backup.key.generate'), action: () => !busy && generate() },
+    { icon: 'upload', label: t('backup.key.import'), action: () => (importing = { name: '', privateKey: '' }) },
+  ]}
+>
+  {#snippet tools()}
+    <button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={load}><Icon name="refresh" size={18} /></button>
+  {/snippet}
+</BackupBar>
 {#if error}<p class="error">{error}</p>{/if}
 {#if info}<p class="bk-info">{info}</p>{/if}
 

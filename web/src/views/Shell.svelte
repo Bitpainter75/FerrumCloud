@@ -9,6 +9,7 @@
   import { modulePath, legacyPath } from '../lib/routes.js'
   import AppFrame from './AppFrame.svelte'
   import Icon from './Icon.svelte'
+  import PageBar from './PageBar.svelte'
   import Files from './modules/Files.svelte'
   import System from './modules/System.svelte'
   import Accounts from './modules/Accounts.svelte'
@@ -33,6 +34,8 @@
 
   // Seiten der Verwaltung. Ein Modul ohne Eintrag zeigt einen Hinweis statt einer Seite.
   const pages = { system: System, accounts: Accounts, settings: Settings, backup: Backup, deploy: Deploy }
+  // Seiten mit eigener Leiste (Neu, Werkzeuge); für die übrigen setzt Shell eine schlichte.
+  const ownBar = new Set(['backup', 'accounts', 'deploy'])
 
   onMount(async () => {
     modules = await get('/modules').catch(() => [])
@@ -109,13 +112,15 @@
         {/if}
       </nav>
     {/snippet}
-    {#snippet toolbar()}
-      <h1 class="title">{active ? label(active) : ''}{#if backupPage}<span class="sub">{' '}/ {t(backupPages.find((p) => p.id === backupPage).label)}</span>{/if}</h1>
-    {/snippet}
-    <div class="page">
+    <!-- Leiste über dem Inhalt wie in den übrigen Bereichen (PageBar, am Rechner ab 1100 px in
+         der Kopfleiste). Seiten mit "Neu" oder Werkzeugen bringen eine eigene mit (ownBar). -->
+    {#if current.view === 'module' && active && !ownBar.has(active.id)}
+      <PageBar icon={active.icon} title={label(active)} />
+    {/if}
+    <div class="page" class:wide={backupPage !== null}>
       {#if current.view === 'module' && active}
         {@const Page = pages[active.id]}
-        {#if Page}<Page {me} rest={current.rest} />{:else}<p class="dim">{t('module.missing')}</p>{/if}
+        {#if Page}<Page {me} rest={current.rest} icon={active.icon} title={label(active)} />{:else}<p class="dim">{t('module.missing')}</p>{/if}
       {:else if modules.length === 0}
         <p class="dim">{t('app.loading')}</p>
       {:else}
@@ -163,24 +168,20 @@
     letter-spacing: 0.04em;
   }
 
-  .title {
-    margin: 0;
-    font-size: 1.2rem;
-  }
-
+  /* Ohne Abstand oben: so beginnt der Inhalt auf derselben Linie wie die Detailleisten
+     (--panel-top) und die Leiste über dem Inhalt. */
   .page {
-    padding: 8px 4px;
+    padding: 0 4px 8px;
     max-width: 1100px;
   }
 
-  /* Seiten mit Detailleiste (Backup: Übersicht und Pläne) nutzen die ganze Breite, sonst stünde
-     die Leiste mitten im Fenster statt am rechten Rand. */
-  .page:has(:global(.bk-layout)) {
+  /* Backup nutzt die ganze Breite: Übersicht und Pläne haben die Detailleiste am rechten
+     Fensterrand, sonst stünde sie mitten im Fenster. */
+  .page.wide {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     max-width: none;
-  }
-
-  .sub {
-    color: var(--text-dim);
-    font-weight: 400;
+    padding: 0;
   }
 </style>

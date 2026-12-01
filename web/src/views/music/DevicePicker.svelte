@@ -46,11 +46,19 @@
   let label = $derived(player.remote ? player.remote.name || t('lyrion.device') : t('lyrion.thisBrowser'))
 </script>
 
-<span class="dp" class:down>
-  <button class="ib" class:on={!!player.remote} class:err={!!remoteState.error} title={t('lyrion.playOn', { name: label })} aria-label={t('lyrion.playOn', { name: label })} aria-expanded={open} onclick={toggle}>
-    <Icon name="devices" size={18} />
-  </button>
-  {#if player.remote || labeled}<span class="name small" class:local={!player.remote} title={remoteState.error ? errorText({ code: remoteState.error }) : label}>{label}</span>{/if}
+<span class="dp" class:down class:labeled>
+  {#if labeled}
+    <!-- In einer Werkzeuggruppe: Symbol und Name sind ein Knopf über die ganze Höhe; der Name
+         fällt weg, wenn die Leiste zu eng wird (.lbl, PageBar), statt abgeschnitten zu werden. -->
+    <button class="wide" class:on={!!player.remote} class:err={!!remoteState.error} title={remoteState.error ? errorText({ code: remoteState.error }) : t('lyrion.playOn', { name: label })} aria-label={t('lyrion.playOn', { name: label })} aria-expanded={open} onclick={toggle}>
+      <Icon name="devices" size={18} /><span class="lbl" class:local={!player.remote}>{label}</span>
+    </button>
+  {:else}
+    <button class="ib" class:on={!!player.remote} class:err={!!remoteState.error} title={t('lyrion.playOn', { name: label })} aria-label={t('lyrion.playOn', { name: label })} aria-expanded={open} onclick={toggle}>
+      <Icon name="devices" size={18} />
+    </button>
+    {#if player.remote}<span class="name small" title={remoteState.error ? errorText({ code: remoteState.error }) : label}>{label}</span>{/if}
+  {/if}
   {#if open}
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="scrim" role="presentation" onclick={() => (open = false)}></div>
@@ -82,6 +90,48 @@
     display: inline-flex;
     align-items: center;
     gap: 2px;
+  }
+
+  /* Als Zelle einer Werkzeuggruppe (.tool-group): volle Höhe, Abstand wie die übrigen Knöpfe. */
+  .dp.labeled {
+    align-self: stretch;
+  }
+
+  .wide {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    padding: 0 12px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .wide:hover {
+    background: var(--surface-2);
+  }
+
+  .wide.on {
+    color: var(--accent);
+  }
+
+  .wide.err {
+    color: var(--danger);
+  }
+
+  .wide .local {
+    color: var(--text-dim);
+  }
+
+  /* Wie die Beschriftungen der übrigen Werkzeuge erst ab 1100 px (lib/theme.css). */
+  @media (max-width: 1100px) {
+    .wide .lbl {
+      display: none;
+    }
   }
 
   .ib {

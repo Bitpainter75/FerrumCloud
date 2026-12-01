@@ -6,8 +6,10 @@
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import DeleteUserDialog from '../DeleteUserDialog.svelte'
   import LibraryRootsAdmin from '../LibraryRootsAdmin.svelte'
+  import PageBar from '../PageBar.svelte'
+  import Icon from '../Icon.svelte'
 
-  let { me } = $props()
+  let { me, icon = 'users', title = '' } = $props()
   let users = $state([])
   let groups = $state([])
   let error = $state('')
@@ -123,13 +125,18 @@
   onMount(load)
 </script>
 
+<PageBar {icon} title={title || t('module.accounts')} newLabel={t('accounts.newUser')} onnew={() => (showNewUser = true)}>
+  {#snippet tools()}
+    <button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={load}><Icon name="refresh" size={18} /></button>
+  {/snippet}
+</PageBar>
+
 {#if error}<p class="error">{error}</p>{/if}
 {#if notice}<p class="notice">{notice}</p>{/if}
 
 <section>
   <div class="head">
     <h2>{t('accounts.users')}</h2>
-    <button onclick={() => (showNewUser = !showNewUser)}>{t('accounts.newUser')}</button>
   </div>
 
   {#if showNewUser}
