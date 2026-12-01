@@ -1174,6 +1174,8 @@ export default {
   'watch.newShort': "Neu",
   'watch.edit': "Beobachtung bearbeiten",
   'watch.editShort': "Bearbeiten",
+  'watch.duplicate': "Duplizieren",
+  'watch.copyName': "{name} (Kopie)",
   'watch.open': "Öffnen",
   'watch.back': "Schließen",
   'watch.more': "Mehr",

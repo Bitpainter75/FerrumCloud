@@ -181,6 +181,7 @@
         { icon: 'info', label: t('watch.open'), action: () => open(w) },
         { icon: 'refresh', label: t('watch.checkNow'), action: () => check(w) },
         { icon: 'edit', label: t('watch.editShort'), action: () => (dialog = { kind: 'edit', watch: w }) },
+        { icon: 'copy', label: t('watch.duplicate'), action: () => (dialog = { kind: 'copy', watch: w }) },
         { icon: w.enabled ? 'pause' : 'play', label: w.enabled ? t('watch.pause') : t('watch.resume'), action: () => toggle(w) },
         { divider: true },
         { icon: 'trash', label: t('watch.delete'), danger: true, action: () => remove(w) },
@@ -296,6 +297,7 @@
         {version}
         onclose={closeDetail}
         onedit={() => (dialog = { kind: 'edit', watch: selected })}
+        onduplicate={() => (dialog = { kind: 'copy', watch: selected })}
         oncheck={() => check(selected)}
         ontoggle={() => toggle(selected)}
         ondelete={() => remove(selected)}
@@ -315,7 +317,7 @@
 {/if}
 
 {#if dialog}
-  <WatchDialog watch={dialog.kind === 'edit' ? dialog.watch : null} {areas} {interval} onclose={() => (dialog = null)} onsaved={saved} />
+  <WatchDialog watch={dialog.kind === 'edit' ? dialog.watch : null} copyFrom={dialog.kind === 'copy' ? dialog.watch : null} {areas} {interval} onclose={() => (dialog = null)} onsaved={saved} />
 {/if}
 
 <style>

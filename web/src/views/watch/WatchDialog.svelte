@@ -31,11 +31,16 @@
   } from '../../lib/watch.js'
 
   // watch: null für neu. areas: Bereiche der Ablage für die Zielwahl. interval: Vorgabe.
-  let { watch = null, areas = [], interval = 60, onclose, onsaved } = $props()
+  // copyFrom: neue Beobachtung mit den Einstellungen einer vorhandenen (Duplizieren).
+  let { watch = null, copyFrom = null, areas = [], interval = 60, onclose, onsaved } = $props()
 
   const editing = untrack(() => !!watch)
   let f = $state(untrack(() => {
-    const form = watchForm(watch, interval)
+    const form = watchForm(watch || copyFrom, interval)
+    if (!watch && copyFrom) {
+      form.name = t('watch.copyName', { name: copyFrom.name })
+      return form
+    }
     // Neue Beobachtung: Zielordner wie beim letzten Mal.
     const last = watch ? null : lastTarget(areas)
     if (last) {
