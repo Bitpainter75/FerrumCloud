@@ -4,6 +4,7 @@
   // (Files.svelte), damit er gemerkt werden kann; diese Hälfte lädt ihn und meldet Wünsche
   // (anderer Ort, Datei öffnen, Kontextmenü, Ablegen) über Rückrufe zurück. Aktionen der
   // Funktionstasten ruft die Seite über die exportierten Funktionen auf.
+  import { navStep } from '../../lib/gridnav.js'
   import { tick } from 'svelte'
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
@@ -155,7 +156,7 @@
 
   async function scrollToCursor() {
     await tick()
-    listEl?.querySelector(`[data-key="${CSS.escape(cursor ?? '')}"]`)?.scrollIntoView({ block: 'nearest' })
+    listEl?.querySelector(`[data-key="${CSS.escape(cursor ?? '')}"], [data-nav-key="${CSS.escape(cursor ?? '')}"]`)?.scrollIntoView({ block: 'nearest' })
   }
 
   function openItem(it) {
@@ -309,6 +310,25 @@
   // Umschalt mit Pfeilen, Bild auf/ab, Pos1, Ende: markiert den Bereich vom Ausgangspunkt bis zum
   // Zeiger (wie Umschalt+Klick). Ohne Umschalt endet der Bereich, die Markierungen bleiben.
   let selAnchor = null
+  // moveKey: Pfeiltaste nach der Lage der Einträge (lib/gridnav.js), damit im Raster Hoch und
+  // Runter die Reihe wechseln und Links und Rechts zum Nachbarn gehen.
+  export function moveKey(key, extend = false) {
+    const els = [...(listEl?.querySelectorAll('[data-key], [data-nav-key]') ?? [])]
+    const keys = els.map((el) => el.dataset.key ?? el.dataset.navKey)
+    if (!keys.length) return
+    const j = navStep(els.map((el) => el.getBoundingClientRect()), keys.indexOf(cursor), key)
+    if (j < 0) return
+    const order = items.map((i) => i.key)
+    const delta = order.indexOf(keys[j]) - (cursor === null ? -1 : order.indexOf(cursor))
+    if (cursor === null) {
+      cursor = keys[j]
+      if (!extend) selAnchor = null
+      scrollToCursor()
+      return
+    }
+    if (delta) move(delta, extend)
+  }
+
   export function move(delta, extend = false) {
     const keys = items.map((i) => i.key)
     const from = cursor

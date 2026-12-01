@@ -641,11 +641,19 @@
       case 'switch':
         setDual({ active: 1 - dual.active })
         break
+      // Pfeile nach der Lage auf dem Bildschirm: im Raster Hoch und Runter zur Kachel darüber bzw.
+      // darunter, Links und Rechts zur vorigen bzw. nächsten; in der Liste wie Hoch und Runter.
       case 'down':
-        pane?.move(1, shift)
+        pane?.moveKey('ArrowDown', shift)
         break
       case 'up':
-        pane?.move(-1, shift)
+        pane?.moveKey('ArrowUp', shift)
+        break
+      case 'left':
+        pane?.moveKey('ArrowLeft', shift)
+        break
+      case 'right':
+        pane?.moveKey('ArrowRight', shift)
         break
       case 'pagedown':
         pane?.move(15, shift)

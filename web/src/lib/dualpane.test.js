@@ -9,6 +9,8 @@ function memStorage() {
 describe('keyAction', () => {
   it('maps commander keys', () => {
     expect(keyAction({ key: 'F5' })).toBe('copy')
+    expect(keyAction({ key: 'ArrowLeft' })).toBe('left')
+    expect(keyAction({ key: 'ArrowRight' })).toBe('right')
     expect(keyAction({ key: 'F6' })).toBe('move')
     expect(keyAction({ key: 'F8' })).toBe('delete')
     expect(keyAction({ key: 'Delete' })).toBe('delete')

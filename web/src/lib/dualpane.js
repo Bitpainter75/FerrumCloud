@@ -25,6 +25,10 @@ export function keyAction(e) {
       return 'down'
     case 'ArrowUp':
       return 'up'
+    case 'ArrowLeft':
+      return 'left'
+    case 'ArrowRight':
+      return 'right'
     case 'PageDown':
       return 'pagedown'
     case 'PageUp':
