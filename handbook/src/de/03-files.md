@@ -52,6 +52,12 @@ Gibt es im Ziel schon eine Datei gleichen Namens, fragt FerrumCloud nach, beim H
 
 Mit **Für die weiteren Konflikte genauso** gilt deine Wahl für alle folgenden.
 
+### Statusanzeige
+
+Dauert etwas länger, erscheint unten rechts eine Statusanzeige: beim Hochladen, beim Kopieren, Verschieben und Löschen vieler Dateien (auch zwischen Bereichen und im Papierkorb) und bei allem, was mit einem Server passiert. Sie nennt, was gerade läuft, etwa "Kopieren 1.234 von 5.000 Dateien", zeigt einen Balken, den Namen der aktuellen Datei und beim Kopieren die übertragene Menge. Was schnell fertig ist, erscheint gar nicht erst.
+
+Die Anzeige bleibt stehen, während du in der Ablage weiterarbeitest, in andere Ordner wechselst oder die Zwei-Fenster-Ansicht nutzt; die Aktion läuft auf dem Server weiter, auch wenn du die Seite verlässt. Mit dem Knopf rechts brichst du ab: FerrumCloud hört nach der aktuellen Datei auf. Was schon fertig ist, bleibt am neuen Ort; ein Eintrag, der gerade kopiert oder verschoben wurde, wird zurückgenommen, die Quelle bleibt also vollständig. Am Ende nennt die Anzeige, wie viel erledigt ist, was übersprungen wurde und was nicht ging; ohne Fehler verschwindet sie nach ein paar Sekunden, sonst schließt du sie mit dem Kreuz. Je Konto laufen höchstens drei solche Aktionen gleichzeitig.
+
 ### Auswählen, Kontextmenü und Ziehen
 
 Ein Klick wählt eine Datei aus, ein Doppelklick öffnet sie. <kbd>Strg</kbd> ergänzt die Auswahl, <kbd>Umschalt</kbd> wählt bis hierher, <kbd>Strg</kbd>+<kbd>A</kbd> wählt alles. Mit den Pfeiltasten gehst du von Eintrag zu Eintrag (im Raster auch zur Kachel darüber und darunter), mit <kbd>Umschalt</kbd> und Pfeil erweiterst du die Auswahl, <kbd>Enter</kbd> öffnet. Fährst du mit der Maus über einen Eintrag, erscheint ein Kästchen, mit dem du ebenfalls auswählst; auf dem Handy sind die Kästchen immer da.
@@ -107,7 +113,7 @@ Administratoren können in der rechten Hälfte statt eines Ordners der Ablage ei
 
 Es gelten dieselben Tasten wie sonst: <kbd>F5</kbd> kopiert in die andere Hälfte, also vom Server in die Ablage oder umgekehrt, <kbd>F6</kbd> verschiebt (die Quelle verschwindet erst, wenn alles darin übertragen ist), <kbd>F7</kbd> legt einen Ordner an, <kbd>F2</kbd> benennt um, <kbd>F8</kbd> löscht, <kbd>Enter</kbd> öffnet einen Ordner, <kbd>Rücktaste</kbd> geht eine Ebene höher. Ziehen zwischen den Hälften kopiert immer; ziehst du innerhalb der Server-Hälfte auf einen Ordner, wird dorthin verschoben. Ist ein Name im Ziel schon vergeben, fragt der [Konfliktdialog](#wenn-ein-name-schon-vergeben-ist) wie gewohnt.
 
-Eine Übertragung läuft im Hintergrund weiter; unten in der Server-Hälfte stehen Fortschritt und **Abbrechen**. Es läuft immer nur eine zur Zeit.
+Übertragungen, Löschen und Verschieben auf dem Server laufen im Hintergrund weiter; Fortschritt und **Abbrechen** stehen in der [Statusanzeige](#statusanzeige). Abbrechen beim Löschen hört nach der aktuellen Datei auf; was schon gelöscht ist, bleibt gelöscht.
 
 Gut zu wissen:
 

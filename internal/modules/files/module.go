@@ -92,6 +92,17 @@ type Module struct {
 	pdfkitOK   bool
 	runPDFKit  func(ctx context.Context, req []byte, inputs []*os.File, out io.Writer) error
 	rasterPage func(ctx context.Context, in *os.File, page, dpi int, format, outFile string) error
+
+	// Aktionen im Hintergrund (ops.go): Kopieren, Verschieben, Löschen mit Fortschritt.
+	opsMu  sync.Mutex
+	ops    map[int64]*liveOp
+	opSeq  int64
+	opsCtx context.Context
+	opsWG  sync.WaitGroup
+	// opWait: so lange wartet die Anfrage auf das Ende (0 heißt Vorgabe, negativ gar nicht);
+	// opStep läuft nach jeder Datei bzw. jedem Eintrag (beides nur für Tests).
+	opWait time.Duration
+	opStep func()
 }
 
 // New baut das Modul. Persönliche und gemeinsame Bereiche liegen unter dataDir/files.
@@ -189,6 +200,9 @@ func (m *Module) Jobs() []jobs.Job {
 // Start lässt den Textleser im Hintergrund laufen und gleicht beim Start einmal alles ab.
 // Endet mit ctx.
 func (m *Module) Start(ctx context.Context) {
+	m.opsMu.Lock()
+	m.opsCtx = ctx
+	m.opsMu.Unlock()
 	go func() {
 		if _, err := m.index.ScanAll(ctx); err != nil && ctx.Err() == nil {
 			m.log.Warn("initial file scan", "error", err)
@@ -247,6 +261,10 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("POST /move", m.handleMove)
 	mux.HandleFunc("POST /conflicts", m.handleConflicts)
 	mux.HandleFunc("POST /delete", m.handleDelete)
+	mux.HandleFunc("GET /ops", m.handleOps)
+	mux.HandleFunc("GET /ops/{id}", m.handleOpGet)
+	mux.HandleFunc("POST /ops/{id}/cancel", m.handleOpCancel)
+	mux.HandleFunc("POST /trash/delete", m.handleTrashDeleteMany)
 	mux.HandleFunc("GET /trash", m.handleTrashList)
 	mux.HandleFunc("POST /trash/{id}/restore", m.handleTrashRestore)
 	mux.HandleFunc("DELETE /trash/{id}", m.handleTrashDelete)

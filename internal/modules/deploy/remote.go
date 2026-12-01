@@ -1,6 +1,7 @@
 package deploy
 
 import (
+	"context"
 	"io/fs"
 	"net/http"
 	"os"
@@ -218,6 +219,8 @@ func remoteRename(c *sftp.Client, from, to string) error {
 type remoteMoveReq struct {
 	Paths []string `json:"paths"`
 	To    string   `json:"to"`
+	// Background: im Hintergrund mit Fortschritt (remoteops.go).
+	Background bool `json:"background,omitempty"`
 }
 
 type itemError struct {
@@ -241,6 +244,10 @@ func (m *Module) handleRemoteMove(w http.ResponseWriter, r *http.Request) {
 	paths, ok := cleanRemotePaths(req.Paths)
 	if !ok {
 		m.fail(w, badRequest("invalid_remote_path"))
+		return
+	}
+	if req.Background {
+		m.startRemoteOp(w, r, transferReq{Direction: dirRemoteMove, Paths: paths, RemoteDir: to})
 		return
 	}
 	errs, err := withRemote(r.Context(), m, r.PathValue("ref"), func(c *sftp.Client, _ remoteSpec) ([]itemError, error) {
@@ -291,6 +298,10 @@ func (m *Module) handleRemoteDelete(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, badRequest("invalid_remote_path"))
 		return
 	}
+	if req.Background {
+		m.startRemoteOp(w, r, transferReq{Direction: dirDelete, Paths: paths})
+		return
+	}
 	errs, err := withRemote(r.Context(), m, r.PathValue("ref"), func(c *sftp.Client, _ remoteSpec) ([]itemError, error) {
 		out := []itemError{}
 		for _, p := range paths {
@@ -313,23 +324,7 @@ func (m *Module) handleRemoteDelete(w http.ResponseWriter, r *http.Request) {
 // removeRemote löscht eine Datei, einen Symlink (nicht sein Ziel) oder einen Ordner samt Inhalt.
 // Symlinks in Ordnern werden als Eintrag gelöscht, nie verfolgt.
 func removeRemote(c *sftp.Client, p string) error {
-	fi, err := c.Lstat(p)
-	if err != nil {
-		return err
-	}
-	if !fi.IsDir() {
-		return c.Remove(p)
-	}
-	infos, err := c.ReadDir(p)
-	if err != nil {
-		return err
-	}
-	for _, e := range infos {
-		if err := removeRemote(c, rjoin(p, e.Name())); err != nil {
-			return err
-		}
-	}
-	return c.RemoveDirectory(p)
+	return removeRemoteCtx(context.Background(), c, p, func(string) {})
 }
 
 // conflictSide und remoteConflict haben die Form der Konflikte der Ablage (/m/files/conflicts),

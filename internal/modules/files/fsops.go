@@ -148,7 +148,7 @@ func copyTree(ctx context.Context, src *os.Root, srcPath string, dst *os.Root, d
 		return nil
 	}
 	if !st.IsDir() {
-		return copyFile(src, srcPath, dst, dstPath, st)
+		return copyFile(ctx, src, srcPath, dst, dstPath, st)
 	}
 	if err := dst.Mkdir(dstPath, 0o750); err != nil {
 		return err
@@ -171,11 +171,15 @@ func copyTree(ctx context.Context, src *os.Root, srcPath string, dst *os.Root, d
 		if err != nil {
 			return err
 		}
-		return copyFile(src, p, dst, target, info)
+		return copyFile(ctx, src, p, dst, target, info)
 	})
 }
 
-func copyFile(src *os.Root, srcPath string, dst *os.Root, dstPath string, info fs.FileInfo) error {
+// copyFile kopiert eine Datei. Läuft eine Aktion im Hintergrund (ops.go), zählt es Bytes und
+// Dateien und bricht beim Abbrechen auch mitten in der Datei ab; die halbe Datei wird entfernt.
+func copyFile(ctx context.Context, src *os.Root, srcPath string, dst *os.Root, dstPath string, info fs.FileInfo) error {
+	op := opFrom(ctx)
+	op.setCurrent(srcPath)
 	in, err := src.Open(srcPath)
 	if err != nil {
 		return err
@@ -185,7 +189,7 @@ func copyFile(src *os.Root, srcPath string, dst *os.Root, dstPath string, info f
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(out, in)
+	_, err = io.Copy(out, &opReader{ctx: ctx, r: in, op: op})
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
@@ -193,7 +197,11 @@ func copyFile(src *os.Root, srcPath string, dst *os.Root, dstPath string, info f
 		dst.Remove(dstPath)
 		return err
 	}
-	return dst.Chtimes(dstPath, time.Now(), info.ModTime())
+	if err := dst.Chtimes(dstPath, time.Now(), info.ModTime()); err != nil {
+		return err
+	}
+	op.fileDone()
+	return nil
 }
 
 // moveTree verschiebt innerhalb eines Bereichs per Umbenennen, zwischen Bereichen per Kopieren

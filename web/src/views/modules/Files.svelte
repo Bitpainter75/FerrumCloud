@@ -53,6 +53,8 @@
   import { viewKeyFor, resolveViewPref, cachedPrefs, loadPrefs, rememberPref, forgetPrefs } from '../../lib/viewprefs.js'
   import { uploadFile, relativeName, filesFromDrop } from '../../lib/upload.js'
   import ConflictDialog from '../files/ConflictDialog.svelte'
+  import ProgressCard from '../files/ProgressCard.svelte'
+  import { runFileOp, resumeFileOps } from '../../lib/progress.svelte.js'
   import PdfEditor from '../files/PdfEditor.svelte'
   import PdfMergeDialog from '../files/PdfMergeDialog.svelte'
   import FilePane from '../files/FilePane.svelte'
@@ -230,6 +232,8 @@
   }
 
   onMount(loadAreas)
+  // Aktionen, die noch im Hintergrund laufen (etwa nach dem Neuladen), wieder anzeigen.
+  onMount(resumeFileOps)
 
   // PDF-Werkzeuge gibt es nur, wenn der Server qpdf hat.
   let pdfOk = $state(false)
@@ -394,11 +398,9 @@
     setDual({ remote: { ref, path }, active: 1 })
   }
 
-  // Nach einer Übertragung: beide Hälften neu laden und Fehler nennen.
-  function remoteDone(j) {
+  // Nach einer Übertragung: beide Hälften neu laden (Fehler nennt die Statusanzeige).
+  function remoteDone() {
     refreshPanes()
-    const msg = remote.resultText(j)
-    if (msg) error = msg
   }
 
   async function remoteCall(fn) {
@@ -1068,13 +1070,15 @@
       error = errorText(err)
       return
     }
-    const res = await post('/m/files/move', { area: fromArea, paths, toArea, toPath, copy, resolutions }).catch((err) => {
+    // Lange Aktionen laufen im Hintergrund mit Fortschritt in der Statusanzeige (ProgressCard);
+    // das Versprechen erfüllt sich erst mit ihrem Ende.
+    selected = new Set()
+    const res = await runFileOp('/m/files/move', { area: fromArea, paths, toArea, toPath, copy, resolutions }).catch((err) => {
       error = errorText(err)
       return null
     })
-    const msg = moveErrors(res, baseName, t)
+    const msg = res?.inCard ? '' : moveErrors(res, baseName, t)
     if (msg) error = msg
-    selected = new Set()
     after()
   }
 
@@ -1397,13 +1401,13 @@
   async function remove(list, place = simplePlace()) {
     const msg = list.length === 1 ? t('files.deleteOne', { name: list[0].name }) : t('files.deleteMany', { n: list.length })
     if (!(await askConfirm(msg, { danger: true, okLabel: t('files.delete') }))) return
-    const res = await post('/m/files/delete', { area: place.area, paths: list.map((i) => i.path) }).catch((err) => {
+    selected = new Set()
+    if (place.side !== null) paneRefs[place.side]?.clearMarks()
+    const res = await runFileOp('/m/files/delete', { area: place.area, paths: list.map((i) => i.path) }).catch((err) => {
       error = errorText(err)
       return null
     })
-    if (res?.errors?.length) error = t('files.someFailed', { n: res.errors.length })
-    selected = new Set()
-    if (place.side !== null) paneRefs[place.side]?.clearMarks()
+    if (res?.errors?.length && !res.inCard) error = t('files.someFailed', { n: res.errors.length })
     place.after()
   }
 
@@ -1666,14 +1670,11 @@
                 path={dual.remote.path}
                 active={dual.active === 1}
                 token={paneTokens[1]}
-                job={remote.remoteJob.current}
                 onactivate={() => dual.active !== 1 && setDual({ active: 1 })}
                 onlocate={locateRemote}
                 onsource={setRemote}
                 oncontext={(e, it) => dualContext(e, it, 1)}
                 ondropitems={remoteDropOnRemote}
-                oncancel={remote.cancelRemoteJob}
-                oncloseJob={remote.closeRemoteJob}
               />
             {:else}
             <FilePane
@@ -1904,29 +1905,7 @@
 
 <ConflictDialog />
 
-{#if uploads.length}
-  <div class="uploads card" role="status">
-    <div class="up-head">
-      <strong>{uploadStats.active ? t('files.uploading', { done: uploadStats.done, n: uploadStats.count }) : t('files.uploaded', { done: uploadStats.done, n: uploadStats.count })}</strong>
-      {#if uploadStats.failed}<span class="error small">{t('files.uploadFailed', { n: uploadStats.failed })}</span>{/if}
-      <span class="grow"></span>
-      {#if !uploadStats.active}<button class="icon-btn" onclick={() => (uploads = [])} aria-label={t('files.close')} title={t('files.close')}><Icon name="close" size={16} /></button>{/if}
-    </div>
-    {#if uploadStats.active}<progress class="up-total" value={uploadStats.share}></progress>{/if}
-    <div class="up-list">
-      {#each uploads as u (u.id)}
-        <div class="up">
-          <span class="up-name" title={u.name}>{u.name}</span>
-          {#if u.state === 'error'}<span class="error small" title={u.error}>{u.error}</span>
-          {:else if u.state === 'done'}<Icon name="check" size={16} />
-          {:else if u.state === 'queued'}<span class="dim small">{t('files.uploadQueued')}</span>
-          {:else}<progress value={u.progress}></progress>{/if}
-        </div>
-      {/each}
-    </div>
-    {#if uploadStats.done || uploadStats.failed}<button class="plain small" onclick={clearUploads}>{t('files.clear')}</button>{/if}
-  </div>
-{/if}
+<ProgressCard {uploads} {uploadStats} lift={dualShown} oncloseuploads={() => (uploads = [])} onclearuploads={clearUploads} />
 
 {#if viewer}
   <Viewer
@@ -2276,64 +2255,6 @@
     color: inherit;
   }
 
-  .uploads {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 30;
-    width: min(360px, calc(100vw - 32px));
-    max-height: 40vh;
-    overflow: auto;
-    padding: 10px 12px;
-    box-shadow: var(--shadow);
-  }
-
-  .up-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-    font-size: 0.9rem;
-  }
-
-  .up-head .grow {
-    flex: 1;
-  }
-
-  .icon-btn {
-    display: inline-flex;
-    padding: 4px;
-    border: none;
-    background: none;
-    color: var(--text-dim);
-  }
-
-  .up-total {
-    width: 100%;
-    margin-bottom: 6px;
-  }
-
-  .up {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 0;
-  }
-
-  .up-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.88rem;
-  }
-
-  progress {
-    width: 90px;
-    accent-color: var(--accent);
-  }
-
   /* Zwei Fenster: beide Hälften gleich breit, darunter die Tastenleiste. */
   .dual {
     flex: 1;
@@ -2463,10 +2384,6 @@
       background: var(--accent);
       color: var(--accent-text);
       box-shadow: var(--shadow);
-    }
-
-    .uploads {
-      bottom: calc(90px + env(safe-area-inset-bottom));
     }
   }
 

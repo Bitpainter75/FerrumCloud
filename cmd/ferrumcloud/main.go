@@ -392,6 +392,7 @@ func run() error {
 		if !errors.Is(err, http.ErrServerClosed) {
 			stop()
 			sched.Wait()
+			filesModule.WaitOps()
 			backupModule.Wait()
 			deployModule.Wait()
 			watchModule.Wait()
@@ -408,6 +409,9 @@ func run() error {
 	err = httpSrv.Shutdown(shutdownCtx)
 	stop()
 	sched.Wait()
+	// Kopieren, Verschieben und Löschen im Hintergrund brechen ab; ein halb kopierter Eintrag
+	// wird zurückgenommen.
+	filesModule.WaitOps()
 	// Laufende Sicherungen haben mit stop() ein SIGINT bekommen; warten, bis Borg beendet ist
 	// (höchstens 30 Sekunden je Aufruf, dann hart).
 	backupModule.Wait()

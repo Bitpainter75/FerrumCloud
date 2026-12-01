@@ -12,7 +12,7 @@
   import { t } from '../../lib/i18n.js'
   import { formatBytes, formatDateTime } from '../../lib/format.js'
   import { moveCursor, targetsOf, toggleMark } from '../../lib/dualpane.js'
-  import { listRemote, remoteCrumbs, remoteJoin, remoteParent, sortRemote, percent, finished, remoteErrorText, codeText } from '../../lib/remote.js'
+  import { listRemote, remoteCrumbs, remoteJoin, remoteParent, sortRemote, remoteErrorText } from '../../lib/remote.js'
   import { startDrag, currentDrag, endDrag, finePointer } from './dnd.js'
 
   let {
@@ -20,14 +20,11 @@
     path = '',
     active = false,
     token = 0,
-    job = null,
     onactivate,
     onlocate,
     onsource,
     oncontext,
     ondropitems,
-    oncancel,
-    oncloseJob,
   } = $props()
 
   let entries = $state([])
@@ -353,19 +350,6 @@
     {/if}
   </div>
 
-  {#if job}
-    <footer class="job" class:done={finished(job)}>
-      {#if finished(job)}
-        <span class="jtext">{t('remote.job.' + job.status)}{job.message && job.status !== 'cancelled' ? ': ' + codeText(job.message, t) : ''} ({t('remote.job.count', { files: job.files, skipped: job.skipped, errors: job.errors?.length || 0 })})</span>
-        <button class="pbtn" title={t('files.close')} onclick={() => oncloseJob?.()}><Icon name="close" size={14} /></button>
-      {:else}
-        <span class="jtext">{t(job.direction === 'upload' ? 'remote.job.uploading' : 'remote.job.downloading', { files: job.files, total: job.totalFiles })}{job.current ? ': ' + job.current.split('/').pop() : ''}</span>
-        <span class="bar"><span style:width={percent(job) + '%'}></span></span>
-        <span class="pct">{percent(job)} %</span>
-        <button class="pbtn" title={t('remote.job.cancel')} onclick={() => oncancel?.()}><Icon name="stop" size={14} /></button>
-      {/if}
-    </footer>
-  {/if}
 </section>
 
 <style>
@@ -565,42 +549,5 @@
   .crow.drop {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
-  }
-
-  .job {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    border-top: 1px solid var(--border);
-    font-size: 0.85rem;
-  }
-
-  .jtext {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .bar {
-    flex: 0 0 120px;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-  }
-
-  .pct {
-    font-family: var(--font-mono, monospace);
-    font-size: 0.8rem;
-    color: var(--text-dim);
   }
 </style>

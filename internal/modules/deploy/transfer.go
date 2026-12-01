@@ -290,13 +290,23 @@ func (m *Module) getTransfer(id int64) *liveTransfer {
 	return m.transfers[id]
 }
 
+// ownTransfer liefert eine Übertragung nur dem Konto, das sie gestartet hat.
+func (m *Module) ownTransfer(r *http.Request, id int64) *liveTransfer {
+	u, ok := auth.UserFrom(r.Context())
+	lt := m.getTransfer(id)
+	if !ok || lt == nil || lt.userID != u.ID {
+		return nil
+	}
+	return lt
+}
+
 func (m *Module) handleGetTransfer(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	lt := m.getTransfer(id)
+	lt := m.ownTransfer(r, id)
 	if lt == nil {
 		m.fail(w, errNotFound)
 		return
@@ -310,7 +320,7 @@ func (m *Module) handleCancelTransfer(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	lt := m.getTransfer(id)
+	lt := m.ownTransfer(r, id)
 	if lt == nil {
 		m.fail(w, errNotFound)
 		return
@@ -359,16 +369,20 @@ func (m *Module) runTransfer(ctx context.Context, lt *liveTransfer, u auth.User,
 		}
 	}()
 	x := &transferRun{m: m, lt: lt, u: u, c: cl.sftp, req: req}
-	if err := x.scan(ctx); err != nil && ctx.Err() == nil {
-		finish(statusFailed, transferErrCode(err))
-		return
-	}
-	lt.set(func(t *Transfer) { t.Status = trRunning })
-	for _, p := range req.Paths {
-		if ctx.Err() != nil {
-			break
+	if req.Direction == dirDelete || req.Direction == dirRemoteMove {
+		x.runRemoteOp(ctx)
+	} else {
+		if err := x.scan(ctx); err != nil && ctx.Err() == nil {
+			finish(statusFailed, transferErrCode(err))
+			return
 		}
-		x.item(ctx, p)
+		lt.set(func(t *Transfer) { t.Status = trRunning })
+		for _, p := range req.Paths {
+			if ctx.Err() != nil {
+				break
+			}
+			x.item(ctx, p)
+		}
 	}
 	t := lt.snapshot()
 	switch {
@@ -386,7 +400,7 @@ func (m *Module) runTransfer(ctx context.Context, lt *liveTransfer, u auth.User,
 	default:
 		finish(statusOK, "")
 	}
-	if req.Move || req.Direction == dirUpload {
+	if req.Move || req.Direction != dirDownload {
 		// Die Liste der Hälfte zeigt den neuen Stand beim nächsten Laden (eigene Verbindung).
 		m.pool.drop(spec.ref)
 	}

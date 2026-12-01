@@ -52,6 +52,12 @@ If the destination already has a file with the same name, FerrumCloud asks, whet
 
 **Do the same for the next conflicts** applies your choice to all the ones that follow.
 
+### Status display
+
+When something takes a while, a status display appears at the bottom right: while uploading, when copying, moving or deleting many files (also between areas and in the trash) and for everything that happens on a server. It says what is running, for example "Copying 1,234 of 5,000 files", shows a bar, the name of the current file and, when copying, the amount transferred. Anything that finishes quickly does not show up at all.
+
+The display stays put while you keep working in the files area, switch folders or use the two-pane view; the operation keeps running on the server even if you leave the page. The button on the right cancels: FerrumCloud stops after the current file. Whatever is finished stays at its new place; an entry that was being copied or moved is rolled back, so the source stays complete. At the end the display says how much was done, what was skipped and what failed; without errors it disappears after a few seconds, otherwise close it with the cross. Each account can run at most three such operations at once.
+
 ### Selecting, context menu and dragging
 
 A click selects a file, a double-click opens it. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects up to here, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything. The arrow keys move from item to item (in the grid also to the tile above and below), <kbd>Shift</kbd> with an arrow extends the selection, <kbd>Enter</kbd> opens. When you hover over an item a checkbox appears that also selects it; on the phone the checkboxes are always there.
@@ -107,7 +113,7 @@ Administrators can open a folder on a server in the right half instead of a fold
 
 The usual keys apply: <kbd>F5</kbd> copies into the other half, so from the server into the storage or the other way round, <kbd>F6</kbd> moves (the source only disappears once everything in it has been transferred), <kbd>F7</kbd> creates a folder, <kbd>F2</kbd> renames, <kbd>F8</kbd> deletes, <kbd>Enter</kbd> opens a folder, <kbd>Backspace</kbd> goes up one level. Dragging between the halves always copies; dragging inside the server half onto a folder moves there. If a name is already taken at the target, the [conflict dialog](#when-a-name-is-already-taken) asks as usual.
 
-A transfer keeps running in the background; the bottom of the server half shows its progress and **Cancel**. Only one runs at a time.
+Transfers, deleting and moving on the server keep running in the background; progress and **Cancel** are in the [status display](#status-display). Cancelling a delete stops after the current file; whatever is already deleted stays deleted.
 
 Good to know:
 

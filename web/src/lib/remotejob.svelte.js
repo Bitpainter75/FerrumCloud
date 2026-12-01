@@ -1,16 +1,15 @@
 // Abläufe der rechten Hälfte, wenn sie eine Verbindung zeigt (Files.svelte ruft sie auf):
 // Herunterladen in die Ablage und Hochladen auf den Server mit Konfliktdialog, dazu Umbenennen,
-// neuer Ordner, Löschen und Verschieben auf dem Server. Eine Übertragung läuft im Hintergrund auf
-// dem Server; ihr Stand (remoteJob.current) wird hier abgefragt, bis sie endet.
+// neuer Ordner, Löschen und Verschieben auf dem Server. Übertragungen, Löschen und Verschieben
+// laufen im Hintergrund auf dem Server; ihren Stand zeigt die gemeinsame Statusanzeige
+// (progress.svelte.js, views/files/ProgressCard.svelte), samt Fehlern.
 import { findConflicts, resolveConflicts } from './conflicts.js'
 import { askConflict } from './conflicts.svelte.js'
 import { askConfirm, askText } from './ask.svelte.js'
 import { t } from './i18n.js'
+import { trackTransfer } from './progress.svelte.js'
 import {
   startTransfer,
-  getTransfer,
-  cancelTransfer,
-  finished,
   remoteConflicts,
   remoteMkdir,
   remoteRename,
@@ -20,61 +19,14 @@ import {
   conflictItemsUpload,
   downloadResolutions,
   withIncoming,
-  transferErrors,
-  remoteErrorText,
-  codeText,
   validRemoteName,
-  remoteBase,
+  remoteErrorText,
 } from './remote.js'
 
-let job = $state(null)
-let timer = null
-let onDone = null
-
-export const remoteJob = {
-  get current() {
-    return job
-  },
-}
-
-function poll() {
-  clearTimeout(timer)
-  timer = setTimeout(async () => {
-    if (!job) return
-    try {
-      job = await getTransfer(job.id)
-    } catch {
-      // nächster Versuch
-    }
-    if (finished(job)) onDone?.(job)
-    else poll()
-  }, 700)
-}
-
-// run startet eine Übertragung; done(job) läuft nach dem Ende (Listen neu laden, Meldung).
+// run startet eine Übertragung; done(job) läuft nach dem Ende (Listen neu laden).
 async function run(ref, body, done) {
-  if (job && !finished(job)) throw Object.assign(new Error('busy'), { code: 'busy' })
   const res = await startTransfer(ref, body)
-  onDone = done
-  job = { id: res.id, direction: body.direction, status: 'scanning', files: 0, totalFiles: 0, bytes: 0, totalBytes: 0, errors: [] }
-  poll()
-}
-
-export async function cancelRemoteJob() {
-  if (job && !finished(job)) await cancelTransfer(job.id).catch(() => {})
-}
-
-export function closeRemoteJob() {
-  if (job && finished(job)) job = null
-}
-
-// resultText fasst das Ende einer Übertragung für die Fehlerzeile der Seite zusammen ('' wenn
-// alles klappte).
-export function resultText(j) {
-  if (!j || j.status === 'ok' || j.status === 'cancelled') return ''
-  const errs = transferErrors(j, t)
-  if (j.message) return codeText(j.message, t) + (errs ? ': ' + errs : '')
-  return errs
+  trackTransfer(res.id).then((job) => done?.(job))
 }
 
 // download holt Einträge des Servers in den Ordner dir des Bereichs area. Belegte Namen klärt
@@ -123,8 +75,9 @@ export async function mkdir(ref, dir) {
   return true
 }
 
-// remove löscht nach Rückfrage; auf dem Server gibt es keinen Papierkorb. Ergebnis: Text der
-// Fehler oder '' (null bei Abbruch).
+// remove löscht nach Rückfrage im Hintergrund; auf dem Server gibt es keinen Papierkorb. Das
+// Versprechen erfüllt sich mit dem Ende ('' , Fehler zeigt die Statusanzeige; null bei Abbruch
+// der Rückfrage).
 export async function remove(ref, items) {
   const msg = items.length === 1 ? t('remote.deleteOne', { name: items[0].name }) : t('remote.deleteMany', { n: items.length })
   if (!(await askConfirm(msg, { danger: true, okLabel: t('files.delete') }))) return null
@@ -132,17 +85,16 @@ export async function remove(ref, items) {
     ref,
     items.map((i) => i.path),
   )
-  return errorsText(res)
+  await trackTransfer(res.id)
+  return ''
 }
 
-// moveWithin verschiebt Einträge in einen Ordner desselben Servers (Ziehen in der Hälfte).
+// moveWithin verschiebt Einträge in einen Ordner desselben Servers (Ziehen in der Hälfte), im
+// Hintergrund wie Löschen.
 export async function moveWithin(ref, paths, to) {
-  return errorsText(await remoteMove(ref, paths, to))
-}
-
-function errorsText(res) {
-  if (!res?.errors?.length) return ''
-  return res.errors.map((e) => `${remoteBase(e.path)}: ${codeText(e.error, t)}`).join(', ')
+  const res = await remoteMove(ref, paths, to)
+  await trackTransfer(res.id)
+  return ''
 }
 
 export { remoteErrorText }

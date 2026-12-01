@@ -20,8 +20,9 @@ export function listRemote(ref, path = '') {
 }
 export const remoteMkdir = (ref, path, name) => api('POST', `${base}/remote/${ref}/mkdir`, { path, name })
 export const remoteRename = (ref, path, name) => api('POST', `${base}/remote/${ref}/rename`, { path, name })
-export const remoteMove = (ref, paths, to) => api('POST', `${base}/remote/${ref}/move`, { paths, to })
-export const remoteDelete = (ref, paths) => api('POST', `${base}/remote/${ref}/delete`, { paths })
+// Verschieben und Löschen auf dem Server laufen im Hintergrund (Antwort {id} wie eine Übertragung).
+export const remoteMove = (ref, paths, to) => api('POST', `${base}/remote/${ref}/move`, { paths, to, background: true })
+export const remoteDelete = (ref, paths) => api('POST', `${base}/remote/${ref}/delete`, { paths, background: true })
 export const remoteConflicts = (ref, dir, items) => api('POST', `${base}/remote/${ref}/conflicts`, { dir, items })
 export const startTransfer = (ref, body) => api('POST', `${base}/remote/${ref}/transfer`, body)
 export const getTransfer = (id) => api('GET', `${base}/transfers/${id}`)

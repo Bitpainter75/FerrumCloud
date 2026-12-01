@@ -6,7 +6,8 @@
   // Leeren) stehen in Files.svelte und rufen load() bzw. emptyAll() auf.
   import Icon from '../Icon.svelte'
   import SelectionBar from '../SelectionBar.svelte'
-  import { get, api, post } from '../../lib/api.js'
+  import { get, post } from '../../lib/api.js'
+  import { runFileOp } from '../../lib/progress.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { formatBytes, formatDateTime } from '../../lib/format.js'
@@ -76,10 +77,12 @@
   async function removeList(list, confirmText) {
     if (!(await askConfirm(confirmText, { danger: true }))) return
     busy = true
+    // Ein Auftrag für alle Einträge; dauert er, zeigt die Statusanzeige den Fortschritt und die
+    // Fehler (progress.svelte.js).
     try {
-      for (const it of list) await api('DELETE', `/m/files/trash/${it.id}`)
+      const res = await runFileOp('/m/files/trash/delete', { ids: list.map((it) => it.id) })
       notice = ''
-      error = ''
+      error = res?.errors?.length && !res.inCard ? t('files.someFailed', { n: res.errors.length }) : ''
     } catch (err) {
       error = errorText(err)
     }

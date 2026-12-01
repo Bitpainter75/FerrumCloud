@@ -655,6 +655,9 @@ func (m *Module) relocate(ctx context.Context, v *Viewer, srcRoot *os.Root, src 
 	if err := moveTree(ctx, srcRoot, srcPath, dstRoot, dstPath, src.ID == dst.ID); err != nil {
 		return err
 	}
+	// Ab hier läuft alles zu Ende, auch wenn die Aktion abgebrochen wird (ops.go): Platte und
+	// Datenbank müssen zusammenpassen.
+	ctx = context.WithoutCancel(ctx)
 	if err := m.moveRecords(ctx, src.ID, srcPath, dst.ID, dstPath); err != nil {
 		// Datenbank und Platte dürfen nicht auseinanderlaufen: sonst zeigten Rechte und
 		// Freigaben weiter auf den alten Namen, und ein später dort angelegter Eintrag erbte sie.
@@ -679,6 +682,8 @@ type moveReq struct {
 	// Resolutions: Entscheidung je Quellpfad bei belegtem Namen im Ziel (conflicts.go). Ohne
 	// Angabe gilt "keep": der Eintrag bekommt einen freien Namen.
 	Resolutions map[string]resolution `json:"resolutions,omitempty"`
+	// Background: im Hintergrund mit Fortschritt (ops.go).
+	Background bool `json:"background,omitempty"`
 }
 
 type itemError struct {
@@ -708,7 +713,8 @@ func errorCode(err error) string {
 
 // handleMove verschiebt oder kopiert mehrere Einträge in einen Zielordner, auch in einen
 // anderen Bereich. Belegte Namen bekommen einen freien Namen. Jeder Eintrag wird für sich
-// behandelt; die Antwort nennt, was nicht ging.
+// behandelt; die Antwort nennt, was nicht ging. Mit background läuft es im Hintergrund mit
+// Fortschritt (ops.go).
 func (m *Module) handleMove(w http.ResponseWriter, r *http.Request) {
 	var req moveReq
 	if err := readBody(w, r, &req); err != nil {
@@ -735,19 +741,68 @@ func (m *Module) handleMove(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	defer srcRoot.Close()
 	dstRoot := srcRoot
 	if dst.area.ID != srcArea.ID {
 		if dstRoot, err = m.areas.Open(dst.area); err != nil {
+			srcRoot.Close()
 			m.fail(w, err)
 			return
 		}
-		defer dstRoot.Close()
 	}
+	cleanup := func() {
+		srcRoot.Close()
+		if dstRoot != srcRoot {
+			dstRoot.Close()
+		}
+	}
+	kind, unit := "move", opUnitItems
+	if req.Copy {
+		kind = "copy"
+	}
+	// Kopieren und Verschieben zwischen Bereichen kopieren Datei für Datei: dann zählen Dateien
+	// und Bytes, sonst (Umbenennen) die Einträge.
+	byFile := req.Copy || srcArea.ID != dst.area.ID
+	if byFile {
+		unit = opUnitFiles
+	}
+	op := Op{Kind: kind, Unit: unit, Area: srcArea.ID, ToArea: dst.area.ID, ToPath: dst.path}
+	var count func(ctx context.Context, o *liveOp)
+	if byFile {
+		count = func(ctx context.Context, o *liveOp) {
+			var files, bytes int64
+			for _, p := range req.Paths {
+				clean, err := cleanRel(p)
+				if err != nil || clean == "" || resolutionFor(req.Resolutions, p, clean).Action == resolveSkip {
+					continue
+				}
+				f, b := countTree(ctx, srcRoot, clean)
+				files += f
+				bytes += b
+			}
+			o.set(func(op *Op) { op.Total, op.TotalBytes = files, bytes })
+		}
+	} else {
+		op.Total = int64(len(req.Paths))
+	}
+	work := func(ctx context.Context, o *liveOp) opResult {
+		return m.moveItems(ctx, v, req, srcArea, srcRoot, dst, dstRoot, o)
+	}
+	m.runOp(w, r, v.User.ID, req.Background, op, count, work, cleanup)
+}
 
-	done, skipped := 0, 0
-	errs := []itemError{}
+// moveItems erledigt die Einträge von handleMove der Reihe nach. Abgebrochen wird zwischen zwei
+// Einträgen; ein Eintrag, den das Abbrechen mitten im Kopieren trifft, wird zurückgenommen.
+func (m *Module) moveItems(ctx context.Context, v *Viewer, req moveReq, srcArea Area, srcRoot *os.Root, dst target, dstRoot *os.Root, o *liveOp) opResult {
+	res := opResult{Errors: []itemError{}}
+	// Datenbank und Index laufen auch nach dem Abbrechen zu Ende (siehe ops.go).
+	dbCtx := context.WithoutCancel(ctx)
+	// Beim Umbenennen zählt der Fortschritt Einträge, sonst zählt copyFile die Dateien.
+	countItems := o != nil && o.snapshot().Unit == opUnitItems
 	for _, p := range req.Paths {
+		if ctx.Err() != nil {
+			break
+		}
+		o.setCurrent(p)
 		err := func() error {
 			clean, err := cleanRel(p)
 			if err != nil || clean == "" {
@@ -786,48 +841,57 @@ func (m *Module) handleMove(w http.ResponseWriter, r *http.Request) {
 			}
 			if replace {
 				// Der vorhandene Eintrag geht in den Papierkorb (rückgängig machbar).
-				if err := m.clearTarget(r.Context(), v, dstRoot, dst.area, target, srcArea.ID, clean); err != nil {
+				if err := m.clearTarget(dbCtx, v, dstRoot, dst.area, target, srcArea.ID, clean); err != nil {
 					return err
 				}
 			}
 			if req.Copy {
-				if err := copyTree(r.Context(), srcRoot, clean, dstRoot, target); err != nil {
+				if err := copyTree(ctx, srcRoot, clean, dstRoot, target); err != nil {
 					dstRoot.RemoveAll(target)
 					return err
 				}
 				m.reindex(dst.area, target)
 				return nil
 			}
-			return m.relocate(r.Context(), v, srcRoot, srcArea, clean, dstRoot, dst.area, target)
+			return m.relocate(ctx, v, srcRoot, srcArea, clean, dstRoot, dst.area, target)
 		}()
-		if err == errSkipped {
-			skipped++
-			continue
-		}
-		if err != nil {
+		switch {
+		case err == errSkipped:
+			res.Skipped++
+		case err != nil && cancelledBy(ctx, err):
+			// Zurückgenommen, kein Fehler des Eintrags.
+		case err != nil:
 			if _, _, fsErr := fsErrorCode(err); fsErr || errorCode(err) == "internal" {
 				m.log.Error("move", "path", p, "error", err)
 			}
-			errs = append(errs, itemError{Path: p, Error: errorCode(err)})
-			continue
+			res.addError(p, err)
+		default:
+			res.Done++
 		}
-		done++
+		if ctx.Err() != nil && err != nil && cancelledBy(ctx, err) {
+			break
+		}
+		if countItems {
+			o.itemDone()
+		}
 	}
-	if done > 0 {
-		m.kickIfInbox(r.Context(), dst.area.ID, dst.path)
+	if res.Done > 0 {
+		m.kickIfInbox(dbCtx, dst.area.ID, dst.path)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"done": done, "skipped": skipped, "errors": errs})
+	return res
 }
 
 // --- Papierkorb ---
 
 type deleteReq struct {
-	Area  int64    `json:"area"`
-	Paths []string `json:"paths"`
+	Area       int64    `json:"area"`
+	Paths      []string `json:"paths"`
+	Background bool     `json:"background,omitempty"`
 }
 
 // handleDelete legt Einträge in den Papierkorb des Bereichs. Er liegt im internen Ordner des
 // Bereichs selbst, damit Löschen auch bei eingebundenen Ordnern ein schnelles Umbenennen ist.
+// Mit background im Hintergrund mit Fortschritt je Eintrag (ops.go).
 func (m *Module) handleDelete(w http.ResponseWriter, r *http.Request) {
 	var req deleteReq
 	if err := readBody(w, r, &req); err != nil {
@@ -849,38 +913,48 @@ func (m *Module) handleDelete(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	defer root.Close()
 	if err := root.MkdirAll(internalDir+"/trash", 0o750); err != nil {
+		root.Close()
 		m.fail(w, err)
 		return
 	}
-
-	done := 0
-	errs := []itemError{}
-	for _, p := range req.Paths {
-		err := func() error {
-			clean, err := cleanRel(p)
-			if err != nil || clean == "" {
-				return errBadPath
+	op := Op{Kind: "delete", Unit: opUnitItems, Area: a.ID, Total: int64(len(req.Paths))}
+	work := func(ctx context.Context, o *liveOp) opResult {
+		res := opResult{Errors: []itemError{}}
+		// Ein Eintrag ist ein Umbenennen plus Datenbank: er läuft immer ganz durch.
+		dbCtx := context.WithoutCancel(ctx)
+		for _, p := range req.Paths {
+			if ctx.Err() != nil {
+				break
 			}
-			if lvl := v.Level(a, parentOf(clean)); lvl < Write {
-				if lvl == None {
-					return errNoSuchArea
+			o.setCurrent(p)
+			err := func() error {
+				clean, err := cleanRel(p)
+				if err != nil || clean == "" {
+					return errBadPath
 				}
-				return errForbidden
+				if lvl := v.Level(a, parentOf(clean)); lvl < Write {
+					if lvl == None {
+						return errNoSuchArea
+					}
+					return errForbidden
+				}
+				return m.moveToTrash(dbCtx, root, a, clean, v.User.ID)
+			}()
+			if err != nil {
+				if _, _, fsErr := fsErrorCode(err); fsErr || errorCode(err) == "internal" {
+					m.log.Error("delete", "path", p, "error", err)
+				}
+				res.addError(p, err)
+				o.itemDone()
+				continue
 			}
-			return m.moveToTrash(r.Context(), root, a, clean, v.User.ID)
-		}()
-		if err != nil {
-			if _, _, fsErr := fsErrorCode(err); fsErr || errorCode(err) == "internal" {
-				m.log.Error("delete", "path", p, "error", err)
-			}
-			errs = append(errs, itemError{Path: p, Error: errorCode(err)})
-			continue
+			res.Done++
+			o.itemDone()
 		}
-		done++
+		return res
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"done": done, "errors": errs})
+	m.runOp(w, r, v.User.ID, req.Background, op, nil, work, func() { root.Close() })
 }
 
 // moveToTrash legt einen Eintrag in den Papierkorb seines Bereichs. Versionen und Dokumente
@@ -1077,6 +1151,72 @@ func (m *Module) handleTrashDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type trashDeleteReq struct {
+	IDs        []int64 `json:"ids"`
+	Background bool    `json:"background,omitempty"`
+}
+
+// handleTrashDeleteMany löscht mehrere Papierkorbeinträge endgültig (Papierkorb leeren), mit
+// background im Hintergrund mit Fortschritt. Rechte wie beim einzelnen Weg: fremde oder
+// unbekannte Einträge melden not_found.
+func (m *Module) handleTrashDeleteMany(w http.ResponseWriter, r *http.Request) {
+	var req trashDeleteReq
+	if err := readBody(w, r, &req); err != nil {
+		m.fail(w, err)
+		return
+	}
+	if len(req.IDs) == 0 || len(req.IDs) > maxOpTrashIDs {
+		m.fail(w, errBadRequest)
+		return
+	}
+	v, err := m.viewer(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	op := Op{Kind: "trashDelete", Unit: opUnitItems, Total: int64(len(req.IDs))}
+	work := func(ctx context.Context, o *liveOp) opResult {
+		res := opResult{Errors: []itemError{}}
+		dbCtx := context.WithoutCancel(ctx)
+		// Fehler nennen den ursprünglichen Pfad, wenn das Konto den Eintrag sehen darf, sonst
+		// nur die Nummer.
+		for _, id := range req.IDs {
+			if ctx.Err() != nil {
+				break
+			}
+			key := strconv.FormatInt(id, 10)
+			err := func() error {
+				items, err := m.trashItems(dbCtx, "t.id = ?", id)
+				if err != nil {
+					return err
+				}
+				if len(items) == 0 {
+					return errNotFound
+				}
+				it := items[0]
+				a, err := m.areas.Get(dbCtx, it.areaID)
+				if err != nil || v.Level(a, parentOf(it.OrigPath)) < Write {
+					return errNotFound
+				}
+				key = it.OrigPath
+				o.setCurrent(it.OrigPath)
+				return m.removeTrashItem(dbCtx, a, it)
+			}()
+			if err != nil {
+				if errorCode(err) == "internal" {
+					m.log.Error("trash delete", "id", id, "error", err)
+				}
+				res.addError(key, err)
+			} else {
+				res.Done++
+			}
+			o.itemDone()
+		}
+		return res
+	}
+	m.runOp(w, r, v.User.ID, req.Background, op, nil, work, func() {})
 }
 
 func (m *Module) removeTrashItem(ctx context.Context, a Area, it trashItem) error {
