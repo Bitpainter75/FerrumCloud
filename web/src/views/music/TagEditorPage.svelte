@@ -17,7 +17,7 @@
   import { langState as lang } from '../../lib/lang.svelte.js'
   import { DRAG_TYPE } from '../../lib/files.js'
   import { askChoice } from '../../lib/ask.svelte.js'
-  import { getTagView, loadTags, applyTags, coverFromFile, coverFromMB, searchMB, tagCoverUrl, trackCoverOrigUrl, uploadCover } from '../../lib/music.js'
+  import { getTagView, loadTags, applyTags, coverFromFile, coverFromMB, searchMB, tagCoverUrl, trackCoverOrigUrl, uploadCover, storageTracks } from '../../lib/music.js'
   import {
     getTagPrefs,
     defaultTagPrefs,
@@ -39,7 +39,7 @@
   let prefs = $state({ ...defaultTagPrefs })
   let form = $state(null)
   let loadError = $state('')
-  let none = $state(false) // nichts Taggbares in der Auswahl
+  let none = $state('') // nichts Taggbares in der Auswahl: Schlüssel des Hinweises
   let hint = $state('')
   let hintSummary = $state(true)
   let busy = $state(false)
@@ -58,13 +58,18 @@
   async function load() {
     loadError = ''
     try {
-      const [view, p] = await Promise.all([
-        untrack(() => items) ? loadTags(untrack(() => items)) : getTagView(untrack(() => area), untrack(() => dir), untrack(() => file)),
-        getTagPrefs().catch(() => null),
-      ])
+      // Nur Titel der Ablage; ohne solche (Lyrion-Titel, leere Auswahl, kein Ort nach einem
+      // Neuladen) kein Aufruf, sondern der ruhige Hinweis.
+      const list = untrack(() => items) ? storageTracks(untrack(() => items)) : null
+      const a = untrack(() => area)
+      if ((list && !list.length) || (!list && !a)) {
+        none = 'tags.nothing'
+        return
+      }
+      const [view, p] = await Promise.all([list ? loadTags(list) : getTagView(a, untrack(() => dir), untrack(() => file)), getTagPrefs().catch(() => null)])
       if (p?.prefs) prefs = { ...defaultTagPrefs, ...p.prefs }
-      if (!view.tracks.length) {
-        none = true
+      if (!view?.tracks?.length) {
+        none = 'tags.notTaggable'
         return
       }
       form = tagEditorForm(view.tracks, prefs)
@@ -291,7 +296,7 @@
       <button class="ib" title={t('tags.back')} aria-label={t('tags.back')} onclick={onback}><Icon name="chevron-left" size={18} /></button>
       <h2>{t('tags.title')}</h2>
     </div>
-    <p class="dim">{t('tags.notTaggable')}</p>
+    <p class="dim">{t(none)}</p>
   {:else if !form}
     {#if loadError}<p class="error">{loadError}</p>{:else}<p class="dim">{t('music.loading')}</p>{/if}
   {:else}

@@ -148,6 +148,15 @@
   let lyrionArtist = $state('')
   let lyrionManage = $state(false)
   let lyrionServer = $derived(lyrionServers.find((s) => s.id === lyrion) || null)
+  // Server für LyrionView: bleibt beim zuletzt gezeigten, wenn die Adresse die Lyrion-Ansicht
+  // verlässt. Ihre Leiste (PageBar) steht über HeaderSlot in der Kopfleiste und wird beim Wechsel
+  // noch einmal ausgewertet, bevor der Block weg ist; mit null als Server stürzte die Seite dann
+  // mit "server.name" ab (etwa Lyrion-Server, dann "Konvertierungen" in der Leiste).
+  let lyrionShown = null
+  let lyrionViewServer = $derived.by(() => {
+    if (lyrionServer) lyrionShown = lyrionServer
+    return lyrionServer || lyrionShown
+  })
   const canOffline = offlineSupported()
 
   let run = 0
@@ -639,7 +648,7 @@
 
   {#if lyrion}
     {#if lyrionServer}
-      <LyrionView server={lyrionServer} albumId={lyrionAlbum} artistId={lyrionArtist} />
+      <LyrionView server={lyrionViewServer} albumId={lyrionAlbum} artistId={lyrionArtist} />
     {:else if lyrionServers.length}
       <p class="dim">{t('lyrion.unknownServer')}</p>
     {/if}

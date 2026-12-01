@@ -517,6 +517,12 @@ export async function uploadCover(file, fetchImpl = globalThis.fetch) {
 export const tagEditableExts = ['mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'm4b']
 export const isTagEditable = (name) => tagEditableExts.includes(extOf(name))
 
+// isStorageTrack: ein Titel, der als Datei in der Ablage liegt (Bereich und Pfad). Nur solche
+// lassen sich konvertieren und taggen; Titel von einem Lyrion-Server nie.
+export const isStorageTrack = (x) => !!x && x.source !== 'lyrion' && !!x.area && !!x.path
+// storageTracks: aus einer Auswahl nur die Titel der Ablage (leere Einträge fallen weg).
+export const storageTracks = (list) => (Array.isArray(list) ? list.filter(isStorageTrack) : [])
+
 // jobOutputs: die fertigen Dateien eines Auftrags (zusammengeführte nur einmal).
 export const jobOutputs = (j) => [...new Set((j?.items || []).filter((it) => it.status === 'done' && it.output).map((it) => it.output))]
 

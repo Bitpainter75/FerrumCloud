@@ -10,15 +10,16 @@ import { playList, enqueue } from './player.svelte.js'
 import { openTags, openConvert } from './musicactions.svelte.js'
 import { navigate } from './router.svelte.js'
 import { routeFor, parentPath } from './files.js'
-import { isTagEditable } from './music.js'
+import { isTagEditable, storageTracks } from './music.js'
 import { coverOriginalUrl } from './musickix.js'
 
-const isLocal = (x) => x && x.source !== 'lyrion' && x.path
-
+// Nur Titel der Ablage lassen sich konvertieren, taggen oder im Ordner zeigen; Lyrion-Titel
+// (source 'lyrion', ohne Bereich und Pfad) nie, auch nicht in einer gemischten Auswahl.
+//
 // trackMenuItems: Menü für einen Titel oder eine Auswahl. extra: play (statt alles abspielen),
 // inQueue (kein "Zur Warteschlange"), addToList, remove (mit removeLabel), album (Album öffnen).
 export function trackMenuItems(list, extra = {}) {
-  const local = list.filter(isLocal)
+  const local = storageTracks(list)
   const editable = local.filter((x) => isTagEditable(x.path || x.name))
   const items = [{ icon: 'play', label: t('music.menu.play'), action: extra.play || (() => playList(list.map((x) => ({ ...x, enabled: true })), 0)) }]
   if (local.length) items.push({ icon: 'convert', label: t('music.menu.convert'), action: () => openConvert({ items: local }) })
@@ -38,19 +39,19 @@ export function trackMenuItems(list, extra = {}) {
 // (Album aus der Warteschlange), open (Album öffnen), queued (Album steht in der Warteschlange,
 // dann kein "Zur Warteschlange").
 export function albumMenuItems(album, tracks, extra = {}) {
-  const local = album.source !== 'lyrion' && album.area
+  const local = album.source !== 'lyrion' && !!album.area
   const run = (fn) => async () => fn(await tracks())
   const items = [{ icon: 'play', label: t('music.menu.playAlbum'), action: extra.play || run((l) => playList(l.map((x) => ({ ...x, enabled: x.enabled !== false })), 0)) }]
   if (local) {
     items.push(
-      { icon: 'convert', label: t('music.menu.convertAlbum'), action: run((l) => openConvert({ items: l.filter(isLocal) })) },
-      { icon: 'tag', label: t('music.menu.tags'), action: run((l) => openTags({ tracks: l.filter(isLocal) })) },
+      { icon: 'convert', label: t('music.menu.convertAlbum'), action: run((l) => openConvert({ items: storageTracks(l) })) },
+      { icon: 'tag', label: t('music.menu.tags'), action: run((l) => openTags({ tracks: storageTracks(l) })) },
     )
   }
   if (extra.toggle) items.push({ icon: 'chevron-down', label: t('music.menu.toggle'), action: extra.toggle })
   const more = [{ icon: 'shuffle', label: t('music.shufflePlay'), action: run((l) => playList(l.map((x) => ({ ...x, enabled: x.enabled !== false })), 0, { shuffle: true })) }]
   if (!extra.queued) more.push({ icon: 'queue-music', label: t('music.addQueue'), action: run((l) => enqueue(l)) })
-  if (extra.addToList && local) more.push({ icon: 'plus', label: t('music.addList'), action: run((l) => extra.addToList(l)) })
+  if (extra.addToList && local) more.push({ icon: 'plus', label: t('music.addList'), action: run((l) => extra.addToList(storageTracks(l))) })
   if (extra.open) more.push({ icon: 'disc', label: t('music.menu.openAlbum'), action: extra.open })
   if (local) {
     more.push(

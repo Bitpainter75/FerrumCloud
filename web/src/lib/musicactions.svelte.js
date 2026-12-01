@@ -4,13 +4,14 @@
 // (/music?tab=tags|convert|tagprefs). Eine Auswahl von Titeln liegt hier im Speicher; ein Album
 // oder eine Datei der Ablage steht in der Adresse (area, dir bzw. file).
 import { navigate } from './router.svelte.js'
+import { storageTracks } from './music.js'
 
 // musicTask.tags und musicTask.convert: die Auswahl {items, from} für die nächste Seite; from ist
 // die Adresse, zu der "Zurück" führt.
 export const musicTask = $state({ tags: null, convert: null })
 
 const here = () => (typeof location !== 'undefined' ? location.pathname + location.search : '/music')
-const local = (list) => (list || []).filter((t) => t && t.source !== 'lyrion' && t.area && t.path)
+const local = storageTracks
 
 function placeQuery(tab, { area, dir = '', path = '' }) {
   const q = new URLSearchParams({ tab, area: String(area) })
@@ -30,6 +31,7 @@ export function openTags({ area, dir = '', path = '', tracks = null }) {
     navigate('/music?tab=tags')
     return
   }
+  if (!area) return
   musicTask.tags = { items: null, from }
   navigate(placeQuery('tags', { area, dir, path }))
 }
@@ -44,6 +46,7 @@ export function openConvert({ area, dir = '', path = '', items = null }) {
     navigate('/music?tab=convert')
     return
   }
+  if (!area) return
   musicTask.convert = { items: null, from }
   navigate(placeQuery('convert', { area, dir, path }))
 }

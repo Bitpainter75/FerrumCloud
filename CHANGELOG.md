@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- Music: tag editor, converter, tag settings and the album and track menus now work exactly as in FerrumKix (fields, wording, renaming, clearing other tags, merge modes, no trash copies).
+- Pages instead of dialogs: an account area (appearance, notifications, offline, devices and app passwords, recovery codes, about), mailboxes, address books, calendar setup, bookmark tools, overview customizing, wiki publishing, music and book folders, tag settings.
+- Backup: a details panel for plans with the run history and live log, the common page bar on all backup and settings pages, archives load only after choosing a repository, clear messages when creating a repository fails.
+- Navigation: the numbers on the section icons show only what is new since your last visit; the status bar shows what is still open.
+- Top bar: the title only takes the space it needs, tool labels drop instead of being cut off.
+- Icons sit centred next to the text in all buttons; the folder picker is wider.
+- Fixed: leaving the Lyrion view could break the music page.
+
 ## 0.3.0
 
 - Desktop: the top bar and the bar above the content are one row that stays in place; a selection takes the whole row. All tool buttons share one look.

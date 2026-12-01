@@ -15,7 +15,7 @@
   import { get } from '../../lib/api.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { langState as lang } from '../../lib/lang.svelte.js'
-  import { getAlbumAt, getTrack, startConversion, getConversion, cancelConversion, trackFromFile, jobOutputs } from '../../lib/music.js'
+  import { getAlbumAt, getTrack, startConversion, getConversion, cancelConversion, trackFromFile, jobOutputs, storageTracks } from '../../lib/music.js'
   import { enqueue } from '../../lib/player.svelte.js'
   import {
     getTagPrefs,
@@ -65,9 +65,11 @@
       } else {
         let list = untrack(() => items)
         const a = untrack(() => area)
-        if (!list && untrack(() => file)) list = [await getTrack(a, untrack(() => file)).catch(() => trackFromFile(a, untrack(() => file)))]
-        else if (!list) list = (await getAlbumAt(a, untrack(() => dir))).tracks || []
-        rows = list.filter((x) => x && x.source !== 'lyrion' && x.path).map((x) => ({ track: x, on: true }))
+        // Ohne Auswahl und ohne Ort (etwa nach einem Neuladen) gibt es nichts zu laden.
+        if (!list && a && untrack(() => file)) list = [await getTrack(a, untrack(() => file)).catch(() => trackFromFile(a, untrack(() => file)))]
+        else if (!list && a) list = (await getAlbumAt(a, untrack(() => dir))).tracks || []
+        // Nur Titel der Ablage; Lyrion-Titel und leere Einträge fallen weg.
+        rows = storageTracks(list).map((x) => ({ track: x, on: true }))
         // Bei Dateien liegt der Ordner der Dateien als Ziel nahe.
         const firstTrack = rows[0]?.track
         if (firstTrack) setTarget(firstTrack.area, firstTrack.path.split('/').slice(0, -1).join('/'))
@@ -226,7 +228,7 @@
   </div>
 
   <div class="list" bind:this={listEl}>
-    {#if !loaded}<p class="dim pad">{t('music.loading')}</p>{/if}
+    {#if !loaded}<p class="dim pad">{t('music.loading')}</p>{:else if !rows.length && !job}<p class="dim pad">{t('conv.nothing')}</p>{/if}
     {#each groups as g (g.key)}
       <div class="grow-row">
         <span class="gt">{g.title}</span>
