@@ -5,6 +5,7 @@
   import { docData, addTag } from '../../lib/docstore.svelte.js'
   import { textOn } from '../../lib/docs.js'
   import { t, errorText } from '../../lib/i18n.js'
+  import { floating } from '../../lib/floating.js'
 
   let { value = [], onchange, disabled = false } = $props()
 
@@ -12,6 +13,8 @@
   let open = $state(false)
   let error = $state('')
   let root
+  let field = $state(null)
+  let drop = $state(null)
 
   let matches = $derived(
     docData.tags
@@ -46,20 +49,24 @@
       else if (query.trim() && !exact) create(false)
     } else if (e.key === 'Backspace' && !query && value.length) {
       remove(value[value.length - 1])
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && open) {
+      // Nur die Liste schließen, nicht den Dialog darum.
+      e.stopPropagation()
       open = false
     }
   }
 
-  function onwindowclick(e) {
-    if (open && root && !root.contains(e.target)) open = false
+  // Die Liste hängt am Ende der Seite (lib/floating.js): ein Druck außerhalb von Feld und Liste
+  // schließt sie. pointerdown statt click, weil eine gewählte Zeile beim Klick schon fehlt.
+  function onwindowdown(e) {
+    if (open && root && !root.contains(e.target) && !drop?.contains(e.target)) open = false
   }
 </script>
 
-<svelte:window onclick={onwindowclick} />
+<svelte:window onpointerdown={onwindowdown} />
 
 <div class="picker" bind:this={root} class:disabled>
-  <div class="field">
+  <div class="field" bind:this={field}>
     <TagChips ids={value} small onremove={disabled ? null : remove} />
     {#if !disabled}
       <input
@@ -73,7 +80,8 @@
     {/if}
   </div>
   {#if open && !disabled && (matches.length || (query.trim() && !exact))}
-    <div class="drop card">
+    <!-- Ein Druck auf eine Zeile nimmt dem Feld den Fokus nicht: weitertippen geht sofort. -->
+    <div class="drop card" bind:this={drop} use:floating={field} role="listbox" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
       {#each matches as tag (tag.id)}
         <button type="button" class="opt" onclick={() => add(tag.id)}>
           <span class="dot" style:background={tag.color} style:color={textOn(tag.color)}></span>
@@ -122,12 +130,8 @@
     background: none;
   }
 
+  /* Lage, Breite und Höhe setzt lib/floating.js (fest, am Ende der Seite). */
   .drop {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
-    z-index: 30;
     max-height: 260px;
     overflow-y: auto;
     padding: 4px;

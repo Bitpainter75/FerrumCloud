@@ -5,6 +5,7 @@
   // lesbaren Adressbüchern; eine Gruppe setzt alle Adressen ihrer Mitglieder ein.
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
+  import { floating } from '../../lib/floating.js'
   import { parseAddresses, formatAddress, addUnique, suggestRecipients, expandSuggestion, suggestionKey } from '../../lib/mailclient.js'
 
   // stacked: Beschriftung über dem Feld (Formulare wie der Termin-Dialog) statt links daneben.
@@ -15,6 +16,7 @@
   let suggestions = $state([])
   let active = $state(-1)
   let timer
+  let chips = $state(null)
 
   function commit() {
     if (!text.trim()) {
@@ -104,7 +106,7 @@
 
 <div class="addr" class:bad class:stacked>
   <label class="lbl" for={id}>{label}</label>
-  <div class="chips">
+  <div class="chips" bind:this={chips}>
     {#each list as a, i (a.addr + i)}
       <span class="chip" title={formatAddress(a)}>
         <span class="chip-text">{a.name || a.addr}</span>
@@ -126,7 +128,8 @@
     />
   </div>
   {#if suggestions.length}
-    <ul class="sugg" role="listbox">
+    <!-- Am Ende der Seite (lib/floating.js), damit kein Dialog mit overflow die Liste abschneidet. -->
+    <ul class="sugg" role="listbox" use:floating={chips}>
       {#each suggestions as s, i (suggestionKey(s))}
         <li role="option" aria-selected={i === active}>
           <button type="button" class:on={i === active} onmousedown={(e) => { e.preventDefault(); choose(s) }}>
@@ -192,10 +195,6 @@
     background: var(--input);
   }
 
-  .stacked .sugg {
-    left: 0;
-  }
-
   .chips {
     display: flex;
     flex: 1;
@@ -241,12 +240,9 @@
     color: var(--danger, #e74c3c);
   }
 
+  /* Lage, Breite und Höhe setzt lib/floating.js. */
   .sugg {
-    position: absolute;
-    top: 100%;
-    left: 72px;
-    right: 0;
-    z-index: 5;
+    overflow-y: auto;
     margin: 0;
     padding: 4px;
     list-style: none;

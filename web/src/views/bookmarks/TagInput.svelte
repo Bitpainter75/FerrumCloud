@@ -5,12 +5,14 @@
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
   import { splitTags, addTag, tagSuggestions } from '../../lib/bookmarks.js'
+  import { floating } from '../../lib/floating.js'
 
   let { value = $bindable([]), all = [], id = '' } = $props()
 
   let typed = $state('')
   let focused = $state(false)
   let input = $state()
+  let box = $state(null)
   let suggestions = $derived(focused ? tagSuggestions(all, typed, value) : [])
 
   function oninput() {
@@ -58,7 +60,7 @@
 </script>
 
 <div class="tags-input">
-  <div class="box">
+  <div class="box" bind:this={box}>
     {#each value as tag (tag)}
       <span class="chip">{tag}<button type="button" aria-label={t('bookmarks.removeTag')} onclick={() => remove(tag)}><Icon name="close" size={12} /></button></span>
     {/each}
@@ -75,7 +77,8 @@
     />
   </div>
   {#if suggestions.length}
-    <div class="sugg card">
+    <!-- Am Ende der Seite (lib/floating.js), damit kein Dialog mit overflow die Liste abschneidet. -->
+    <div class="sugg card" use:floating={box}>
       {#each suggestions as s (s.name)}
         <button type="button" onmousedown={(e) => e.preventDefault()} onclick={() => pick(s.name)}>
           <Icon name="tag" size={14} /><span>{s.name}</span><span class="n">{s.count}</span>
@@ -136,12 +139,9 @@
     color: inherit;
   }
 
+  /* Lage, Breite und Höhe setzt lib/floating.js. */
   .sugg {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 5;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     padding: 4px;

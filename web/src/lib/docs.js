@@ -28,6 +28,10 @@ export const listDocs = (filter = {}) =>
 export const getDoc = (area, path) => api('GET', '/m/files/docs/item' + q({ area, path }))
 // fields: nur die Angaben, die sich ändern sollen (title, correspondentId, docTypeId, date, tagIds)
 export const updateDoc = (area, path, fields) => api('POST', '/m/files/docs/item', { area, path, ...fields })
+// Über die Nummer: für Dokumente, die das Konto nur über Rechte an Kategorien sieht (ohne
+// Ordnerrecht kennt die Ablage den Pfad nicht als lesbar).
+export const getDocById = (id) => api('GET', '/m/files/docs/item' + q({ id }))
+export const updateDocById = (id, fields) => api('POST', '/m/files/docs/item', { id, ...fields })
 export const fileDoc = (body) => api('POST', '/m/files/docs/file', body)
 export const reprocessDoc = (area, path) => api('POST', '/m/files/docs/reprocess', { area, path })
 

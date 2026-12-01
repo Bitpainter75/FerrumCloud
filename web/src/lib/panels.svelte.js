@@ -13,6 +13,8 @@ export const panelDefaults = {
   // ein gemeinsamer Name, damit die Leiste beim Wechseln zwischen den Seiten nicht springt.
   nav: { width: 260, min: 200, max: 440 },
   details: { width: 320, min: 260, max: 560 },
+  // Detailleiste der Sicht Dokumente (eigene Breite, die Formularfelder brauchen etwas mehr).
+  'doc-details': { width: 340, min: 280, max: 600 },
   'watch-detail': { width: 400, min: 300, max: 720 },
   'site-nav': { width: 270, min: 200, max: 440 },
   'site-toc': { width: 220, min: 160, max: 400 },

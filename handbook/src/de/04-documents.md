@@ -1,6 +1,6 @@
 ---
 title: Dokumente
-description: Eingänge, Texterkennung, Regeln, Korrespondenten, Dokumententypen, Schlagworte, Speicherpfade, Zugriff über Kategorien, Ablegen, Dubletten, Massenbearbeitung, Ansichten und Mailabruf
+description: Eingänge, Texterkennung, Regeln, Korrespondenten, Dokumententypen, Schlagworte, Speicherpfade, Zugriff über Kategorien, Ablegen, Dubletten, Detailleiste, Massenbearbeitung, Ansichten und Mailabruf
 ---
 
 # Dokumente
@@ -159,9 +159,17 @@ So gibst du etwa der Gruppe "Familie" Zugriff auf den Dokumententyp **Rechnung**
 
 Unter **Alle Dokumente** stehen alle Dokumente, auf die du über ihre Kategorien Zugriff hast, gleich in welchem Ordner. Oben filterst du nach **Status** (**Im Eingang** oder **Abgelegt**), Korrespondent, Dokumententyp, Schlagworten und **Zeitraum** (**Dieses Jahr**, **Letztes Jahr**, **Letzte 30 Tage** oder **Eigener Zeitraum**). **Nur Dubletten** zeigt Dokumente, deren Inhalt es schon gibt, **Texterkennung fehlgeschlagen** Dokumente ohne erkannten Text. **Filter zurücksetzen** räumt alles wieder ab.
 
-Unter **Darstellung** wechselst du zwischen **Tabelle** und **Kacheln** mit großem Vorschaubild; die **Kachelgröße** ist **Klein**, **Mittel**, **Groß** oder **Sehr groß**. Die Vorschaubilder laden in der Schärfe, die zur Kachel und zum Bildschirm passt, auf dem Handy und auf hochauflösenden Bildschirmen also schärfer. Ein Klick auf einen Spaltenkopf sortiert. Die Detailleiste rechts zeigt alle Angaben des gewählten Dokuments und lässt dich sie ändern.
+Unter **Darstellung** wechselst du zwischen **Tabelle** und **Kacheln** mit großem Vorschaubild; die **Kachelgröße** ist **Klein**, **Mittel**, **Groß** oder **Sehr groß**. Die Vorschaubilder laden in der Schärfe, die zur Kachel und zum Bildschirm passt, auf dem Handy und auf hochauflösenden Bildschirmen also schärfer. Ein Klick auf einen Spaltenkopf sortiert. Die Detailleiste rechts zeigt alle Angaben des gewählten Dokuments und lässt dich sie ändern (siehe unten).
 
 Wie in der Ablage wählt ein Klick aus, ein Doppelklick oder **Öffnen** öffnet das Dokument.
+
+### Die Detailleiste
+
+Wählst du genau ein Dokument aus, zeigt die Detailleiste rechts sein Vorschaubild und seine Angaben: Status, Größe, wann es eingegangen und abgelegt wurde, und wo es liegt. Ist es eine Dublette, steht das dabei, mit **Vorhandenes öffnen**. Darunter änderst du Titel, Korrespondent, Dokumententyp, Datum, Schlagworte und Speicherpfad direkt; jede Änderung wird sofort gespeichert und erscheint gleich in der Tabelle. Ohne das Recht Bearbeiten sind die Felder nur zu lesen. Ist die Texterkennung fehlgeschlagen, steht hier der Grund, mit **Erneut versuchen**.
+
+Die Knöpfe **Öffnen**, **Herunterladen**, **Im Ordner zeigen**, **Termin zu diesem Dokument anlegen** und **Offline verfügbar** wirken auf dieses Dokument. Administratoren sehen unter **Zugriff** die Kategorien, über die sie es freigeben können.
+
+Die Leiste gibt es unter **Alle Dokumente**, in gespeicherten Ansichten, in gefilterten Listen aus der linken Leiste und in Eingängen in der Darstellung **Kacheln**. Der Knopf **Details** oben blendet sie ein und aus, FerrumCloud merkt sich die Wahl. Die Breite ziehst du am linken Rand der Leiste. Bei mehreren ausgewählten Dokumenten nennt sie nur deren Zahl; geändert wird dann über die Aktionsleiste. Auf dem Handy erscheint die Leiste als Blatt von unten, sobald du ein Dokument auswählst und **Details** eingeschaltet ist.
 
 ### Mehrere Dokumente auf einmal
 

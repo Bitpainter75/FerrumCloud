@@ -2884,4 +2884,9 @@ export default {
   'error.invalid_library_target': "A chosen account or group does not exist.",
   'error.too_many_targets': "Too many accounts and groups.",
   'error.too_many_library_roots': "At most 200 assigned folders per kind.",
+  'docdetails.hint': "Select a document to see and change its details.",
+  'docdetails.many': "{n} documents selected",
+  'docdetails.manyHint': "Change several documents at once with the bar at the top (tags, correspondent, type, date, storage path, filing).",
+  'docdetails.added': "Received",
+  'docdetails.filed': "Filed on",
 }

@@ -2,6 +2,7 @@
   // Auswahl eines Korrespondenten mit Suchfeld; ein neuer Name lässt sich gleich anlegen.
   import { docData, addCorrespondent } from '../../lib/docstore.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
+  import { floating } from '../../lib/floating.js'
 
   let { value = 0, onchange, disabled = false } = $props()
 
@@ -9,6 +10,8 @@
   let open = $state(false)
   let error = $state('')
   let root
+  let input = $state(null)
+  let drop = $state(null)
 
   let current = $derived(docData.correspondents.find((c) => c.id === value))
   let matches = $derived(
@@ -37,21 +40,28 @@
       e.preventDefault()
       if (matches.length && query.trim()) choose(matches[0].id)
       else if (query.trim() && !exact) create()
-    } else if (e.key === 'Escape') open = false
+    } else if (e.key === 'Escape' && open) {
+      // Nur die Liste schließen, nicht den Dialog darum.
+      e.stopPropagation()
+      open = false
+    }
   }
 
-  function onwindowclick(e) {
-    if (open && root && !root.contains(e.target)) open = false
+  // Die Liste hängt am Ende der Seite (lib/floating.js): ein Druck außerhalb von Feld und Liste
+  // schließt sie.
+  function onwindowdown(e) {
+    if (open && root && !root.contains(e.target) && !drop?.contains(e.target)) open = false
   }
 </script>
 
-<svelte:window onclick={onwindowclick} />
+<svelte:window onpointerdown={onwindowdown} />
 
 <div class="picker" bind:this={root}>
   {#if disabled}
     <div class="static">{current ? current.name : t('docs.noCorrespondent')}</div>
   {:else}
     <input
+      bind:this={input}
       bind:value={query}
       placeholder={current ? current.name : t('docs.chooseCorrespondent')}
       class:has={!!current}
@@ -61,7 +71,7 @@
       aria-label={t('docs.correspondent')}
     />
     {#if open}
-      <div class="drop card">
+      <div class="drop card" bind:this={drop} use:floating={input} role="listbox" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
         {#if value}
           <button type="button" class="opt dim" onclick={() => choose(0)}>{t('docs.noCorrespondent')}</button>
         {/if}
@@ -95,12 +105,8 @@
     padding: 8px 0;
   }
 
+  /* Lage, Breite und Höhe setzt lib/floating.js (fest, am Ende der Seite). */
   .drop {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
-    z-index: 30;
     max-height: 260px;
     overflow-y: auto;
     padding: 4px;

@@ -2883,4 +2883,9 @@ export default {
   'error.invalid_library_target': "Ein gewähltes Konto oder eine Gruppe gibt es nicht.",
   'error.too_many_targets': "Zu viele Konten und Gruppen.",
   'error.too_many_library_roots': "Höchstens 200 zugewiesene Ordner je Art.",
+  'docdetails.hint': "Wähle ein Dokument, um seine Angaben zu sehen und zu ändern.",
+  'docdetails.many': "{n} Dokumente ausgewählt",
+  'docdetails.manyHint': "Mehrere Dokumente auf einmal änderst du über die Leiste oben (Schlagworte, Korrespondent, Typ, Datum, Speicherpfad, Ablegen).",
+  'docdetails.added': "Eingegangen",
+  'docdetails.filed': "Abgelegt am",
 }

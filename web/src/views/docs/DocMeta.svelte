@@ -10,13 +10,16 @@
   import OcrNotice from './OcrNotice.svelte'
   import { manageRoute } from '../../lib/files.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { getDoc, updateDoc } from '../../lib/docs.js'
+  import { getDoc, updateDoc, getDocById, updateDocById } from '../../lib/docs.js'
   import { docData, ensureDocData } from '../../lib/docstore.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
 
   // isAdmin: Administratoren sehen, über welche Kategorien sie Zugriff auf das Dokument vergeben
   // können (Rechte gibt es in der Sicht Dokumente nur an Kategorien, nicht am Dokument).
-  let { area, path, isAdmin = false } = $props()
+  // id: Nummer des Dokuments (Detailleiste der Sicht Dokumente); dann gilt sie statt Bereich und
+  // Pfad, weil ein Recht nur an einer Kategorie kein Ordnerrecht gibt. onchanged(doc) meldet
+  // jeden gespeicherten Stand; heading: false lässt die Überschrift weg.
+  let { area = 0, path = '', id = 0, isAdmin = false, onchanged, heading = true } = $props()
 
   let doc = $state(null)
   let title = $state('')
@@ -26,17 +29,18 @@
   let canWrite = $derived(doc && doc.level >= 2)
   // Zieht ein Speicherpfad das Dokument beim Speichern woanders hin, zeigt die Leiste den neuen
   // Ort; weitere Änderungen gehen an ihn.
-  let moved = $derived(doc && doc.id && (doc.areaId !== area || doc.path !== path))
+  let moved = $derived(!id && doc && doc.id && (doc.areaId !== area || doc.path !== path))
 
   $effect(() => {
     doc = null
     error = ''
-    const key = area + ':' + path
+    const key = id ? 'id:' + id : area + ':' + path
+    const current = () => (id ? 'id:' + id : area + ':' + path)
     // Listen laden, ohne dass ihr Fertigwerden diese Abfrage noch einmal auslöst.
     untrack(ensureDocData)
-    getDoc(area, path)
+    ;(id ? getDocById(id) : getDoc(area, path))
       .then((d) => {
-        if (key !== area + ':' + path) return
+        if (key !== current()) return
         doc = d
         title = d.title || ''
       })
@@ -50,8 +54,9 @@
     saving = true
     error = ''
     try {
-      doc = await updateDoc(doc.areaId ?? area, doc.path ?? path, fields)
+      doc = id ? await updateDocById(id, fields) : await updateDoc(doc.areaId ?? area, doc.path ?? path, fields)
       title = doc.title || ''
+      onchanged?.(doc)
     } catch (err) {
       error = errorText(err)
     } finally {
@@ -81,14 +86,14 @@
 </script>
 
 {#if doc}
-  <h4>
+  {#if heading}<h4>
     {t('docs.document')}
     {#if doc.status === 'inbox'}<span class="badge">{t('docs.statusInbox')}</span>{/if}
     {#if doc.ocr === 'pending'}<span class="badge dim">{t('docs.ocrPending')}</span>{/if}
     {#if doc.ocr === 'failed'}<span class="badge bad">{t('docs.ocrFailed')}</span>{/if}
-  </h4>
+  </h4>{/if}
   <div class="meta">
-    <OcrNotice {doc} {canWrite} onretried={(d) => (doc = d)} />
+    <OcrNotice {doc} {canWrite} onretried={(d) => { doc = d; onchanged?.(d) }} />
     <label>{t('docs.title')}
       <input bind:value={title} disabled={!canWrite} placeholder={t('docs.titleHint')} onblur={saveTitle} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
     </label>

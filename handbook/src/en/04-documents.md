@@ -1,6 +1,6 @@
 ---
 title: Documents
-description: Inboxes, text recognition, rules, correspondents, document types, tags, storage paths, access through categories, filing, duplicates, bulk editing, views and fetching mail
+description: Inboxes, text recognition, rules, correspondents, document types, tags, storage paths, access through categories, filing, duplicates, details panel, bulk editing, views and fetching mail
 ---
 
 # Documents
@@ -159,9 +159,17 @@ This way you can give the group "Family" access to the document type **Invoice**
 
 **All documents** lists every document you have access to through its categories, no matter which folder it is in. At the top you filter by **Status** (**In inbox** or **Filed**), correspondent, document type, tags and **Date range** (**This year**, **Last year**, **Last 30 days** or **Custom range**). **Duplicates only** shows documents whose content already exists, **Text recognition failed** documents without recognized text. **Clear filters** resets everything.
 
-Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium**, **Large** or **Extra large**. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them.
+Under **Layout** you switch between **Table** and **Tiles** with a large preview; the **Tile size** is **Small**, **Medium**, **Large** or **Extra large**. Previews load as sharp as the tile and your screen need, so they stay sharp on phones and high resolution screens. Click a column header to sort. The details panel on the right shows all details of the selected document and lets you change them (see below).
 
 As in your files, a click selects and a double-click or **Open** opens the document.
+
+### The details panel
+
+With exactly one document selected, the details panel on the right shows its preview and its details: status, size, when it arrived and was filed, and where it is stored. If it is a duplicate, the panel says so, with **Open existing**. Below that you change title, correspondent, document type, date, tags and storage path right there; every change is saved at once and shows up in the table straight away. Without the Edit permission the fields are read only. If text recognition failed, the reason is shown here, with **Try again**.
+
+The buttons **Open**, **Download**, **Show in folder**, **Create an event for this document** and **Available offline** act on this document. Administrators see under **Access** the categories through which they can share it.
+
+The panel is available in **All documents**, in saved views, in filtered lists from the side bar and in inboxes shown as **Tiles**. The **Details** button at the top shows and hides it, and FerrumCloud remembers your choice. Drag the left edge of the panel to change its width. With several documents selected it only shows how many; change them with the action bar. On a phone the panel slides up from the bottom as soon as you select a document while **Details** is switched on.
 
 ### Several documents at once
 

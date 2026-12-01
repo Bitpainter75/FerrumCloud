@@ -31,7 +31,10 @@
   // view: Nummer einer gespeicherten Ansicht; onview(id) öffnet eine (null: alle Dokumente).
   // presetTag, presetCorrespondent und presetType kommen aus der linken Leiste (Adresse mit tag=,
   // correspondent= bzw. type=) und setzen beim Öffnen genau diesen Filter.
-  let { me, areas, inbox = null, view = null, presetTag = null, presetCorrespondent = null, presetType = null, onopen, ongoto, onview } = $props()
+  // onselection({docs, list, enabled}) meldet die Auswahl für die Detailleiste (Files.svelte);
+  // enabled ist falsch, wo nichts auswählbar ist (Eingang als Karten). detailsOn und
+  // ontoggledetails steuern den Knopf der Detailleiste.
+  let { me, areas, inbox = null, view = null, presetTag = null, presetCorrespondent = null, presetType = null, onopen, ongoto, onview, onselection, detailsOn = false, ontoggledetails } = $props()
 
   const pageSize = 50
 
@@ -88,8 +91,23 @@
     // Liste neu laden, Filter und Darstellung bleiben (die Auswahl wird geleert).
     const changed = () => load(true)
     window.addEventListener('fnx-docs-changed', changed)
-    return () => window.removeEventListener('fnx-docs-changed', changed)
+    // Die Detailleiste meldet ein gespeichertes Dokument: nur diesen Eintrag ersetzen, damit
+    // Auswahl und Leiste stehen bleiben (ein Neuladen leerte die Auswahl).
+    const updated = (e) => patchDoc(e.detail)
+    window.addEventListener('fnx-doc-updated', updated)
+    return () => {
+      window.removeEventListener('fnx-docs-changed', changed)
+      window.removeEventListener('fnx-doc-updated', updated)
+    }
   })
+
+  function patchDoc(d) {
+    if (!d?.id) return
+    const i = items.findIndex((x) => x.id === d.id)
+    if (i < 0) return
+    items[i] = { ...items[i], ...d }
+    reloadFacets()
+  }
 
   function readTileSize() {
     try {
@@ -402,6 +420,12 @@
     selected = next
   }
 
+  // Auswahl an die Detailleiste melden; ohne Auswahlmöglichkeit (Eingang als Karten) keine Leiste.
+  $effect(() => {
+    onselection?.({ docs: selectedDocs, list: items, enabled: !inbox || layout === 'tiles' })
+  })
+  $effect(() => () => onselection?.(null))
+
   $effect(() => {
     setHeaderActions('docs', selected.size > 0 ? selActions : null)
     return () => setHeaderActions('docs', null)
@@ -496,6 +520,9 @@
         </select>
       {/if}
     </div>
+    {#if !inbox || layout === 'tiles'}
+      <button class="plain details-btn" class:on={detailsOn} aria-pressed={detailsOn} title={t('files.details')} onclick={() => ontoggledetails?.()}><Icon name="info" size={18} /></button>
+    {/if}
     {#if !inbox}
       <Menu items={viewItems} align="right" label={t('docviews.title')}>
         {#snippet trigger()}<span class="gear views-btn" class:dirty title={dirty ? t('docviews.changed') : t('docviews.title')}><Icon name="filter" size={18} />{#if dirty}<span class="dot"></span>{/if}</span>{/snippet}
@@ -543,6 +570,9 @@
         <div class="more"><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
       {/if}
     {:else}
+      <!-- Neben der Detailleiste wird die Fläche schmaler: die Tabelle rollt dann seitlich in
+           ihrer Karte, statt über deren Rand zu ragen. -->
+      <div class="table-wrap">
       <table class="table">
         <thead>
           <tr>
@@ -588,6 +618,7 @@
           {/each}
         </tbody>
       </table>
+      </div>
       {#if items.length < total}
         <div class="more"><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
       {/if}
@@ -741,6 +772,19 @@
     gap: 12px;
   }
 
+  .table-wrap {
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  /* Am Rechner bricht der Titel nicht Wort für Wort um, wenn die Detailleiste Platz nimmt;
+     die Tabelle rollt dann lieber seitlich. */
+  @media (min-width: 901px) {
+    td.title {
+      min-width: 220px;
+    }
+  }
+
   .table {
     width: 100%;
     border-collapse: collapse;
@@ -861,6 +905,7 @@
     }
 
     .layout .plain,
+    .details-btn,
     .gear {
       height: var(--bar-h, 44px);
       min-width: var(--bar-h, 44px);
@@ -994,6 +1039,18 @@
   }
 
   .layout .plain.on {
+    border-color: var(--border);
+    background: var(--surface-2);
+    color: var(--accent);
+  }
+
+  .details-btn {
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+  }
+
+  .details-btn.on {
     border-color: var(--border);
     background: var(--surface-2);
     color: var(--accent);

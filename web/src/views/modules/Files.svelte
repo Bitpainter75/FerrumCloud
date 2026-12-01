@@ -30,6 +30,7 @@
   import ShareDialog from '../files/ShareDialog.svelte'
   import SharesList from '../files/SharesList.svelte'
   import DocsView from '../docs/DocsView.svelte'
+  import DocDetails from '../docs/DocDetails.svelte'
   import ManagePage from '../docs/ManagePage.svelte'
   import { parseSearch, addToken, removeToken } from '../../lib/docsearch.js'
   import BookmarkIcon from '../bookmarks/BookmarkIcon.svelte'
@@ -101,6 +102,25 @@
   let sortBy = $state(viewDefault.sort)
   let sortDesc = $state(viewDefault.desc)
   let showDetails = $state(loadPref('details', false))
+  // Detailleiste der Sicht Dokumente: eigener Schalter (Vorgabe am Rechner an, auf schmalen
+  // Fenstern aus, dort ist sie ein Blatt von unten) und die Auswahl, die DocsView meldet.
+  const sheetQuery = '(max-width: 1100px)'
+  const sheetAtStart = typeof matchMedia !== 'undefined' && matchMedia(sheetQuery).matches
+  let docSheet = $state(sheetAtStart)
+  let showDocDetails = $state(loadPref('docDetails', !sheetAtStart))
+  let docSel = $state(null)
+  // Als Blatt erscheint die Leiste nur mit Auswahl, sonst verdeckte sie die Liste ohne Inhalt.
+  let docDetailsShown = $derived(!!loc.docs && !hits && !!docSel?.enabled && showDocDetails && (!docSheet || docSel.docs.length > 0))
+
+  function toggleDocDetails() {
+    showDocDetails = !showDocDetails
+    savePref('docDetails', showDocDetails)
+  }
+
+  // Gespeicherter Stand aus der Detailleiste: die Liste ersetzt den Eintrag (DocsView).
+  function docUpdated(d) {
+    window.dispatchEvent(new CustomEvent('fnx-doc-updated', { detail: d }))
+  }
 
   let query = $state('')
   let hits = $state(null)
@@ -201,7 +221,13 @@
     const mq = matchMedia('(max-width: 900px)')
     const on = () => (narrow = mq.matches)
     mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
+    const sq = matchMedia(sheetQuery)
+    const onSheet = () => (docSheet = sq.matches)
+    sq.addEventListener('change', onSheet)
+    return () => {
+      mq.removeEventListener('change', on)
+      sq.removeEventListener('change', onSheet)
+    }
   })
 
   let dualShown = $derived(dual.on && !narrow && inFolder && hits === null && areas.length > 0)
@@ -1518,7 +1544,7 @@
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="pane card" class:loading role="presentation" onclick={backgroundClick}>
         {#if loc.docs && !hits}
-          <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} presetType={loc.type ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} />
+          <DocsView {me} {areas} inbox={loc.inbox} view={loc.view} presetTag={loc.tag ?? null} presetCorrespondent={loc.correspondent ?? null} presetType={loc.type ?? null} onopen={openDoc} ongoto={go} onview={(id) => navigate(docsRoute(null, id))} onselection={(s) => (docSel = s)} detailsOn={showDocDetails} ontoggledetails={toggleDocDetails} />
         {:else if loc.shares && !hits}
           <SharesList onopen={go} />
         {:else if hits}
@@ -1595,6 +1621,16 @@
       {/if}
     {:else if showDetails && !hits && !loc.docs}
       <Details isAdmin={me.isAdmin} item={detailItem} areaName={areaLabel(areas.find((a) => a.id === detailItem?.area))} onclose={toggleDetails} />
+    {:else if docDetailsShown}
+      <DocDetails
+        docs={docSel.docs}
+        {areas}
+        isAdmin={me.isAdmin}
+        onclose={toggleDocDetails}
+        onopen={(d) => openDoc(d, docSel.list.some((x) => x.id === d.id) ? docSel.list : [d])}
+        ongoto={go}
+        onchanged={docUpdated}
+      />
     {/if}
 
     {#if dragging}<div class="drop-hint"><Icon name="upload" size={40} /><p>{t('files.dropHere')}</p></div>{/if}

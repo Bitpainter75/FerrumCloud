@@ -534,6 +534,13 @@
       display: flex;
     }
 
+    /* Die Auswahlleiste (SelectionBar über lib/headerbar.svelte.js) kommt aus einem anderen
+       Baustein: die Regel darüber sieht nur Kinder mit der Klasse dieses Bausteins (Svelte setzt
+       sie in :has ein), die Reihe blieb mit Auswahl auf dem Handy also unsichtbar. */
+    .tools:has(> :global(.selbar)) {
+      display: flex;
+    }
+
     .tools > :global(.title) {
       display: none;
     }

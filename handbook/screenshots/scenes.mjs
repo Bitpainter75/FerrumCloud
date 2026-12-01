@@ -103,7 +103,14 @@ export async function defineMain(env) {
   })
 
   // ------------------------------------------------------------------ Dokumente
-  scene('docs', '/m/files/docs')
+  // Ein Dokument ausgewählt: rechts die Detailleiste mit Vorschau und Angaben.
+  scene('docs', '/m/files/docs', async (page) => {
+    await page.locator('table.table tbody tr').first().click()
+    const info = page.locator('button.details-btn').first()
+    if ((await info.getAttribute('aria-pressed')) !== 'true') await info.click()
+    await page.locator('aside.details img').first().waitFor({ timeout: 5000 }).catch(() => {})
+    await sleep(800)
+  })
   scene('docs-inbox', async () => {
     const inboxes = await lookup('/api/m/files/docs/inboxes')
     return '/m/files/docs?inbox=' + inboxes[0].id
