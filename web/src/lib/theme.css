@@ -30,6 +30,8 @@
   --radius: 8px;
   --radius-lg: 12px;
   --nav-width: 260px;
+  /* Hintergrund für Samstag und Sonntag im Kalender: leicht abgesetzt, in jedem Thema. */
+  --weekend-bg: color-mix(in srgb, var(--text) 6%, transparent);
   --topbar: 64px;
   /* Abstand zum unteren Fensterrand, für linke Leiste und Inhalt gleich, damit die Kanten
      fluchten. */

@@ -99,6 +99,9 @@
     return `top:${(top / 60) * hourPx}px;height:${(height / 60) * hourPx - 2}px;left:calc(${b.col * width}% + ${shift * 100}%);width:calc(${width}% - 4px);--ev:${color}`
   }
 
+  // Samstag und Sonntag leicht abgesetzt.
+  const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6
+
   const nowTop = $derived(((now.getHours() * 60 + now.getMinutes()) / 60) * hourPx)
   const timeText = (it) => parseTime(it.start, false)?.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
 </script>
@@ -107,7 +110,7 @@
   <div class="head">
     <div class="gutter"></div>
     {#each columns as col (col.key)}
-      <div class="dayhead" class:today={sameDay(col.day, now)}>
+      <div class="dayhead" class:today={sameDay(col.day, now)} class:weekend={isWeekend(col.day)}>
         <span class="wd">{col.day.toLocaleDateString(lang, { weekday: 'short' })}</span>
         <span class="num">{col.day.getDate()}</span>
       </div>
@@ -116,7 +119,7 @@
   <div class="allday">
     <div class="gutter small dim">{t('calendar.allDayShort')}</div>
     {#each columns as col (col.key)}
-      <div class="allday-col" role="presentation" ondblclick={() => oncreate?.(col.key, 0, 0, true)}>
+      <div class="allday-col" class:weekend={isWeekend(col.day)} role="presentation" ondblclick={() => oncreate?.(col.key, 0, 0, true)}>
         {#each col.birthdays as b (b.contactId + b.kind)}
           <button class="pill bday" onclick={() => onbirthday?.(b)} title={b.name}>{b.name}{b.age ? ` (${b.age})` : ''}</button>
         {/each}
@@ -136,7 +139,7 @@
       <div class="cols" bind:this={grid} class:dragging={!!drag}>
         {#each columns as col, ci (col.key)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <div class="col" role="presentation" onclick={(e) => clickColumn(e, col)}>
+          <div class="col" class:weekend={isWeekend(col.day)} role="presentation" onclick={(e) => clickColumn(e, col)}>
             {#each hours as h (h)}<div class="line" style="top:{h * hourPx}px"></div>{/each}
             {#if sameDay(col.day, now)}<div class="now" style="top:{nowTop}px"></div>{/if}
             {#each col.timed as b (b.item.id + ':' + b.item.recurrence)}
@@ -170,11 +173,19 @@
     min-height: 0;
   }
 
+  /* Kopf und Ganztägig halten denselben Platz für die Rollleiste frei wie der Stundenbereich
+     darunter, sonst stehen ihre Spalten breiter als die Tagesspalten. */
   .head,
   .allday {
     display: grid;
     grid-template-columns: 56px repeat(var(--cols), minmax(0, 1fr));
     border-bottom: 1px solid var(--border);
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .weekend {
+    background: var(--weekend-bg);
   }
 
   .dayhead {
@@ -262,6 +273,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    scrollbar-gutter: stable;
   }
 
   .body {

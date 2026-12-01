@@ -24,14 +24,14 @@
 
 <div class="month">
   <div class="wds">
-    {#each ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as c (c)}<div>{weekdayName(c, lang)}</div>{/each}
+    {#each ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as c (c)}<div class:weekend={c === 'SA' || c === 'SU'}>{weekdayName(c, lang)}</div>{/each}
   </div>
   <div class="grid">
     {#each weeks as week (toDateKey(week[0]))}
       {#each week as d (toDateKey(d))}
         {@const list = entries(d)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <div class="cell" class:other={d.getMonth() !== month} class:today={sameDay(d, today)} role="presentation" onclick={(e) => e.target === e.currentTarget && oncreate?.(toDateKey(d), 9, 0, false)}>
+        <div class="cell" class:other={d.getMonth() !== month} class:weekend={d.getDay() === 0 || d.getDay() === 6} class:today={sameDay(d, today)} role="presentation" onclick={(e) => e.target === e.currentTarget && oncreate?.(toDateKey(d), 9, 0, false)}>
           <button class="num" onclick={() => onday?.(d)}>{d.getDate()}</button>
           {#each list.slice(0, maxShown) as en, i (i)}
             {#if en.type === 'bday'}
@@ -69,6 +69,10 @@
     border-bottom: 1px solid var(--border);
   }
 
+  .wds .weekend {
+    background: var(--weekend-bg);
+  }
+
   .wds div {
     padding: 6px;
     color: var(--text-dim);
@@ -93,6 +97,10 @@
     border-right: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
     cursor: cell;
+  }
+
+  .cell.weekend {
+    background: var(--weekend-bg);
   }
 
   .cell.other {
