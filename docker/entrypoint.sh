@@ -35,6 +35,19 @@ if [ "$(id -u)" = "0" ]; then
     echo "ferrumcloud: $data/ferrumnix.db is not readable and writable for $PUID:$PGID" >&2
     exit 1
   fi
+  # ssh (Backup mit Borg) bricht ohne Eintrag in /etc/passwd ab ("No user exists for uid").
+  # Docker legt für eine fremde Nummer keinen an, also hier: Konto "ferrumcloud" mit PUID,
+  # Gruppe mit PGID, falls es sie noch nicht gibt. Nur beim ersten Start des Containers nötig.
+  if ! awk -F: -v id="$PGID" '$3 == id { found = 1 } END { exit !found }' /etc/group; then
+    gname=ferrumcloud
+    grep -q "^$gname:" /etc/group && gname="ferrumcloud$PGID"
+    echo "$gname:x:$PGID:" >> /etc/group
+  fi
+  if ! awk -F: -v id="$PUID" '$3 == id { found = 1 } END { exit !found }' /etc/passwd; then
+    uname=ferrumcloud
+    grep -q "^$uname:" /etc/passwd && uname="ferrumcloud$PUID"
+    echo "$uname:x:$PUID:$PGID:FerrumCloud:$data:/sbin/nologin" >> /etc/passwd
+  fi
   export HOME="$data"
   exec su-exec "$PUID:$PGID" /usr/local/bin/ferrumcloud "$@"
 fi
