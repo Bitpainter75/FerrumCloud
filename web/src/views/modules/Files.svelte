@@ -13,7 +13,7 @@
   import { setPageStatus } from '../../lib/statusbar.svelte.js'
   import { loadTabs, saveTabs, initialTabs, addTab, closeTab, activateTab, updateActive, pruneTabs, activeTab } from '../../lib/foldertabs.js'
   import AppFrame from '../AppFrame.svelte'
-  import { navKeys, navStep, rangeKeys } from '../../lib/gridnav.js'
+  import { navKeys, navStep, rangeKeys, revealItem } from '../../lib/gridnav.js'
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
   import Dialog from '../files/Dialog.svelte'
@@ -1549,7 +1549,7 @@
       anchor = key
     }
     els[j].focus({ preventScroll: true })
-    els[j].scrollIntoView({ block: 'nearest' })
+    revealItem(els, j)
     return true
   }
 

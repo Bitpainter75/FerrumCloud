@@ -105,6 +105,13 @@
   box-sizing: border-box;
 }
 
+/* Rollt die Seite einen Eintrag in Sicht (Pfeiltasten, Sprungmarken), bleibt er nicht unter der
+   festen Kopfleiste oder unter Player, Statusleiste und unterer Leiste verborgen. */
+html {
+  scroll-padding-top: calc(var(--topbar) + 12px);
+  scroll-padding-bottom: calc(var(--player-space, 0px) + var(--statusbar, 0px) + var(--bottom-nav, 0px) + 12px);
+}
+
 html,
 body {
   margin: 0;

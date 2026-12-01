@@ -11,7 +11,7 @@
 // Eintrag, wenn keiner den Fokus hat; sonst gilt ein Eintrag mit .on, .sel, .picked, .active,
 // aria-selected oder aria-current), disabled.
 
-import { navKeys, navStep } from './gridnav.js'
+import { navKeys, navStep, revealItem } from './gridnav.js'
 
 const SELECTED = '.on, .sel, .picked, .active, .current, [aria-selected="true"], [aria-current="true"], [aria-current="page"]'
 
@@ -126,7 +126,7 @@ function onKey(e) {
   last = node
   if (!el.hasAttribute('tabindex') && !el.matches('button, a[href], input, select, textarea')) el.setAttribute('tabindex', '-1')
   el.focus({ preventScroll: true })
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  revealItem(els, j)
   if (e.shiftKey && o.range) {
     if (!st.anchor || !st.anchor.isConnected || !els.includes(st.anchor)) st.anchor = els[i] || el
     o.range(st.anchor, el, els, e)

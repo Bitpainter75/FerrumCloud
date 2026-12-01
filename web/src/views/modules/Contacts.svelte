@@ -2,7 +2,7 @@
   // Kontakte: links in der Leiste Adressbücher und Gruppen, in der Mitte die Liste mit Suche und
   // Buchstabenleiste, rechts der gewählte Kontakt (Anzeige oder Bearbeiten). Auf dem Handy eine
   // Spalte: die Liste, nach einem Tipp der Kontakt mit Weg zurück.
-  import { navStep } from '../../lib/gridnav.js'
+  import { navStep, revealItem } from '../../lib/gridnav.js'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -150,7 +150,7 @@
     if (j < 0 || j === i) return
     e.preventDefault()
     els[j].focus({ preventScroll: true })
-    els[j].scrollIntoView({ block: 'nearest' })
+    revealItem(els, j)
     const it = sections.flatMap((x) => x.items).find((x) => x.id === ids[j])
     if (it) open(it)
   }

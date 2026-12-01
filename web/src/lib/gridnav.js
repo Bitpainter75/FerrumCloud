@@ -48,3 +48,31 @@ export function rangeKeys(keys, a, b) {
   if (i < 0 || j < 0) return [b]
   return keys.slice(Math.min(i, j), Math.max(i, j) + 1)
 }
+
+// revealItem rollt den mit den Pfeiltasten angesteuerten Eintrag ganz in Sicht. Am ersten Eintrag
+// rollen alle umgebenden Rollbereiche (auch die Seite) ganz nach oben, damit Leisten und Filter
+// über der Liste wieder zu sehen sind; am letzten ganz nach unten. Das gilt für die ganze erste bzw.
+// letzte Reihe eines Rasters. Sonst genügt "nearest": die Seite hält über scroll-padding (theme.css)
+// Abstand zu Kopfleiste, Player und Statusleiste. els: alle Einträge der Liste, index: der neue.
+export function revealItem(els, index) {
+  const el = els[index]
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  const firstRow = Math.abs(r.top - els[0].getBoundingClientRect().top) < 4
+  const lastRow = Math.abs(r.top - els[els.length - 1].getBoundingClientRect().top) < 4
+  if (firstRow || lastRow) {
+    const top = firstRow
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const oy = getComputedStyle(p).overflowY
+      if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) p.scrollTop = top ? 0 : p.scrollHeight
+    }
+    const root = document.scrollingElement || document.documentElement
+    if (top) root.scrollTop = 0
+    else root.scrollTop = root.scrollHeight
+    // Ein Eintrag in einem Rollbereich mit Kopf oder Fuß (Tabellenkopf, Tastenleiste) bleibt so
+    // trotzdem sichtbar.
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    return
+  }
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}

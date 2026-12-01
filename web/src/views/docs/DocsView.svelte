@@ -32,7 +32,7 @@
   import SelectionBar from '../SelectionBar.svelte'
   import { setHeaderActions } from '../../lib/headerbar.svelte.js'
   import { coarsePointer } from '../files/press.js'
-  import { navKeys, navStep, rangeKeys } from '../../lib/gridnav.js'
+  import { navKeys, navStep, rangeKeys, revealItem } from '../../lib/gridnav.js'
 
   // view: Nummer einer gespeicherten Ansicht; onview(id) öffnet eine (null: alle Dokumente).
   // presetTag, presetCorrespondent und presetType kommen aus der linken Leiste (Adresse mit tag=,
@@ -474,7 +474,7 @@
       anchor = id
     }
     els[j].focus({ preventScroll: true })
-    els[j].scrollIntoView({ block: 'nearest' })
+    revealItem(els, j)
   }
 
   // Auswahl an die Detailleiste melden; ohne Auswahlmöglichkeit (Eingang als Karten) keine Leiste.
