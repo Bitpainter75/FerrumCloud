@@ -4,7 +4,7 @@
   // (Repositorys, Archive) und die aufgeklappten Läufe in der Detailleiste eines Plans.
   import { onMount, onDestroy, tick } from 'svelte'
   import Icon from '../Icon.svelte'
-  import { getRun, cancelRun, when, runClass, fmtDuration } from '../../lib/backup.js'
+  import { getRun, cancelRun, when, runClass, fmtDuration, stepRows, stepDuration } from '../../lib/backup.js'
   import { formatBytes } from '../../lib/format.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
@@ -93,6 +93,22 @@
       </div>
     {/if}
 
+    {@const steps = stepRows(run, now)}
+    {#if steps.length}
+      <h3>{t('backup.run.steps')}</h3>
+      <table class="bk-steps">
+        <tbody>
+          {#each steps as s, i (i)}
+            <tr class:running={s.running}>
+              <td>{t('backup.run.step.' + s.step)}</td>
+              {#if s.withRepo}<td class="bk-mono dim repo">{s.repository}</td>{/if}
+              <td class="num">{stepDuration(s.seconds)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+
     <h3>{t('backup.run.log')}</h3>
     <div class="bk-log bk-mono" bind:this={logEl} {onscroll}>
       {#each run.log || [] as l, i (i)}
@@ -139,5 +155,31 @@
 
   .error {
     margin: 0;
+  }
+
+  /* Dauer der Schritte eines Laufs (Sichern, Ausdünnen, Platz freigeben, Prüfen). */
+  .bk-steps {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .bk-steps td {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bk-steps .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .bk-steps .repo {
+    overflow-wrap: anywhere;
+  }
+
+  .bk-steps tr.running td {
+    color: var(--accent);
   }
 </style>

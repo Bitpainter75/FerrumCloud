@@ -31,10 +31,30 @@ func (lr *liveRun) snapshot() Run {
 	return lr.run
 }
 
+// set ändert den Lauf. Wechselt dabei der Schritt oder das Repository, endet der bisherige
+// Schritt und ein neuer beginnt (Dauer je Schritt, siehe StepTime).
 func (lr *liveRun) set(fn func(r *Run)) {
 	lr.mu.Lock()
+	step, repo := lr.run.Step, lr.run.Repository
 	fn(&lr.run)
+	if lr.run.Step != step || lr.run.Repository != repo || len(lr.run.Steps) == 0 {
+		trackStep(&lr.run, time.Now().UnixMilli())
+	}
 	lr.mu.Unlock()
+}
+
+// trackStep schließt den offenen Schritt und beginnt den aktuellen (außer "done").
+func trackStep(r *Run, now int64) {
+	if n := len(r.Steps); n > 0 && r.Steps[n-1].End == 0 {
+		if r.Steps[n-1].Step == r.Step && r.Steps[n-1].Repository == r.Repository {
+			return
+		}
+		r.Steps[n-1].End = now
+	}
+	if r.Step == "" || r.Step == stepDone || len(r.Steps) >= maxSteps {
+		return
+	}
+	r.Steps = append(r.Steps, StepTime{Step: r.Step, Repository: r.Repository, Start: now})
 }
 
 // target ist ein Repository eines Laufs samt Quellen.
@@ -164,11 +184,11 @@ func (m *Module) saveProgress(lr *liveRun, force bool) {
 	lr.saved = time.Now()
 	r := lr.run
 	lr.mu.Unlock()
-	prog, _ := json.Marshal(r.Progress)
+	prog := encodeProgress(r)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	m.db.ExecContext(ctx, "UPDATE backup_runs SET step = ?, repository = ?, repository_id = ?, progress = ?, message = ? WHERE id = ?",
-		r.Step, r.Repository, nullID(r.RepositoryID), string(prog), r.Message, r.ID)
+		r.Step, r.Repository, nullID(r.RepositoryID), prog, r.Message, r.ID)
 }
 
 // finishRun trägt das Ende ein, verschickt bei Fehler oder Warnung einen Hinweis an alle
@@ -176,14 +196,15 @@ func (m *Module) saveProgress(lr *liveRun, force bool) {
 // auch Plan und Hinweis auf dem neuen Stand.
 func (m *Module) finishRun(lr *liveRun, status, message, title string) {
 	now := m.now().Unix()
+	lr.set(func(x *Run) { x.Step = stepDone })
 	r := lr.snapshot()
 	r.Status, r.Message, r.FinishedAt, r.Step = status, message, now, stepDone
 	r.Progress.Path = ""
-	prog, _ := json.Marshal(r.Progress)
+	prog := encodeProgress(r)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if _, err := m.db.ExecContext(ctx, `UPDATE backup_runs SET status = ?, message = ?, finished_at = ?, step = ?, progress = ?,
-		repository = ?, repository_id = ? WHERE id = ?`, status, message, now, stepDone, string(prog), r.Repository,
+		repository = ?, repository_id = ? WHERE id = ?`, status, message, now, stepDone, prog, r.Repository,
 		nullID(r.RepositoryID), r.ID); err != nil {
 		m.log.Warn("backup: finish run", "error", err)
 	}

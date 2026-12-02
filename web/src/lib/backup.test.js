@@ -25,6 +25,8 @@ import {
   fmtDuration,
   runDuration,
   planIdsOfQuery,
+  stepRows,
+  stepDuration,
 } from './backup.js'
 
 const now = Date.UTC(2026, 10, 29, 12, 0, 0)
@@ -492,5 +494,26 @@ describe('hourly schedule', () => {
     const g = emptyPlan()
     applyRepoDefaults(g, { defaults: { prune: { hourly: 48 }, excludes: [], compression: 'zlib' } })
     expect(g.prune).toMatchObject({ hourly: '48', daily: '0' })
+  })
+})
+
+describe('stepRows', () => {
+  it('computes step durations and marks the running one', () => {
+    const run = { startedAt: 100, finishedAt: 0, steps: [{ step: 'create', repository: 'a', start: 100000, end: 160500 }, { step: 'prune', repository: 'a', start: 160500, end: 0 }] }
+    const rows = stepRows(run, 170500)
+    expect(rows.map((r) => [r.step, r.seconds, r.running, r.withRepo])).toEqual([
+      ['create', 60.5, false, false],
+      ['prune', 10, true, false],
+    ])
+  })
+  it('ends open steps at the end of a finished run and flags several repositories', () => {
+    const run = { startedAt: 100, finishedAt: 130, steps: [{ step: 'create', repository: 'a', start: 100000, end: 110000 }, { step: 'create', repository: 'b', start: 110000, end: 0 }] }
+    const rows = stepRows(run, 999999)
+    expect(rows[1]).toMatchObject({ seconds: 20, running: false, withRepo: true })
+    expect(stepRows({})).toEqual([])
+  })
+  it('formats short steps', () => {
+    expect(stepDuration(0.4)).toBe('< 0:01')
+    expect(stepDuration(75)).toBe('1:15')
   })
 })

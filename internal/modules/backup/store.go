@@ -467,7 +467,7 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	err := row.Scan(&r.ID, &r.PlanID, &r.RepositoryID, &r.Kind, &r.StartedAt, &r.FinishedAt, &r.Status, &r.Step, &r.Repository,
 		&prog, &r.Message)
 	if err == nil {
-		json.Unmarshal([]byte(prog), &r.Progress)
+		decodeProgress(prog, &r)
 	}
 	return r, err
 }

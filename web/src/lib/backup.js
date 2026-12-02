@@ -113,6 +113,27 @@ export function fmtDuration(s) {
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0')
 }
 
+// stepRows macht aus den Schritten eines Laufs (steps: {step, repository, start, end} in
+// Millisekunden, end 0 heißt läuft) Zeilen mit Dauer in Sekunden; ein laufender Schritt zählt
+// bis jetzt, bei einem beendeten Lauf bis zu dessen Ende. withRepo: mehr als ein Repository.
+export function stepRows(run, nowMs = Date.now()) {
+  const steps = Array.isArray(run?.steps) ? run.steps : []
+  const endOfRun = run?.finishedAt ? run.finishedAt * 1000 : nowMs
+  const repos = new Set(steps.map((s) => s.repository || ''))
+  return steps.map((s) => ({
+    step: s.step,
+    repository: s.repository || '',
+    running: !s.end && !run?.finishedAt,
+    seconds: Math.max(0, ((s.end || endOfRun) - s.start) / 1000),
+    withRepo: repos.size > 1,
+  }))
+}
+
+// stepDuration: Dauer eines Schritts als Text, unter einer Sekunde "< 0:01".
+export function stepDuration(seconds) {
+  return seconds > 0 && seconds < 1 ? '< 0:01' : fmtDuration(seconds)
+}
+
 // runDuration ist die Dauer eines Laufs in Sekunden; ein laufender zählt bis jetzt.
 export function runDuration(run, nowMs = Date.now()) {
   if (!run?.startedAt) return 0

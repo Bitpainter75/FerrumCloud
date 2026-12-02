@@ -922,6 +922,7 @@ export default {
   'backup.run.duration': "Dauer",
   'backup.run.files': "Dateien",
   'backup.run.message': "Meldung",
+  'backup.run.steps': "Schritte",
   'backup.run.log': "Protokoll",
   'backup.run.noLog': "Noch keine Einträge.",
   'backup.run.cancel': "Abbrechen",

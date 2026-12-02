@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"encoding/json"
 	"errors"
 	"net/url"
 	"path"
@@ -216,6 +217,38 @@ type Run struct {
 	Repository   string   `json:"repository"`
 	Progress     Progress `json:"progress"`
 	Message      string   `json:"message"`
+	// Steps: Dauer der einzelnen Schritte (Sichern, Ausdünnen, Komprimieren, Prüfen ...) je
+	// Repository. Gespeichert in der Spalte progress, damit keine Migration nötig ist.
+	Steps []StepTime `json:"steps,omitempty"`
+}
+
+// StepTime ist ein Schritt eines Laufs mit Beginn und Ende in Millisekunden (Ende 0: läuft).
+type StepTime struct {
+	Step       string `json:"step"`
+	Repository string `json:"repository,omitempty"`
+	Start      int64  `json:"start"`
+	End        int64  `json:"end"`
+}
+
+// maxSteps begrenzt die Liste (ein Lauf mit vielen Repositorys im Modus je Ordner).
+const maxSteps = 400
+
+// progressDoc ist der Inhalt der Spalte progress: Fortschritt und Schritte.
+type progressDoc struct {
+	Progress
+	Steps []StepTime `json:"steps,omitempty"`
+}
+
+func encodeProgress(r Run) string {
+	b, _ := json.Marshal(progressDoc{Progress: r.Progress, Steps: r.Steps})
+	return string(b)
+}
+
+func decodeProgress(s string, r *Run) {
+	var d progressDoc
+	if json.Unmarshal([]byte(s), &d) == nil {
+		r.Progress, r.Steps = d.Progress, d.Steps
+	}
 }
 
 type LogLine struct {
