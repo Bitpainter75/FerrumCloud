@@ -9,8 +9,8 @@ import { shellAssets, shellVersion } from './src/lib/offlinecore.js'
 // dist/sw-assets.json (Gerüst der App mit Version), dist/sw-core.js (die Regeln aus
 // src/lib/offlinecore.js ohne export, für importScripts) und setzt die Version in dist/sw.js ein,
 // damit der Browser einen neuen Service Worker erkennt, sobald sich das Gerüst ändert.
-// officeOnly nennt die gebauten Dateien, die nur der Einstieg office.html braucht (Editor,
-// React, WebAssembly): erreichbar von ihm, aber nicht von der App. Sie gehören nicht ins
+// officeOnly nennt die gebauten Dateien, die nur der Einstieg office.html braucht (Rahmen des
+// Editors): erreichbar von ihm, aber nicht von der App. Sie gehören nicht ins
 // Gerüst für "Offline lesen".
 function officeOnly(bundle) {
   const reach = (entryName) => {
@@ -87,12 +87,9 @@ function handbook() {
 // Gebaut wird nach dist; von dort bindet web/embed.go die Dateien in das Programm ein.
 // Drei Einstiege: index.html ist die App, site.html das schlanke Leselayout für veröffentlichte
 // Seiten unter /p/<slug> (der Server liefert es dort statt index.html aus), office.html der
-// Office-Editor unter /office/ (nur dort erlaubt die Inhaltsrichtlinie WebAssembly).
+// Office-Editor unter /office/ (Rahmen; der Editor selbst kommt aus /office/eo/).
 export default defineConfig({
   plugins: [svelte(), offlineShell(), handbook()],
-  // Das WebAssembly des Tabelleneditors lädt sich über new URL(..., import.meta.url); beim
-  // Entwickeln darf Vite das Paket deshalb nicht vorab bündeln.
-  optimizeDeps: { exclude: ['@ironcalc/wasm'] },
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:8080',
@@ -106,7 +103,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         site: fileURLToPath(new URL('./site.html', import.meta.url)),
-        // Office-Editor (/office/edit): eigene Seite, nur dort WebAssembly (siehe server.go).
+        // Office-Editor (/office/edit): eigene Seite, der Editor läuft dort in einem abgeschotteten Rahmen.
         office: fileURLToPath(new URL('./office.html', import.meta.url)),
       },
     },

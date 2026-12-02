@@ -18,6 +18,7 @@ import (
 	"github.com/Bitpainter75/FerrumCloud/internal/config"
 	"github.com/Bitpainter75/FerrumCloud/internal/dav"
 	"github.com/Bitpainter75/FerrumCloud/internal/diag"
+	"github.com/Bitpainter75/FerrumCloud/internal/eurooffice"
 	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/accounts"
@@ -123,6 +124,8 @@ func run() error {
 		return nil
 	})
 	filesModule := files.New(db, cfg.DataDir, log)
+	// Office-Editor (Euro-Office): eigene Schriften aus <data>/fonts im Hintergrund einlesen.
+	eurooffice.Init(cfg.DataDir, log)
 	filesModule.SetNotifier(notifications)
 	// Schlüssel für gespeicherte Geheimnisse (Kennwörter der Postfächer): aus der Umgebung oder
 	// aus data/secret.key, nie aus der Datenbank. Muss mitgesichert werden.

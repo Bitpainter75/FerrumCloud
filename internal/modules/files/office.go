@@ -5,139 +5,77 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/eurooffice"
 )
 
-// Office-Dateien im Browser bearbeiten (Editor-Seite /office/edit). Allgemein für jede Art:
-// Angaben samt Prüfung (was ginge beim Speichern verloren), Speichern mit Versionen,
-// Konfliktschutz über etag, Schreibrecht wie beim Texteditor (writePathFor) und atomarem
-// Schreiben über .ferrumnix/tmp, Anlegen leerer Dateien. Was je Art anders ist (Umwandlung,
-// Prüfung, leere Datei), steht in officeKinds und den Funktionen dazu; eine weitere Art (etwa
-// Textdokumente) braucht nur einen Eintrag dort und ihren Editor in der Oberfläche.
-//
-// Textdokumente (DOCX): der Editor im Browser liest und schreibt die Datei selbst (Format "raw",
-// officedocx.go).
-//
-// Tabellen (XLSX): der Editor im Browser rechnet mit einem internen Format. Die Umwandlung
-// zwischen XLSX und diesem Format macht das Hilfsprogramm sheetconv (docker/sheetconv) aus
-// derselben Bibliothek und Fassung wie der Editor; Eingabe auf stdin, Ergebnis auf stdout.
+// Office-Dateien im Browser bearbeiten (Editor-Seite /office/edit) mit dem Euro-Office-Editor
+// (internal/eurooffice, docker/eurooffice): er liest die Datei selbst (GET /office/file),
+// wandelt im Browser um und speichert die Datei selbst (PUT /office/save, Format raw). Der Server
+// liefert Angaben, schreibt mit Versionen und Konfliktschutz über etag (Schreibrecht wie beim
+// Texteditor, writePathFor; atomar über .ferrumnix/tmp) und legt leere Dateien an. Ohne die
+// Dateien des Editors gibt es den Editor nicht (available false).
 
-const (
-	maxOfficeEdit    = 50 << 20 // größte Datei, die der Editor öffnet und speichert
-	sheetconvTimeout = 2 * time.Minute
-)
+const maxOfficeEdit = 50 << 20 // größte Datei, die der Editor öffnet und speichert
 
 var (
-	errNotOffice        = apiError{http.StatusUnsupportedMediaType, "not_office"}
-	errOfficeTooLarge   = apiError{http.StatusRequestEntityTooLarge, "too_large"}
-	errOfficeInvalid    = apiError{http.StatusUnprocessableEntity, "office_invalid"}
-	errSheetToolMissing = apiError{http.StatusNotImplemented, "sheet_tools_missing"}
-	errSheetFailed      = apiError{http.StatusUnprocessableEntity, "sheet_failed"}
-	errBadFormat        = apiError{http.StatusBadRequest, "invalid_format"}
+	errNotOffice      = apiError{http.StatusUnsupportedMediaType, "not_office"}
+	errOfficeTooLarge = apiError{http.StatusRequestEntityTooLarge, "too_large"}
+	errOfficeInvalid  = apiError{http.StatusUnprocessableEntity, "office_invalid"}
+	errBadFormat      = apiError{http.StatusBadRequest, "invalid_format"}
+	errOfficeMissing  = apiError{http.StatusNotImplemented, "office_missing"}
 )
 
 // officeKind beschreibt eine Art von Office-Datei.
 type officeKind struct {
-	name string // Art für die Oberfläche: "sheet", "doc"
-	// format ist das Format, in dem der Editor speichert ("ironcalc": internes Format der
-	// Tabellen, "raw": die Datei selbst).
-	format string
+	name string // Art für die Oberfläche: "sheet", "doc", "slide", ...
+	// saveAs: altes Format; gespeichert wird als neue Datei mit dieser Endung.
+	saveAs string
 }
 
-// officeKinds: Endung zu Art. Nur was hier steht, öffnet der Office-Editor.
+// officeKinds: Endung zu Art. Nur was hier steht, öffnet der Office-Editor. Alte Formate (saveAs)
+// schreibt er nie zurück, sondern als neue Datei im modernen Format daneben; CSV darf auf
+// ausdrücklichen Wunsch als CSV überschrieben werden (nur das erste Blatt).
 var officeKinds = map[string]officeKind{
-	".xlsx": {name: "sheet", format: "ironcalc"},
-	".docx": {name: "doc", format: "raw"},
+	".xlsx": {name: "sheet"},
+	".docx": {name: "doc"},
+	".pptx": {name: "slide"},
+	".odt":  {name: "odt"},
+	".ods":  {name: "ods"},
+	".odp":  {name: "odp"},
+	".doc":  {name: "doc97", saveAs: ".docx"},
+	".rtf":  {name: "rtf", saveAs: ".docx"},
+	".xls":  {name: "xls97", saveAs: ".xlsx"},
+	".csv":  {name: "csv", saveAs: ".xlsx"},
+	".ppt":  {name: "ppt97", saveAs: ".pptx"},
 }
+
+// maxCSV begrenzt eine CSV-Datei, die der Editor überschreibt.
+const maxCSV = 20 << 20
 
 func officeKindOf(p string) (officeKind, bool) {
 	k, ok := officeKinds[strings.ToLower(path.Ext(p))]
 	return k, ok
 }
 
-// sheetLocales: Gebietsschemata, die der Tabelleneditor kennt (Zahlen, Datum, Trennzeichen).
-var sheetLocales = map[string]bool{"en": true, "en-GB": true, "de": true, "fr": true, "it": true, "es": true}
-
-// initOffice sucht sheetconv: zuerst FERRUMCLOUD_SHEETCONV, dann im Suchpfad.
-func (m *Module) initOffice() {
-	p := os.Getenv("FERRUMCLOUD_SHEETCONV")
-	if p == "" {
-		p, _ = exec.LookPath("sheetconv")
-	}
-	if p != "" {
-		if _, err := os.Stat(p); err == nil {
-			m.sheetconvPath = p
-		}
-	}
-	m.runSheetconv = m.execSheetconv
-	m.sheetSem = make(chan struct{}, 2)
-}
-
 func (m *Module) routesOffice(mux *http.ServeMux) {
 	mux.HandleFunc("GET /office/tools", m.handleOfficeTools)
 	mux.HandleFunc("GET /office/info", m.handleOfficeInfo)
-	mux.HandleFunc("GET /office/sheet", m.handleOfficeSheet)
+	mux.HandleFunc("GET /office/eo", m.handleOfficeEO)
 	mux.HandleFunc("GET /office/file", m.handleOfficeFile)
 	mux.HandleFunc("PUT /office/save", m.handleOfficeSave)
 	mux.HandleFunc("POST /office/new", m.handleOfficeNew)
 }
 
-// execSheetconv ruft sheetconv ohne Shell auf, die Eingabe auf stdin.
-func (m *Module) execSheetconv(ctx context.Context, args []string, in []byte, out io.Writer) error {
-	cmd := exec.CommandContext(ctx, m.sheetconvPath, args...)
-	cmd.Stdin = bytes.NewReader(in)
-	cmd.Stdout = out
-	cmd.Env = []string{}
-	var stderr limitedBuffer
-	stderr.max = 4096
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("sheetconv: %w: %s", err, lastLine(stderr.String()))
-	}
-	return nil
-}
-
-// sheetconv führt einen Aufruf mit Frist aus, höchstens zwei zugleich.
-func (m *Module) sheetconv(ctx context.Context, args []string, in []byte) ([]byte, error) {
-	if !m.sheetAvailable() {
-		return nil, errSheetToolMissing
-	}
-	select {
-	case m.sheetSem <- struct{}{}:
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-	defer func() { <-m.sheetSem }()
-	cctx, cancel := context.WithTimeout(ctx, sheetconvTimeout)
-	defer cancel()
-	var out bytes.Buffer
-	if err := m.runSheetconv(cctx, args, in, &out); err != nil {
-		m.log.Warn("sheetconv", "mode", args[0], "error", err)
-		return nil, errSheetFailed
-	}
-	return out.Bytes(), nil
-}
-
-func (m *Module) sheetAvailable() bool { return m.sheetconvPath != "" }
-
-// sheetTZ ist die Zeitzone für Formeln wie JETZT(): die des Containers, sonst UTC.
-func sheetTZ() string {
-	tz := os.Getenv("TZ")
-	if tz == "" || strings.ContainsAny(tz, " \x00") {
-		return "UTC"
-	}
-	if _, err := time.LoadLocation(tz); err != nil {
-		return "UTC"
-	}
-	return tz
-}
+// officeAvailable: gibt es den Editor auf diesem Server (Dateien des Euro-Office-Editors)?
+func officeAvailable() bool { return eurooffice.Version() != "" }
 
 // isZip: Office-Dateien sind ZIP-Pakete.
 func isZip(data []byte) bool { return bytes.HasPrefix(data, []byte("PK\x03\x04")) }
@@ -202,34 +140,37 @@ func (m *Module) officeTarget(r *http.Request, need Level) (*Viewer, target, off
 }
 
 type officeInfo struct {
-	Kind      string   `json:"kind"`
-	Area      int64    `json:"area"`
-	Path      string   `json:"path"`
-	Name      string   `json:"name"`
-	ETag      string   `json:"etag"`
-	Size      int64    `json:"size"`
-	Mtime     int64    `json:"mtime"`
-	CanWrite  bool     `json:"canWrite"`
-	CanCopy   bool     `json:"canCopy"` // darf neben der Datei eine neue anlegen
-	Available bool     `json:"available"`
-	Blockers  []string `json:"blockers"`
-	Losses    []string `json:"losses"`
+	Kind      string `json:"kind"`
+	Area      int64  `json:"area"`
+	Path      string `json:"path"`
+	Name      string `json:"name"`
+	ETag      string `json:"etag"`
+	Size      int64  `json:"size"`
+	Mtime     int64  `json:"mtime"`
+	CanWrite  bool   `json:"canWrite"`
+	CanCopy   bool   `json:"canCopy"` // darf neben der Datei eine neue anlegen
+	Available bool   `json:"available"`
+	SaveAs    string `json:"saveAs,omitempty"` // altes Format: Endung der neuen Datei
 }
 
-// inspectOffice nennt je Art, was beim Speichern verloren ginge.
-func inspectOffice(kind officeKind, data []byte) (blockers, losses []string, err error) {
-	switch kind.name {
-	case "sheet":
-		return inspectXLSX(data)
-	case "doc":
-		return inspectDOCX(data)
-	}
-	return nil, nil, nil
-}
-
-// handleOfficeTools sagt je Art, ob ihr Editor auf diesem Server geht.
+// handleOfficeTools sagt je Art, ob der Editor auf diesem Server geht.
 func (m *Module) handleOfficeTools(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]bool{"sheet": m.sheetAvailable(), "doc": true})
+	ok := officeAvailable()
+	tools := map[string]bool{}
+	for _, k := range officeKinds {
+		tools[k.name] = ok
+	}
+	writeJSON(w, http.StatusOK, tools)
+}
+
+// handleOfficeEO nennt Fassung und Adresse (mit Schlüssel) der Dateien des Euro-Office-Editors,
+// leer ohne sie.
+// Vorher wird die Schriftliste neu erzeugt, wenn sich die eigenen Schriften geändert haben.
+func (m *Module) handleOfficeEO(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
+	defer cancel()
+	eurooffice.RefreshIfChanged(ctx)
+	writeJSON(w, http.StatusOK, map[string]string{"version": eurooffice.Version(), "base": eurooffice.Base()})
 }
 
 func (m *Module) handleOfficeInfo(w http.ResponseWriter, r *http.Request) {
@@ -237,17 +178,6 @@ func (m *Module) handleOfficeInfo(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		m.fail(w, err)
 		return
-	}
-	blockers, losses, err := inspectOffice(kind, data)
-	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	if blockers == nil {
-		blockers = []string{}
-	}
-	if losses == nil {
-		losses = []string{}
 	}
 	writeJSON(w, http.StatusOK, officeInfo{
 		Kind:      kind.name,
@@ -259,55 +189,17 @@ func (m *Module) handleOfficeInfo(w http.ResponseWriter, r *http.Request) {
 		Mtime:     st.ModTime().Unix(),
 		CanWrite:  v.Level(t.area, t.path) >= Write,
 		CanCopy:   v.Level(t.area, parentOf(t.path)) >= Write,
-		Available: kind.format != "ironcalc" || m.sheetAvailable(),
-		Blockers:  blockers,
-		Losses:    losses,
+		Available: officeAvailable(),
+		SaveAs:    kind.saveAs,
 	})
 }
 
-// handleOfficeSheet liefert eine Tabelle im internen Format des Editors; das etag der Datei
-// steht in der Kopfzeile ETag.
-func (m *Module) handleOfficeSheet(w http.ResponseWriter, r *http.Request) {
-	_, t, kind, data, _, err := m.officeTarget(r, Read)
-	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	if kind.format != "ironcalc" {
-		m.fail(w, errNotOffice)
-		return
-	}
-	if !m.sheetAvailable() {
-		m.fail(w, errSheetToolMissing)
-		return
-	}
-	locale := r.URL.Query().Get("locale")
-	if !sheetLocales[locale] {
-		locale = "en"
-	}
-	name := strings.TrimSuffix(lastSegment(t.path), path.Ext(t.path))
-	out, err := m.sheetconv(r.Context(), []string{"import", name, locale, sheetTZ()}, data)
-	if err != nil {
-		m.fail(w, err)
-		return
-	}
-	h := w.Header()
-	h.Set("Content-Type", "application/octet-stream")
-	h.Set("Cache-Control", "no-store")
-	h.Set("ETag", `"`+textETag(data)+`"`)
-	w.Write(out)
-}
-
-// handleOfficeFile liefert eine Office-Datei, die der Editor selbst liest (Format "raw"), samt
-// etag in der Kopfzeile ETag; so passen Inhalt und etag sicher zusammen.
+// handleOfficeFile liefert eine Office-Datei, die der Editor selbst liest, samt etag in der
+// Kopfzeile ETag; so passen Inhalt und etag sicher zusammen.
 func (m *Module) handleOfficeFile(w http.ResponseWriter, r *http.Request) {
-	_, _, kind, data, _, err := m.officeTarget(r, Read)
+	_, _, _, data, _, err := m.officeTarget(r, Read)
 	if err != nil {
 		m.fail(w, err)
-		return
-	}
-	if kind.format != "raw" {
-		m.fail(w, errNotOffice)
 		return
 	}
 	h := w.Header()
@@ -327,28 +219,21 @@ type officeSaveResult struct {
 	Size  int64  `json:"size"`
 }
 
-// officeBytes macht aus dem Körper einer Speicheranfrage die Datei: im internen Format über
-// sheetconv, sonst die Datei selbst. Beides muss am Ende ein ZIP-Paket sein.
-func (m *Module) officeBytes(ctx context.Context, kind officeKind, format string, body []byte) ([]byte, error) {
-	switch format {
-	case "raw":
-		if kind.name == "doc" && !validDOCX(body) {
+// officeBytes prüft den Körper einer Speicheranfrage: die Datei selbst (Format raw), ein
+// ZIP-Paket (DOCX mit word/document.xml), bei CSV Text in UTF-8.
+func officeBytes(kind officeKind, format string, body []byte) ([]byte, error) {
+	if format != "raw" {
+		return nil, errBadFormat
+	}
+	if kind.name == "csv" {
+		// CSV ist Text, kein ZIP-Paket: nur UTF-8 ohne NUL, begrenzt.
+		if len(body) > maxCSV || bytes.IndexByte(body, 0) >= 0 || !utf8.Valid(body) {
 			return nil, errOfficeInvalid
 		}
-	case "ironcalc":
-		if kind.format != "ironcalc" {
-			return nil, errBadFormat
-		}
-		if !m.sheetAvailable() {
-			return nil, errSheetToolMissing
-		}
-		out, err := m.sheetconv(ctx, []string{"export"}, body)
-		if err != nil {
-			return nil, err
-		}
-		body = out
-	default:
-		return nil, errBadFormat
+		return body, nil
+	}
+	if kind.name == "doc" && !validDOCX(body) {
+		return nil, errOfficeInvalid
 	}
 	if !isZip(body) {
 		return nil, errOfficeInvalid
@@ -388,6 +273,11 @@ func (m *Module) handleOfficeSave(w http.ResponseWriter, r *http.Request) {
 	var copyName string
 	switch mode {
 	case "", "replace":
+		// Alte Formate nie zurückschreiben, außer CSV (ausdrücklich, als CSV).
+		if kind.saveAs != "" && kind.name != "csv" {
+			m.fail(w, errBadFormat)
+			return
+		}
 		if _, err := m.resolve(r.Context(), v, a.ID, clean, Write); err != nil {
 			m.fail(w, err)
 			return
@@ -401,10 +291,13 @@ func (m *Module) handleOfficeSave(w http.ResponseWriter, r *http.Request) {
 			m.fail(w, errBadPath)
 			return
 		}
-		if k, ok := officeKindOf(copyName); !ok || k != kind {
+		k, ok := officeKindOf(copyName)
+		// Alte Formate werden als Kopie im modernen Format gespeichert.
+		if !ok || (k != kind && !(kind.saveAs != "" && strings.EqualFold(path.Ext(copyName), kind.saveAs))) {
 			m.fail(w, errNotOffice)
 			return
 		}
+		kind = k
 		if _, err := m.resolve(r.Context(), v, a.ID, parentOf(clean), Write); err != nil {
 			m.fail(w, err)
 			return
@@ -413,13 +306,12 @@ func (m *Module) handleOfficeSave(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errBadRequest)
 		return
 	}
-	// Das interne Format ist etwas größer als die XLSX-Datei, deshalb das Doppelte.
-	body, err := io.ReadAll(io.LimitReader(r.Body, 2*maxOfficeEdit+1))
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxOfficeEdit+1))
 	if err != nil || len(body) == 0 {
 		m.fail(w, errBadRequest)
 		return
 	}
-	if len(body) > 2*maxOfficeEdit {
+	if len(body) > maxOfficeEdit {
 		m.fail(w, errOfficeTooLarge)
 		return
 	}
@@ -427,7 +319,7 @@ func (m *Module) handleOfficeSave(w http.ResponseWriter, r *http.Request) {
 	if format == "" {
 		format = "raw"
 	}
-	data, err := m.officeBytes(r.Context(), kind, format, body)
+	data, err := officeBytes(kind, format, body)
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -549,20 +441,19 @@ func (m *Module) handleOfficeNew(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	// Neue Dateien: Textdokumente baut der Server selbst (Sprache und Papierformat der
+	// Oberfläche), Tabellen und Präsentationen kommen aus den leeren Vorlagen des Editors.
 	var data []byte
-	switch kind.name {
-	case "sheet":
-		if !m.sheetAvailable() {
-			m.fail(w, errSheetToolMissing)
-			return
-		}
-		stem := strings.TrimSuffix(req.Name, path.Ext(req.Name))
-		data, err = m.sheetconv(r.Context(), []string{"new", stem, "en", sheetTZ()}, nil)
-		if err == nil && !isZip(data) {
-			err = errSheetFailed
-		}
-	case "doc":
+	switch {
+	case !officeAvailable():
+		err = errOfficeMissing
+	case kind.name == "doc":
 		data, err = newDOCX(req.Lang)
+	case kind.name == "sheet" || kind.name == "slide":
+		data, err = eurooffice.Template(path.Ext(req.Name), req.Lang)
+		if err == nil && !isZip(data) {
+			err = errOfficeInvalid
+		}
 	default:
 		err = errNotOffice
 	}

@@ -2,10 +2,14 @@
 
 ## Unreleased
 
+- Office: spreadsheets, text documents and presentations open in an office editor in the browser (Euro-Office): XLSX, DOCX, PPTX and ODS, ODT, ODP, with the full toolbar (formulas, charts, pictures, comments, tracked changes, slides and more), versions, conflict check, Ctrl+S and printing as PDF. Double-click opens the editor; "New" offers new spreadsheets, text documents and presentations.
+- Office: the editor runs sealed off in a frame without access to cookies, browser storage or the FerrumCloud API; files go in and out only through the office page. Nothing is loaded from the network.
+- Office: old formats (DOC, RTF, XLS, CSV, PPT) open as well and are saved as a new file in the modern format next to the original ("Name.docx", "Name (2).docx"); the original stays unchanged. CSV can optionally be overwritten as CSV (first sheet only); character set and separator are detected.
+- Office: on a phone office files open in a slim read-only view.
+- Office: free fonts as in FerrumPix (DejaVu, Liberation, Carlito, Caladea, Noto, Roboto, Open Sans, Lato, Montserrat, Source Sans 3, Source Serif 4, Oswald, Nunito, Inter); own fonts in the folder fonts of the data directory appear in the editor after a restart or when the folder changed. Spell check for German and English.
+- Office: the former spreadsheet editor (IronCalc with sheetconv) and text document editor (SuperDoc) are replaced; the image no longer contains sheetconv.
 - Viewer and editors share one title bar layout: name on the left, actions on the right, close at the far right.
-- Text documents: team features (suggesting mode, accept or reject changes) are hidden.
 - Thumbnails show the file icon until the image has loaded, never the browser's broken-image placeholder (files, documents, books, music covers).
-- Files: opening an XLSX file goes straight to the spreadsheet editor instead of the viewer without preview.
 - Passwords: a private password vault, end-to-end encrypted in the browser (opens with the sign-in password, printable recovery key, optional second factor code, automatic locking). Logins with one-time codes (TOTP from a secret, otpauth link, QR code from an image, pasted screenshot or the camera), secure notes, custom fields, password history, generator for passwords and passphrases, copy with clipboard clearing.
 - Passwords: groups, and sharing of single entries or groups with accounts and groups of accounts, read only for recipients; removing a recipient renews the group key.
 - Passwords: import from Bitwarden/Vaultwarden JSON, CSV (Bitwarden, Chrome, Firefox, KeePassXC) and authenticator app exports; export encrypted with a password or as Bitwarden JSON.
@@ -20,8 +24,6 @@
 - Viewer: files without a modification time (mail and vault attachments) no longer fail to open.
 - Account: new page "Change password"; a vault is rewrapped in the same step. Administrators are warned before setting the password of an account with a vault.
 - Mail: address suggestions in To, Cc and Bcc also include people who wrote to you (no-reply senders left out), shown as "Name <address>".
-- Spreadsheets: XLSX files open in a spreadsheet editor in the browser ("Edit" in the viewer and context menu, "New spreadsheet" under New), with formulas, formats, several sheets, versions, conflict check and Ctrl+S. Files with content the editor cannot keep (charts, pictures, comments, pivot tables, validation, filters, protection, macros and more) open read only, with "Edit as copy" saving a new file; smaller losses such as print settings are listed and confirmed before the first save.
-- Text documents: DOCX files open in a document editor in the browser ("Edit" in the viewer and context menu, "New text document" under New), page by page with headers and footers, styles, lists, tables, pictures, comments and tracked changes (also a suggesting mode), with versions, conflict check and Ctrl+S. Files with endnotes, embedded objects or sections, subdocuments, macros or document protection open read only with "Edit as copy"; text effects, fallback shapes for old programs and the paragraph formatting around equations are listed and confirmed before the first save. New documents use A4 or Letter by the interface language. On a phone the page fits the width.
 
 ## 0.6.0
 

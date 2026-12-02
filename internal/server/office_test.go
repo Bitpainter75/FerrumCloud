@@ -7,9 +7,9 @@ import (
 	"testing/fstest"
 )
 
-// TestOfficePageGetsWasmOnlyThere: nur die Seite des Office-Editors darf WebAssembly übersetzen
-// ('wasm-unsafe-eval'); die App, veröffentlichte Seiten und alle übrigen Antworten nicht.
-func TestOfficePageGetsWasmOnlyThere(t *testing.T) {
+// TestOfficePageKeepsAppCSP: die Seite des Office-Editors hat die Richtlinie der App, ohne
+// WebAssembly und eval (der Editor läuft im abgeschotteten Rahmen unter /office/eo/).
+func TestOfficePageKeepsAppCSP(t *testing.T) {
 	fsys := fstest.MapFS{
 		"index.html":  {Data: []byte("APP")},
 		"site.html":   {Data: []byte("SITE")},
@@ -23,9 +23,8 @@ func TestOfficePageGetsWasmOnlyThere(t *testing.T) {
 		if rec.Body.String() != want {
 			t.Errorf("%s: got %q, want %q", p, rec.Body.String(), want)
 		}
-		wasm := strings.Contains(csp, "wasm-unsafe-eval")
-		if wasm != (want == "OFFICE") {
-			t.Errorf("%s: wasm-unsafe-eval=%v in %q", p, wasm, csp)
+		if strings.Contains(csp, "wasm-unsafe-eval") {
+			t.Errorf("%s: wasm-unsafe-eval in %q", p, csp)
 		}
 		if strings.Contains(csp, "'unsafe-eval'") || !strings.Contains(csp, "script-src 'self'") {
 			t.Errorf("%s: csp %q", p, csp)

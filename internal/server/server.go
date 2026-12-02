@@ -17,6 +17,7 @@ import (
 
 	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 	"github.com/Bitpainter75/FerrumCloud/internal/diag"
+	"github.com/Bitpainter75/FerrumCloud/internal/eurooffice"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules"
 	"github.com/Bitpainter75/FerrumCloud/internal/notify"
 	"github.com/Bitpainter75/FerrumCloud/internal/push"
@@ -153,6 +154,10 @@ func (s *Server) Handler() http.Handler {
 		writeError(w, http.StatusNotFound, "not_found")
 	})
 	mux.Handle("/help/", helpHandler(s.o.Static))
+	// Euro-Office-Editor (Test): eigene Dateien mit eigener Inhaltsrichtlinie für den Rahmen mit
+	// opaker Herkunft (ohne Cookies); statt der Anmeldung gilt der Schlüssel im Pfad, den nur
+	// angemeldete Konten über /api/m/files/office/eo bekommen.
+	mux.Handle(eurooffice.Prefix, eurooffice.Handler())
 	mux.Handle("/", spaHandler(s.o.Static))
 
 	h := securityHeaders(csrf(mux))
@@ -170,7 +175,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		// E-Book-Lesers laufen als blob:-Iframes und erben diese Richtlinie, Skripte aus Büchern
 		// laufen damit nicht. Für die Buchseiten erlaubt sind nur Rahmen, Stile, Schriften und
 		// Medien aus blob: (Inhalte des Buchs im Browser), nie aus dem Netz.
-		h.Set("Content-Security-Policy", appCSP(false))
+		h.Set("Content-Security-Policy", appCSP())
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Frame-Options", "DENY")
@@ -178,15 +183,11 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// appCSP ist die Inhaltsrichtlinie der App. Mit wasm erlaubt sie zusätzlich das Übersetzen von
-// WebAssembly ('wasm-unsafe-eval'); das gilt nur für die Seite des Office-Editors (office.html),
-// nie für die übrige App. Skripte bleiben auch dort nur aus der App selbst, ohne eval.
-func appCSP(wasm bool) string {
-	script := "script-src 'self'"
-	if wasm {
-		script += " 'wasm-unsafe-eval'"
-	}
-	return "default-src 'self'; " + script + "; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+// appCSP ist die Inhaltsrichtlinie der App, auch für die Seite des Office-Editors: der Editor
+// selbst (eval, WebAssembly) läuft in einem abgeschotteten Rahmen unter /office/eo/ mit eigener
+// Richtlinie (internal/eurooffice). Skripte nur aus der App selbst, ohne eval.
+func appCSP() string {
+	return "default-src 'self'; script-src 'self'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 }
 
 func csrf(next http.Handler) http.Handler {
@@ -322,12 +323,10 @@ func spaHandler(fsys fs.FS) http.Handler {
 		if p == "p" || strings.HasPrefix(p, "p/") {
 			data, err = fs.ReadFile(fsys, "site.html")
 		}
-		// Der Office-Editor (/office/...) ist eine eigene Seite: nur sie lädt WebAssembly und
-		// bekommt dafür 'wasm-unsafe-eval'. Fehlt sie im Bau, gilt die App mit ihrer Richtlinie.
+		// Der Office-Editor (/office/...) ist eine eigene Seite (Einstieg office.html) mit der
+		// Richtlinie der App; fehlt sie im Bau, gilt die App.
 		if p == "office" || strings.HasPrefix(p, "office/") {
-			if data, err = fs.ReadFile(fsys, "office.html"); err == nil {
-				w.Header().Set("Content-Security-Policy", appCSP(true))
-			} else {
+			if data, err = fs.ReadFile(fsys, "office.html"); err != nil {
 				data = nil
 			}
 		}

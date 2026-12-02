@@ -1,4 +1,4 @@
-# Drei Stufen: Frontend bauen, Go-Programm mit eingebautem Frontend bauen, schlankes Abbild.
+# Vier Stufen: Frontend, Dateien des Office-Editors, Go-Programm mit eingebautem Frontend, schlankes Abbild.
 FROM docker.io/library/node:22-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
@@ -8,12 +8,18 @@ COPY web/ ./
 COPY handbook/site/ /src/handbook/site/
 RUN npm run build
 
-# Umwandlung der Tabellen zwischen XLSX und dem internen Format des Editors (docker/sheetconv,
-# statisch gegen musl gebaut). Die Fassung der Bibliothek ist in Cargo.toml und Cargo.lock fest.
-FROM docker.io/library/rust:1-alpine3.22 AS sheetconv
-WORKDIR /src
-COPY docker/sheetconv/ ./
-RUN cargo build --release --locked && cp target/release/sheetconv /sheetconv
+# Office-Editor (Euro-Office): Editoren, x2t als WebAssembly und Schriften als Ordner,
+# dazu das Werkzeug für eigene Schriften, zusammengestellt von docker/eurooffice/prepare.sh
+# (Fassungen, Prüfsummen und Schriftliste stehen dort). Ubuntu wie in FerrumPix: dieselben
+# Schriftpakete, und allfontsgen ist gegen glibc gebaut.
+FROM docker.io/library/ubuntu:26.04 AS eurooffice
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip brotli binutils xz-utils \
+        fonts-noto-core fonts-roboto-unhinted fonts-open-sans fonts-lato fonts-montserrat fonts-adobe-sourcesans3 \
+        fonts-nunito fonts-inter \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/eurooffice/ /src/eurooffice/
+RUN /src/eurooffice/prepare.sh /tmp/eo-cache /eurooffice /eo-fonttool && rm -rf /tmp/eo-cache
 
 FROM docker.io/library/golang:1.27-alpine AS build
 WORKDIR /src
@@ -45,7 +51,8 @@ RUN apk add --no-cache ca-certificates tzdata poppler-utils su-exec \
         borgbackup openssh-client-default qpdf py3-pikepdf py3-img2pdf ffmpeg rclone libjpeg-turbo-utils heif-thumbnailer \
     && mkdir /data
 COPY --from=build /out/ferrumcloud /usr/local/bin/ferrumcloud
-COPY --from=sheetconv /sheetconv /usr/local/bin/sheetconv
+COPY --from=eurooffice /eurooffice /usr/local/share/ferrumcloud/eurooffice
+COPY --from=eurooffice /eo-fonttool /usr/local/lib/ferrumcloud/eo-fonttool
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/mail2pdf.py /usr/local/lib/ferrumcloud/mail2pdf.py
 COPY docker/pdfkit.py /usr/local/lib/ferrumcloud/pdfkit.py

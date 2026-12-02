@@ -204,6 +204,12 @@ The targets of [Transfer to server](#transfer-to-server) can be chosen in the sw
 
 The **System** page shows the version and all **Jobs**, the tasks that run regularly in the background: scanning folders, processing inboxes, fetching mail, checking watches, emptying the trash, reading music and so on. You see when each job last ran and whether it had errors, and **Run now** starts it immediately.
 
+### Fonts for the office editor
+
+FerrumCloud brings a set of free fonts for the office editor: DejaVu, Liberation (same widths as Arial, Times New Roman and Courier New), Carlito and Caladea (same widths as Calibri and Cambria), Noto Sans and Noto Serif, Roboto, Open Sans, Lato, Montserrat, Source Sans 3, Source Serif 4, Oswald, Nunito and Inter. Fonts for Chinese, Japanese and Korean are not included.
+
+Put own fonts into the folder `fonts` in the data directory (in the container `/data/fonts`, subfolders are fine; TrueType and OpenType: `.ttf`, `.otf`, `.ttc`, `.otc`). FerrumCloud reads them at start and again as soon as someone opens an office editor after the folder changed. They then appear in the font list, are used for display and in PDF, and only signed-in accounts can fetch them. If the list cannot be built, the built-in one applies and the log names the reason.
+
 ### Diagnostics
 
 FerrumCloud keeps an eye on itself. If something gets stuck, because the database doesn't answer or a request runs unusually long, it writes a report to `data/logs` on its own and notifies every administrator.

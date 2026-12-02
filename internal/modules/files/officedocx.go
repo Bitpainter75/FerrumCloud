@@ -4,124 +4,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
-	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// Textdokumente (DOCX) im Office-Editor. Der Editor im Browser liest und schreibt die Datei
-// selbst (Format "raw"); der Server prüft beim Öffnen, was beim Speichern verloren ginge, und legt
-// neue, leere Dokumente an.
-//
-// Grundlage der Prüfung sind Rundreisen mit Beispieldateien (DOCX laden, ein Wort ändern,
-// speichern, Teile vergleichen). Erhalten blieben dabei Formatvorlagen, Zeichen- und
-// Absatzformate, Listen, Tabellen (auch verbundene und verschachtelte), Bilder (auch in Kopf- und
-// Fußzeilen und als VML), Kopf- und Fußzeilen samt Feldern, Fußnoten, Kommentare, nachverfolgte
-// Änderungen, Seiteneinrichtung, Abschnitte, Inhaltsverzeichnis und andere Felder, Lesezeichen,
-// Links, Textfelder, Formen, Diagramme, Inhaltssteuerelemente, alte Formularfelder,
-// Dokumenteigenschaften, Thema und weitere Teile des Pakets.
-//
-// Zwei Stufen wie bei Tabellen:
-//   - blockers: Inhalt ginge verloren oder die Datei wäre danach beschädigt (Verweise auf
-//     Endnoten fallen weg, eingebettete Objekte und Fremdinhalte verlieren ihre Beziehung,
-//     Dokumentschutz verhindert jede Änderung, Makros, Filialdokumente). Nur lesen, bearbeiten
-//     als Kopie.
-//   - losses: nur Darstellung am Rand (Ersatzdarstellung von Textfeldern und Formen für alte
-//     Programme, Texteffekte, Absatzformat um Formeln). Bearbeiten mit einmaliger Rückfrage.
-
-var (
-	// docPartRules: Teile des Pakets, deren Inhalt beim Speichern wegfiele.
-	docPartRules = []struct {
-		prefix string
-		reason string
-	}{
-		{"word/embeddings/", "objects"},
-		{"word/activex/", "objects"},
-		{"word/vbaproject.bin", "macros"},
-		{"word/vbadata.xml", "macros"},
-	}
-	// Elemente in Textteilen (Dokument, Kopf- und Fußzeilen, Fußnoten).
-	docElems = map[string]string{
-		"endnoteReference": "endnotes",
-		"OLEObject":        "objects",
-		"control":          "objects",
-		"altChunk":         "chunks",
-		"subDoc":           "subdocs",
-		"Fallback":         "shapes",
-		"oMathPara":        "math",
-		// Texteffekte aus Word 2010 (Kontur, Füllung, Schatten, Leuchten, Spiegelung, 3D); das
-		// ältere w:shadow bleibt erhalten.
-		"w14:textOutline": "effects",
-		"w14:textFill":    "effects",
-		"w14:glow":        "effects",
-		"w14:shadow":      "effects",
-		"w14:reflection":  "effects",
-		"w14:props3d":     "effects",
-		"w14:scene3d":     "effects",
-	}
-	docLossReasons = map[string]bool{"shapes": true, "effects": true, "math": true}
-	// Dokumentschutz zählt nur, wenn er durchgesetzt ist.
-	docProtection = regexp.MustCompile(`<(?:[A-Za-z0-9_]+:)?documentProtection\b[^<>]*\benforcement="(1|true|on)"`)
-)
-
-// isDocTextPart: Teile mit Text des Dokuments.
-func isDocTextPart(name string) bool {
-	if !strings.HasPrefix(name, "word/") || !strings.HasSuffix(name, ".xml") || strings.Count(name, "/") != 1 {
-		return false
-	}
-	base := strings.TrimPrefix(name, "word/")
-	return base == "document.xml" || strings.HasPrefix(base, "header") || strings.HasPrefix(base, "footer") ||
-		base == "footnotes.xml" || base == "endnotes.xml" || base == "comments.xml"
-}
-
-// inspectDOCX nennt, was beim Speichern eines Textdokuments verloren ginge. Ein Fehler heißt: kein
-// lesbares Textdokument.
-func inspectDOCX(data []byte) (blockers, losses []string, err error) {
-	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return nil, nil, errOfficeInvalid
-	}
-	found := map[string]bool{}
-	hasDocument := false
-	for _, f := range zr.File {
-		name := strings.ToLower(f.Name)
-		if name == "word/document.xml" {
-			hasDocument = true
-		}
-		for _, r := range docPartRules {
-			if strings.HasPrefix(name, r.prefix) {
-				found[r.reason] = true
-			}
-		}
-		switch {
-		case isDocTextPart(name):
-			if err := scanElems(f, docElems, found); err != nil {
-				return nil, nil, err
-			}
-		case name == "word/settings.xml":
-			if hit, err := partMatches(f, docProtection); err != nil {
-				return nil, nil, err
-			} else if hit {
-				found["docProtection"] = true
-			}
-		}
-	}
-	if !hasDocument {
-		return nil, nil, errOfficeInvalid
-	}
-	for r := range found {
-		if docLossReasons[r] {
-			losses = append(losses, r)
-		} else {
-			blockers = append(blockers, r)
-		}
-	}
-	sort.Strings(blockers)
-	sort.Strings(losses)
-	return blockers, losses, nil
-}
+// Textdokumente (DOCX) im Office-Editor: Prüfung gespeicherter Dateien und leere Dokumente in
+// der Sprache der Oberfläche.
 
 // validDOCX prüft eine gespeicherte Datei: ein ZIP-Paket mit word/document.xml.
 func validDOCX(data []byte) bool {

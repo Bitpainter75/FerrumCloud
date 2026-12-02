@@ -122,22 +122,18 @@ export async function defineMain(env) {
     await page.mouse.up()
     await sleep(300)
   })
-  // Office-Editor mit dem Haushaltsbuch aus seed.mjs (nur, wenn es angelegt werden konnte):
-  // eine Zelle mit Formel gewählt, damit die Formelzeile etwas zeigt.
+  // Office-Editor mit dem Haushaltsbuch aus seed.mjs (nur, wenn es angelegt werden konnte).
   if (ids.sheet) {
     scene('office-sheet', `/office/edit?area=${ids.sheet.area}&path=${encodeURIComponent(ids.sheet.path)}`, async (page) => {
-      await page.locator('.ic-widget canvas').first().waitFor()
-      await sleep(1200)
-      const box = await page.locator('.ic-widget canvas').first().boundingBox()
-      await page.mouse.click(box.x + 30 + 130 + 110 * 4 + 50, box.y + 25 * 3 + 12)
-      await sleep(400)
+      await page.waitForFunction(() => window.__eoTiming?.docReady, null, { timeout: 60000 })
+      await sleep(2500)
     })
   }
   // Editor für Textdokumente mit der Einladung aus seed.mjs: Seite, Werkzeugleiste und der
   // Kommentar daneben.
   if (ids.doc) {
     scene('office-doc', `/office/edit?area=${ids.doc.area}&path=${encodeURIComponent(ids.doc.path)}`, async (page) => {
-      await page.locator('.doc-host .superdoc').first().waitFor()
+      await page.waitForFunction(() => window.__eoTiming?.docReady, null, { timeout: 60000 })
       await sleep(2500)
     })
   }
