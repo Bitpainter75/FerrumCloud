@@ -312,7 +312,11 @@ label {
   font-size: 0.9rem;
 }
 
-label input {
+/* Felder unter ihrer Beschriftung: Eingabe, Auswahl und mehrzeiliges Feld mit demselben Abstand,
+   sonst stehen sie nebeneinander auf verschiedener Höhe. */
+label input,
+label select,
+label textarea {
   margin-top: 4px;
   color: var(--text);
 }
@@ -578,3 +582,10 @@ body.fnx-offline [data-write] {
   padding-bottom: 4px;
 }
 
+
+/* Vorschaubilder (Aktion imgready): erst zeigen, wenn sie geladen sind; nie den Platzhalter des
+   Browsers für kaputte Bilder. */
+img[data-img='loading'],
+img[data-img='error'] {
+  visibility: hidden;
+}

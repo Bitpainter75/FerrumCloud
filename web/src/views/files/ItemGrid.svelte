@@ -1,4 +1,5 @@
 <script>
+  import { imgready } from '../../lib/imgready.js'
   // Rasteransicht: oben die Ordner als Kacheln, darunter die Dateien als Karten mit Vorschau.
   // Jeder Eintrag hat oben links ein Auswahlkästchen; es erscheint bei Mausberührung, auf dem
   // Handy und sobald etwas ausgewählt ist. Ordner nehmen gezogene Einträge an (dnd).
@@ -166,7 +167,9 @@
         <span class="preview">
           {@render check(it)}
           {#if hasThumb(it.name) && !failed.has(thumbKey(it))}
-            <img src={srcFor(it)} srcset={srcsetFor(it)} sizes={cardSizes} alt="" loading="lazy" draggable="false" onerror={() => fail(it)} />
+            <!-- Das Symbol steht darunter, bis das Vorschaubild geladen ist (imgready). -->
+            <span class="big"><Icon name={iconFor(it.name)} size={48} /></span>
+            <img use:imgready src={srcFor(it)} srcset={srcsetFor(it)} sizes={cardSizes} alt="" loading="lazy" draggable="false" onerror={() => fail(it)} />
           {:else}
             <span class="big"><Icon name={iconFor(it.name)} size={48} /></span>
           {/if}
@@ -285,6 +288,8 @@
   }
 
   .preview img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;

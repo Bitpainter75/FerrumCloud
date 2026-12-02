@@ -27,7 +27,8 @@
   let groupId = $state(init.groupId)
   let urlsText = $state((init.entry.urls || []).join('\n'))
   let tagsText = $state((init.entry.tags || []).join(', '))
-  let showPw = $state(!init.id)
+  // Kennwort immer verborgen, auch bei neuen Einträgen; sichtbar nur über das Auge.
+  let showPw = $state(false)
   let showGen = $state(false)
   let busy = $state(false)
   let error = $state('')
@@ -85,7 +86,7 @@
         </div>
         {#if pwStrength}<span class="dim small">{t('vault.strength' + Math.max(1, pwStrength.score))}</span>{/if}
         {#if showGen}
-          <div class="genbox"><GeneratorPanel onuse={(v) => { e.password = v; showPw = true; showGen = false }} /></div>
+          <div class="genbox"><GeneratorPanel onuse={(v) => { e.password = v; showGen = false }} /></div>
         {/if}
       </div>
       <label>{t('vault.fieldUrls')}<textarea bind:value={urlsText} rows="2" placeholder="https://example.org/login" spellcheck="false"></textarea></label>

@@ -1,4 +1,5 @@
 <script>
+  import { imgready } from '../../lib/imgready.js'
   // Ein Dokument im Eingang: Vorschaubild, daneben der Vorschlag aus Regeln und Datumserkennung,
   // alles direkt änderbar. "Ablegen" übernimmt die Angaben und verschiebt die Datei in den
   // Zielordner; "Später" lässt sie für diesmal liegen.
@@ -142,9 +143,9 @@
   <button class="preview" onclick={() => onopen?.(doc)} title={t('files.open')}>
     {#if hasThumb(doc.name) && !thumbFailed}
       {#if doc.id}
-        <img src={docThumbUrl(doc.id, 256, doc.mtime)} srcset={docThumbSrcset(doc.id, doc.mtime, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
+        <img use:imgready src={docThumbUrl(doc.id, 256, doc.mtime)} srcset={docThumbSrcset(doc.id, doc.mtime, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
       {:else}
-        <img src={thumbUrl(doc.areaId, doc.path, 256)} srcset={thumbSrcset(doc.areaId, doc.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
+        <img use:imgready src={thumbUrl(doc.areaId, doc.path, 256)} srcset={thumbSrcset(doc.areaId, doc.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={sizesOf('(max-width: 720px) 100vw, 180px')} alt="" loading="lazy" onerror={() => (thumbFailed = true)} />
       {/if}
     {:else}
       <Icon name={iconFor(doc.name)} size={44} />

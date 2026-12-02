@@ -101,3 +101,16 @@ describe('secret formats', () => {
 		expect(totpFromInput('a'.repeat(500))).toBe(null)
 	})
 })
+
+import { secretProblem, maxSecretChars } from './totp.js'
+describe('secretProblem', () => {
+	it('names wrong characters and length in characters', () => {
+		expect(secretProblem('JBSWY3DPEHPK3PXP', 'base32')).toBe('')
+		expect(secretProblem('abc!', 'base32')).toBe('invalid')
+		expect(secretProblem('zz', 'hex')).toBe('invalid')
+		expect(secretProblem('A'.repeat(maxSecretChars.base32 + 8), 'base32')).toBe('tooLong')
+		expect(secretProblem('ab'.repeat(300), 'hex')).toBe('tooLong')
+		expect(secretProblem('x'.repeat(300), 'text')).toBe('tooLong')
+		expect(maxSecretChars).toEqual({ base32: 409, hex: 512, text: 256 })
+	})
+})

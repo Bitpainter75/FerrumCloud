@@ -1,4 +1,5 @@
 <script>
+  import { imgready } from '../../lib/imgready.js'
   // Cover eines Albums (Ordner) über /api/m/music/cover, mit track auch eines Lyrion-Titels (über
   // den Server von FerrumCloud weitergereicht); ohne Cover ein Platzhalter.
   // size ist die Kante für die Anzeige (128 klein in Leisten, 256 Raster, 512 groß); geladen wird
@@ -20,7 +21,7 @@
 
 <span class="cover">
   {#if src && failed !== src}
-    <img {src} {srcset} sizes={sizesAttr} {alt} loading="lazy" draggable="false" onerror={() => (failed = src)} />
+    <img use:imgready {src} {srcset} sizes={sizesAttr} {alt} loading="lazy" draggable="false" onerror={() => (failed = src)} />
   {:else}
     <span class="ph"><Icon name="music" size={Math.max(18, Math.round(size / 6))} /></span>
   {/if}
