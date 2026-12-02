@@ -312,7 +312,11 @@ label {
   font-size: 0.9rem;
 }
 
-label input {
+/* Felder unter ihrer Beschriftung: Eingabe, Auswahl und mehrzeiliges Feld mit demselben Abstand,
+   sonst stehen sie nebeneinander auf verschiedener Höhe. */
+label input,
+label select,
+label textarea {
   margin-top: 4px;
   color: var(--text);
 }
