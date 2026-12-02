@@ -177,8 +177,20 @@ func (m *Module) allRoots(ctx context.Context) ([]musicRoot, error) {
 		return nil, err
 	}
 	// Erst alle Zeilen lesen, dann weiter fragen (SQLite hat nur eine Verbindung).
+	// Konten, deren Musik oder Ablage abgeschaltet ist (Bereiche je Konto), lesen nichts ein.
+	off, err := auth.UsersWithSectionOff(ctx, m.db, auth.SectionMusic)
+	if err != nil {
+		return nil, err
+	}
+	noFiles, err := auth.UsersWithSectionOff(ctx, m.db, auth.SectionFiles)
+	if err != nil {
+		return nil, err
+	}
 	var out []musicRoot
 	for _, e := range entries {
+		if off[e.uid] || noFiles[e.uid] {
+			continue
+		}
 		var created int64
 		if err := m.db.QueryRowContext(ctx, "SELECT created_at FROM users WHERE id = ?", e.uid).Scan(&created); err != nil {
 			continue

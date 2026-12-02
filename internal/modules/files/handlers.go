@@ -1328,6 +1328,13 @@ func (m *Module) handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 		sf.Kind = k
 	}
+	// Ohne Dokumente (Bereiche je Konto) gibt es weder Filter nach Kategorien noch Treffer, die
+	// nur über die Zugriffsregel der Sicht Dokumente lesbar sind.
+	docsOn := v.User.SectionOn(auth.SectionDocs)
+	if !docsOn && (len(q["tag"]) > 0 || sf.Correspondent != 0) {
+		writeJSON(w, http.StatusOK, []SearchHit{})
+		return
+	}
 	if tags := q["tag"]; len(tags) > 0 {
 		visible, err := m.visibleTagSet(r.Context(), v.User.ID)
 		if err != nil {
@@ -1345,10 +1352,12 @@ func (m *Module) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	// Dateien nach dem Ordnerrecht der Ablage, dazu Dokumente, die das Konto nach der
 	// Zugriffsregel der Sicht Dokumente lesen darf (mit docId).
-	readable, err := m.readableDocs(r.Context(), v)
-	if err != nil {
-		m.fail(w, err)
-		return
+	readable := map[docKey]int64{}
+	if docsOn {
+		if readable, err = m.readableDocs(r.Context(), v); err != nil {
+			m.fail(w, err)
+			return
+		}
 	}
 	allow := func(a Area, p string) bool {
 		return readable[docKey{a.ID, p}] != 0 || v.Level(a, p) >= Read

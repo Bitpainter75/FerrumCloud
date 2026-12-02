@@ -453,9 +453,10 @@ export async function removeOffline(idOrItem) {
 
 // refreshOffline holt Ordner, Wikis, Ansichten, Lesezeichen und Mails neu (geänderte Dateien
 // nach, gelöschte entfernen). Fehler einzelner Einträge brechen den Rest nicht ab.
-export async function refreshOffline(id = null, onProgress) {
+// keep: welche Einträge aufgefrischt werden (Bereiche je Konto: abgeschaltete bleiben, wie sie sind).
+export async function refreshOffline(id = null, onProgress, keep = () => true) {
   if (!offlineSupported() || !userId) return { ok: 0, failed: 0 }
-  const items = (await readIndex()).items.filter((it) => !id || it.id === id)
+  const items = (await readIndex()).items.filter((it) => (!id || it.id === id) && keep(it))
   let ok = 0
   let failed = 0
   for (const it of items) {

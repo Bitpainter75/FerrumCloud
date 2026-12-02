@@ -21,6 +21,7 @@ Die Seite **Einstellungen** gilt für die ganze Installation. Jede Änderung wir
 | **Fristen und Grenzen** | **Papierkorb aufbewahren (Tage)**, **Angemeldet bleiben (Tage)**, wie oft Ordner auf Änderungen geprüft werden, **Änderungen sofort erkennen**, **Größte Datei beim Hochladen (MB)**, **Versionen je Seite** |
 | **Dokumente und Texterkennung** | **Texterkennung** an oder aus, **Sprachen der Texterkennung**, wie oft Eingänge und Postfächer geprüft werden, Größe gesendeter Anhänge, **Standardordner fürs Ablegen** |
 | **Sicherheit** | **Zweiter Faktor für alle**, **Kürzestes Kennwort (Zeichen)**, **Freigabelinks erlauben**, **Längste Gültigkeit von Freigabelinks (Tage)** |
+| **Neue Konten** | **Bereiche für neue Konten**: welche Bereiche ein neu angelegtes Konto eingeschaltet bekommt (siehe [Bereiche des Kontos](#bereiche-des-kontos)) |
 | **Datenbank-Schnappschuss** | **Ordner für Schnappschüsse** und **Schnappschüsse aufbewahren (Tage)** |
 | **Lesezeichen** | **Titel und Symbol auch aus dem Heimnetz holen** |
 | **Beobachten** | **Abstand neuer Beobachtungen (Minuten)**, **Größte Release-Datei (MB)**, **Seiten auch im Heimnetz beobachten** |
@@ -47,6 +48,21 @@ Unter **Konten** legst du mit **Neuer Benutzer** ein Konto an: Benutzername und 
 Beim Löschen fragt FerrumCloud, was mit dem persönlichen Bereich geschehen soll. **Dateien behalten** (die Vorgabe) macht daraus einen gemeinsamen Bereich "Ehemals ...", den zunächst nur Administratoren sehen. **Dateien endgültig löschen** entfernt ihn; dafür musst du den Benutzernamen zur Bestätigung eintippen.
 
 Unter **Gruppen** fasst du Konten zusammen, etwa "Familie". Rechte und Freigaben kannst du dann an die ganze Gruppe vergeben. Neue Mitglieder bekommen sie sofort.
+
+### Bereiche des Kontos
+
+![Bereiche eines Kontos](images/account-sections.png)
+
+Mit **Bereiche des Kontos** neben einem Konto (auch deinem eigenen) legst du fest, welche Teile von FerrumCloud es nutzen kann: Übersicht, Ablage, Dokumente, Wiki, Bücher, Musik, Lesezeichen, Beobachten, Mail, Kontakte, Kalender und Passwörter. Jeder Schalter gilt sofort. Neue Konten bekommen, was unter **Einstellungen** im Abschnitt **Neue Konten** bei **Bereiche für neue Konten** eingeschaltet ist; in der Vorgabe ist alles an.
+
+- Abgeschaltete Bereiche verschwinden aus der Symbolleiste, der unteren Leiste und der Schublade, aus der Übersicht, der Suche über alles und den Kontextmenüs. Ruft das Konto eine Adresse davon auf, sieht es den Hinweis "Nicht freigeschaltet".
+- Der Server sperrt sie ebenso, auch für die Programme auf Handy und Rechner: Kontakte und Kalender über DAVx5, iOS oder Thunderbird und der Lesezeichen-Abgleich mit Floccus antworten nicht mehr.
+- **Dokumente**, **Wiki** und **Bücher** brauchen die **Ablage**. Ist sie aus, sind sie ausgegraut und gelten als aus. **Musik** zeigt ohne Ablage nur Lyrion. Ohne Ablage gelten Freigabelinks des Kontos als abgelaufen, ohne Wiki seine veröffentlichten Seiten; die Startseite ist dann die Übersicht oder der erste freigeschaltete Bereich.
+- Postfächer lassen sich verwalten, solange **Mail** oder **Dokumente** an ist. Ohne Mail gibt es keinen Mail-Client, ohne Dokumente keinen Mailabruf in die Eingänge.
+- Was im Hintergrund für das Konto läuft, ruht: Beobachtungen werden nicht geprüft, Postfächer nicht in die Eingänge abgerufen, Erinnerungen und Geburtstage aus dem Kalender nicht gemeldet.
+- Daten werden nie gelöscht. Schaltest du einen Bereich wieder ein, ist alles wieder da.
+
+Einstellungen, Konten, System, Backup, Bereiche der Ablage und Auf Server übertragen bleiben Administratoren immer erhalten, auch wenn du deine eigenen Bereiche abschaltest. Ebenso bleiben die Seiten des eigenen Kontos (Erscheinungsbild, Kennwort, Geräte) für jedes Konto erreichbar.
 
 ## Bereiche und Zugriff
 

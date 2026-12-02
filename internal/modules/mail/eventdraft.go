@@ -28,7 +28,7 @@ type mailEventsFinder interface {
 func (m *Module) eventsForMail(ctx context.Context, u auth.User, messageID string) []calendar.MailEventRef {
 	out := []calendar.MailEventRef{}
 	f, ok := m.calendar.(mailEventsFinder)
-	if !ok || messageID == "" {
+	if !ok || messageID == "" || !u.SectionOn(auth.SectionCalendar) {
 		return out
 	}
 	if list, err := f.EventsForMail(ctx, u, messageID); err == nil && list != nil {

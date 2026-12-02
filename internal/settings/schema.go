@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 )
 
 // Typen von Einstellungen.
@@ -51,10 +53,11 @@ const (
 	SectionBookmarks = "bookmarks"
 	SectionWatch     = "watch"
 	SectionDiag      = "diag"
+	SectionAccounts  = "accounts"
 )
 
 // Sections ist die Reihenfolge der Abschnitte.
-var Sections = []string{SectionGeneral, SectionLimits, SectionDocuments, SectionSecurity, SectionBackup, SectionBookmarks, SectionWatch, SectionDiag}
+var Sections = []string{SectionGeneral, SectionLimits, SectionDocuments, SectionSecurity, SectionAccounts, SectionBackup, SectionBookmarks, SectionWatch, SectionDiag}
 
 // Schlüssel. Für die Datenbank-Schnappschüsse stimmen sie mit dbsnapshot.go überein.
 const (
@@ -89,6 +92,9 @@ const (
 	DiagEnabled       = Prefix + "diag.enabled"
 	DiagLevel         = Prefix + "diag.level"
 	DiagKeepDays      = Prefix + "diag.keepDays"
+	// DefaultSections: Bereiche, die neue Konten beim Anlegen eingeschaltet bekommen
+	// (auth.Sections); was fehlt, ist für das neue Konto abgeschaltet.
+	DefaultSections = Prefix + "accounts.defaultSections"
 )
 
 // OCRLanguageChoices sind die Sprachen, die der Dialog anbietet (sofern Tesseract sie kennt).
@@ -165,6 +171,8 @@ var Schema = []Def{
 	{Key: MinPasswordLength, Section: SectionSecurity, Type: TypeInt, Default: "8", Min: 8, Max: 128},
 	{Key: SharesEnabled, Section: SectionSecurity, Type: TypeBool, Default: "true"},
 	{Key: ShareMaxDays, Section: SectionSecurity, Type: TypeInt, Default: "0", Min: 0, Max: 3650},
+
+	{Key: DefaultSections, Section: SectionAccounts, Type: TypeMulti, Default: strings.Join(auth.Sections, "+"), Options: auth.Sections},
 
 	{Key: BackupArea, Section: SectionBackup, Type: TypeArea, Default: "0"},
 	{Key: BackupPath, Section: SectionBackup, Type: TypeString, Default: "", validate: validateRelPath},
@@ -444,4 +452,10 @@ func ParseTesseractLanguages(out string) []string {
 		langs = append(langs, line)
 	}
 	return langs
+}
+
+// NewAccountDisabledSections sind die Bereiche, die ein neues Konto abgeschaltet bekommt
+// (Umkehr von DefaultSections).
+func (s *Store) NewAccountDisabledSections(ctx context.Context) []string {
+	return auth.DisabledFromEnabled(strings.Split(s.Value(ctx, DefaultSections), "+"))
 }

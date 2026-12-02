@@ -56,6 +56,10 @@
 <td><strong>Second factor for everyone</strong>, <strong>Shortest password (characters)</strong>, <strong>Allow share links</strong>, <strong>Longest validity of share links (days)</strong></td>
 </tr>
 <tr>
+<td><strong>New accounts</strong></td>
+<td><strong>Sections for new accounts</strong>: which sections a newly created account gets switched on (see <a href="#account-sections">Account sections</a>)</td>
+</tr>
+<tr>
 <td><strong>Database snapshot</strong></td>
 <td><strong>Folder for snapshots</strong> and <strong>Keep snapshots for (days)</strong></td>
 </tr>
@@ -88,6 +92,17 @@
 </ul>
 <p>When deleting, FerrumCloud asks what should happen to the personal area. <strong>Keep the files</strong> (the default) turns it into a shared area &quot;Ehemals ...&quot; that only administrators see at first. <strong>Delete the files for good</strong> removes it; for that you have to type the username to confirm.</p>
 <p>Under <strong>Groups</strong> you bundle accounts, such as &quot;Family&quot;. You can then give permissions and shares to the whole group. New members get them immediately.</p>
+<h3 id="account-sections">Account sections</h3>
+<p><strong>Account sections</strong> next to an account (yours as well) decides which parts of FerrumCloud it can use: Overview, Files, Documents, Wiki, Books, Music, Bookmarks, Watch, Mail, Contacts, Calendar and Passwords. Every switch applies immediately. New accounts get whatever is switched on under <strong>Settings</strong> in the section <strong>New accounts</strong> at <strong>Sections for new accounts</strong>; by default everything is on.</p>
+<ul>
+<li>Disabled sections disappear from the icon bar, the bottom bar and the drawer, from the overview, the search across everything and the context menus. If the account opens one of their addresses, it sees the notice &quot;Not enabled&quot;.</li>
+<li>The server blocks them as well, including the apps on phones and computers: contacts and calendars via DAVx5, iOS or Thunderbird and the bookmark sync with Floccus stop answering.</li>
+<li><strong>Documents</strong>, <strong>Wiki</strong> and <strong>Books</strong> need <strong>Files</strong>. If it is off, they are greyed out and count as off. Without Files, <strong>Music</strong> only shows Lyrion. Without Files the account&#39;s share links behave as expired, without Wiki its published sites; the start page is then the overview or the first enabled section.</li>
+<li>Mailboxes can be managed as long as <strong>Mail</strong> or <strong>Documents</strong> is on. Without Mail there is no mail client, without Documents no fetching of mail into the inboxes.</li>
+<li>Background work for the account rests: watches are not checked, mailboxes are not fetched into the inboxes, calendar reminders and birthdays are not announced.</li>
+<li>Data is never deleted. Switch a section back on and everything is there again.</li>
+</ul>
+<p>Settings, accounts, system, backup, storage areas and deploy to server always stay with administrators, even if you switch off your own sections. Likewise the pages of your own account (appearance, password, devices) stay available to every account.</p>
 <h2 id="areas-and-access">Areas and access</h2>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/areas.png" alt="The areas page">
 
@@ -250,7 +265,7 @@ sudo find /var/www/site -type d -exec chmod g+s {} +
 <div class="pager"><a class="pn prev" href="12-mobile.html"><span>Previous</span><b>On the go</b></a><a class="pn next" href="14-shortcuts.html"><span>Next</span><b>Keyboard shortcuts</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#settings">Settings</a></li><li class="sub"><a href="#the-database-snapshot">The database snapshot</a></li><li><a href="#accounts-and-groups">Accounts and groups</a></li><li><a href="#areas-and-access">Areas and access</a></li><li><a href="#assigning-library-folders">Assigning library folders</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#setting-up-in-three-steps">Setting up in three steps</a></li><li class="sub"><a href="#a-plan">A plan</a></li><li class="sub"><a href="#checking">Checking</a></li><li class="sub"><a href="#restoring">Restoring</a></li><li class="sub"><a href="#what-has-changed">What has changed?</a></li><li class="sub"><a href="#restoring-without-ferrumcloud">Restoring without FerrumCloud</a></li><li><a href="#transfer-to-server">Transfer to server</a></li><li class="sub"><a href="#setting-up-a-target">Setting up a target</a></li><li class="sub"><a href="#preview-and-transfer">Preview and transfer</a></li><li class="sub"><a href="#write-access-on-the-server">Write access on the server</a></li><li><a href="#connections">Connections</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#diagnostics">Diagnostics</a></li><li><a href="#emergency-access">Emergency access</a></li><li><a href="#about-ferrumcloud">About FerrumCloud</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#settings">Settings</a></li><li class="sub"><a href="#the-database-snapshot">The database snapshot</a></li><li><a href="#accounts-and-groups">Accounts and groups</a></li><li class="sub"><a href="#account-sections">Account sections</a></li><li><a href="#areas-and-access">Areas and access</a></li><li><a href="#assigning-library-folders">Assigning library folders</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#setting-up-in-three-steps">Setting up in three steps</a></li><li class="sub"><a href="#a-plan">A plan</a></li><li class="sub"><a href="#checking">Checking</a></li><li class="sub"><a href="#restoring">Restoring</a></li><li class="sub"><a href="#what-has-changed">What has changed?</a></li><li class="sub"><a href="#restoring-without-ferrumcloud">Restoring without FerrumCloud</a></li><li><a href="#transfer-to-server">Transfer to server</a></li><li class="sub"><a href="#setting-up-a-target">Setting up a target</a></li><li class="sub"><a href="#preview-and-transfer">Preview and transfer</a></li><li class="sub"><a href="#write-access-on-the-server">Write access on the server</a></li><li><a href="#connections">Connections</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#diagnostics">Diagnostics</a></li><li><a href="#emergency-access">Emergency access</a></li><li><a href="#about-ferrumcloud">About FerrumCloud</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

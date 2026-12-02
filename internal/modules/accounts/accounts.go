@@ -32,7 +32,13 @@ type Module struct {
 	vaultUsers func(context.Context) (map[int64]bool, error)
 	// vaultReset löscht den Tresor eines Kontos samt allem, was dazu gehört.
 	vaultReset func(context.Context, int64) (bool, error)
+	// defaultDisabled liefert die Bereiche, die ein neues Konto abgeschaltet bekommt
+	// (Einstellung der Installation); ohne sie ist alles an.
+	defaultDisabled func(context.Context) []string
 }
+
+// SetDefaultSections setzt die Quelle der Bereiche, die neue Konten abgeschaltet bekommen.
+func (m *Module) SetDefaultSections(f func(context.Context) []string) { m.defaultDisabled = f }
 
 // SetVaultUsers verbindet das Modul mit dem Passwort-Tresor.
 func (m *Module) SetVaultUsers(f func(context.Context) (map[int64]bool, error)) { m.vaultUsers = f }
@@ -82,6 +88,10 @@ type userResponse struct {
 	// nicht mehr, nur noch der Wiederherstellungsschlüssel. VaultLocked: das ist schon so.
 	HasVault    bool `json:"hasVault"`
 	VaultLocked bool `json:"vaultLocked"`
+	// DisabledSections: abgeschaltete Bereiche; EnabledSections: wirksam eingeschaltete
+	// (Abhängigkeiten eingerechnet).
+	DisabledSections []string `json:"disabledSections"`
+	EnabledSections  []string `json:"enabledSections"`
 }
 
 type groupResponse struct {
@@ -113,6 +123,8 @@ func (m *Module) Routes() http.Handler {
 	handle("POST /users/{id}/admin", m.setAdmin)
 	handle("POST /users/{id}/totp-reset", m.resetTOTP)
 	handle("POST /users/{id}/vault-reset", m.resetVault)
+	handle("GET /users/{id}/sections", m.getSections)
+	handle("PUT /users/{id}/sections", m.setSections)
 	handle("GET /groups", m.listGroups)
 	handle("POST /groups", m.createGroup)
 	handle("DELETE /groups/{id}", m.deleteGroup)
@@ -173,6 +185,17 @@ func (m *Module) createUser(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		m.userError(w, "create user", err)
 		return
+	}
+	// Vorgabe der Installation für neue Konten; das Konto steht schon, ein Fehler hier lässt
+	// es mit allen Bereichen stehen und meldet sich im Log.
+	if m.defaultDisabled != nil {
+		if off := m.defaultDisabled(r.Context()); len(off) > 0 {
+			if list, err := m.users.SetDisabledSections(r.Context(), u.ID, off); err != nil {
+				m.log.Error("default sections for new user", "user", u.ID, "error", err)
+			} else {
+				u.DisabledSections = list
+			}
+		}
 	}
 	writeJSON(w, http.StatusCreated, toUser(u, nil))
 }
@@ -388,7 +411,74 @@ func toUser(u auth.User, groupIDs []int64) userResponse {
 	if groupIDs == nil {
 		groupIDs = []int64{}
 	}
-	return userResponse{ID: u.ID, Username: u.Username, IsAdmin: u.IsAdmin, TOTPEnabled: u.TOTPEnabled, CreatedAt: u.CreatedAt, GroupIDs: groupIDs}
+	disabled := u.DisabledSections
+	if disabled == nil {
+		disabled = []string{}
+	}
+	return userResponse{ID: u.ID, Username: u.Username, IsAdmin: u.IsAdmin, TOTPEnabled: u.TOTPEnabled, CreatedAt: u.CreatedAt, GroupIDs: groupIDs,
+		DisabledSections: disabled, EnabledSections: u.EnabledSections()}
+}
+
+type sectionsResponse struct {
+	Sections []string            `json:"sections"`
+	Needs    map[string][]string `json:"needs"`
+	Disabled []string            `json:"disabled"`
+	Enabled  []string            `json:"enabled"`
+}
+
+func sectionsOf(u auth.User) sectionsResponse {
+	disabled := u.DisabledSections
+	if disabled == nil {
+		disabled = []string{}
+	}
+	return sectionsResponse{Sections: auth.Sections, Needs: auth.SectionNeeds, Disabled: disabled, Enabled: u.EnabledSections()}
+}
+
+// getSections liefert die Bereiche eines Kontos (auch des eigenen).
+func (m *Module) getSections(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	u, err := m.users.ByID(r.Context(), id)
+	if err != nil {
+		m.userError(w, "get sections", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sectionsOf(u))
+}
+
+// setSections ersetzt die abgeschalteten Bereiche eines Kontos ({disabled: [...]}). Daten
+// werden dabei nie gelöscht. Verwaltung (Einstellungen, Konten, System, Backup) ist kein
+// Bereich und bleibt Administratoren immer, auch dem eigenen Konto.
+func (m *Module) setSections(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Disabled []string `json:"disabled"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if req.Disabled == nil {
+		req.Disabled = []string{}
+	}
+	if _, err := m.users.SetDisabledSections(r.Context(), id, req.Disabled); err != nil {
+		if errors.Is(err, auth.ErrInvalidSections) {
+			writeError(w, http.StatusBadRequest, "invalid_sections")
+			return
+		}
+		m.userError(w, "set sections", err)
+		return
+	}
+	u, err := m.users.ByID(r.Context(), id)
+	if err != nil {
+		m.userError(w, "get sections", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sectionsOf(u))
 }
 
 func toGroup(g auth.Group) groupResponse {

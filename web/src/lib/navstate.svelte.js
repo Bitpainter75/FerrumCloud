@@ -9,8 +9,22 @@ import { unreadCounts } from './mailclient.js'
 import { getSummary } from './watch.js'
 import { sectionVisits, sinceQuery } from './navseen.js'
 import { refreshWikis, wikiData } from './wikistore.svelte.js'
+import { sectionOn } from './sections.js'
 
-export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0 } })
+// sections: die für das Konto eingeschalteten Bereiche aus GET /api/me (lib/sections.js); null,
+// solange unbekannt (dann gilt alles als an).
+export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0 }, sections: null })
+
+// hasSection: ist der Bereich für das Konto an? Reaktiv, weil es nav.sections liest.
+export function hasSection(id) {
+  return sectionOn(nav.sections, id)
+}
+
+// setSections übernimmt die Bereiche aus GET /api/me (beim Start und nach dem Ändern des eigenen
+// Kontos in der Kontenverwaltung).
+export function setSections(list) {
+  nav.sections = Array.isArray(list) ? list : null
+}
 
 const REFRESH_MS = 60_000
 let loadedAt = 0
@@ -24,16 +38,17 @@ async function loadCounts() {
   if (seen) nav.seen = seen
   const since = nav.seen || {}
   const gen = visitGen
+  // Zahlen nur für eingeschaltete Bereiche; abgeschaltete fragen gar nicht erst (403).
   const [mail, watch, docs] = await Promise.all([
-    unreadCounts(since.mail).then(
+    !hasSection('mail') ? null : unreadCounts(since.mail).then(
       (u) => ({ unseen: u?.total || 0, accounts: u?.accounts?.length || 0, fresh: u?.fresh || 0 }),
       (err) => (err?.status === 404 ? null : { unseen: 0, accounts: 0, fresh: 0 }),
     ),
-    getSummary(since.watch).then(
+    !hasSection('watch') ? null : getSummary(since.watch).then(
       (s) => ({ unseen: s?.unseen || 0, errors: s?.errors || 0, fresh: s?.fresh || 0 }),
       (err) => (err?.status === 404 ? null : { unseen: 0, errors: 0, fresh: 0 }),
     ),
-    since.docs
+    since.docs && hasSection('docs')
       ? get(sinceQuery('/m/files/docs/fresh', since.docs)).then(
           (r) => r?.count || 0,
           () => 0,
@@ -84,7 +99,7 @@ export function ensureNav(force = false) {
         const mods = await get('/modules').catch(() => null)
         nav.modules = Array.isArray(mods) ? mods.map((m) => m.id) : null
       }
-      await Promise.all([loadCounts(), wikiData.loaded && !force ? null : refreshWikis()])
+      await Promise.all([loadCounts(), (wikiData.loaded && !force) || !hasSection('wiki') ? null : refreshWikis()])
       loadedAt = Date.now()
     } finally {
       pending = null

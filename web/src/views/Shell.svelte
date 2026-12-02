@@ -32,6 +32,11 @@
   import PlayerHost from './music/PlayerHost.svelte'
   import WikiPage from './wiki/WikiPage.svelte'
   import { backupPages, backupPath, pageOf } from '../lib/backup.js'
+  import SectionOff from './SectionOff.svelte'
+  import { routeSection, startPath } from '../lib/sections.js'
+  import { railEntries } from '../lib/appnav.js'
+  import { nav, hasSection } from '../lib/navstate.svelte.js'
+  import { wikiData } from '../lib/wikistore.svelte.js'
 
   let { me, onLogout } = $props()
   let modules = $state([])
@@ -68,6 +73,20 @@
   // mit eigenem Eintrag in der Leiste.
   let connectionsPage = $derived(active?.id === 'deploy' && (current.rest || '').split('?')[0] === 'connections')
 
+  // Bereiche je Konto: eine Adresse eines abgeschalteten Bereichs zeigt einen ruhigen Hinweis.
+  // Ist die Ablage aus, führt die Startseite (/) auf die Übersicht oder den ersten
+  // freigeschalteten Bereich; ist gar nichts frei, steht dort der Hinweis ohne Bereich.
+  let needed = $derived(routeSection(current))
+  let start = $derived(startPath(railEntries(nav.modules, wikiData.list, nav.sections), nav.sections))
+  let homeElsewhere = $derived(current.view === 'home' && !hasSection('files'))
+  let blocked = $derived(!!needed && !hasSection(needed) && !homeElsewhere)
+  $effect(() => {
+    if (homeElsewhere && start && start !== '/') {
+      history.replaceState(history.state, '', start)
+      navigate(start)
+    }
+  })
+
   function label(m) {
     const key = 'module.' + m.id
     const text = t(key)
@@ -80,7 +99,11 @@
   }
 </script>
 
-{#if current.view === 'overview'}
+{#if homeElsewhere}
+  {#if !start}<SectionOff {me} {onLogout} />{/if}
+{:else if blocked}
+  <SectionOff {me} {onLogout} section={needed} start={start === location.pathname ? '' : start} />
+{:else if current.view === 'overview'}
   <Overview {me} {onLogout} sub={current.sub || ''} />
 {:else if current.view === 'account'}
   <Account {me} {onLogout} page={current.page} />
@@ -154,8 +177,8 @@
   </AppFrame>
 {/if}
 
-<!-- Der Player lebt über allen Seiten und läuft beim Blättern weiter. -->
-<PlayerHost />
+<!-- Der Player lebt über allen Seiten und läuft beim Blättern weiter (nur mit Musik). -->
+{#if hasSection('music')}<PlayerHost />{/if}
 
 <style>
   .nav {

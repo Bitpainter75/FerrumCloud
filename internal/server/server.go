@@ -136,7 +136,8 @@ func (s *Server) Handler() http.Handler {
 	for _, m := range s.o.Modules.All() {
 		info := m.Info()
 		prefix := "/api/m/" + info.ID
-		h := http.StripPrefix(prefix, m.Routes())
+		// Bereiche je Konto (sections.go) vor dem Modul prüfen.
+		h := http.StripPrefix(prefix, requireSections(info.ID, m.Routes()))
 		if info.AdminOnly {
 			h = requireAdmin(h)
 		}

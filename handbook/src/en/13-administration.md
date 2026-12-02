@@ -21,6 +21,7 @@ The **Settings** page applies to the whole installation. Every change takes effe
 | **Times and limits** | **Keep the trash for (days)**, **Stay signed in for (days)**, how often folders are checked for changes, **Notice changes right away**, **Largest file to upload (MB)**, **Versions kept per page** |
 | **Documents and text recognition** | **Text recognition** on or off, **Languages for text recognition**, how often inboxes and mailboxes are checked, the size of sent attachments, **Default folder for filing** |
 | **Security** | **Second factor for everyone**, **Shortest password (characters)**, **Allow share links**, **Longest validity of share links (days)** |
+| **New accounts** | **Sections for new accounts**: which sections a newly created account gets switched on (see [Account sections](#account-sections)) |
 | **Database snapshot** | **Folder for snapshots** and **Keep snapshots for (days)** |
 | **Bookmarks** | **Fetch title and icon from the home network too** |
 | **Watch** | **Interval for new watches (minutes)**, **Largest release file (MB)**, **Watch pages in the home network too** |
@@ -47,6 +48,21 @@ Under **Accounts**, **New user** creates an account: username and password. For 
 When deleting, FerrumCloud asks what should happen to the personal area. **Keep the files** (the default) turns it into a shared area "Ehemals ..." that only administrators see at first. **Delete the files for good** removes it; for that you have to type the username to confirm.
 
 Under **Groups** you bundle accounts, such as "Family". You can then give permissions and shares to the whole group. New members get them immediately.
+
+### Account sections
+
+![Sections of an account](images/account-sections.png)
+
+**Account sections** next to an account (yours as well) decides which parts of FerrumCloud it can use: Overview, Files, Documents, Wiki, Books, Music, Bookmarks, Watch, Mail, Contacts, Calendar and Passwords. Every switch applies immediately. New accounts get whatever is switched on under **Settings** in the section **New accounts** at **Sections for new accounts**; by default everything is on.
+
+- Disabled sections disappear from the icon bar, the bottom bar and the drawer, from the overview, the search across everything and the context menus. If the account opens one of their addresses, it sees the notice "Not enabled".
+- The server blocks them as well, including the apps on phones and computers: contacts and calendars via DAVx5, iOS or Thunderbird and the bookmark sync with Floccus stop answering.
+- **Documents**, **Wiki** and **Books** need **Files**. If it is off, they are greyed out and count as off. Without Files, **Music** only shows Lyrion. Without Files the account's share links behave as expired, without Wiki its published sites; the start page is then the overview or the first enabled section.
+- Mailboxes can be managed as long as **Mail** or **Documents** is on. Without Mail there is no mail client, without Documents no fetching of mail into the inboxes.
+- Background work for the account rests: watches are not checked, mailboxes are not fetched into the inboxes, calendar reminders and birthdays are not announced.
+- Data is never deleted. Switch a section back on and everything is there again.
+
+Settings, accounts, system, backup, storage areas and deploy to server always stay with administrators, even if you switch off your own sections. Likewise the pages of your own account (appearance, password, devices) stay available to every account.
 
 ## Areas and access
 

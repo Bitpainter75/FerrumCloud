@@ -5,6 +5,7 @@
   // Offline, Link teilen (Recht Bearbeiten) und Per Mail senden (Postfach mit SMTP). Alles über die Nummer des Dokuments (/docs/{id}/...), weil ein Recht nur an einer
   // Kategorie kein Ordnerrecht gibt. Bei mehreren eine knappe Zusammenfassung. Aufbau und Lage
   // wie die Detailleiste der Ablage (files/Details.svelte), eigene Breite "doc-details".
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import Icon from '../Icon.svelte'
   import Resizer from '../Resizer.svelte'
   import DocMeta from './DocMeta.svelte'
@@ -121,7 +122,7 @@
 
       <div class="more">
         <button onclick={() => ongoto?.(doc.areaId, parentPath(doc.path))}><Icon name="folder" size={16} />{t('files.showInFolder')}</button>
-        <button onclick={() => navigate(calendarLink({ doc: { area: doc.areaId, path: doc.path } }))}><Icon name="calendar" size={16} />{t('calendar.fromDocument')}</button>
+        {#if hasSection('calendar')}<button onclick={() => navigate(calendarLink({ doc: { area: doc.areaId, path: doc.path } }))}><Icon name="calendar" size={16} />{t('calendar.fromDocument')}</button>{/if}
         {#if offline.supported && doc.id}
           <button class:on={offlineOn} disabled={!!offline.job} onclick={toggleOffline}><Icon name="download" size={16} />{offlineOn ? t('offline.unmark') : t('offline.mark')}</button>
         {/if}

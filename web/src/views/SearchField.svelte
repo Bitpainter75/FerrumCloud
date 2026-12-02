@@ -8,6 +8,7 @@
   import { t } from '../lib/i18n.js'
   import { navigate, route } from '../lib/router.svelte.js'
   import { globalSearch, submitSearch } from '../lib/searchstore.svelte.js'
+  import { hasSection } from '../lib/navstate.svelte.js'
 
   let { onsubmit = null, primary = false } = $props()
 
@@ -30,8 +31,13 @@
       section.onquery('')
     } else if (e.key === 'Enter' && !onFiles && globalSearch.query.trim()) {
       e.preventDefault()
-      navigate('/')
-      submitSearch(globalSearch.query)
+      // Ohne Ablage (Bereiche je Konto) sucht die Übersicht über alles, sonst gibt es kein Ziel.
+      if (hasSection('files')) {
+        navigate('/')
+        submitSearch(globalSearch.query)
+      } else if (hasSection('overview') && route.current.view !== 'overview') {
+        navigate('/overview')
+      }
       onsubmit?.()
     } else if (e.key === 'Enter' && onFiles) {
       onsubmit?.()

@@ -1,4 +1,5 @@
 <script>
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import { imgready } from '../../lib/imgready.js'
   // Detailleiste rechts: Vorschau, Angaben zur Datei und bei Fotos die Aufnahmedaten.
   import Icon from '../Icon.svelte'
@@ -118,11 +119,11 @@
       {#if info}<dt>{t('files.yourRights')}</dt><dd>{t('files.levelName.' + info.level)}</dd>{/if}
     </dl>
 
-    {#if !item.isDir}
+    {#if !item.isDir && hasSection('docs')}
       {#key item.area + ':' + item.path}<DocMeta area={item.area} path={item.path} {isAdmin} />{/key}
     {/if}
 
-    {#if !item.isDir}
+    {#if !item.isDir && hasSection('calendar')}
       <button class="offline-btn" onclick={() => navigate(calendarLink({ doc: { area: item.area, path: item.path } }))}>
         <Icon name="calendar" size={16} />{t('calendar.fromDocument')}
       </button>

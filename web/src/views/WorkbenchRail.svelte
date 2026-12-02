@@ -29,7 +29,7 @@
   })
   onDestroy(() => clearInterval(timer))
 
-  let entries = $derived(railEntries(nav.modules, wikiData.list))
+  let entries = $derived(railEntries(nav.modules, wikiData.list, nav.sections))
   let active = $derived(railActive(activeNav(route.current)))
   let currentWiki = $derived(activeNav(route.current))
 

@@ -19,6 +19,7 @@
   import CustomizePage from '../overview/CustomizePage.svelte'
   import PageBar from '../PageBar.svelte'
   import { navigate } from '../../lib/router.svelte.js'
+  import { nav } from '../../lib/navstate.svelte.js'
   import { get } from '../../lib/api.js'
   import { t } from '../../lib/i18n.js'
   import { availableTiles, visibleTiles, arrangeColumns } from '../../lib/overview.js'
@@ -45,7 +46,8 @@
   let drawer = $state(false)
   let customizing = $derived(sub === 'customize')
 
-  let available = $derived(availableTiles(!!me?.isAdmin, modules))
+  // Kacheln abgeschalteter Bereiche (Bereiche je Konto) fallen weg.
+  let available = $derived(availableTiles(!!me?.isAdmin, modules, nav.sections))
   let shown = $derived(visibleTiles(me?.dashboard, available))
 
   // Spalten wie eine Pinnwand: Breite messen, Zahl der Spalten daraus, Kacheln der Reihe nach

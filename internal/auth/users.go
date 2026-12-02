@@ -49,6 +49,8 @@ type User struct {
 	AccentStrength int
 	// Dashboard ist die Anordnung der Kacheln in der Übersicht als JSON; leer heißt Vorgabe.
 	Dashboard string
+	// DisabledSections sind die für dieses Konto abgeschalteten Bereiche (sections.go).
+	DisabledSections []string
 }
 
 // TOTPRequired: das Konto muss erst einen zweiten Faktor einrichten, bevor es mehr darf als
@@ -67,13 +69,14 @@ type Users struct {
 func NewUsers(db *sql.DB) *Users { return &Users{db: db, now: time.Now} }
 
 const userColumns = `id, username, password_hash, is_admin, totp_secret, totp_pending,
-	totp_enabled, totp_last_counter, created_at, language, theme, accent, accent_strength, dashboard`
+	totp_enabled, totp_last_counter, created_at, language, theme, accent, accent_strength, dashboard, disabled_sections`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	var u User
 	var created int64
+	var disabled string
 	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.IsAdmin, &u.TOTPSecret, &u.TOTPPending,
-		&u.TOTPEnabled, &u.TOTPLastCounter, &created, &u.Language, &u.Theme, &u.Accent, &u.AccentStrength, &u.Dashboard)
+		&u.TOTPEnabled, &u.TOTPLastCounter, &created, &u.Language, &u.Theme, &u.Accent, &u.AccentStrength, &u.Dashboard, &disabled)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -81,6 +84,7 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 		return User{}, err
 	}
 	u.CreatedAt = time.Unix(created, 0)
+	u.DisabledSections = ParseDisabledSections(disabled)
 	return u, nil
 }
 

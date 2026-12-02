@@ -2,6 +2,7 @@
 // (Ansicht Dokumente, Detailleiste, linke Leiste). Einmal geladen, nach Änderungen neu geholt.
 import { listTags, listCorrespondents, listInboxes, createTag, createCorrespondent, nextTagColor, docFacets, listStoragePaths, listDocTypes, createDocType } from './docs.js'
 import { listViews } from './docviews.js'
+import { hasSection } from './navstate.svelte.js'
 
 // facets: Zahl der lesbaren Dokumente je Schlagwort, Korrespondent und Dokumententyp ({tags:
 // {id: n}, correspondents: {id: n}, types: {id: n}}) für die linke Leiste.
@@ -31,6 +32,11 @@ let pending = null
 // Server ohne Sicht Dokumente) lassen die Listen leer, ohne die Oberfläche zu stören.
 export function loadDocData() {
   if (pending) return pending
+  // Ohne Sicht Dokumente (Bereiche je Konto) bleibt alles leer; der Server sperrt die Wege.
+  if (!hasSection('docs')) {
+    docData.loaded = true
+    return Promise.resolve()
+  }
   pending = Promise.all([
     listTags().catch(() => []),
     listCorrespondents().catch(() => []),
@@ -58,11 +64,13 @@ export function ensureDocData() {
 }
 
 export async function reloadInboxes() {
+  if (!hasSection('docs')) return
   docData.inboxes = await listInboxes().catch(() => docData.inboxes)
 }
 
 // reloadFacets holt die Zahlen für die linke Leiste neu (nach Änderungen an Dokumenten).
 export async function reloadFacets() {
+  if (!hasSection('docs')) return
   const f = await docFacets().catch(() => null)
   if (f) docData.facets = facetsOf(f)
 }

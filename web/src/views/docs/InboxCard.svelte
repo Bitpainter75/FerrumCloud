@@ -1,4 +1,5 @@
 <script>
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import { imgready } from '../../lib/imgready.js'
   // Ein Dokument im Eingang: Vorschaubild, daneben der Vorschlag aus Regeln und Datumserkennung,
   // alles direkt änderbar. "Ablegen" übernimmt die Angaben und verschiebt die Datei in den
@@ -212,7 +213,7 @@
     {#if error}<p class="error small">{error}</p>{/if}
     <div class="actions">
       {#if pdfOk && canWrite && isPdf(doc.path)}<button onclick={() => (editingPages = true)}><Icon name="pages" size={16} /> {t('pdf.edit')}</button>{/if}
-      <button onclick={() => navigate(calendarLink({ doc: { area: doc.areaId, path: doc.path } }))} title={t('calendar.fromDocument')}><Icon name="calendar" size={16} /> {t('calendar.fromDocumentShort')}</button>
+      {#if hasSection('calendar')}<button onclick={() => navigate(calendarLink({ doc: { area: doc.areaId, path: doc.path } }))} title={t('calendar.fromDocument')}><Icon name="calendar" size={16} /> {t('calendar.fromDocumentShort')}</button>{/if}
       <button onclick={() => onlater?.(doc)}>{t('docs.later')}</button>
       {#if canWrite}<button class="accent" disabled={busy || !effectiveSP} onclick={file}><Icon name="check" size={16} /> {t('docs.file')}</button>{/if}
     </div>
