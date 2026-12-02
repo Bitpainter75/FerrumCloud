@@ -776,8 +776,86 @@ func (m *Module) handleRecipients(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	// Dazu Kontakte und Gruppen aus allen lesbaren Adressbüchern (erst nach dem Schließen der
-	// Ergebnismenge: eine Verbindung).
-	writeJSON(w, http.StatusOK, m.contactSuggestions(r.Context(), u.ID, q, recent))
+	// Ergebnismenge: eine Verbindung), danach Absender empfangener Mails.
+	out := m.contactSuggestions(r.Context(), u.ID, q, recent)
+	out = appendSenders(out, m.senderSuggestions(r.Context(), u.ID, like))
+	writeJSON(w, http.StatusOK, out)
+}
+
+// senderSuggestions nennt Absender aus dem Zwischenspeicher der Kopfdaten aller eigenen
+// Postfächer mit Mail-Client (nur was schon einmal in einer Liste geladen wurde), häufige und
+// jüngste zuerst. Eigene Adressen und Absender, auf die man nicht antworten kann (noreply),
+// fallen weg.
+func (m *Module) senderSuggestions(ctx context.Context, userID int64, like string) []Address {
+	if m.accounts == nil {
+		return nil
+	}
+	accts, err := m.accounts.MailAccounts(ctx, userID)
+	if err != nil || len(accts) == 0 {
+		return nil
+	}
+	ids := make([]string, len(accts))
+	for i, a := range accts {
+		ids[i] = strconv.FormatInt(a.ID, 10)
+	}
+	rows, err := m.db.QueryContext(ctx, `SELECT lower(from_addr) AS a, max(from_name), count(*) AS n, max(sent_at) AS last
+		FROM mail_headers WHERE mailbox_id IN (`+strings.Join(ids, ",")+`) AND from_addr <> ''
+		AND (lower(from_addr) LIKE ? ESCAPE '\' OR lower(from_name) LIKE ? ESCAPE '\')
+		GROUP BY a ORDER BY n DESC, last DESC LIMIT 30`, like, like)
+	if err != nil {
+		m.log.Warn("mail recipients", "error", err)
+		return nil
+	}
+	var list []Address
+	for rows.Next() {
+		var a Address
+		var n, last int64
+		if err := rows.Scan(&a.Addr, &a.Name, &n, &last); err == nil {
+			list = append(list, a)
+		}
+	}
+	rows.Close()
+	own := map[string]bool{}
+	for _, s := range m.ownAddresses(ctx, userID) {
+		own[strings.ToLower(s)] = true
+	}
+	out := make([]Address, 0, 10)
+	for _, a := range list {
+		if own[a.Addr] || isNoReply(a.Addr) || !validAddress(a.Addr) {
+			continue
+		}
+		out = append(out, a)
+		if len(out) == 10 {
+			break
+		}
+	}
+	return out
+}
+
+// isNoReply erkennt Absender, die keine Antworten annehmen.
+func isNoReply(addr string) bool {
+	local, _, _ := strings.Cut(addr, "@")
+	local = strings.NewReplacer("-", "", "_", "", ".", "").Replace(local)
+	return strings.Contains(local, "noreply") || strings.Contains(local, "donotreply") ||
+		local == "mailerdaemon" || local == "postmaster"
+}
+
+// appendSenders hängt Absender an, die noch nicht vorgeschlagen sind.
+func appendSenders(out []recipientOut, senders []Address) []recipientOut {
+	seen := map[string]bool{}
+	for _, o := range out {
+		if o.Addr != "" {
+			seen[strings.ToLower(o.Addr)] = true
+		}
+	}
+	for _, a := range senders {
+		if seen[a.Addr] {
+			continue
+		}
+		seen[a.Addr] = true
+		out = append(out, recipientOut{Name: a.Name, Addr: a.Addr})
+	}
+	return out
 }
 
 // --- IMAP-Hilfen ---

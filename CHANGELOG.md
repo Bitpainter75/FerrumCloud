@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Mail: address suggestions in To, Cc and Bcc also include people who wrote to you (no-reply senders left out), shown as "Name <address>".
+
 ## 0.6.0
 
 - Documents: the inbox also takes HEIC, HEIF, AVIF, WebP, BMP and GIF (converted before text recognition) as well as office and text files (DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, TSV, Markdown, JSON, XML, LOG), which become documents with their text for dates, rules and search.

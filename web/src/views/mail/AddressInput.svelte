@@ -1,8 +1,9 @@
 <script>
   // Eingabe mehrerer Adressen als Chips (An, Kopie, Blindkopie). Komma, Semikolon, Enter und
   // Verlassen des Felds machen aus dem Getippten Chips; ungültige Teile bleiben rot im Feld
-  // stehen. Vorschläge kommen aus den zuletzt verwendeten Empfängern des Kontos und aus allen
-  // lesbaren Adressbüchern; eine Gruppe setzt alle Adressen ihrer Mitglieder ein.
+  // stehen. Vorschläge kommen aus den zuletzt verwendeten Empfängern des Kontos, aus allen
+  // lesbaren Adressbüchern und aus den Absendern empfangener Mails; eine Gruppe setzt alle
+  // Adressen ihrer Mitglieder ein.
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
   import { floating } from '../../lib/floating.js'
@@ -59,7 +60,7 @@
       try {
         const res = await suggestRecipients(q)
         const have = new Set(list.map((a) => a.addr.toLowerCase()))
-        suggestions = res.filter((a) => a.group || !have.has((a.addr || '').toLowerCase())).slice(0, 10)
+        suggestions = res.filter((a) => a.group || !have.has((a.addr || '').toLowerCase())).slice(0, 15)
         active = -1
       } catch {
         suggestions = []
@@ -136,7 +137,7 @@
             {#if s.group}
               <Icon name="users" size={14} /> <strong>{s.group}</strong> <span class="dim">{t('mailclient.groupMembers', { n: s.members.length })}</span>
             {:else}
-              {#if s.contact}<Icon name="contacts" size={14} /> {/if}{#if s.name}<strong>{s.name}</strong> {/if}<span class="dim">{s.addr}</span>
+              {#if s.contact}<Icon name="contacts" size={14} /> {/if}{#if s.name}<strong>{s.name}</strong> <span class="dim">&lt;{s.addr}&gt;</span>{:else}<span>{s.addr}</span>{/if}
             {/if}
           </button>
         </li>

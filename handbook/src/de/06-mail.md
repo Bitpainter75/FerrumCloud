@@ -69,7 +69,7 @@ Das Suchfeld oben sucht in Mail, sobald du dort bist. Unter **Filter** grenzt du
 
 ![Das Schreibfenster](images/mail-compose.png)
 
-- **An** nimmt Adressen als Chips auf, nach einem Klick auf **Kopie, Blindkopie** auch die Felder für Kopie und Blindkopie; trenne sie mit Komma, Semikolon oder <kbd>Enter</kbd>. Beim Tippen schlägt FerrumCloud Adressen aus deinen Kontakten und deinen zuletzt verwendeten Empfängern vor. Wählst du eine Gruppe deiner Kontakte, kommen alle ihre Mitglieder hinein.
+- **An** nimmt Adressen als Chips auf, nach einem Klick auf **Kopie, Blindkopie** auch die Felder für Kopie und Blindkopie; trenne sie mit Komma, Semikolon oder <kbd>Enter</kbd>. Beim Tippen schlägt FerrumCloud Adressen als „Name &lt;Adresse&gt;“ vor: aus deinen Kontakten, von deinen zuletzt verwendeten Empfängern und von Absendern, die dir geschrieben haben. Mit den Pfeiltasten wählst du, <kbd>Enter</kbd> übernimmt. Absender wie "noreply" schlägt es nicht vor. Wählst du eine Gruppe deiner Kontakte, kommen alle ihre Mitglieder hinein.
 - Der Text lässt sich mit der kleinen Werkzeugleiste formatieren: **Fett**, **Kursiv**, **Liste**, **Link**, **Zitat** und **Formatierung entfernen**.
 - **Anhängen** fügt Dateien von deinem Gerät hinzu, **Aus der Ablage** Dateien aus FerrumCloud, **Aus den Dokumenten** Dokumente aus der Sicht Dokumente (Suche nach Titel, mehrere auf einmal; es genügt, das Dokument lesen zu dürfen). Aus der Sicht Dokumente heraus öffnet **Per Mail senden** gleich ein neues Schreiben mit den Dokumenten als Anhang. Du kannst Dateien auch ins Fenster ziehen oder einfügen.
 - Deine Signatur steht automatisch unter der Mail.

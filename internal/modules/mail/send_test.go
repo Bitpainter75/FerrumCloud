@@ -426,3 +426,37 @@ func TestAccountsShowSendFields(t *testing.T) {
 		t.Fatalf("%+v", list)
 	}
 }
+
+func TestRecipientsIncludeSenders(t *testing.T) {
+	e := newEnv(t)
+	e.put("INBOX", mailText(1, "Eins"), mailText(2, "Zwei"),
+		"From: Kein Antworten <no-reply@shop.example>\nTo: Anna <anna@example.org>\nSubject: x\nMessage-ID: <n1@example>\nDate: Sun, 1 Nov 2026 10:00:00 +0100\n\nx\n")
+	// Die Liste füllt den Zwischenspeicher der Kopfdaten.
+	if r := e.do(1, "GET", "/accounts/10/messages?folder=INBOX", nil); r.code != 200 {
+		t.Fatalf("messages %d %s", r.code, r.body)
+	}
+	e.m.rememberRecipients(context.Background(), 1, []Address{{Addr: "info@stadtwerke.example"}})
+	var list []recipientOut
+	e.do(1, "GET", "/recipients?q=stadt", nil).decode(t, &list)
+	if len(list) != 1 || list[0].Addr != "info@stadtwerke.example" {
+		t.Fatalf("doppelt oder fehlt: %+v", list)
+	}
+	e.do(1, "GET", "/recipients?q=werke", nil).decode(t, &list)
+	if len(list) != 1 {
+		t.Fatalf("list = %+v", list)
+	}
+	e.db.Exec("DELETE FROM mail_recipients")
+	e.do(1, "GET", "/recipients?q=stadtwerke", nil).decode(t, &list)
+	if len(list) != 1 || list[0].Name != "Stadtwerke" {
+		t.Fatalf("absender = %+v", list)
+	}
+	e.do(1, "GET", "/recipients?q=reply", nil).decode(t, &list)
+	if len(list) != 0 {
+		t.Fatalf("noreply = %+v", list)
+	}
+	// Fremde Konten sehen die Absender nicht.
+	e.do(2, "GET", "/recipients?q=stadtwerke", nil).decode(t, &list)
+	if len(list) != 0 {
+		t.Fatalf("fremd = %+v", list)
+	}
+}
