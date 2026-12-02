@@ -208,6 +208,12 @@
     gap: 6px;
   }
 
+  /* In der Zeile kein Abstand unter der Beschriftung, sonst sitzt "verborgen" höher als die
+     Felder. */
+  .cf .check {
+    margin: 0;
+  }
+
   .small {
     font-size: 0.85rem;
   }

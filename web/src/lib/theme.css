@@ -314,7 +314,7 @@ label {
 
 /* Felder unter ihrer Beschriftung: Eingabe, Auswahl und mehrzeiliges Feld mit demselben Abstand,
    sonst stehen sie nebeneinander auf verschiedener Höhe. */
-label input,
+label input:not([type='checkbox']):not([type='radio']),
 label select,
 label textarea {
   margin-top: 4px;
