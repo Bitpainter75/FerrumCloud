@@ -3,6 +3,7 @@
   // Serverordner, was andere mit mir teilen, dann Meine Freigaben, Papierkorb (Bereiche und Backup
   // stehen unter Einstellungen). Darunter
   // Dokumente mit ihren Eingängen und unten der belegte Speicher.
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
   import FolderTree from './FolderTree.svelte'
@@ -91,6 +92,8 @@
   <button class="item" class:here={sharesActive} onclick={onshares}><Icon name="share" size={18} /><span>{t('share.mine')}</span></button>
   <button class="item" class:here={trashActive} onclick={ontrash}><Icon name="trash" size={18} /><span>{t('files.trash')}</span></button>
 
+  <!-- Sicht Dokumente nur, wenn der Bereich für das Konto an ist (Bereiche je Konto). -->
+  {#if hasSection('docs')}
   <div class="section">{t('docs.section')}</div>
   <button class="item" class:here={docs && !docs.inbox && !docs.view && !docs.tag && !docs.correspondent && !docs.type && !docs.manage} onclick={() => ondocs?.(null)}>
     <Icon name="file-text" size={18} /><span>{t('docs.all')}</span>
@@ -156,7 +159,7 @@
       </button>
     {/each}
   {/if}
-
+  {/if}
 
   <div class="spacer"></div>
   {#if usage && usage.total > 0}

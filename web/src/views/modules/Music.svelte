@@ -35,6 +35,7 @@
   import LyrionView from '../music/LyrionView.svelte'
   import LyrionServersDialog from '../music/LyrionServersDialog.svelte'
   import { getServers as getLyrionServers } from '../../lib/lyrion.js'
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { get } from '../../lib/api.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -286,7 +287,23 @@
   }
   onDestroy(() => clearTimeout(metaTimer))
 
+  // Ohne Ablage (Bereiche je Konto) gibt es keine Bibliothek, nur Lyrion: dann führt die Seite
+  // gleich zum ersten Lyrion-Server.
+  let library = $derived(hasSection('files'))
+
   onMount(() => {
+    if (!hasSection('files')) {
+      getLyrionServers()
+        .then((l) => {
+          lyrionServers = l || []
+          if (!lyrion && lyrionServers.length) {
+            history.replaceState(history.state, '', '/music?lyrion=' + lyrionServers[0].id)
+            navigate('/music?lyrion=' + lyrionServers[0].id)
+          }
+        })
+        .catch(() => {})
+      return
+    }
     pollMeta()
     loadLists()
     getRoots()
@@ -315,7 +332,7 @@
     lyrion = Number(p.get('lyrion')) || 0
     lyrionAlbum = p.get('lalbum') || ''
     lyrionArtist = p.get('artist') && lyrion ? p.get('artist') : ''
-    if (lyrion) return
+    if (lyrion || !hasSection('files')) return
     tab = p.get('tab') || (p.get('list') ? 'lists' : 'albums')
     artist = p.get('artist') || ''
     genre = p.get('genre') || ''
@@ -651,6 +668,7 @@
 <AppFrame {me} {onLogout} bind:drawer>
   {#snippet sidebar()}
     <nav class="side">
+      {#if library}
       <div class="section">{t('music.title')}</div>
       {#each [['albums', 'disc'], ['artists', 'users'], ['tracks', 'music'], ['genres', 'tag'], ['years', 'calendar']] as [c, ic] (c)}
         <button class="item" class:here={tab === c && !album && !list && !lyrion} onclick={() => go(c === 'albums' ? '/music' : '/music?tab=' + c)}><Icon name={ic} size={18} /><span>{t('music.cat.' + c)}</span></button>
@@ -668,6 +686,7 @@
       <button class="item" class:here={(tab === 'conversions' || tab === 'convert') && !album && !list && !lyrion} onclick={() => go('/music?tab=conversions')}><Icon name="convert" size={18} /><span>{t('convert.listTitle')}</span></button>
       <button class="item" class:here={tab === 'roots' && !lyrion} onclick={() => go('/music?tab=roots')}><Icon name="folder" size={18} /><span>{t('roots.action')}</span></button>
       <button class="item" class:here={tab === 'tagprefs' && !lyrion} onclick={() => go('/music?tab=tagprefs')}><Icon name="settings" size={18} /><span>{t('tagprefs.title')}</span></button>
+      {/if}
       <div class="section srow"><span>{t('lyrion.title')}</span><button class="ghost" title={t('lyrion.servers')} aria-label={t('lyrion.servers')} onclick={() => (lyrionManage = true)}><Icon name="settings" size={14} /></button></div>
       {#each lyrionServers as s (s.id)}
         <button class="item" class:here={lyrion === s.id} onclick={() => go('/music?lyrion=' + s.id)}><Icon name="server" size={18} /><span>{s.name}</span></button>
@@ -684,6 +703,12 @@
     {:else if lyrionServers.length}
       <p class="dim">{t('lyrion.unknownServer')}</p>
     {/if}
+  {:else if !library}
+    <PageBar icon="music" title={t('music.title')} />
+    <div class="card lyrion-only">
+      <p class="dim">{t('sections.musicLyrionOnly')}</p>
+      <button onclick={() => (lyrionManage = true)}><Icon name="plus" size={16} />{t('lyrion.addServer')}</button>
+    </div>
   {:else}
   {#if album}
     <!-- Werte mit ?.: beim Verlassen fragt Svelte die Props noch einmal ab, wenn album schon leer ist. -->
@@ -1377,5 +1402,13 @@
       width: 160px;
       height: 160px;
     }
+  }
+
+  .lyrion-only {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
   }
 </style>

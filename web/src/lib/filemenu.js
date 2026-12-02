@@ -8,8 +8,30 @@
 //      tagEditable (Audiodatei, deren Tags der Server schreiben kann),
 //      tabs (Reiter der Werkbank sichtbar: Ordner "In neuem Reiter öffnen"),
 //      deploy (Administrator mit Modul deploy: Ordner "Auf Server übertragen"),
-//      office (Datei, die der Office-Editor öffnet; auch nur zum Lesen) }
+//      office (Datei, die der Office-Editor öffnet; auch nur zum Lesen),
+//      sections (eingeschaltete Bereiche des Kontos, lib/sections.js; ohne Angabe alle) }
+import { sectionOn } from './sections.js'
+
+// keySection: Einträge, die zu einem eigenen Bereich gehören; ist er für das Konto aus, fehlen sie.
+const keySection = {
+  play: 'music',
+  queue: 'music',
+  playFolder: 'music',
+  queueFolder: 'music',
+  musicTags: 'music',
+  musicConvert: 'music',
+  openWiki: 'wiki',
+  markWiki: 'wiki',
+  event: 'calendar',
+}
+
 export function menuKeys(c) {
+  const keys = baseKeys(c)
+  if (!Array.isArray(c.sections)) return keys
+  return keys.filter((k) => !keySection[k] || sectionOn(c.sections, keySection[k]))
+}
+
+function baseKeys(c) {
   if (c.kind) return ['open', 'download', 'showInFolder', 'details']
   const out = []
   if (!c.multi) {

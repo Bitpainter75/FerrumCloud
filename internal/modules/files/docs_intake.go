@@ -121,8 +121,17 @@ func (m *Module) runIntake(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	// Persönliche Eingänge von Konten ohne Dokumente (Bereiche je Konto) ruhen: neue Dateien
+	// darin werden erst nach dem Einschalten zu Dokumenten. Gemeinsame Eingänge laufen weiter.
+	noDocs, err := auth.UsersWithSectionOff(ctx, m.db, auth.SectionDocs)
+	if err != nil {
+		return 0, err
+	}
 	var errs []error
 	for _, in := range inboxes {
+		if in.ownerID != 0 && noDocs[in.ownerID] {
+			continue
+		}
 		if err := m.collectInbox(ctx, in); err != nil {
 			errs = append(errs, fmt.Errorf("inbox %d: %w", in.ID, err))
 		}

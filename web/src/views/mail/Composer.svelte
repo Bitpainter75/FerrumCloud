@@ -11,6 +11,7 @@
   // Entwürfe liegen im Entwürfe-Ordner des Servers (so sieht man sie auch im Handy und in
   // Thunderbird); gespeichert wird alle 30 Sekunden, solange sich etwas geändert hat, und beim
   // Schließen. Anhänge werden sofort hochgeladen; beim Senden gehen nur ihre Nummern mit.
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import { onMount, onDestroy, untrack } from 'svelte'
   import Dialog from '../files/Dialog.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
@@ -453,8 +454,8 @@
   {#snippet actions()}
     <input type="file" multiple hidden bind:this={fileInput} onchange={(e) => { addFiles([...e.currentTarget.files]); e.currentTarget.value = '' }} />
     <button type="button" class="foot-btn" onclick={() => fileInput?.click()} disabled={loading} title={t('mailclient.compose.attach')}><Icon name="paperclip" size={16} /> <span class="lbltext">{t('mailclient.compose.attach')}</span></button>
-    <button type="button" class="foot-btn" onclick={() => (picking = true)} disabled={loading} title={t('mailclient.compose.fromFiles')}><Icon name="folder" size={16} /> <span class="lbltext">{t('mailclient.compose.fromFiles')}</span></button>
-    <button type="button" class="foot-btn" onclick={() => (pickingDocs = true)} disabled={loading} title={t('mailclient.compose.fromDocs')}><Icon name="file-text" size={16} /> <span class="lbltext">{t('mailclient.compose.fromDocs')}</span></button>
+    {#if hasSection('files')}<button type="button" class="foot-btn" onclick={() => (picking = true)} disabled={loading} title={t('mailclient.compose.fromFiles')}><Icon name="folder" size={16} /> <span class="lbltext">{t('mailclient.compose.fromFiles')}</span></button>{/if}
+    {#if hasSection('docs')}<button type="button" class="foot-btn" onclick={() => (pickingDocs = true)} disabled={loading} title={t('mailclient.compose.fromDocs')}><Icon name="file-text" size={16} /> <span class="lbltext">{t('mailclient.compose.fromDocs')}</span></button>{/if}
     <span class="grow dim small">{savedText}</span>
     <button type="button" class="danger-text foot-btn" onclick={discard} disabled={busy}>{t('mailclient.compose.discard')}</button>
     <button type="button" class="foot-btn" onclick={() => save()} disabled={busy || loading}>{t('mailclient.compose.saveDraft')}</button>

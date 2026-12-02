@@ -68,6 +68,11 @@ func (m *Module) openSiteBase(r *http.Request) (s site, a Area, userRead bool, e
 	if err != nil {
 		return site{}, Area{}, false, errNotFound
 	}
+	// Veröffentlichen gehört zum Wiki; ist es (oder die Ablage) für den Besitzer aus, gilt die
+	// Seite wie bei verlorenem Leserecht als weg.
+	if !owner.SectionOn(auth.SectionWiki) {
+		return site{}, Area{}, false, errNotFound
+	}
 	ov, err := m.access.ViewerFor(r.Context(), owner)
 	if err != nil {
 		return site{}, Area{}, false, err

@@ -290,6 +290,7 @@ func run() error {
 	accountsModule.SetPasswordPolicy(func(ctx context.Context) int {
 		return installSettings.IntValue(ctx, settings.MinPasswordLength)
 	})
+	accountsModule.SetDefaultSections(installSettings.NewAccountDisabledSections)
 	if err := reg.Add(accountsModule); err != nil {
 		return err
 	}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/calendar"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/contacts"
 )
@@ -681,12 +682,13 @@ func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	u := currentUser(r)
 	sender, _ := senderOf(p)
-	if p.calendar != nil && m.calendar != nil {
+	// Querverbindungen nur zu Bereichen, die für das Konto an sind (Bereiche je Konto).
+	if p.calendar != nil && m.calendar != nil && u.SectionOn(auth.SectionCalendar) {
 		if info, err := m.calendar.DescribeInvite(r.Context(), u, p.calendar, sender, m.ownAddresses(r.Context(), u.ID)); err == nil {
 			out.Invite = &info
 		}
 	}
-	if sender != "" && m.contacts != nil {
+	if sender != "" && m.contacts != nil && u.SectionOn(auth.SectionContacts) {
 		if ref, ok, err := m.contacts.ContactByEmail(r.Context(), u.ID, sender); err == nil && ok {
 			out.FromContact = &ref
 		}

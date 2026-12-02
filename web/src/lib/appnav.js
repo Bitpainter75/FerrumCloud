@@ -9,6 +9,7 @@ import { watchPath } from './watch.js'
 import { docsRoute } from './files.js'
 import { wikiRoute } from './wiki.js'
 import { backupPath } from './backup.js'
+import { sectionOn } from './sections.js'
 
 // activeNav bestimmt aus einer zerlegten Route (parseRoute) den aktiven Eintrag.
 export function activeNav(route) {
@@ -49,18 +50,19 @@ export { overviewPath }
 // railEntries liefert die Einträge der Symbolleiste ganz links (Gestaltung "Werkbank"): je
 // Abschnitt ein Symbol. Wikis sind ein Eintrag mit Liste (menu). badge nennt den Abschnitt, dessen
 // Zahl (neu seit dem letzten Besuch, lib/navseen.js) am Symbol steht. admin: Backup nur für
-// Administratoren (der Server meldet das Modul ohnehin nur ihnen).
-export function railEntries(mods, wikis = []) {
-  const has = (id) => !!mods && mods.includes(id)
-  const out = [
-    { id: 'overview', icon: 'dashboard', label: 'overview.title', path: overviewPath },
-    { id: 'files', icon: 'folder', label: 'files.myFiles', path: '/' },
-    { id: 'docs', icon: 'file-text', label: 'docs.section', path: docsRoute(), badge: 'docs' },
-  ]
+// Administratoren (der Server meldet das Modul ohnehin nur ihnen). enabled: die für das Konto
+// eingeschalteten Bereiche (GET /api/me, lib/sections.js); null heißt alle.
+export function railEntries(mods, wikis = [], enabled = null) {
+  const on = (id) => sectionOn(enabled, id)
+  const has = (id) => !!mods && mods.includes(id) && on(id)
+  const out = []
+  if (on('overview')) out.push({ id: 'overview', icon: 'dashboard', label: 'overview.title', path: overviewPath })
+  if (on('files')) out.push({ id: 'files', icon: 'folder', label: 'files.myFiles', path: '/' })
+  if (on('docs')) out.push({ id: 'docs', icon: 'file-text', label: 'docs.section', path: docsRoute(), badge: 'docs' })
   if (has('mail')) out.push({ id: 'mail', icon: 'mail', label: 'mailclient.title', path: mailPath, badge: 'mail' })
   if (has('calendar')) out.push({ id: 'calendar', icon: 'calendar', label: 'calendar.title', path: calendarPath })
   if (has('contacts')) out.push({ id: 'contacts', icon: 'contacts', label: 'contacts.title', path: '/contacts' })
-  const list = wikis || []
+  const list = on('wiki') ? wikis || [] : []
   if (list.length) {
     out.push({
       id: 'wiki',
@@ -70,15 +72,17 @@ export function railEntries(mods, wikis = []) {
       menu: list.map((w) => ({ id: w.id, text: w.alias, path: wikiRoute(w.id), published: !!w.site })),
     })
   }
-  if (mods) out.push({ id: 'books', icon: 'book', label: 'books.title', path: booksPath })
+  if (mods && on('books')) out.push({ id: 'books', icon: 'book', label: 'books.title', path: booksPath })
   if (has('music')) out.push({ id: 'music', icon: 'music', label: 'music.title', path: '/music' })
   if (has('bookmarks')) out.push({ id: 'bookmarks', icon: 'bookmark', label: 'bookmarks.title', path: bookmarksPath(null) })
   if (has('vault')) out.push({ id: 'vault', icon: 'key', label: 'vault.title', path: '/m/vault' })
   if (has('watch')) out.push({ id: 'watch', icon: 'eye', label: 'watch.title', path: watchPath(), badge: 'watch' })
   // Verwaltung (nur Administratoren, der Server meldet ihnen die Module): ein Eintrag
   // "Einstellungen", dessen Leiste Einstellungen, Konten, System und Backup nennt.
-  if (has('settings') || has('accounts') || has('backup')) {
-    out.push({ id: 'admin', icon: 'settings', label: 'module.settings', path: has('settings') ? '/m/settings' : backupPath('') })
+  // Verwaltung ist kein Bereich und bleibt Administratoren immer.
+  const admin = (id) => !!mods && mods.includes(id)
+  if (admin('settings') || admin('accounts') || admin('backup')) {
+    out.push({ id: 'admin', icon: 'settings', label: 'module.settings', path: admin('settings') ? '/m/settings' : backupPath('') })
   }
   return out
 }

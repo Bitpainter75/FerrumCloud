@@ -1,6 +1,6 @@
 <script>
   // Seite des Moduls "Accounts": Benutzer und Gruppen. Nur für Administratoren.
-  import { onMount } from 'svelte'
+  import { untrack } from 'svelte'
   import { get, post, api } from '../../lib/api.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
@@ -9,8 +9,16 @@
   import LibraryRootsAdmin from '../LibraryRootsAdmin.svelte'
   import PageBar from '../PageBar.svelte'
   import Icon from '../Icon.svelte'
+  import AccountSectionsPage from '../AccountSectionsPage.svelte'
+  import { navigate } from '../../lib/router.svelte.js'
+  import { sections as allSections } from '../../lib/sections.js'
 
-  let { me, icon = 'users', title = '' } = $props()
+  // rest: "sections/<id>" zeigt die Seite Bereiche eines Kontos statt der Liste.
+  let { me, icon = 'users', title = '', rest = '' } = $props()
+  let sectionsFor = $derived.by(() => {
+    const m = /^sections\/(\d+)$/.exec((rest || '').split('?')[0])
+    return m ? Number(m[1]) : 0
+  })
   let users = $state([])
   let groups = $state([])
   let error = $state('')
@@ -134,9 +142,15 @@
     run(() => post(`/m/accounts/groups/${g.id}/members`, { userId: u.id, member }))
   }
 
-  onMount(load)
+  // Liste laden, auch beim Zurückkehren von der Seite Bereiche (Zahl der Bereiche je Konto).
+  $effect(() => {
+    if (!sectionsFor) untrack(load)
+  })
 </script>
 
+{#if sectionsFor}
+  {#key sectionsFor}<AccountSectionsPage {me} userId={sectionsFor} />{/key}
+{:else}
 <PageBar {icon} title={title || t('module.accounts')} newLabel={t('accounts.newUser')} onnew={() => (showNewUser = true)}>
   {#snippet tools()}
     <button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={load}><Icon name="refresh" size={18} /></button>
@@ -173,9 +187,11 @@
               {#if u.isAdmin}<span class="badge">{t('accounts.admin')}</span>{/if}
               {u.totpEnabled ? t('accounts.totpOn') : t('accounts.totpOff')}
               {#if u.hasVault}<span class="badge" title={u.vaultLocked ? t('accounts.vaultLockedHint') : ''}>{u.vaultLocked ? t('accounts.vaultLocked') : t('accounts.vault')}</span>{/if}
+              {#if u.enabledSections && u.enabledSections.length < allSections.length}<span class="badge">{t('sections.count', { n: u.enabledSections.length, total: allSections.length })}</span>{/if}
             </span>
           </div>
           <div class="buttons">
+            <button onclick={() => navigate('/m/accounts/sections/' + u.id)} disabled={busy}><Icon name="layers" size={16} /> {t('sections.title')}</button>
             <button onclick={() => openPassword(u)} disabled={busy}>{t('accounts.setPassword')}</button>
             {#if u.id !== me.id}
               <button onclick={() => toggleAdmin(u)} disabled={busy}>
@@ -244,6 +260,8 @@
 </section>
 
 <LibraryRootsAdmin {users} {groups} />
+
+{/if}
 
 {#if deleting}
   <DeleteUserDialog user={deleting} {busy} onconfirm={confirmDelete} onclose={() => (deleting = null)} />

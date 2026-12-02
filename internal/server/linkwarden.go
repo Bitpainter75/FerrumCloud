@@ -70,6 +70,10 @@ func (s *Server) bearerAuth(next http.Handler) http.Handler {
 			linkwardenError(w, http.StatusForbidden, "second factor setup required")
 			return
 		}
+		if !u.SectionOn(auth.SectionBookmarks) {
+			writeSectionDisabled(w, auth.SectionBookmarks)
+			return
+		}
 		diag.SetUser(ctx, u.ID)
 		if r.Body != nil {
 			r.Body = http.MaxBytesReader(w, r.Body, linkwardenMaxBody)

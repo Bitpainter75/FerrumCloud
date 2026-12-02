@@ -4,6 +4,7 @@
   // gewählte Mail. Die Liste ist in der Breite verstellbar. Auf dem Handy eine Spalte: Liste,
   // nach einem Tipp die Mail mit Weg zurück. Gelesen wird direkt vom IMAP-Server; geschrieben
   // wird im Schreibfenster (mail/Composer.svelte), Mails im Entwürfe-Ordner öffnen sich dort.
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
@@ -631,7 +632,7 @@
         { icon: 'forward', label: t('mailclient.forward'), action: () => compose('forward', it) },
         { icon: 'paperclip', label: t('mailclient.forwardAttachment'), action: () => compose('forwardAttachment', it) },
       ]),
-      ...(many ? [] : [
+      ...(many || !hasSection('calendar') ? [] : [
         { icon: 'calendar', label: t('mailclient.createEvent'), action: () => createEventFrom(it) },
         { icon: 'link', label: t('mailclient.linkEvent'), action: () => linkEventFrom(it) },
       ]),
@@ -983,8 +984,8 @@
             ontrust={trust}
             onpreview={preview}
             oncompose={(mode) => compose(mode, replyTarget())}
-            oneventcreate={() => createEventFrom(replyTarget())}
-            oneventlink={() => linkEventFrom(replyTarget())}
+            oneventcreate={hasSection('calendar') ? () => createEventFrom(replyTarget()) : null}
+            oneventlink={hasSection('calendar') ? () => linkEventFrom(replyTarget()) : null}
             oneventopen={openEvent}
             onback={() => (message = null)}
             {areas}

@@ -1,6 +1,7 @@
 // Hilfe: das Handbuch steckt im Programm und liegt unter /help/<sprache>/. Reine Funktionen ohne
 // Oberfläche, damit sie sich prüfen lassen.
 import { activeNav, railActive } from './appnav.js'
+import { routeSection, sectionOn } from './sections.js'
 
 // Sprachen, in denen es das Handbuch gibt; alle anderen bekommen das englische.
 export const helpLanguages = ['de', 'en']
@@ -75,7 +76,11 @@ export function helpUrl(lang, page = '') {
 
 // helpUrlForRoute: die Hilfe zur gerade offenen Seite (Route aus parseRoute).
 // Die Seite Bereiche (unter Einstellungen) ist bei der Verwaltung beschrieben.
-export function helpUrlForRoute(lang, route) {
+// enabled: die eingeschalteten Bereiche des Kontos; für einen abgeschalteten Bereich führt die
+// Hilfe zum Willkommen statt zu dessen Kapitel.
+export function helpUrlForRoute(lang, route, enabled = null) {
+  const sec = routeSection(route)
+  if (sec && !sectionOn(enabled, sec)) return helpUrl(lang, '01-welcome.html')
   if (route?.view === 'account') return helpUrl(lang, accountChapters[route.page] || accountChapters.appearance)
   if (route?.view === 'module' && route.id === 'areas') return helpUrl(lang, chapters.admin)
   const page = helpChapter(railActive(activeNav(route)))

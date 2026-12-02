@@ -15,6 +15,7 @@
   import { listContacts } from '../../lib/contacts.js'
   import { listBookmarks, linkHref, bookmarksPath } from '../../lib/bookmarks.js'
   import { listWatches, watchPath } from '../../lib/watch.js'
+  import { hasSection } from '../../lib/navstate.svelte.js'
 
   let { query = '', modules = null } = $props()
 
@@ -23,7 +24,9 @@
   let busy = $state(0)
   let run = 0
 
-  const has = (id) => !modules || modules.some((m) => m.id === id)
+  // Nur Bereiche, die für das Konto an sind (Bereiche je Konto); die Musik sucht in der Bibliothek
+  // aus der Ablage.
+  const has = (id) => (!modules || modules.some((m) => m.id === id)) && hasSection(id) && (id !== 'music' || hasSection('files'))
 
   $effect(() => {
     const q = query.trim()
@@ -50,10 +53,11 @@
 
   function start(q, n) {
     if (n !== run) return
-    task(n, 'files', async () => {
-      const hits = await get(`/m/files/search?${new URLSearchParams({ q })}`)
-      return { items: (hits || []).slice(0, PER), more: (hits || []).length > PER }
-    })
+    if (hasSection('files'))
+      task(n, 'files', async () => {
+        const hits = await get(`/m/files/search?${new URLSearchParams({ q })}`)
+        return { items: (hits || []).slice(0, PER), more: (hits || []).length > PER }
+      })
     if (has('mail'))
       task(n, 'mail', async () => {
         const accounts = await listAccounts()
@@ -69,11 +73,12 @@
         const items = [...(r.albums || []).map((a) => ({ ...a, kind: 'album' })), ...(r.tracks || []).map((x) => ({ ...x, kind: 'track' }))]
         return { items: items.slice(0, PER), more: items.length > PER }
       })
-    task(n, 'books', async () => {
-      const r = await getLibrary({ q })
-      const items = r.items || []
-      return { items: items.slice(0, PER), more: items.length > PER }
-    })
+    if (hasSection('books'))
+      task(n, 'books', async () => {
+        const r = await getLibrary({ q })
+        const items = r.items || []
+        return { items: items.slice(0, PER), more: items.length > PER }
+      })
     if (has('contacts'))
       task(n, 'contacts', async () => {
         const r = await listContacts({ q })

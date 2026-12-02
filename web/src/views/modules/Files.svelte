@@ -1523,6 +1523,7 @@
       tagEditable: !it.isDir && isTagEditable(it.name),
       tabs: tabsShown && !o.dual && !o.kind,
       deploy: canDeploy,
+      sections: nav.sections,
     })
     const areaObj = areas.find((a) => a.id === place.area)
     const entries = {

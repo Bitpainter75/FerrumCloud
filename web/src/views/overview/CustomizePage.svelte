@@ -5,7 +5,7 @@
   import { untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
-  import { layoutOf, moveItem, dashboardBody, saveDashboard, maxColumns, assignColumns, moveInColumn, toColumn } from '../../lib/overview.js'
+  import { layoutOf, moveItem, dashboardBody, keepHidden, saveDashboard, maxColumns, assignColumns, moveInColumn, toColumn } from '../../lib/overview.js'
 
   let { me, available, onclose, onsaved } = $props()
 
@@ -101,7 +101,8 @@
     busy = true
     error = ''
     try {
-      const body = dashboardBody(layout, available, cols)
+      // Kacheln abgeschalteter Bereiche behalten ihren Platz (keepHidden).
+      const body = keepHidden(dashboardBody(layout, available, cols), me?.dashboard, available, layout, cols)
       const res = await saveDashboard(body, cols)
       const saved = res && 'dashboard' in res ? res.dashboard : body
       onsaved?.(saved && saved.length ? saved : null, res?.dashboardColumns ?? cols)

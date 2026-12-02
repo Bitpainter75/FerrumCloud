@@ -60,6 +60,7 @@
     }
     if (it.key === 'cfg.instance.defaultTheme') return maybe('theme.' + opt) || opt
     if (it.key === 'cfg.instance.defaultAccent') return maybe('accent.' + opt.slice(1)) || opt
+    if (it.key === 'cfg.accounts.defaultSections') return t('sections.name.' + opt)
     return maybe('settings.option.' + opt) || opt
   }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
 )
 
@@ -147,9 +148,21 @@ func (m *Module) mailTestConnection(ctx context.Context, c mailConn, folder stri
 
 // fetchAllMail ist der Job mail-fetch: alle eingeschalteten Postfächer nacheinander.
 func (m *Module) fetchAllMail(ctx context.Context) (string, error) {
-	list, err := m.mailboxes(ctx, "enabled = 1")
+	all, err := m.mailboxes(ctx, "enabled = 1")
 	if err != nil {
 		return "", err
+	}
+	// Abruf in Eingänge gehört zu den Dokumenten: ist der Bereich für den Besitzer aus
+	// (Bereiche je Konto), ruht sein Postfach, ohne dass etwas geändert wird.
+	off, err := auth.UsersWithSectionOff(ctx, m.db, auth.SectionDocs)
+	if err != nil {
+		return "", err
+	}
+	list := all[:0:0]
+	for _, mb := range all {
+		if !off[mb.ownerID] {
+			list = append(list, mb)
+		}
 	}
 	total, failed := 0, 0
 	for _, mb := range list {

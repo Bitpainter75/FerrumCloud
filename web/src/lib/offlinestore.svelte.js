@@ -6,6 +6,8 @@
 // oder Skripten aufgerufen werden, nie beim Zeichnen eines Templates.
 
 import { itemId } from './offlinecore.js'
+import { hasSection } from './navstate.svelte.js'
+import { offlineKindSection } from './sections.js'
 import { setOfflineHooks } from './api.js'
 import {
   offlineSupported,
@@ -112,7 +114,7 @@ async function onOnline() {
 // ensureMail legt die Mail-Einträge an bzw. passt sie an die Auswahl dieses Geräts an.
 let ensuring = false
 export async function ensureMail() {
-  if (ensuring || !offline.supported || offline.active) return
+  if (ensuring || !offline.supported || offline.active || !hasSection('mail')) return
   ensuring = true
   const job = beginJob()
   try {
@@ -149,6 +151,12 @@ export function isMarked(item) {
 // mark lädt einen Eintrag im Hintergrund herunter; Fortschritt in offline.job.
 export async function mark(item) {
   offline.error = ''
+  // Bereiche je Konto: abgeschaltete Bereiche werden nicht neu offline gespeichert.
+  const sec = offlineKindSection(item.kind)
+  if (sec && !hasSection(sec)) {
+    offline.error = 'section_disabled'
+    return false
+  }
   const job = beginJob(item.name || '')
   try {
     await makeOffline(item, job.progress)
@@ -181,8 +189,11 @@ export async function refreshAll(id = null) {
   refreshing = true
   const job = beginJob()
   try {
-    if (!id) await ensureMailOffline(job.progress).catch(() => {})
-    await refreshOffline(id, job.progress)
+    if (!id && hasSection('mail')) await ensureMailOffline(job.progress).catch(() => {})
+    await refreshOffline(id, job.progress, (it) => {
+      const sec = offlineKindSection(it.kind)
+      return !sec || hasSection(sec)
+    })
     await reloadItems()
   } finally {
     refreshing = false

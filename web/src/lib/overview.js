@@ -3,6 +3,7 @@
 // (docs.js, watch.js, backup.js).
 import { api, get } from './api.js'
 import { routeFor } from './files.js'
+import { sectionOn } from './sections.js'
 
 export const overviewPath = '/overview'
 
@@ -21,27 +22,29 @@ export const maxColumns = 4
 // Die frühere Kachel "Suche" (search) gibt es nicht mehr, die Suche steht in der Kopfleiste der
 // Übersicht; eine gespeicherte Anordnung mit ihr bleibt gültig, der Eintrag fällt nur heraus.
 export const tiles = [
-  { id: 'inbox', icon: 'folder-up', module: 'files', admin: false },
-  { id: 'mail', icon: 'mail', module: 'mail', admin: false },
-  { id: 'calendar', icon: 'calendar', module: 'calendar', admin: false },
-  { id: 'watch', icon: 'eye', module: 'watch', admin: false },
+  { id: 'inbox', icon: 'folder-up', module: 'files', section: 'docs', admin: false },
+  { id: 'mail', icon: 'mail', module: 'mail', section: 'mail', admin: false },
+  { id: 'calendar', icon: 'calendar', module: 'calendar', section: 'calendar', admin: false },
+  { id: 'watch', icon: 'eye', module: 'watch', section: 'watch', admin: false },
   { id: 'backup', icon: 'backup', module: 'backup', admin: true },
-  { id: 'recent', icon: 'clock', module: 'files', admin: false },
-  { id: 'books', icon: 'book', module: 'files', admin: false },
+  { id: 'recent', icon: 'clock', module: 'files', section: 'files', admin: false },
+  { id: 'books', icon: 'book', module: 'files', section: 'books', admin: false },
   { id: 'system', icon: 'server', module: 'system', admin: true },
   { id: 'clock', icon: 'clock', module: 'widgets', admin: false, off: true },
   { id: 'weather', icon: 'cloud-sun', module: 'widgets', admin: false, off: true },
-  { id: 'note', icon: 'note', module: 'widgets', admin: false, off: true },
+  { id: 'note', icon: 'note', module: 'widgets', section: 'files', admin: false, off: true },
   { id: 'calc', icon: 'calculator', module: null, admin: false, off: true },
 ]
 
 // availableTiles filtert nach Rolle und vorhandenen Modulen. modules ist die Liste aus
 // GET /modules (Objekte mit id) oder null, solange sie noch nicht geladen ist; dann zählen nur
-// Kern-Kacheln (inbox, recent) und die Rolle.
-export function availableTiles(isAdmin, modules) {
+// Kern-Kacheln (inbox, recent) und die Rolle. enabled: die eingeschalteten Bereiche des Kontos
+// (lib/sections.js, null heißt alle); eine Kachel mit section erscheint nur, wenn er an ist.
+export function availableTiles(isAdmin, modules, enabled = null) {
   const ids = modules ? new Set(modules.map((m) => m.id)) : null
   return tiles.filter((tl) => {
     if (tl.admin && !isAdmin) return false
+    if (tl.section && !sectionOn(enabled, tl.section)) return false
     if (!tl.module) return true
     if (!ids) return tl.module === 'files'
     return ids.has(tl.module)
@@ -98,6 +101,19 @@ export function isDefaultLayout(layout, available) {
 export function dashboardBody(layout, available, cols = 0) {
   if (!cols && isDefaultLayout(layout, available)) return []
   return layout.map((e) => (cols && e.col ? { id: e.id, on: !!e.on, col: e.col } : { id: e.id, on: !!e.on }))
+}
+
+// keepHidden hängt an die zu speichernde Anordnung die gespeicherten Einträge von Kacheln an, die
+// gerade nicht verfügbar sind (abgeschalteter Bereich): so kommen sie nach dem Einschalten an
+// ihrer Stelle zurück. Ist body leer (Vorgabe), wird dafür die volle Anordnung (layout) gespeichert.
+export function keepHidden(body, saved, available, layout, cols = 0) {
+  const avail = new Set(available.map((tl) => tl.id))
+  const known = new Set(tiles.map((tl) => tl.id))
+  const entry = (e) => (cols && e.col ? { id: e.id, on: e.on !== false, col: e.col } : { id: e.id, on: e.on !== false })
+  const hidden = (Array.isArray(saved) ? saved : []).filter((e) => e && known.has(e.id) && !avail.has(e.id))
+  if (!hidden.length) return body
+  const base = body.length ? body : layout.map(entry)
+  return [...base, ...hidden.map(entry)]
 }
 
 // assignColumns gibt jedem Eintrag eine Spalte von 1 bis n: vorhandene bleiben (zu große werden

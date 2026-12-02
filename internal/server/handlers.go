@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules"
 )
 
 type meResponse struct {
@@ -29,6 +30,9 @@ type meResponse struct {
 	RecoveryUsed bool `json:"recoveryUsed,omitempty"`
 	// NewRecoveryCodes nur in der Antwort auf das Einrichten des zweiten Faktors.
 	NewRecoveryCodes []string `json:"newRecoveryCodes,omitempty"`
+	// Sections sind die für das Konto wirksam eingeschalteten Bereiche (auth.Sections,
+	// Abhängigkeiten eingerechnet); die Oberfläche blendet alles andere aus.
+	Sections []string `json:"sections"`
 }
 
 func toMe(u auth.User) meResponse {
@@ -36,7 +40,7 @@ func toMe(u auth.User) meResponse {
 	return meResponse{ID: u.ID, Username: u.Username, IsAdmin: u.IsAdmin, TOTPEnabled: u.TOTPEnabled,
 		TOTPRequired: u.TOTPRequired(), Language: u.Language,
 		Theme: u.Theme, Accent: u.Accent, AccentStrength: u.AccentStrength,
-		Dashboard: tiles, DashboardColumns: cols}
+		Dashboard: tiles, DashboardColumns: cols, Sections: u.EnabledSections()}
 }
 
 // handleSettings ändert Einstellungen des eigenen Kontos: Sprache und Erscheinungsbild. Nur
@@ -307,7 +311,29 @@ func (s *Server) handleTOTPEnable(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleModules(w http.ResponseWriter, r *http.Request) {
 	u, _ := auth.UserFrom(r.Context())
-	writeJSON(w, http.StatusOK, s.o.Modules.VisibleTo(u.IsAdmin))
+	// Module, die ganz zu einem abgeschalteten Bereich gehören, fallen heraus. files und mail
+	// bleiben stehen: sie tragen auch Wege anderer Bereiche (Verwaltung, Einladungen); was davon
+	// gilt, sagt die Oberfläche über die Bereiche aus GET /api/me.
+	out := []modules.Info{}
+	for _, info := range s.o.Modules.VisibleTo(u.IsAdmin) {
+		if sec := moduleSection[info.ID]; sec != "" && !u.SectionOn(sec) {
+			continue
+		}
+		out = append(out, info)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// moduleSection: Module, die ganz zu einem Bereich gehören.
+var moduleSection = map[string]string{
+	"music":     auth.SectionMusic,
+	"lyrion":    auth.SectionMusic,
+	"bookmarks": auth.SectionBookmarks,
+	"watch":     auth.SectionWatch,
+	"contacts":  auth.SectionContacts,
+	"calendar":  auth.SectionCalendar,
+	"vault":     auth.SectionVault,
+	"widgets":   auth.SectionOverview,
 }
 
 func (s *Server) internal(w http.ResponseWriter, what string, err error) {

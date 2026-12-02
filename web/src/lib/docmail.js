@@ -2,6 +2,7 @@
 // /mail?attachDocs=1,2,3, der Mail-Client legt ein neues Schreibfenster an und hängt die
 // Dokumente über /uploads/docs an (Zugriffsregel der Sicht Dokumente, kein Ordnerrecht nötig).
 import { listAccounts, mailPath } from './mailclient.js'
+import { hasSection } from './navstate.svelte.js'
 
 // Höchstens so viele Dokumente auf einmal (der Server begrenzt Anhänge ohnehin auf 50).
 export const maxMailDocs = 50
@@ -42,6 +43,8 @@ export function sendAccount(accounts, current) {
 // Mail-Modul oder bei Fehlern nein).
 let sendCheck = null
 export function canSendMail() {
+  // Ohne Mail-Client (Bereiche je Konto) gibt es kein Schreibfenster.
+  if (!hasSection('mail')) return Promise.resolve(false)
   if (!sendCheck) {
     sendCheck = listAccounts()
       .then((list) => Array.isArray(list) && list.some((a) => a.canSend))

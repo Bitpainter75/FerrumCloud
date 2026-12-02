@@ -1618,4 +1618,10 @@ CREATE TABLE vault_attachments (
 CREATE INDEX vault_attachments_item ON vault_attachments(item_id);
 CREATE INDEX vault_attachments_owner ON vault_attachments(owner_id);
 `,
+	// 43: Bereiche je Konto (internal/auth/sections.go). Gespeichert sind nur die abgeschalteten
+	// als JSON-Liste, damit neue Bereiche späterer Fassungen von selbst an sind. Daten der
+	// Bereiche bleiben beim Abschalten immer erhalten.
+	`
+ALTER TABLE users ADD COLUMN disabled_sections TEXT NOT NULL DEFAULT '[]';
+`,
 }

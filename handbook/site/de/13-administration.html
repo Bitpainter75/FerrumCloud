@@ -56,6 +56,10 @@
 <td><strong>Zweiter Faktor für alle</strong>, <strong>Kürzestes Kennwort (Zeichen)</strong>, <strong>Freigabelinks erlauben</strong>, <strong>Längste Gültigkeit von Freigabelinks (Tage)</strong></td>
 </tr>
 <tr>
+<td><strong>Neue Konten</strong></td>
+<td><strong>Bereiche für neue Konten</strong>: welche Bereiche ein neu angelegtes Konto eingeschaltet bekommt (siehe <a href="#bereiche-des-kontos">Bereiche des Kontos</a>)</td>
+</tr>
+<tr>
 <td><strong>Datenbank-Schnappschuss</strong></td>
 <td><strong>Ordner für Schnappschüsse</strong> und <strong>Schnappschüsse aufbewahren (Tage)</strong></td>
 </tr>
@@ -88,6 +92,19 @@
 </ul>
 <p>Beim Löschen fragt FerrumCloud, was mit dem persönlichen Bereich geschehen soll. <strong>Dateien behalten</strong> (die Vorgabe) macht daraus einen gemeinsamen Bereich &quot;Ehemals ...&quot;, den zunächst nur Administratoren sehen. <strong>Dateien endgültig löschen</strong> entfernt ihn; dafür musst du den Benutzernamen zur Bestätigung eintippen.</p>
 <p>Unter <strong>Gruppen</strong> fasst du Konten zusammen, etwa &quot;Familie&quot;. Rechte und Freigaben kannst du dann an die ganze Gruppe vergeben. Neue Mitglieder bekommen sie sofort.</p>
+<h3 id="bereiche-des-kontos">Bereiche des Kontos</h3>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/account-sections.png" alt="Bereiche eines Kontos">
+
+<p>Mit <strong>Bereiche des Kontos</strong> neben einem Konto (auch deinem eigenen) legst du fest, welche Teile von FerrumCloud es nutzen kann: Übersicht, Ablage, Dokumente, Wiki, Bücher, Musik, Lesezeichen, Beobachten, Mail, Kontakte, Kalender und Passwörter. Jeder Schalter gilt sofort. Neue Konten bekommen, was unter <strong>Einstellungen</strong> im Abschnitt <strong>Neue Konten</strong> bei <strong>Bereiche für neue Konten</strong> eingeschaltet ist; in der Vorgabe ist alles an.</p>
+<ul>
+<li>Abgeschaltete Bereiche verschwinden aus der Symbolleiste, der unteren Leiste und der Schublade, aus der Übersicht, der Suche über alles und den Kontextmenüs. Ruft das Konto eine Adresse davon auf, sieht es den Hinweis &quot;Nicht freigeschaltet&quot;.</li>
+<li>Der Server sperrt sie ebenso, auch für die Programme auf Handy und Rechner: Kontakte und Kalender über DAVx5, iOS oder Thunderbird und der Lesezeichen-Abgleich mit Floccus antworten nicht mehr.</li>
+<li><strong>Dokumente</strong>, <strong>Wiki</strong> und <strong>Bücher</strong> brauchen die <strong>Ablage</strong>. Ist sie aus, sind sie ausgegraut und gelten als aus. <strong>Musik</strong> zeigt ohne Ablage nur Lyrion. Ohne Ablage gelten Freigabelinks des Kontos als abgelaufen, ohne Wiki seine veröffentlichten Seiten; die Startseite ist dann die Übersicht oder der erste freigeschaltete Bereich.</li>
+<li>Postfächer lassen sich verwalten, solange <strong>Mail</strong> oder <strong>Dokumente</strong> an ist. Ohne Mail gibt es keinen Mail-Client, ohne Dokumente keinen Mailabruf in die Eingänge.</li>
+<li>Was im Hintergrund für das Konto läuft, ruht: Beobachtungen werden nicht geprüft, Postfächer nicht in die Eingänge abgerufen, Erinnerungen und Geburtstage aus dem Kalender nicht gemeldet.</li>
+<li>Daten werden nie gelöscht. Schaltest du einen Bereich wieder ein, ist alles wieder da.</li>
+</ul>
+<p>Einstellungen, Konten, System, Backup, Bereiche der Ablage und Auf Server übertragen bleiben Administratoren immer erhalten, auch wenn du deine eigenen Bereiche abschaltest. Ebenso bleiben die Seiten des eigenen Kontos (Erscheinungsbild, Kennwort, Geräte) für jedes Konto erreichbar.</p>
 <h2 id="bereiche-und-zugriff">Bereiche und Zugriff</h2>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/areas.png" alt="Die Seite Bereiche">
 
@@ -253,7 +270,7 @@ sudo find /var/www/site -type d -exec chmod g+s {} +
 <div class="pager"><a class="pn prev" href="12-mobile.html"><span>Zurück</span><b>Unterwegs</b></a><a class="pn next" href="14-shortcuts.html"><span>Weiter</span><b>Tastenkürzel</b></a></div>
 <footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#einstellungen">Einstellungen</a></li><li class="sub"><a href="#der-datenbank-schnappschuss">Der Datenbank-Schnappschuss</a></li><li><a href="#konten-und-gruppen">Konten und Gruppen</a></li><li><a href="#bereiche-und-zugriff">Bereiche und Zugriff</a></li><li><a href="#bibliotheksordner-zuweisen">Bibliotheksordner zuweisen</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#einrichten-in-drei-schritten">Einrichten in drei Schritten</a></li><li class="sub"><a href="#ein-plan">Ein Plan</a></li><li class="sub"><a href="#prüfen">Prüfen</a></li><li class="sub"><a href="#wiederherstellen">Wiederherstellen</a></li><li class="sub"><a href="#was-hat-sich-geändert">Was hat sich geändert?</a></li><li class="sub"><a href="#ohne-ferrumcloud-wiederherstellen">Ohne FerrumCloud wiederherstellen</a></li><li><a href="#auf-server-übertragen">Auf Server übertragen</a></li><li class="sub"><a href="#ein-ziel-einrichten">Ein Ziel einrichten</a></li><li class="sub"><a href="#vorschau-und-übertragen">Vorschau und Übertragen</a></li><li class="sub"><a href="#schreibrechte-auf-dem-server">Schreibrechte auf dem Server</a></li><li><a href="#verbindungen">Verbindungen</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#schriften-für-den-office-editor">Schriften für den Office-Editor</a></li><li class="sub"><a href="#diagnose">Diagnose</a></li><li><a href="#notfallzugang">Notfallzugang</a></li><li><a href="#über-ferrumcloud">Über FerrumCloud</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#einstellungen">Einstellungen</a></li><li class="sub"><a href="#der-datenbank-schnappschuss">Der Datenbank-Schnappschuss</a></li><li><a href="#konten-und-gruppen">Konten und Gruppen</a></li><li class="sub"><a href="#bereiche-des-kontos">Bereiche des Kontos</a></li><li><a href="#bereiche-und-zugriff">Bereiche und Zugriff</a></li><li><a href="#bibliotheksordner-zuweisen">Bibliotheksordner zuweisen</a></li><li><a href="#backup">Backup</a></li><li class="sub"><a href="#einrichten-in-drei-schritten">Einrichten in drei Schritten</a></li><li class="sub"><a href="#ein-plan">Ein Plan</a></li><li class="sub"><a href="#prüfen">Prüfen</a></li><li class="sub"><a href="#wiederherstellen">Wiederherstellen</a></li><li class="sub"><a href="#was-hat-sich-geändert">Was hat sich geändert?</a></li><li class="sub"><a href="#ohne-ferrumcloud-wiederherstellen">Ohne FerrumCloud wiederherstellen</a></li><li><a href="#auf-server-übertragen">Auf Server übertragen</a></li><li class="sub"><a href="#ein-ziel-einrichten">Ein Ziel einrichten</a></li><li class="sub"><a href="#vorschau-und-übertragen">Vorschau und Übertragen</a></li><li class="sub"><a href="#schreibrechte-auf-dem-server">Schreibrechte auf dem Server</a></li><li><a href="#verbindungen">Verbindungen</a></li><li><a href="#system">System</a></li><li class="sub"><a href="#schriften-für-den-office-editor">Schriften für den Office-Editor</a></li><li class="sub"><a href="#diagnose">Diagnose</a></li><li><a href="#notfallzugang">Notfallzugang</a></li><li><a href="#über-ferrumcloud">Über FerrumCloud</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script src="../assets/docs.js"></script>

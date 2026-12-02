@@ -33,18 +33,26 @@ func (m *Module) isRunning(id int64) bool {
 
 // runDue startet die fälligen Beobachtungen im Hintergrund.
 func (m *Module) runDue(ctx context.Context) (string, error) {
-	rows, err := m.db.QueryContext(ctx, "SELECT id FROM watches WHERE enabled = 1 AND next_check <= ? ORDER BY next_check", m.now().Unix())
+	// Konten mit abgeschaltetem Bereich Beobachten (Bereiche je Konto): ihre Beobachtungen
+	// ruhen und bleiben fällig, nach dem Einschalten laufen sie gleich wieder.
+	off, err := auth.UsersWithSectionOff(ctx, m.db, auth.SectionWatch)
+	if err != nil {
+		return "", err
+	}
+	rows, err := m.db.QueryContext(ctx, "SELECT id, user_id FROM watches WHERE enabled = 1 AND next_check <= ? ORDER BY next_check", m.now().Unix())
 	if err != nil {
 		return "", err
 	}
 	var ids []int64
 	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
+		var id, uid int64
+		if err := rows.Scan(&id, &uid); err != nil {
 			rows.Close()
 			return "", err
 		}
-		ids = append(ids, id)
+		if !off[uid] {
+			ids = append(ids, id)
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {

@@ -622,6 +622,9 @@ async function overview() {
   const tiles = ['search', 'inbox', 'calendar', 'mail', 'clock', 'weather', 'recent', 'books', 'watch', 'note', 'backup', 'system', 'calc']
   await anna.post('/api/me/settings', { dashboard: tiles.map((id) => ({ id, on: id !== 'calc' })), dashboardColumns: 0 })
   log('Übersicht fertig')
+  // Bereiche des Kontos: clara nutzt Musik, Beobachten und Passwörter nicht (Bild account-sections).
+  // Erst ganz am Ende, damit die übrigen Schritte alles anlegen können.
+  await anna.put(`/api/m/accounts/users/${state.ids.users.clara}/sections`, { disabled: ['music', 'watch', 'vault'] })
 }
 
 async function resume() {

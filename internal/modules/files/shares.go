@@ -518,6 +518,10 @@ func (m *Module) openShare(r *http.Request) (share, Area, error) {
 	if err != nil {
 		return share{}, Area{}, errNotFound
 	}
+	// Ohne Ablage (Bereiche je Konto) gilt der Link wie bei verlorenem Leserecht als weg.
+	if !owner.SectionOn(auth.SectionFiles) {
+		return share{}, Area{}, errNotFound
+	}
 	v, err := m.access.ViewerFor(r.Context(), owner)
 	if err != nil {
 		return share{}, Area{}, err

@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/emersion/go-ical"
+
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 )
 
 // --- Erinnerungen ---
@@ -79,6 +81,13 @@ func (m *Module) runReminders(ctx context.Context) (string, error) {
 			}
 		}
 	}
+	// Konten mit abgeschaltetem Kalender (Bereiche je Konto) bekommen keine Erinnerungen.
+	off := map[int64]bool{}
+	if len(pending) > 0 {
+		if off, err = auth.UsersWithSectionOff(ctx, m.db, auth.SectionCalendar); err != nil {
+			return "", err
+		}
+	}
 	sent := 0
 	for _, p := range pending {
 		readers, err := m.readers(ctx, p.calendarID)
@@ -86,6 +95,9 @@ func (m *Module) runReminders(ctx context.Context) (string, error) {
 			return "", err
 		}
 		for _, uid := range readers {
+			if off[uid] {
+				continue
+			}
 			res, err := m.db.ExecContext(ctx, "INSERT OR IGNORE INTO cal_alarms(object_id, user_id, occurrence, trigger_at, sent_at) VALUES(?, ?, ?, ?, ?)",
 				p.objectID, uid, p.occurrence, p.trigger, now.Unix())
 			if err != nil {
@@ -145,8 +157,20 @@ func (m *Module) birthdayReminders(ctx context.Context, now time.Time) (int, err
 		}
 	}
 	rows.Close()
+	off, err := auth.UsersWithSectionOff(ctx, m.db, auth.SectionCalendar)
+	if err != nil {
+		return 0, err
+	}
+	// Geburtstage stammen aus den Kontakten; ohne Kontakte keine Hinweise.
+	noContacts, err := auth.UsersWithSectionOff(ctx, m.db, auth.SectionContacts)
+	if err != nil {
+		return 0, err
+	}
 	sent := 0
 	for _, uid := range users {
+		if off[uid] || noContacts[uid] {
+			continue
+		}
 		list := m.birthdaysIn(ctx, uid, tomorrow, tomorrow.AddDate(0, 0, 1), false)
 		for _, b := range list {
 			res, err := m.db.ExecContext(ctx, "INSERT OR IGNORE INTO birthday_reminders(user_id, contact_id, kind, on_date) VALUES(?, ?, ?, ?)",
@@ -226,6 +250,11 @@ func (m *Module) handleFeedPublic(w http.ResponseWriter, r *http.Request) {
 	var uid int64
 	err := m.db.QueryRowContext(r.Context(), "SELECT user_id FROM calendar_feeds WHERE kind = 'birthdays' AND token_hash = ?", hashToken(token)).Scan(&uid)
 	if errors.Is(err, sql.ErrNoRows) || err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	// Abgeschalteter Kalender (Bereiche je Konto): das Abo liefert nichts, bleibt aber bestehen.
+	if on, err := auth.SectionOnFor(r.Context(), m.db, uid, auth.SectionCalendar); err != nil || !on {
 		http.NotFound(w, r)
 		return
 	}

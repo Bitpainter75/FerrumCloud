@@ -17,6 +17,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
+	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
 	"github.com/Bitpainter75/FerrumCloud/internal/settings"
@@ -777,7 +778,14 @@ func (m *Module) handleRecipients(w http.ResponseWriter, r *http.Request) {
 	rows.Close()
 	// Dazu Kontakte und Gruppen aus allen lesbaren Adressbüchern (erst nach dem Schließen der
 	// Ergebnismenge: eine Verbindung), danach Absender empfangener Mails.
-	out := m.contactSuggestions(r.Context(), u.ID, q, recent)
+	out := []recipientOut{}
+	if u.SectionOn(auth.SectionContacts) {
+		out = m.contactSuggestions(r.Context(), u.ID, q, recent)
+	} else {
+		for _, a := range recent {
+			out = append(out, recipientOut{Name: a.Name, Addr: a.Addr})
+		}
+	}
 	out = appendSenders(out, m.senderSuggestions(r.Context(), u.ID, like))
 	writeJSON(w, http.StatusOK, out)
 }

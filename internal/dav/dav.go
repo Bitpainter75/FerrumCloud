@@ -7,6 +7,7 @@ package dav
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -143,23 +144,40 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, u *auth.User) {
 			return
 		}
 		opts := &webdav.ServePrincipalOptions{CurrentUserPrincipalPath: PrincipalPath(u.Username)}
-		if card != nil {
+		// Abgeschaltete Bereiche (auth.Sections) erscheinen nicht als Home-Set.
+		if card != nil && u.SectionOn(auth.SectionContacts) {
 			opts.HomeSets = append(opts.HomeSets, carddav.NewAddressBookHomeSet(AddressBookHomeSet(u.Username)))
 			opts.Capabilities = append(opts.Capabilities, "addressbook")
 		}
-		if cal != nil {
+		if cal != nil && u.SectionOn(auth.SectionCalendar) {
 			opts.HomeSets = append(opts.HomeSets, caldav.NewCalendarHomeSet(CalendarHomeSet(u.Username)))
 			opts.Capabilities = append(opts.Capabilities, "calendar-access")
 		}
 		webdav.ServePrincipal(w, r, opts)
 	case strings.HasPrefix(p, Prefix+"/addressbooks/"):
-		if card == nil || !ownPath(p, Prefix+"/addressbooks/", u.Username) {
+		if !ownPath(p, Prefix+"/addressbooks/", u.Username) {
+			http.NotFound(w, r)
+			return
+		}
+		if !u.SectionOn(auth.SectionContacts) {
+			sectionDisabled(w, auth.SectionContacts)
+			return
+		}
+		if card == nil {
 			http.NotFound(w, r)
 			return
 		}
 		(&carddav.Handler{Backend: card, Prefix: Prefix}).ServeHTTP(w, r)
 	case strings.HasPrefix(p, Prefix+"/calendars/"):
-		if cal == nil || !ownPath(p, Prefix+"/calendars/", u.Username) {
+		if !ownPath(p, Prefix+"/calendars/", u.Username) {
+			http.NotFound(w, r)
+			return
+		}
+		if !u.SectionOn(auth.SectionCalendar) {
+			sectionDisabled(w, auth.SectionCalendar)
+			return
+		}
+		if cal == nil {
 			http.NotFound(w, r)
 			return
 		}
@@ -224,6 +242,13 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (*auth.Use
 		return nil, false
 	}
 	return &u, true
+}
+
+// sectionDisabled antwortet wie die App für einen abgeschalteten Bereich des Kontos.
+func sectionDisabled(w http.ResponseWriter, section string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusForbidden)
+	fmt.Fprintf(w, `{"error":"section_disabled","section":%q}`+"\n", section)
 }
 
 func challenge(w http.ResponseWriter) {

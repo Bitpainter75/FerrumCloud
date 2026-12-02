@@ -5,6 +5,7 @@
   // mit eigener Inhaltsrichtlinie); reiner Text erscheint direkt mit klickbaren Adressen.
   // Etappe 3: Anhänge in die Ablage (mit Konfliktdialog), Mail in den Eingang, Absender als
   // Kontakt, Einladungen als Karte.
+  import { hasSection } from '../../lib/navstate.svelte.js'
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
@@ -108,7 +109,7 @@
   let moveItems = $derived(moveTargets.map((f) => ({ icon: 'folder', label: f.label, action: () => onmove?.(f.path) })))
   let moreItems = $derived([
     { icon: 'mail-open', label: message.seen ? t('mailclient.markUnread') : t('mailclient.markRead'), action: () => onseen?.(!message.seen) },
-    { icon: 'folder-up', label: t('mailclient.toInbox'), action: () => (toInbox = true) },
+    ...(hasSection('docs') ? [{ icon: 'folder-up', label: t('mailclient.toInbox'), action: () => (toInbox = true) }] : []),
     ...(oneventcreate && message.messageId ? [{ icon: 'calendar', label: t('mailclient.createEvent'), action: () => oneventcreate() }] : []),
     ...(oneventlink && message.messageId ? [{ icon: 'link', label: t('mailclient.linkEvent'), action: () => oneventlink() }] : []),
     { icon: 'download', label: t('mailclient.source'), action: () => (location.href = sourceUrl(account, message.folder, message.uid)) },
@@ -193,7 +194,7 @@
           <strong>{displayAddress(from)}</strong>
         {/if}
         {#if from?.name && from?.addr}<span class="dim"> &lt;{from.addr}&gt;</span>{/if}
-        {#if fromAddr && !contact}<button class="link" data-write onclick={addSender} title={t('mailclient.addContact')}><Icon name="contacts" size={14} /> {t('mailclient.addContact')}</button>{/if}
+        {#if fromAddr && !contact && hasSection('contacts')}<button class="link" data-write onclick={addSender} title={t('mailclient.addContact')}><Icon name="contacts" size={14} /> {t('mailclient.addContact')}</button>{/if}
       </div>
       {#if message.to?.length}<div><span class="k">{t('mailclient.to')}</span> {addressList(message.to, true)}</div>{/if}
       {#if message.cc?.length}<div><span class="k">{t('mailclient.cc')}</span> {addressList(message.cc, true)}</div>{/if}
@@ -243,11 +244,11 @@
             <span class="att-name">{a.name}</span>
             <span class="dim">{formatBytes(a.size)}</span>
           </button>
-          {#if areas.length}<button class="icon" data-write onclick={() => (saveFor = [a])} title={t('mailclient.saveToFiles')}><Icon name="folder" size={16} /></button>{/if}
+          {#if areas.length && hasSection('files')}<button class="icon" data-write onclick={() => (saveFor = [a])} title={t('mailclient.saveToFiles')}><Icon name="folder" size={16} /></button>{/if}
           <a class="icon" href={attachmentUrl(account, message.folder, message.uid, a.index, true)} onclick={(e) => download(a, e)} title={t('mailclient.download')}><Icon name="download" size={16} /></a>
         </div>
       {/each}
-      {#if areas.length && atts.length > 1}
+      {#if areas.length && hasSection('files') && atts.length > 1}
         <button class="link" data-write onclick={() => (saveFor = atts)}><Icon name="folder" size={14} /> {t('mailclient.saveAllToFiles')}</button>
       {/if}
     </div>

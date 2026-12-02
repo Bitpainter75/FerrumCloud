@@ -133,7 +133,7 @@
     }
   }
 
-  let rail = $derived(railEntries(nav.modules, wikiData.list))
+  let rail = $derived(railEntries(nav.modules, wikiData.list, nav.sections))
   let railHere = $derived(railActive(activeNav(route.current)))
   // Das Konto hat keinen Eintrag in der Symbolleiste, aber einen Namen über seiner Leiste.
   let sectionLabel = $derived(rail.find((e) => e.id === railHere)?.label || (railHere === 'account' ? 'account.title' : ''))
@@ -150,7 +150,7 @@
 
   // Hilfe: das eingebaute Handbuch in der Sprache der Oberfläche, beim Kapitel der offenen Seite,
   // in einem neuen Tab. F1 öffnet es von überall (die Zwei-Fenster-Ansicht belegt F1 nicht).
-  let helpHref = $derived(helpUrlForRoute(currentLanguage(), route.current))
+  let helpHref = $derived(helpUrlForRoute(currentLanguage(), route.current, nav.sections))
   function openHelp() {
     window.open(helpHref, '_blank', 'noopener')
   }
