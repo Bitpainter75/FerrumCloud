@@ -15,6 +15,7 @@
   import PdfPages from './PdfPages.svelte'
   import ShareDialog from './ShareDialog.svelte'
   import { canSendMail, mailDocsPath } from '../../lib/docmail.js'
+  import { isEditableImage } from '../../lib/imageedit.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t } from '../../lib/i18n.js'
   import { fileKind, fileUrl, joinPath, parentPath } from '../../lib/files.js'
@@ -30,9 +31,10 @@
   //   { file(path), download(path) oder null, wenn Herunterladen nicht erlaubt ist }.
   //   Ein Eintrag kann eigene urls mitbringen (Dokumente über ihre Nummer), dazu wahlweise
   //   pdfPage(seite, kante) und pdfInfo() für die Seitenbilder auf dem Handy.
+  // onimageedit(file): Bild bearbeiten (nur in der Ablage mit Schreibrecht, canImage).
   // ondelete(file): Löschen in der Kopfleiste (mit Rückfrage beim Aufrufer); nur gesetzt, wenn das Recht
   // vorhanden ist; einzelne Einträge können es mit canDelete: false abschalten.
-  let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, onextracted = null, ondelete = null } = $props()
+  let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, canImage = false, onimageedit = null, onextracted = null, ondelete = null } = $props()
 
   let file = $derived(items[index])
   // Dokumente der Sicht Dokumente: Link teilen (canShare, Recht Bearbeiten) und Per Mail senden
@@ -211,6 +213,7 @@
         <button class="btn edit" data-write onclick={() => onedit?.(file)} title={t('editor.edit')}><Icon name="pen" /><span>{t('editor.edit')}</span></button>
       {/if}
       {#if kind === 'markdown' || kind === 'text'}<WidthMenu />{/if}
+      {#if kind === 'image' && canImage && onimageedit && !fileUrls && isEditableImage(file.name)}<button class="btn" data-write onclick={() => onimageedit(file)} title={t('image.edit')} aria-label={t('image.edit')}><Icon name="crop" /></button>{/if}
       {#if kind === 'pdf' && canPdf && onpdfedit}<button class="btn" onclick={() => onpdfedit(file)} title={t('pdf.edit')}><Icon name="pages" /></button>{/if}
       {#if downloadHref}<a class="btn" href={downloadHref} title={t('files.download')}><Icon name="download" /></a>{/if}
       {#if file.docId && file.canShare}<button class="btn" data-write onclick={() => (sharing = file)} title={t('share.action')} aria-label={t('share.action')}><Icon name="share" /></button>{/if}

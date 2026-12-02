@@ -3,7 +3,7 @@
 // Rechten und ihrer Auswahl. Die Seite (Files.svelte) macht aus den Schlüsseln die Menüeinträge.
 //
 // c: { multi, isDir, canWrite, canManage, sharesEnabled, pdfOk, isPdf, allPdf, isArchive,
-//      offline, wiki: 'open' | 'mark' | '', kind (Schnellfilter), dual (Hälfte),
+//      isImage (Bild, das der Editor bearbeiten kann), offline, wiki: 'open' | 'mark' | '', kind (Schnellfilter), dual (Hälfte),
 //      isAudio (Audiodatei: abspielen und zur Warteschlange; Ordner bekommen das immer),
 //      tagEditable (Audiodatei, deren Tags der Server schreiben kann),
 //      tabs (Reiter der Werkbank sichtbar: Ordner "In neuem Reiter öffnen"),
@@ -38,6 +38,7 @@ export function menuKeys(c) {
   if (!c.multi && c.isDir && c.wiki) out.push(c.wiki === 'open' ? 'openWiki' : 'markWiki')
   if (!c.multi && c.isDir && c.deploy) out.push('deploy')
   if (!c.multi && c.pdfOk && c.canWrite && !c.isDir && c.isPdf) out.push('pdfEdit')
+  if (!c.multi && c.canWrite && !c.isDir && c.isImage) out.push('imageEdit')
   if (c.multi && c.pdfOk && c.canWrite && c.allPdf) out.push('pdfMerge')
   if (!c.multi && !c.isDir && c.canWrite && c.isArchive) out.push('extract')
   if (c.canWrite) out.push('saveZip')

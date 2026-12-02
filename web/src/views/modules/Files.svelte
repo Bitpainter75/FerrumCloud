@@ -56,6 +56,8 @@
   import ProgressCard from '../files/ProgressCard.svelte'
   import { runFileOp, resumeFileOps } from '../../lib/progress.svelte.js'
   import PdfEditor from '../files/PdfEditor.svelte'
+  import ImageEditor from '../files/ImageEditor.svelte'
+  import { isEditableImage } from '../../lib/imageedit.js'
   import PdfMergeDialog from '../files/PdfMergeDialog.svelte'
   import FilePane from '../files/FilePane.svelte'
   import RemotePane from '../files/RemotePane.svelte'
@@ -1481,6 +1483,7 @@
       sharesEnabled: instance.sharesEnabled,
       pdfOk,
       isPdf: isPdf(it.name),
+      isImage: !it.isDir && isEditableImage(it.name),
       allPdf: list.length > 1 && list.every((x) => !x.isDir && isPdf(x.name)),
       isArchive: archiveSupported(it.name),
       offline: offline.supported,
@@ -1516,6 +1519,7 @@
       openWiki: { icon: 'book', label: t('wiki.openWiki'), action: () => wk && navigate(wikiRoute(wk.id)) },
       markWiki: { icon: 'book', label: t('wiki.mark'), action: () => markWiki(it) },
       pdfEdit: { icon: 'pages', label: t('pdf.edit'), action: () => (dialog = { kind: 'pdf', item: it }) },
+      imageEdit: { icon: 'crop', label: t('image.edit'), action: () => (dialog = { kind: 'image', item: it }) },
       pdfMerge: { icon: 'merge', label: t('pdf.merge'), action: () => (dialog = { kind: 'pdfmerge', list, place }) },
       extract: { icon: 'folder-up', label: t('archive.extractHere'), action: () => extractHere(it, place) },
       saveZip: { icon: 'archive', label: t('archive.saveZip'), action: () => saveZip(list, place) },
@@ -1918,6 +1922,8 @@
     onopenpath={(a, p) => openPath(a, p)}
     canPdf={pdfOk && canWrite}
     onpdfedit={(f) => { viewer = null; dialog = { kind: 'pdf', item: f } }}
+    canImage={canWrite}
+    onimageedit={(f) => { viewer = null; dialog = { kind: 'image', item: f } }}
     onextracted={() => refresh()}
     ondelete={deleteFromViewer}
   />
@@ -1965,6 +1971,8 @@
   <ShareDialog area={dialog.item.area} path={dialog.item.path} name={dialog.item.name} onclose={() => (dialog = null)} />
 {:else if dialog?.kind === 'pdf'}
   <PdfEditor area={dialog.item.area} path={dialog.item.path} name={dialog.item.name} mtime={dialog.item.mtime} onclose={() => (dialog = null)} ondone={pdfDone} />
+{:else if dialog?.kind === 'image'}
+  <ImageEditor area={dialog.item.area} path={dialog.item.path} name={dialog.item.name} mtime={dialog.item.mtime} onclose={() => (dialog = null)} ondone={pdfDone} />
 {:else if dialog?.kind === 'pdfmerge'}
   <PdfMergeDialog area={dialog.place?.area ?? loc.area} dir={dialog.place?.dir ?? dir} items={dialog.list} onclose={() => (dialog = null)} ondone={pdfDone} />
 {:else if dialog?.kind === 'acl'}

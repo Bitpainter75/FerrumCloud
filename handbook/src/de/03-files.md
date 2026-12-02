@@ -1,7 +1,7 @@
 ---
 title: Die Ablage
 nav: Die Ablage
-description: Bereiche, Ordner, Hochladen, Ansichten, Reiter, zwei Fenster, Betrachter, PDF-Editor, Archive, Teilen, Rechte, Versionen, Papierkorb und Suche
+description: Bereiche, Ordner, Hochladen, Ansichten, Reiter, zwei Fenster, Betrachter, Bildeditor, PDF-Editor, Archive, Teilen, Rechte, Versionen, Papierkorb und Suche
 ---
 
 # Die Ablage
@@ -64,7 +64,7 @@ Ein Klick wählt eine Datei aus, ein Doppelklick öffnet sie. <kbd>Strg</kbd> er
 
 Sobald etwas ausgewählt ist, steht oben die Aktionsleiste: **Herunterladen** (eine Datei direkt, mehrere als ZIP), **Kopieren**, **Verschieben**, **Löschen**, **Link teilen** (bei genau einem Eintrag), **Alle auswählen** und **Auswahl umkehren**.
 
-Ein Rechtsklick öffnet das Kontextmenü. Was darin steht, hängt von der Datei und deinen Rechten ab, unter anderem: **Öffnen**, **In neuem Reiter öffnen**, **Bearbeiten**, **Herunterladen**, **Umbenennen**, **Verschieben**, **Kopieren**, **Link teilen**, **Rechte**, **Als Wiki markieren**, **Seiten bearbeiten** (PDF), **Hier entpacken** (Archive), **Als ZIP speichern**, **Termin zu diesem Dokument anlegen**, **Offline verfügbar**, **Details** und **Löschen**. Für Musik kommen **Abspielen**, **Zur Warteschlange**, **Tags bearbeiten...** und **Konvertieren...** dazu.
+Ein Rechtsklick öffnet das Kontextmenü. Was darin steht, hängt von der Datei und deinen Rechten ab, unter anderem: **Öffnen**, **In neuem Reiter öffnen**, **Bearbeiten**, **Herunterladen**, **Umbenennen**, **Verschieben**, **Kopieren**, **Link teilen**, **Rechte**, **Als Wiki markieren**, **Bild bearbeiten** (Bilder), **Seiten bearbeiten** (PDF), **Hier entpacken** (Archive), **Als ZIP speichern**, **Termin zu diesem Dokument anlegen**, **Offline verfügbar**, **Details** und **Löschen**. Für Musik kommen **Abspielen**, **Zur Warteschlange**, **Tags bearbeiten...** und **Konvertieren...** dazu.
 
 Du kannst Einträge auch mit der Maus ziehen: auf einen Ordner in der Liste, im Baum oder in den Brotkrumen. Mit gedrückter <kbd>Strg</kbd>-Taste wird kopiert statt verschoben. Beim Umbenennen und Verschieben ziehen Rechte, Freigabelinks, Versionen und Links in Wiki-Seiten mit.
 
@@ -131,7 +131,7 @@ Ein Doppelklick öffnet eine Datei im Betrachter. Mit <kbd>Pfeil links</kbd> und
 
 | Art | Wie sie gezeigt wird |
 |---|---|
-| Bilder | Groß, nach der Kamera richtig gedreht |
+| Bilder | Groß, nach der Kamera richtig gedreht; mit **Bild bearbeiten** drehen, zuschneiden, Größe ändern |
 | PDF | Im Rahmen des Browsers; auf dem Handy als Seitenbilder mit **Im PDF-Programm öffnen** |
 | Text und Markdown | Lesbar gesetzt, Markdown mit Inhaltsverzeichnis am rechten Rand |
 | Video und Ton | Mit den Bedienelementen des Browsers; Musik spielt im Player von FerrumCloud |
@@ -151,6 +151,22 @@ Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf. Den **Versionsver
 ![Der Versionsverlauf mit dem Vergleich zweier Fassungen](images/files-versions.png)
 
 > **Tipp:** Speicherst du innerhalb von zehn Minuten mehrfach, entsteht nur eine Version. Der Verlauf bleibt so übersichtlich, auch wenn du oft zwischendurch speicherst.
+
+## Bilder bearbeiten
+
+Im Betrachter öffnet der Knopf **Bild bearbeiten** (Zuschneide-Symbol) einen einfachen Bildeditor, ebenso **Bild bearbeiten** im Kontextmenü eines Bildes. Er ist für die üblichen kleinen Handgriffe gedacht, nicht als Bildbearbeitung mit Ebenen und Filtern. Du brauchst Schreibrecht im Ordner bzw. auf der Datei.
+
+![Der Bildeditor beim Zuschneiden mit Rahmen und Seitenverhältnis](images/image-editor.png)
+
+- **Nach links drehen** und **Nach rechts drehen** um 90 Grad, **Waagrecht spiegeln** und **Senkrecht spiegeln**
+- **Zuschneiden**: ein Rahmen mit Griffen an Ecken und Kanten, den du mit Maus oder Finger ziehst und verschiebst. Unter **Seitenverhältnis** wählst du **Frei**, **Wie das Bild** oder ein festes Verhältnis wie 1:1, 4:3, 3:2, 16:9 und die hochkant stehenden Gegenstücke. Daneben steht die Größe des Zuschnitts in Pixeln. <kbd>Enter</kbd> übernimmt den Zuschnitt, <kbd>Esc</kbd> verwirft ihn.
+- **Größe ändern**: Breite und Höhe, auf Wunsch mit festem Seitenverhältnis, dazu Vorschläge mit 25, 50 und 75 Prozent und langen Kanten von 1024, 1600, 2048 und 3840 Pixeln. Die Vorschläge verkleinern nur; größer als das Original wird das Bild nur, wenn du die Zahl selbst eintippst, und höchstens doppelt so groß.
+
+Die Schritte lassen sich kombinieren; mit <kbd>Strg</kbd>+<kbd>Z</kbd> und <kbd>Strg</kbd>+<kbd>Y</kbd> nimmst du sie zurück oder wiederholst sie. Unter der Vorschau steht, wie groß das Ergebnis wird. Gespeichert wird erst mit **Speichern**: **Als neue Datei** (etwa "Sonnenuntergang (bearbeitet).jpg") oder **Original ersetzen (alte Fassung in den Papierkorb)**. Beim Ersetzen behält die Datei ihren Platz, ihre Rechte, Freigaben und Schlagworte.
+
+Fotos (JPEG) dreht und spiegelt FerrumCloud wenn möglich **verlustfrei**, ohne die Bildqualität anzutasten; die Zeile unter der Vorschau sagt dir, ob das Ergebnis **verlustfrei** bleibt oder **wird neu kodiert**. Verlustfrei geht es, wenn die Bildkanten in ganze Blöcke der Datei aufgehen, beim Zuschneiden zusätzlich, wenn der Zuschnitt links und oben an diesen Blöcken beginnt: Dafür gibt es beim Zuschneiden das Kästchen **Verlustfrei**, das den Rahmen um wenige Pixel nach links oben erweitert. Sobald du die Größe änderst, wird neu kodiert; die **JPEG-Qualität** stellst du dann ein (Vorgabe 90). Aufnahmedaten und Farbprofil bleiben in beiden Fällen erhalten, und die Ausrichtung aus der Kamera wird so übernommen, wie du das Bild gesehen hast.
+
+PNG und BMP bleiben im selben Format, PNG ohne jeden Verlust. GIF und WebP kann FerrumCloud nicht schreiben; sie werden als PNG unter neuem Namen gespeichert. Animierte GIF lassen sich nicht bearbeiten.
 
 ## PDF bearbeiten
 

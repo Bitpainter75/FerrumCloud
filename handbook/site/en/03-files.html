@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Files: FerrumCloud Manual</title>
-<meta name="description" content="Areas, folders, uploading, views, tabs, two panes, the viewer, the PDF editor, archives, sharing, permissions, versions, trash and search">
+<meta name="description" content="Areas, folders, uploading, views, tabs, two panes, the viewer, the image editor, the PDF editor, archives, sharing, permissions, versions, trash and search">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="stylesheet" href="../assets/docs.css">
@@ -104,7 +104,7 @@
 <h3 id="selecting-context-menu-and-dragging">Selecting, context menu and dragging</h3>
 <p>A click selects a file, a double-click opens it. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects up to here, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything. The arrow keys move from item to item (in the grid also to the tile above and below), <kbd>Shift</kbd> with an arrow extends the selection, <kbd>Enter</kbd> opens. When you hover over an item a checkbox appears that also selects it; on the phone the checkboxes are always there.</p>
 <p>As soon as something is selected, the action bar appears at the top: <strong>Download</strong> (a single file directly, several as a ZIP), <strong>Copy</strong>, <strong>Move</strong>, <strong>Delete</strong>, <strong>Share link</strong> (for exactly one item), <strong>Select all</strong> and <strong>Invert selection</strong>.</p>
-<p>A right-click opens the context menu. What&#39;s in it depends on the file and your permissions, including: <strong>Open</strong>, <strong>Open in new tab</strong>, <strong>Edit</strong>, <strong>Download</strong>, <strong>Rename</strong>, <strong>Move</strong>, <strong>Copy</strong>, <strong>Share link</strong>, <strong>Permissions</strong>, <strong>Mark as wiki</strong>, <strong>Edit pages</strong> (PDF), <strong>Extract here</strong> (archives), <strong>Save as ZIP</strong>, <strong>Create an event for this document</strong>, <strong>Available offline</strong>, <strong>Details</strong> and <strong>Delete</strong>. For music there are also <strong>Play</strong>, <strong>Add to queue</strong>, <strong>Edit tags...</strong> and <strong>Convert...</strong>.</p>
+<p>A right-click opens the context menu. What&#39;s in it depends on the file and your permissions, including: <strong>Open</strong>, <strong>Open in new tab</strong>, <strong>Edit</strong>, <strong>Download</strong>, <strong>Rename</strong>, <strong>Move</strong>, <strong>Copy</strong>, <strong>Share link</strong>, <strong>Permissions</strong>, <strong>Mark as wiki</strong>, <strong>Edit image</strong> (pictures), <strong>Edit pages</strong> (PDF), <strong>Extract here</strong> (archives), <strong>Save as ZIP</strong>, <strong>Create an event for this document</strong>, <strong>Available offline</strong>, <strong>Details</strong> and <strong>Delete</strong>. For music there are also <strong>Play</strong>, <strong>Add to queue</strong>, <strong>Edit tags...</strong> and <strong>Convert...</strong>.</p>
 <p>You can also drag items with the mouse: onto a folder in the list, in the tree or in the breadcrumbs. Hold <kbd>Ctrl</kbd> to copy instead of move. When you rename or move something, its permissions, share links, versions and links in wiki pages move along with it.</p>
 <h3 id="view-and-sorting">View and sorting</h3>
 <p>On the right of the bar you switch between a <strong>grid</strong> with thumbnails and a compact <strong>list</strong>. Under <strong>Sort</strong> you choose name, modified or size; clicking the same field again reverses the order.</p>
@@ -194,7 +194,7 @@
 </thead>
 <tbody><tr>
 <td>Pictures</td>
-<td>Large, turned the right way round according to the camera</td>
+<td>Large, turned the right way round according to the camera; <strong>Edit image</strong> rotates, crops and resizes</td>
 </tr>
 <tr>
 <td>PDF</td>
@@ -227,6 +227,18 @@
 <blockquote>
 <p><strong>Tip:</strong> If you save several times within ten minutes, only one version is created. The history stays tidy even if you save often.</p>
 </blockquote>
+<h2 id="editing-pictures">Editing pictures</h2>
+<p>In the viewer, the <strong>Edit image</strong> button (crop symbol) opens a simple image editor, and so does <strong>Edit image</strong> in the context menu of a picture. It is meant for the usual small touch-ups, not as an image editor with layers and filters. You need write permission in the folder or on the file.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/image-editor.png" alt="The image editor while cropping, with frame and aspect ratio">
+
+<ul>
+<li><strong>Rotate left</strong> and <strong>Rotate right</strong> by 90 degrees, <strong>Flip horizontally</strong> and <strong>Flip vertically</strong></li>
+<li><strong>Crop</strong>: a frame with handles at the corners and edges that you drag and move with mouse or finger. Under <strong>Aspect ratio</strong> you choose <strong>Free</strong>, <strong>Like the image</strong> or a fixed ratio such as 1:1, 4:3, 3:2, 16:9 and their portrait counterparts. Next to it is the size of the crop in pixels. <kbd>Enter</kbd> applies the crop, <kbd>Esc</kbd> discards it.</li>
+<li><strong>Resize</strong>: width and height, optionally with a fixed aspect ratio, plus suggestions of 25, 50 and 75 percent and long edges of 1024, 1600, 2048 and 3840 pixels. The suggestions only make the image smaller; it only gets bigger than the original when you type the number yourself, and at most twice as big.</li>
+</ul>
+<p>The steps can be combined; <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo and redo them. Below the preview you see how big the result will be. Nothing is written until <strong>Save</strong>: <strong>As a new file</strong> (such as &quot;Sunset (edited).jpg&quot;) or <strong>Replace original (old version goes to the trash)</strong>. When replacing, the file keeps its place, its permissions, shares and tags.</p>
+<p>FerrumCloud rotates and flips photos (JPEG) <strong>lossless</strong> where possible, without touching the image quality; the line below the preview tells you whether the result stays <strong>lossless</strong> or <strong>will be re-encoded</strong>. It works losslessly when the image edges fit whole blocks of the file, and for cropping also when the crop starts on these blocks at the left and top: for this, cropping offers the <strong>Lossless</strong> checkbox, which extends the frame a few pixels to the top left. As soon as you resize, the image is re-encoded; you then set the <strong>JPEG quality</strong> (default 90). Camera data and colour profile are kept either way, and the orientation from the camera is applied the way you saw the picture.</p>
+<p>PNG and BMP stay in their format, PNG without any loss. FerrumCloud cannot write GIF and WebP; they are saved as PNG under a new name. Animated GIFs cannot be edited.</p>
 <h2 id="editing-pdf-files">Editing PDF files</h2>
 <p><strong>Edit pages</strong> in the context menu of a PDF opens the page editor. It shows every page as a tile; <strong>Page size</strong> sets how big they are.</p>
 <p>Select one or more pages and use the buttons and menus:</p>
@@ -302,7 +314,7 @@
 <div class="pager"><a class="pn prev" href="02-overview.html"><span>Previous</span><b>The overview</b></a><a class="pn next" href="04-documents.html"><span>Next</span><b>Documents</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#areas">Areas</a></li><li><a href="#folders-and-files">Folders and files</a></li><li class="sub"><a href="#new-and-uploading">New and uploading</a></li><li class="sub"><a href="#when-a-name-is-already-taken">When a name is already taken</a></li><li class="sub"><a href="#status-display">Status display</a></li><li class="sub"><a href="#selecting-context-menu-and-dragging">Selecting, context menu and dragging</a></li><li class="sub"><a href="#view-and-sorting">View and sorting</a></li><li class="sub"><a href="#details">Details</a></li><li class="sub"><a href="#tabs">Tabs</a></li><li><a href="#two-panes">Two panes</a></li><li class="sub"><a href="#working-with-a-server">Working with a server</a></li><li><a href="#viewing-files">Viewing files</a></li><li class="sub"><a href="#editing-and-versions">Editing and versions</a></li><li><a href="#editing-pdf-files">Editing PDF files</a></li><li><a href="#archives">Archives</a></li><li><a href="#sharing">Sharing</a></li><li class="sub"><a href="#share-links">Share links</a></li><li class="sub"><a href="#sharing-folders-with-other-accounts">Sharing folders with other accounts</a></li><li><a href="#the-trash">The trash</a></li><li><a href="#searching">Searching</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#areas">Areas</a></li><li><a href="#folders-and-files">Folders and files</a></li><li class="sub"><a href="#new-and-uploading">New and uploading</a></li><li class="sub"><a href="#when-a-name-is-already-taken">When a name is already taken</a></li><li class="sub"><a href="#status-display">Status display</a></li><li class="sub"><a href="#selecting-context-menu-and-dragging">Selecting, context menu and dragging</a></li><li class="sub"><a href="#view-and-sorting">View and sorting</a></li><li class="sub"><a href="#details">Details</a></li><li class="sub"><a href="#tabs">Tabs</a></li><li><a href="#two-panes">Two panes</a></li><li class="sub"><a href="#working-with-a-server">Working with a server</a></li><li><a href="#viewing-files">Viewing files</a></li><li class="sub"><a href="#editing-and-versions">Editing and versions</a></li><li><a href="#editing-pictures">Editing pictures</a></li><li><a href="#editing-pdf-files">Editing PDF files</a></li><li><a href="#archives">Archives</a></li><li><a href="#sharing">Sharing</a></li><li class="sub"><a href="#share-links">Share links</a></li><li class="sub"><a href="#sharing-folders-with-other-accounts">Sharing folders with other accounts</a></li><li><a href="#the-trash">The trash</a></li><li><a href="#searching">Searching</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

@@ -88,6 +88,15 @@ Die Funktionstasten wirken nur ohne <kbd>Strg</kbd> und <kbd>Alt</kbd>; mit ihne
 | <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Z</kbd> oder <kbd>Strg</kbd>+<kbd>Y</kbd> | Wiederholen |
 | <kbd>Strg</kbd>+<kbd>A</kbd> | Alle Seiten auswählen |
 
+### Bildeditor
+
+| Taste | Wirkung |
+|---|---|
+| <kbd>Strg</kbd>+<kbd>Z</kbd> | Rückgängig |
+| <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Z</kbd> oder <kbd>Strg</kbd>+<kbd>Y</kbd> | Wiederholen |
+| <kbd>Enter</kbd> | Zuschnitt übernehmen |
+| <kbd>Esc</kbd> | Zuschnitt verwerfen |
+
 ### Konflikte
 
 | Taste | Wirkung |

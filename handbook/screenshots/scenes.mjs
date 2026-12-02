@@ -101,6 +101,27 @@ export async function defineMain(env) {
   scene('files-viewer', () => filesUrl(ids.personal, Fd.shotFolder, '?open=' + encodeURIComponent(Fd.viewerFile)), async () => {
     await sleep(800)
   })
+  // Bildeditor aus dem Betrachter: Zuschneiden mit festem Seitenverhältnis, Rahmen etwas kleiner
+  // gezogen, damit Griffe und abgedunkelter Rand zu sehen sind.
+  scene('image-editor', () => filesUrl(ids.personal, Fd.shotFolder, '?open=' + encodeURIComponent(Fd.shotFile)), async (page) => {
+    await page.locator(`.viewer button[title="${T('image.edit')}"]`).click()
+    await page.locator('.box canvas').waitFor()
+    await sleep(800)
+    await page.locator(`button[title="${T('image.crop')}"]`).click()
+    await page.locator('.bar.sub select').selectOption('3:2')
+    await sleep(200)
+    const corner = await page.locator('.corner.tl').boundingBox()
+    await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(corner.x + 140, corner.y + 100, { steps: 8 })
+    await page.mouse.up()
+    const frame = await page.locator('.frame .mover').boundingBox()
+    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(frame.x + frame.width / 2 - 60, frame.y + frame.height / 2 - 30, { steps: 8 })
+    await page.mouse.up()
+    await sleep(300)
+  })
   scene('files-share', () => filesUrl(ids.personal, Fd.shareParent), async (page) => {
     await page.locator('main').getByText(Fd.shareName, { exact: true }).first().click({ button: 'right' })
     await page.getByText(T('share.action'), { exact: true }).last().click()

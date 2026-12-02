@@ -93,6 +93,12 @@ type Module struct {
 	runPDFKit  func(ctx context.Context, req []byte, inputs []*os.File, out io.Writer) error
 	rasterPage func(ctx context.Context, in *os.File, page, dpi int, format, outFile string) error
 
+	// Bildbearbeitung (imageedit.go): jpegtran für verlustfreies Drehen und Zuschneiden von
+	// JPEG, Aufruf austauschbar für Tests; höchstens eine Neukodierung zur Zeit.
+	jpegtranPath string
+	runJpegtran  func(ctx context.Context, args []string, in *os.File, out io.Writer) error
+	imageSem     chan struct{}
+
 	// Aktionen im Hintergrund (ops.go): Kopieren, Verschieben, Löschen mit Fortschritt.
 	opsMu  sync.Mutex
 	ops    map[int64]*liveOp
@@ -133,6 +139,7 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 	}
 	m.initDocs()
 	m.initPDF()
+	m.initImage()
 	m.watcher = newFileWatcher(m)
 	return m
 }
@@ -248,6 +255,7 @@ func (m *Module) wake() {
 func (m *Module) Routes() http.Handler {
 	mux := http.NewServeMux()
 	m.routesPDF(mux)
+	m.routesImage(mux)
 	m.routesBooks(mux)
 	m.routesWiki(mux)
 	mux.HandleFunc("GET /areas", m.handleAreas)

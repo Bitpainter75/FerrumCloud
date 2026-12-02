@@ -1,7 +1,7 @@
 ---
 title: Files
 nav: Files
-description: Areas, folders, uploading, views, tabs, two panes, the viewer, the PDF editor, archives, sharing, permissions, versions, trash and search
+description: Areas, folders, uploading, views, tabs, two panes, the viewer, the image editor, the PDF editor, archives, sharing, permissions, versions, trash and search
 ---
 
 # Files
@@ -64,7 +64,7 @@ A click selects a file, a double-click opens it. <kbd>Ctrl</kbd> adds to the sel
 
 As soon as something is selected, the action bar appears at the top: **Download** (a single file directly, several as a ZIP), **Copy**, **Move**, **Delete**, **Share link** (for exactly one item), **Select all** and **Invert selection**.
 
-A right-click opens the context menu. What's in it depends on the file and your permissions, including: **Open**, **Open in new tab**, **Edit**, **Download**, **Rename**, **Move**, **Copy**, **Share link**, **Permissions**, **Mark as wiki**, **Edit pages** (PDF), **Extract here** (archives), **Save as ZIP**, **Create an event for this document**, **Available offline**, **Details** and **Delete**. For music there are also **Play**, **Add to queue**, **Edit tags...** and **Convert...**.
+A right-click opens the context menu. What's in it depends on the file and your permissions, including: **Open**, **Open in new tab**, **Edit**, **Download**, **Rename**, **Move**, **Copy**, **Share link**, **Permissions**, **Mark as wiki**, **Edit image** (pictures), **Edit pages** (PDF), **Extract here** (archives), **Save as ZIP**, **Create an event for this document**, **Available offline**, **Details** and **Delete**. For music there are also **Play**, **Add to queue**, **Edit tags...** and **Convert...**.
 
 You can also drag items with the mouse: onto a folder in the list, in the tree or in the breadcrumbs. Hold <kbd>Ctrl</kbd> to copy instead of move. When you rename or move something, its permissions, share links, versions and links in wiki pages move along with it.
 
@@ -131,7 +131,7 @@ A double-click opens a file in the viewer. <kbd>Left arrow</kbd> and <kbd>Right 
 
 | Kind | How it is shown |
 |---|---|
-| Pictures | Large, turned the right way round according to the camera |
+| Pictures | Large, turned the right way round according to the camera; **Edit image** rotates, crops and resizes |
 | PDF | In the browser's own frame; on the phone as page images with **Open in PDF app** |
 | Text and Markdown | Nicely set for reading, Markdown with a table of contents on the right |
 | Video and audio | With the browser's controls; music plays in FerrumCloud's player |
@@ -151,6 +151,22 @@ Before anything is overwritten, FerrumCloud keeps the old state. Open the **Vers
 ![The version history comparing two versions](images/files-versions.png)
 
 > **Tip:** If you save several times within ten minutes, only one version is created. The history stays tidy even if you save often.
+
+## Editing pictures
+
+In the viewer, the **Edit image** button (crop symbol) opens a simple image editor, and so does **Edit image** in the context menu of a picture. It is meant for the usual small touch-ups, not as an image editor with layers and filters. You need write permission in the folder or on the file.
+
+![The image editor while cropping, with frame and aspect ratio](images/image-editor.png)
+
+- **Rotate left** and **Rotate right** by 90 degrees, **Flip horizontally** and **Flip vertically**
+- **Crop**: a frame with handles at the corners and edges that you drag and move with mouse or finger. Under **Aspect ratio** you choose **Free**, **Like the image** or a fixed ratio such as 1:1, 4:3, 3:2, 16:9 and their portrait counterparts. Next to it is the size of the crop in pixels. <kbd>Enter</kbd> applies the crop, <kbd>Esc</kbd> discards it.
+- **Resize**: width and height, optionally with a fixed aspect ratio, plus suggestions of 25, 50 and 75 percent and long edges of 1024, 1600, 2048 and 3840 pixels. The suggestions only make the image smaller; it only gets bigger than the original when you type the number yourself, and at most twice as big.
+
+The steps can be combined; <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo and redo them. Below the preview you see how big the result will be. Nothing is written until **Save**: **As a new file** (such as "Sunset (edited).jpg") or **Replace original (old version goes to the trash)**. When replacing, the file keeps its place, its permissions, shares and tags.
+
+FerrumCloud rotates and flips photos (JPEG) **lossless** where possible, without touching the image quality; the line below the preview tells you whether the result stays **lossless** or **will be re-encoded**. It works losslessly when the image edges fit whole blocks of the file, and for cropping also when the crop starts on these blocks at the left and top: for this, cropping offers the **Lossless** checkbox, which extends the frame a few pixels to the top left. As soon as you resize, the image is re-encoded; you then set the **JPEG quality** (default 90). Camera data and colour profile are kept either way, and the orientation from the camera is applied the way you saw the picture.
+
+PNG and BMP stay in their format, PNG without any loss. FerrumCloud cannot write GIF and WebP; they are saved as PNG under a new name. Animated GIFs cannot be edited.
 
 ## Editing PDF files
 

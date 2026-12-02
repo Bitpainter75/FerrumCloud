@@ -24,6 +24,13 @@ describe('menuKeys', () => {
     expect(menuKeys({ ...base, isDir: true, multi: true, deploy: true })).not.toContain('deploy')
   })
 
+  it('offers image editing only for single images with write rights', () => {
+    expect(menuKeys({ ...base, isImage: true })).toContain('imageEdit')
+    expect(menuKeys({ ...base, isImage: true, canWrite: false })).not.toContain('imageEdit')
+    expect(menuKeys({ ...base, isImage: true, multi: true })).not.toContain('imageEdit')
+    expect(menuKeys({ ...base, isImage: false })).not.toContain('imageEdit')
+  })
+
   it('reads only without write rights', () => {
     const k = menuKeys({ ...base, canWrite: false, canManage: false })
     expect(k).not.toContain('rename')
