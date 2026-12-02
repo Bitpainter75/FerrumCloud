@@ -588,6 +588,12 @@
   }
 
   function dualOpenFile(it, files) {
+    // Tabellen (und weitere Office-Arten) öffnen gleich im Editor statt im Betrachter, der für
+    // sie keine Vorschau hat; ohne Schreibrecht zeigt der Editor die Datei nur zum Lesen.
+    if (canOffice(it.name)) {
+      openOffice(it.area, it.path)
+      return
+    }
     if (isAudioName(it.name)) {
       playAudioFrom(it, files)
       return
@@ -781,6 +787,7 @@
         pendingEdit = false
         const i = fileItems.findIndex((f) => f.name === name)
         if (i >= 0 && edit) editor = { area: fileItems[i].area, path: fileItems[i].path }
+        else if (i >= 0 && canOffice(name)) openOffice(fileItems[i].area, fileItems[i].path)
         else if (i >= 0) viewer = { items: fileItems, index: i }
       }
     } catch (err) {
@@ -950,6 +957,10 @@
   function open(it) {
     if (it.isDir) {
       go(it.area, it.path)
+      return
+    }
+    if (canOffice(it.name)) {
+      openOffice(it.area, it.path)
       return
     }
     if (isAudioName(it.name)) {

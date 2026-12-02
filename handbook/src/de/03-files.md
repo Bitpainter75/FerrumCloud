@@ -203,7 +203,7 @@ Hast du mehrere PDF ausgewählt, fügt **Zusammenführen** sie zu einer Datei zu
 
 ## Tabellen bearbeiten
 
-Tabellen im Format XLSX (aus Excel, LibreOffice und ähnlichen Programmen) bearbeitest du direkt im Browser. **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Tabelleneditor auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Tabelleneditor ansehen** und die Tabelle ist nur zum Lesen offen. Eine leere Tabelle legst du über **Neu** und **Neue Tabelle** an.
+Tabellen im Format XLSX (aus Excel, LibreOffice und ähnlichen Programmen) bearbeitest du direkt im Browser. Ein Doppelklick auf die Datei (auf dem Handy ein Tipp) öffnet sie gleich im Tabelleneditor; **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Tabelleneditor auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Tabelleneditor ansehen** und die Tabelle ist nur zum Lesen offen. Eine leere Tabelle legst du über **Neu** und **Neue Tabelle** an.
 
 ![Der Tabelleneditor mit einem Haushaltsbuch](images/office-sheet.png)
 

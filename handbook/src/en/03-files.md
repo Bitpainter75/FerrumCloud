@@ -203,7 +203,7 @@ With several PDF files selected, **Merge** joins them into one; change the order
 
 ## Editing spreadsheets
 
-You can edit spreadsheets in XLSX format (from Excel, LibreOffice and similar programs) right in the browser. **Edit** in the viewer or in the context menu opens the spreadsheet editor on its own page; without write access the entry is called **View in spreadsheet editor** and the spreadsheet opens read only. **New** and **New spreadsheet** create an empty one.
+You can edit spreadsheets in XLSX format (from Excel, LibreOffice and similar programs) right in the browser. Double-clicking the file (a tap on the phone) opens it straight in the spreadsheet editor; **Edit** in the viewer or in the context menu opens the spreadsheet editor on its own page; without write access the entry is called **View in spreadsheet editor** and the spreadsheet opens read only. **New** and **New spreadsheet** create an empty one.
 
 ![The spreadsheet editor with a household budget](images/office-sheet.png)
 
