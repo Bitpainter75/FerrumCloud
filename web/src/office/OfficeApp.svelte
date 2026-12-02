@@ -255,7 +255,6 @@
 {:else}
   <div class="office">
     <header class="bar">
-      <button class="btn icon" onclick={back} title={t('office.back')} aria-label={t('office.back')}><Icon name="chevron-left" /></button>
       <div class="name">
         <Icon name={officeIcon[info.kind] || 'file'} />
         <strong title={info.path}>{info.name}</strong>
@@ -272,6 +271,8 @@
         {/if}
         <button class="btn icon" onclick={showVersions} title={t('office.versions')} aria-label={t('office.versions')}><Icon name="history" /></button>
         <a class="btn icon wide-only" href={fileUrl(info.area, info.path, true)} title={t('files.download')} aria-label={t('files.download')}><Icon name="download" /></a>
+        <!-- Schließen ganz rechts wie im Betrachter: zurück zum Ordner. -->
+        <button class="btn icon" onclick={back} title={t('files.close')} aria-label={t('files.close')}><Icon name="close" /></button>
       </div>
     </header>
 

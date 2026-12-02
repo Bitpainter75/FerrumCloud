@@ -213,7 +213,7 @@ Der Editor kann, was man im Alltag braucht: Werte und Formeln (in deutscher Ober
 - **Speichern** oder <kbd>Strg</kbd>+<kbd>S</kbd> schreibt die Datei zurück in die Ablage. Solange etwas nicht gespeichert ist, steht **Nicht gespeichert** neben dem Namen, und beim Verlassen der Seite fragt FerrumCloud nach.
 - Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf, wie bei Textdateien. **Versionen** (Uhr-Symbol) zeigt die früheren Stände; **Wiederherstellen** holt einen zurück, der jetzige bleibt dabei als Version erhalten.
 - Hat jemand anderes die Tabelle gespeichert, während du sie offen hattest, fragt der Editor: **Neu laden** verwirft deine Änderungen, **Trotzdem speichern** überschreibt die anderen (sie bleiben als Version erhalten).
-- Der Pfeil links oben führt zurück in den Ordner.
+- Das Kreuz rechts oben schließt den Editor und führt zurück in den Ordner, wie im Betrachter.
 
 ### Was der Editor nicht erhält
 
@@ -229,9 +229,9 @@ Textdokumente im Format DOCX (aus Word, LibreOffice und ähnlichen Programmen) b
 
 ![Der Editor für Textdokumente mit einer Einladung](images/office-doc.png)
 
-Das Dokument erscheint Seite für Seite wie im Textprogramm, mit Kopf- und Fußzeilen. Die Werkzeugleiste darüber bietet Schriftart und -größe, Fett, Kursiv, Unterstrichen und Durchgestrichen, Farben, Links, Bilder, Tabellen, Ausrichtung, Aufzählungen und Nummerierung, Einzüge, Zeilenabstand, Formatvorlagen, Format übertragen und Suchen. Kommentare und nachverfolgte Änderungen aus der Datei stehen rechts neben der Seite; über das Menü ganz rechts schaltest du zwischen **Bearbeiten**, **Vorschlagen** (deine Änderungen werden als Vorschläge nachverfolgt) und **Ansehen** um.
+Das Dokument erscheint Seite für Seite wie im Textprogramm, mit Kopf- und Fußzeilen. Die Werkzeugleiste darüber bietet Schriftart und -größe, Fett, Kursiv, Unterstrichen und Durchgestrichen, Farben, Links, Bilder, Tabellen, Ausrichtung, Aufzählungen und Nummerierung, Einzüge, Zeilenabstand, Formatvorlagen, Format übertragen und Suchen. Kommentare und nachverfolgte Änderungen aus der Datei stehen rechts neben der Seite und bleiben beim Speichern erhalten. Funktionen für die Arbeit im Team (Vorschläge, Änderungen annehmen oder ablehnen) bietet der Editor nicht an.
 
-Speichern, Versionen, Konflikte und der Pfeil zurück funktionieren genau wie bei Tabellen (siehe oben). Gespeichert wird wieder als DOCX.
+Speichern, Versionen, Konflikte und das Schließen funktionieren genau wie bei Tabellen (siehe oben). Gespeichert wird wieder als DOCX.
 
 ### Was der Editor bei Textdokumenten nicht erhält
 

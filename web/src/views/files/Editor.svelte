@@ -198,7 +198,6 @@
 
 <div class="editor" class:inline role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : "true"} aria-label={name}>
   <header>
-    <button class="icon-btn" onclick={close} title={t('files.close')}><Icon name="close" /></button>
     <div class="title">
       <strong>{name}</strong>
       <span class="state dim">
@@ -215,6 +214,8 @@
     {#if canWrite}
       <button class="accent save" onclick={save} disabled={!dirty || saving}><Icon name="check" size={18} /><span>{t('editor.save')}</span></button>
     {/if}
+    <!-- Schließen immer ganz rechts, wie im Betrachter und in den übrigen Editoren. -->
+    <button class="icon-btn" onclick={close} title={t('files.close')} aria-label={t('files.close')}><Icon name="close" /></button>
   </header>
 
   {#if canWrite && mode !== 'preview'}

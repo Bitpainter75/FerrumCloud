@@ -213,7 +213,7 @@ The editor covers everyday needs: values and formulas, number and date formats, 
 - **Save** or <kbd>Ctrl</kbd>+<kbd>S</kbd> writes the file back to the file store. As long as something is unsaved, **Not saved** appears next to the name, and FerrumCloud asks before you leave the page.
 - Before every overwrite FerrumCloud keeps the old state, just like with text files. **Versions** (clock icon) lists the earlier states; **Restore** brings one back, the current one is kept as a version.
 - If someone else saved the spreadsheet while you had it open, the editor asks: **Reload** discards your changes, **Save anyway** overwrites the others (they are kept as a version).
-- The arrow at the top left takes you back to the folder.
+- The cross at the top right closes the editor and takes you back to the folder, as in the viewer.
 
 ### What the editor does not keep
 
@@ -229,9 +229,9 @@ You can edit text documents in DOCX format (from Word, LibreOffice and similar p
 
 ![The document editor with an invitation](images/office-doc.png)
 
-The document appears page by page as in a word processor, with headers and footers. The toolbar above offers font and size, bold, italic, underline and strikethrough, colors, links, pictures, tables, alignment, bullets and numbering, indents, line spacing, styles, format painter and search. Comments and tracked changes from the file appear next to the page; the menu at the far right switches between **Editing**, **Suggesting** (your changes are tracked as suggestions) and **Viewing**.
+The document appears page by page as in a word processor, with headers and footers. The toolbar above offers font and size, bold, italic, underline and strikethrough, colors, links, pictures, tables, alignment, bullets and numbering, indents, line spacing, styles, format painter and search. Comments and tracked changes from the file appear next to the page and are kept when saving. The editor offers no team features (suggestions, accepting or rejecting changes).
 
-Saving, versions, conflicts and the back arrow work exactly as for spreadsheets (see above). The file is saved as DOCX again.
+Saving, versions, conflicts and closing work exactly as for spreadsheets (see above). The file is saved as DOCX again.
 
 ### What the editor does not keep in text documents
 

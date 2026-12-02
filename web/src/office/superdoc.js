@@ -30,7 +30,10 @@ export function mountDoc(host, { bytes, name, toolbar, editable, user, texts, on
       // den eigenen Server erreichen (Inhaltsrichtlinie), das hier sagt es ausdrücklich.
       telemetry: { enabled: false },
       modules: {
-        toolbar: { texts, responsiveToContainer: true },
+        // Ohne die Team-Funktionen (Modus Bearbeiten/Vorschlagen/Ansehen, Änderungen annehmen
+        // oder ablehnen): FerrumCloud bearbeitet allein. Kommentare und nachverfolgte Änderungen
+        // in einer Datei bleiben erhalten und sichtbar.
+        toolbar: { texts, responsiveToContainer: true, excludeItems: ['documentMode', 'acceptTrackedChangeBySelection', 'rejectTrackedChangeOnSelection'] },
       },
       rulers: false,
       // Seite an die Breite anpassen, aber nie größer als 100 Prozent: auf dem Handy passt die
