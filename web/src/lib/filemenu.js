@@ -7,7 +7,8 @@
 //      isAudio (Audiodatei: abspielen und zur Warteschlange; Ordner bekommen das immer),
 //      tagEditable (Audiodatei, deren Tags der Server schreiben kann),
 //      tabs (Reiter der Werkbank sichtbar: Ordner "In neuem Reiter öffnen"),
-//      deploy (Administrator mit Modul deploy: Ordner "Auf Server übertragen") }
+//      deploy (Administrator mit Modul deploy: Ordner "Auf Server übertragen"),
+//      office (Datei, die der Office-Editor öffnet; auch nur zum Lesen) }
 export function menuKeys(c) {
   if (c.kind) return ['open', 'download', 'showInFolder', 'details']
   const out = []
@@ -22,6 +23,7 @@ export function menuKeys(c) {
       out.push('musicConvert')
     }
     if (c.canWrite && c.editable) out.push('edit')
+    if (c.office && !c.isDir) out.push('office')
     out.push(c.isDir ? 'downloadZip' : 'download')
     out.push('-')
     if (c.canWrite) out.push('rename')

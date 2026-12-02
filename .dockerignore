@@ -7,3 +7,4 @@ web/dist
 ferrumcloud
 docker/__pycache__
 handbook/screenshots/node_modules
+docker/sheetconv/target

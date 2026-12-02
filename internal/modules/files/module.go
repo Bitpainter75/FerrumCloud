@@ -105,6 +105,12 @@ type Module struct {
 	runJpegtran  func(ctx context.Context, args []string, in *os.File, out io.Writer) error
 	imageSem     chan struct{}
 
+	// Office-Editor (office.go): sheetconv wandelt Tabellen zwischen XLSX und dem internen Format
+	// des Editors um; Aufruf austauschbar für Tests, höchstens zwei zugleich.
+	sheetconvPath string
+	runSheetconv  func(ctx context.Context, args []string, in []byte, out io.Writer) error
+	sheetSem      chan struct{}
+
 	// Aktionen im Hintergrund (ops.go): Kopieren, Verschieben, Löschen mit Fortschritt.
 	opsMu  sync.Mutex
 	ops    map[int64]*liveOp
@@ -147,6 +153,7 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 	m.initDocs()
 	m.initPDF()
 	m.initImage()
+	m.initOffice()
 	m.watcher = newFileWatcher(m)
 	return m
 }
@@ -263,6 +270,7 @@ func (m *Module) Routes() http.Handler {
 	mux := http.NewServeMux()
 	m.routesPDF(mux)
 	m.routesImage(mux)
+	m.routesOffice(mux)
 	m.routesBooks(mux)
 	m.routesWiki(mux)
 	mux.HandleFunc("GET /areas", m.handleAreas)

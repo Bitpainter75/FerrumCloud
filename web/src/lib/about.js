@@ -53,6 +53,14 @@ export const webProjects = [
   { id: 'foliate', name: 'foliate-js', version: '78914ae', license: 'MIT', url: 'https://github.com/johnfactotum/foliate-js' },
   { id: 'zipjs', name: 'zip.js', version: '2.7', license: 'BSD-3-Clause', url: 'https://github.com/gildas-lormeau/zip.js' },
   { id: 'fflate', name: 'fflate', version: '0.8', license: 'MIT', url: 'https://github.com/101arrowz/fflate' },
+  // Tabelleneditor (nur auf der Seite des Office-Editors geladen).
+  { id: 'ironcalc', name: 'IronCalc', package: '@ironcalc/workbook', license: 'MIT', licenseName: 'MIT / Apache-2.0', url: 'https://github.com/ironcalc/IronCalc', licenseUrl: 'https://github.com/ironcalc/IronCalc/blob/main/LICENSE-MIT' },
+  { id: 'react', name: 'React', package: 'react', license: 'MIT', url: 'https://react.dev' },
+  { id: 'react-dom', name: 'React DOM', package: 'react-dom', license: 'MIT', url: 'https://react.dev' },
+  { id: 'i18next', name: 'i18next', package: 'i18next', license: 'MIT', url: 'https://www.i18next.com' },
+  { id: 'react-i18next', name: 'react-i18next', package: 'react-i18next', license: 'MIT', url: 'https://react.i18next.com' },
+  { id: 'lucide', name: 'Lucide', package: 'lucide-react', license: 'ISC', url: 'https://lucide.dev' },
+  { id: 'react-colorful', name: 'react-colorful', version: '5.8', license: 'MIT', url: 'https://github.com/omgovich/react-colorful' },
   { id: 'vite', name: 'Vite', package: 'vite', license: 'MIT', url: 'https://vite.dev', buildOnly: true },
 ]
 
@@ -72,6 +80,7 @@ export const toolProjects = [
   { id: 'libjpeg-turbo', name: 'libjpeg-turbo (jpegtran)', tool: 'jpegtran', license: 'BSD-3-Clause', licenseName: 'IJG, BSD-3-Clause, Zlib', url: 'https://libjpeg-turbo.org', licenseUrl: 'https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md' },
   { id: 'libheif', name: 'libheif (heif-thumbnailer)', tool: 'heif-thumbnailer', license: 'LGPL-3.0-or-later', url: 'https://github.com/strukturag/libheif' },
   { id: 'rclone', name: 'rclone', tool: 'rclone', license: 'MIT', url: 'https://rclone.org' },
+  { id: 'sheetconv', name: 'IronCalc (sheetconv)', tool: 'sheetconv', license: 'MIT', licenseName: 'MIT / Apache-2.0', url: 'https://github.com/ironcalc/IronCalc', licenseUrl: 'https://github.com/ironcalc/IronCalc/blob/main/LICENSE-MIT' },
   { id: 'openssh', name: 'OpenSSH', tool: 'ssh', license: 'SSH-OpenSSH', licenseName: 'BSD (OpenSSH)', url: 'https://www.openssh.com' },
 ]
 

@@ -26,10 +26,17 @@
     "@codemirror/view": "^6.44.2",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@ironcalc/wasm": "0.9.1",
+    "@ironcalc/workbook": "0.9.1",
     "@lezer/highlight": "^1.2.5",
     "codemirror": "^6.0.2",
     "diff": "^9.0.0",
     "dompurify": "^3.5.0",
-    "marked": "^18.3.0"
+    "i18next": "26.7.1",
+    "lucide-react": "1.75.0",
+    "marked": "^18.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "17.1.12"
   }
 }

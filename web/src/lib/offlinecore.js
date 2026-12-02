@@ -235,17 +235,21 @@ export function classify(method, url, mode, origin, ctx = {}) {
     if (ctx.online !== false && isMediaRequest(u.pathname, ctx)) return 'pass'
     return 'api'
   }
+  // Der Office-Editor (eigene Seite mit WebAssembly) braucht ohnehin das Netz; ohne Netz gäbe es
+  // sonst das Gerüst der App unter seiner Adresse.
+  if (u.pathname === '/office' || u.pathname.startsWith('/office/')) return 'pass'
   if (mode === 'navigate') return 'navigate'
   if (isShellPath(u.pathname)) return 'shell'
   return 'pass'
 }
 
 // shellAssets wählt aus den gebauten Dateien das Gerüst der App: alles unter assets/ ausser den
-// Teilen, die nur das Leselayout veröffentlichter Seiten braucht, dazu die festen Dateien.
-export function shellAssets(fileNames) {
+// Teilen, die nur das Leselayout veröffentlichter Seiten braucht, und ausser exclude (Teile, die
+// nur der Office-Editor braucht, samt WebAssembly), dazu die festen Dateien.
+export function shellAssets(fileNames, exclude = new Set()) {
   const fixed = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/favicon.ico', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
   const built = fileNames
-    .filter((f) => f.startsWith('assets/') && !/^assets\/site-/.test(f) && !f.endsWith('.map'))
+    .filter((f) => f.startsWith('assets/') && !/^assets\/site-/.test(f) && !f.endsWith('.map') && !f.endsWith('.wasm') && !exclude.has(f))
     .map((f) => '/' + f)
     .sort()
   return [...fixed, ...built]
