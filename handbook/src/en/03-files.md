@@ -35,6 +35,7 @@ The **New** button on the left of the bar at the top offers:
 | **Upload folder** | Uploads a whole folder with its subfolders |
 | **New folder** | Creates an empty folder |
 | **New Markdown file** | Creates a note and opens it in the editor |
+| **New spreadsheet** | Creates an empty spreadsheet (XLSX) and opens it in the spreadsheet editor |
 
 The quickest way to upload is to drag files from your file manager into the window. Drop them on a folder and they land in that folder. Progress is shown at the bottom.
 
@@ -199,6 +200,27 @@ Select one or more pages and use the buttons and menus:
 <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes a step, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes it. When you **Save**, choose **As a new file** or **Replace the original (old version goes to the trash)**. Replacing keeps the file in its place, with its permissions and shares.
 
 With several PDF files selected, **Merge** joins them into one; change the order in the dialog by dragging.
+
+## Editing spreadsheets
+
+You can edit spreadsheets in XLSX format (from Excel, LibreOffice and similar programs) right in the browser. **Edit** in the viewer or in the context menu opens the spreadsheet editor on its own page; without write access the entry is called **View in spreadsheet editor** and the spreadsheet opens read only. **New** and **New spreadsheet** create an empty one.
+
+![The spreadsheet editor with a household budget](images/office-sheet.png)
+
+The editor covers everyday needs: values and formulas, number and date formats, fonts, colors, borders, alignment, merged cells, several sheets, frozen rows and columns, column widths and row heights, conditional formatting and names for ranges.
+
+- **Save** or <kbd>Ctrl</kbd>+<kbd>S</kbd> writes the file back to the file store. As long as something is unsaved, **Not saved** appears next to the name, and FerrumCloud asks before you leave the page.
+- Before every overwrite FerrumCloud keeps the old state, just like with text files. **Versions** (clock icon) lists the earlier states; **Restore** brings one back, the current one is kept as a version.
+- If someone else saved the spreadsheet while you had it open, the editor asks: **Reload** discards your changes, **Save anyway** overwrites the others (they are kept as a version).
+- The arrow at the top left takes you back to the folder.
+
+### What the editor does not keep
+
+Some things Excel and other programs write into a file are unknown to the editor: charts, pictures and shapes, comments, table objects, pivot tables, data validation (drop-down lists), filters, sheet protection, macros and a few more. So that nothing gets lost, FerrumCloud checks every file when it opens. If it contains such content, it opens **read only** and a notice says what is in it. **Edit as copy** then unlocks editing; saving creates a new file next to it (such as "Report (Copy).xlsx"), the original stays unchanged.
+
+Smaller things that only affect the look at the edges, such as print settings (paper size, margins, headers and footers), sheet tab colors or mixed formatting within a cell, do not prevent editing. A notice you can expand lists them, and the editor asks once before the first save.
+
+> **Note:** The sheet itself stays light like paper even with the dark appearance: spreadsheets nearly always carry black text as a fixed color. On a phone the editor is fine for viewing and small changes; larger work is easier on a computer. Other formats (XLS, ODS, CSV) are not opened by the editor; you can download them as before.
 
 ## Archives
 

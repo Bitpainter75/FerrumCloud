@@ -97,6 +97,16 @@ Die Funktionstasten wirken nur ohne <kbd>Strg</kbd> und <kbd>Alt</kbd>; mit ihne
 | <kbd>Enter</kbd> | Zuschnitt übernehmen |
 | <kbd>Esc</kbd> | Zuschnitt verwerfen |
 
+### Tabelleneditor
+
+| Taste | Wirkung |
+|---|---|
+| <kbd>Strg</kbd>+<kbd>S</kbd> | Speichern |
+| <kbd>Strg</kbd>+<kbd>Z</kbd> | Rückgängig |
+| <kbd>Strg</kbd>+<kbd>Y</kbd> | Wiederholen |
+| <kbd>Strg</kbd>+<kbd>B</kbd>, <kbd>Strg</kbd>+<kbd>I</kbd>, <kbd>Strg</kbd>+<kbd>U</kbd> | Fett, kursiv, unterstrichen |
+| <kbd>F2</kbd> | Zelle bearbeiten |
+
 ### Konflikte
 
 | Taste | Wirkung |
