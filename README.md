@@ -1,4 +1,4 @@
-<img src="branding/FerrumCloud_Icon.svg" height="128" />
+<img src="branding/FerrumCloud_Banner.png" />
 
 # FerrumCloud
 
