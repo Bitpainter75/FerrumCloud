@@ -14,14 +14,15 @@
   import { fileUrl, routeFor, parentPath } from '../lib/files.js'
   import { formatDateTime, formatBytes } from '../lib/format.js'
   import { listVersions, restoreVersion } from '../lib/wiki.js'
-  import { parseOfficeQuery, officeInfo, officePath, editState, saveOffice, copyName, sortReasons } from '../lib/office.js'
+  import { parseOfficeQuery, officeInfo, officePath, editState, saveOffice, copyName, sortReasons, officeIcon } from '../lib/office.js'
   import Icon from '../views/Icon.svelte'
   import AskHost from '../views/AskHost.svelte'
   import Dialog from '../views/files/Dialog.svelte'
 
-  // Editor je Art; eine weitere Art (etwa Textdokumente) kommt hier dazu.
+  // Editor je Art; eine weitere Art kommt hier dazu.
   const engines = {
     sheet: () => import('./SheetEngine.svelte'),
+    doc: () => import('./DocEngine.svelte'),
   }
 
   const place = parseOfficeQuery(location.search)
@@ -44,6 +45,7 @@
   let lossesConfirmed = false
   let leaving = false
   let versions = $state(null)
+  let me = $state(null)
 
   let mode = $derived(info ? editState(info) : 'unavailable')
   let editable = $derived(mode === 'edit' || copyMode)
@@ -57,7 +59,7 @@
     }
     await loadInstance().catch(() => {})
     try {
-      const me = await get('/me')
+      me = await get('/me')
       setLanguage(me.language || instance.defaultLanguage)
       applyAppearance(appearanceOf(me, instance.defaultTheme, instance.defaultAccent))
       if (me.totpRequired) {
@@ -123,7 +125,7 @@
     saving = true
     message = ''
     try {
-      const { body, format } = engine.content()
+      const { body, format } = await engine.content()
       if (copyMode) {
         const res = await saveOffice(info.area, info.path, { body, format, mode: 'copy', name: copyName(info.name, t('office.copySuffix')) })
         // Ab jetzt ist die Kopie die geöffnete Datei.
@@ -255,7 +257,7 @@
     <header class="bar">
       <button class="btn icon" onclick={back} title={t('office.back')} aria-label={t('office.back')}><Icon name="chevron-left" /></button>
       <div class="name">
-        <Icon name="table" />
+        <Icon name={officeIcon[info.kind] || 'file'} />
         <strong title={info.path}>{info.name}</strong>
         {#if copyMode}<span class="chip accent">{t('office.copyChip')}</span>
         {:else if !editable}<span class="chip">{t('office.readOnly')}</span>
@@ -310,7 +312,7 @@
       </div>
     {:else if Engine}
       {#key engineKey}
-        <Engine bind:this={engine} {info} {editable} {lang} {onready} {onerror} {ondirty} />
+        <Engine bind:this={engine} {info} {editable} {lang} user={me} {onready} {onerror} {ondirty} />
       {/key}
     {:else}
       <div class="center grow"><a class="btn" href={fileUrl(info.area, info.path, true)}><Icon name="download" /><span>{t('files.download')}</span></a></div>

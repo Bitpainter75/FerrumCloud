@@ -158,3 +158,76 @@ export function epub(file, { title, author, lang = 'de', series = '', seriesInde
   execFileSync('zip', ['-Xr9q', abs, 'META-INF', 'OEBPS'], { cwd: dir })
   fs.rmSync(dir, { recursive: true, force: true })
 }
+
+// docx schreibt ein kleines Textdokument (DOCX) mit Titel, Überschrift, Absätzen, einer
+// Aufzählung, einer Tabelle, einer Fußzeile mit Seitenzahl und einem Kommentar. lang bestimmt
+// Sprache und Papierformat.
+export function docx(file, { lang = 'de', title, intro, heading, bullets, tableHead, rows, closing, footer, comment }, work) {
+  const dir = fs.mkdtempSync(path.join(work, 'docx-'))
+  const w = (p, s) => {
+    fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true })
+    fs.writeFileSync(path.join(dir, p), s)
+  }
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  const run = (t, rpr = '') => `<w:r>${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}<w:t xml:space="preserve">${esc(t)}</w:t></w:r>`
+  const para = (inner, ppr = '') => `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ''}${inner}</w:p>`
+  const cell = (t, width, top) =>
+    `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${top ? '<w:shd w:val="clear" w:color="auto" w:fill="F3E2CC"/>' : ''}</w:tcPr>${para(run(t, top ? '<w:b/>' : ''), '<w:spacing w:after="0"/>')}</w:tc>`
+  const widths = [1800, 7200]
+  const table =
+    '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="9000" w:type="dxa"/></w:tblPr><w:tblGrid>' +
+    widths.map((x) => `<w:gridCol w:w="${x}"/>`).join('') +
+    '</w:tblGrid>' +
+    `<w:tr>${tableHead.map((h, i) => cell(h, widths[i], true)).join('')}</w:tr>` +
+    rows.map((r) => `<w:tr>${r.map((c, i) => cell(c, widths[i])).join('')}</w:tr>`).join('') +
+    '</w:tbl>'
+  const page =
+    lang === 'de'
+      ? '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1134" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/>'
+      : '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>'
+  const body =
+    para(run(title), '<w:pStyle w:val="Title"/>') +
+    para('<w:commentRangeStart w:id="0"/>' + run(intro) + '<w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r>') +
+    para(run(heading), '<w:pStyle w:val="Heading1"/>') +
+    bullets.map((b) => para(run(b), '<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>')).join('') +
+    para('') +
+    table +
+    para('') +
+    para(run(closing)) +
+    `<w:sectPr><w:footerReference w:type="default" r:id="rId6"/>${page}</w:sectPr>`
+  const types = [
+    ['/word/document.xml', 'document.main'],
+    ['/word/styles.xml', 'styles'],
+    ['/word/numbering.xml', 'numbering'],
+    ['/word/settings.xml', 'settings'],
+    ['/word/footer1.xml', 'footer'],
+    ['/word/comments.xml', 'comments'],
+  ]
+  w('[Content_Types].xml', head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+    types.map(([p, t]) => `<Override PartName="${p}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${t}+xml"/>`).join('') + '</Types>')
+  w('_rels/.rels', head + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`)
+  const rels = [['rId1', 'styles', 'styles.xml'], ['rId2', 'numbering', 'numbering.xml'], ['rId3', 'settings', 'settings.xml'], ['rId5', 'comments', 'comments.xml'], ['rId6', 'footer', 'footer1.xml']]
+  w('word/_rels/document.xml.rels', head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    rels.map(([id, t, target]) => `<Relationship Id="${id}" Type="${R}/${t}" Target="${target}"/>`).join('') + '</Relationships>')
+  w('word/document.xml', head + `<w:document ${W}><w:body>${body}</w:body></w:document>`)
+  const langTag = lang === 'de' ? 'de-DE' : 'en-US'
+  w('word/styles.xml', head + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="23"/><w:szCs w:val="23"/><w:lang w:val="${langTag}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:color w:val="B4600F"/><w:sz w:val="52"/><w:szCs w:val="52"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="3A3A3A"/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/><w:ind w:left="720"/></w:pPr></w:style>' +
+    '<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>' +
+    ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((b) => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`).join('') +
+    '</w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>')
+  w('word/numbering.xml', head + `<w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`)
+  w('word/settings.xml', head + `<w:settings ${W}><w:defaultTabStop w:val="708"/></w:settings>`)
+  const grey = '<w:color w:val="808080"/><w:sz w:val="18"/>'
+  w('word/footer1.xml', head + `<w:ftr ${W}><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${run(footer + ' ', grey)}<w:fldSimple w:instr=" PAGE "><w:r><w:rPr>${grey}</w:rPr><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`)
+  w('word/comments.xml', head + `<w:comments ${W}><w:comment w:id="0" w:author="${esc(comment.author)}" w:date="2026-11-28T09:30:00Z" w:initials="${esc(comment.author.slice(0, 1))}"><w:p><w:r><w:annotationRef/></w:r>${run(comment.text)}</w:p></w:comment></w:comments>`)
+  const abs = path.resolve(file)
+  fs.rmSync(abs, { force: true })
+  execFileSync('zip', ['-X9q', '-nw', abs, '[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/_rels/document.xml.rels', 'word/styles.xml', 'word/numbering.xml', 'word/settings.xml', 'word/footer1.xml', 'word/comments.xml'], { cwd: dir })
+  fs.rmSync(dir, { recursive: true, force: true })
+}

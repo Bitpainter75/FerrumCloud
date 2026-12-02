@@ -35,6 +35,7 @@ Der Knopf **Neu** links in der Leiste oben bietet:
 | **Ordner hochladen** | Lädt einen ganzen Ordner samt Unterordnern hoch |
 | **Neuer Ordner** | Legt einen leeren Ordner an |
 | **Neue Markdown-Datei** | Legt eine Notiz an und öffnet sie im Editor |
+| **Neues Textdokument** | Legt ein leeres Textdokument (DOCX) an und öffnet es im Editor für Textdokumente |
 | **Neue Tabelle** | Legt eine leere Tabelle (XLSX) an und öffnet sie im Tabelleneditor |
 
 Am schnellsten lädst du hoch, indem du Dateien aus deinem Dateimanager in das Fenster ziehst. Über einem Ordner losgelassen, landen sie in diesem Ordner. Ein Fortschritt unten zeigt, wie weit es ist.
@@ -221,6 +222,24 @@ Manches, was Excel und andere Programme in eine Datei schreiben, kennt der Edito
 Kleinere Dinge, die nur das Aussehen am Rand betreffen, etwa Druckeinstellungen (Papierformat, Ränder, Kopf- und Fußzeilen), Farben der Blattreiter oder unterschiedliche Formatierung innerhalb einer Zelle, hindern das Bearbeiten nicht. Ein aufklappbarer Hinweis nennt sie, und vor dem ersten Speichern fragt der Editor einmal nach.
 
 > **Hinweis:** Die Tabelle selbst bleibt auch im dunklen Erscheinungsbild hell wie Papier: Tabellen tragen fast immer schwarze Schrift als feste Farbe. Auf dem Handy taugt der Editor zum Ansehen und für kleine Änderungen; für größere Arbeiten ist ein Rechner bequemer. Andere Formate (XLS, ODS, CSV) öffnet der Editor nicht, sie lassen sich wie bisher herunterladen.
+
+## Textdokumente bearbeiten
+
+Textdokumente im Format DOCX (aus Word, LibreOffice und ähnlichen Programmen) bearbeitest du ebenfalls im Browser. Ein Doppelklick auf die Datei (auf dem Handy ein Tipp) öffnet sie gleich im Editor für Textdokumente; **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Editor für Textdokumente auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Editor für Textdokumente ansehen**. Ein leeres Dokument legst du über **Neu** und **Neues Textdokument** an; Papierformat und Sprache richten sich nach der Sprache der Oberfläche (Deutsch: A4).
+
+![Der Editor für Textdokumente mit einer Einladung](images/office-doc.png)
+
+Das Dokument erscheint Seite für Seite wie im Textprogramm, mit Kopf- und Fußzeilen. Die Werkzeugleiste darüber bietet Schriftart und -größe, Fett, Kursiv, Unterstrichen und Durchgestrichen, Farben, Links, Bilder, Tabellen, Ausrichtung, Aufzählungen und Nummerierung, Einzüge, Zeilenabstand, Formatvorlagen, Format übertragen und Suchen. Kommentare und nachverfolgte Änderungen aus der Datei stehen rechts neben der Seite; über das Menü ganz rechts schaltest du zwischen **Bearbeiten**, **Vorschlagen** (deine Änderungen werden als Vorschläge nachverfolgt) und **Ansehen** um.
+
+Speichern, Versionen, Konflikte und der Pfeil zurück funktionieren genau wie bei Tabellen (siehe oben). Gespeichert wird wieder als DOCX.
+
+### Was der Editor bei Textdokumenten nicht erhält
+
+Fast alles, was Word in eine Datei schreibt, bleibt beim Speichern erhalten: Formatvorlagen, Listen, Tabellen, Bilder, Kopf- und Fußzeilen mit Seitenzahlen, Fußnoten, Kommentare, nachverfolgte Änderungen, Seiteneinrichtung und Abschnitte, Inhaltsverzeichnis und andere Felder, Textfelder, Formen und Diagramme. Ein paar Dinge kann der Editor nicht sicher zurückschreiben: **Endnoten**, **eingebettete Objekte** (etwa eine Excel-Tabelle in einem Word-Dokument), eingebettete HTML- oder RTF-Abschnitte, Filialdokumente, Makros und **Dokumentschutz**. Solche Dateien öffnen **nur zum Lesen**; **Als Kopie bearbeiten** speichert in eine neue Datei daneben, das Original bleibt unverändert.
+
+Kleinigkeiten am Rand, nämlich die Ersatzdarstellung von Textfeldern und Formen für sehr alte Programme, Texteffekte wie Kontur, Schatten oder Leuchten und das Absatzformat um Formeln, hindern das Bearbeiten nicht; der Editor nennt sie und fragt vor dem ersten Speichern einmal nach.
+
+> **Hinweis:** Die Seiten bleiben auch im dunklen Erscheinungsbild weiß wie Papier, die Schriften des Dokuments bleiben, wie sie in der Datei stehen (fehlt eine Schrift auf deinem Gerät, nimmt der Browser eine ähnliche). Auf dem Handy passt sich die Seite der Breite an; zum Lesen und für kleine Änderungen reicht das, für größere Arbeiten ist ein Rechner bequemer. Ältere Formate (DOC, ODT, RTF) öffnet der Editor nicht, sie lassen sich wie bisher herunterladen.
 
 ## Archive
 

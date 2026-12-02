@@ -46,7 +46,7 @@
   import { get, post } from '../../lib/api.js'
   import { docData } from '../../lib/docstore.svelte.js'
   import { docViewerItem, bulkDocs, getDocById } from '../../lib/docs.js'
-  import { t, errorText } from '../../lib/i18n.js'
+  import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { loadPref, savePref } from '../../lib/theme.js'
@@ -72,7 +72,7 @@
   import { nav, ensureNav } from '../../lib/navstate.svelte.js'
   import { deployPath } from '../../lib/deploy.js'
   import { pdfTools, isPdf } from '../../lib/pdf.js'
-  import { officeTools, officeKindOf, officeExt, withExt, newOffice, openOffice } from '../../lib/office.js'
+  import { officeTools, officeKindOf, officeExt, officeIcon, withExt, newOffice, openOffice } from '../../lib/office.js'
   import { archiveSupported, archiveBaseName, extractArchive, createArchive } from '../../lib/archive.js'
   import { findConflicts, resolveConflicts, uploadItem, uploadParams, moveErrors } from '../../lib/conflicts.js'
   import { askConflict } from '../../lib/conflicts.svelte.js'
@@ -242,7 +242,7 @@
   let pdfOk = $state(false)
   onMount(() => pdfTools().then((r) => (pdfOk = !!r.available)))
   // Office-Editor (eigene Seite /office/edit): welche Arten der Server bearbeiten kann.
-  let officeOk = $state({ sheet: false })
+  let officeOk = $state({ sheet: false, doc: false })
   onMount(() => officeTools().then((r) => (officeOk = r)))
   const canOffice = (name) => !!officeOk[officeKindOf(name)]
 
@@ -1368,7 +1368,7 @@
   let nameValue = $state('')
 
   function askName(kind, current = '', place = currentPlace()) {
-    nameValue = current || (kind === 'newfile' ? t('files.newNoteName') : kind === 'newsheet' ? t('office.newSheetName') : '')
+    nameValue = current || (kind === 'newfile' ? t('files.newNoteName') : kind === 'newsheet' ? t('office.newSheetName') : kind === 'newdoc' ? t('office.newDocName') : '')
     dialog = { kind, current, place }
   }
 
@@ -1387,6 +1387,11 @@
       } else if (d.kind === 'newsheet') {
         // Leere Tabelle auf dem Server anlegen und gleich im Editor öffnen.
         const res = await newOffice(p.area, p.dir, withExt(nameValue, officeExt.sheet))
+        openOffice(p.area, res.path)
+        return
+      } else if (d.kind === 'newdoc') {
+        // Leeres Textdokument (Sprache und Papierformat nach der Oberfläche) und gleich öffnen.
+        const res = await newOffice(p.area, p.dir, withExt(nameValue, officeExt.doc), currentLanguage() === 'de' ? 'de' : 'en')
         openOffice(p.area, res.path)
         return
       } else await post('/m/files/rename', { area: p.area, path: joinPath(p.dir, d.current), name: nameValue })
@@ -1522,7 +1527,7 @@
       open: { icon: it.isDir ? 'folder' : 'file', label: t('files.open'), action: o.open },
       newTab: { icon: 'layers', label: t('files.tabs.openNew'), action: () => openInTab(it, true) },
       edit: { icon: 'pen', label: t('editor.edit'), action: () => (editor = { area: it.area, path: it.path }) },
-      office: { icon: 'table', label: place.canWrite ? t('office.edit') : t('office.view'), action: () => openOffice(it.area, it.path) },
+      office: { icon: officeIcon[officeKindOf(it.name)] || 'file', label: place.canWrite ? t('office.edit') : t(officeKindOf(it.name) === 'doc' ? 'office.viewDoc' : 'office.view'), action: () => openOffice(it.area, it.path) },
       play: { icon: 'play', label: t('music.play'), action: () => playAudioFrom(it, list.length > 1 ? list : fileItems) },
       queue: { icon: 'queue-music', label: t('music.addQueue'), action: () => enqueue(audioFilesOf([{ name: it.name, size: it.size, mtime: it.mtime }], it.area, parentPath(it.path))) },
       playFolder: { icon: 'play', label: t('music.playFolder'), action: () => playFolder(it) },
@@ -1617,6 +1622,7 @@
     { divider: true },
     { icon: 'folder-plus', label: t('files.newFolder'), action: () => askName('mkdir') },
     { icon: 'file-plus', label: t('files.newNote'), action: () => askName('newfile') },
+    ...(officeOk.doc ? [{ icon: 'file-text', label: t('office.newDoc'), action: () => askName('newdoc') }] : []),
     ...(officeOk.sheet ? [{ icon: 'table', label: t('office.newSheet'), action: () => askName('newsheet') }] : []),
     // Den offenen Ordner (auch die Wurzel eines Bereichs) als Wiki markieren oder öffnen.
     ...(inFolder && loc.area && !dualShown
@@ -1943,7 +1949,8 @@
     onclose={() => (viewer = null)}
     onindex={(i) => (viewer = { ...viewer, index: i })}
     onedit={(f) => { viewer = null; editor = { area: f.area, path: f.path } }}
-    onoffice={officeOk.sheet ? (f) => openOffice(f.area, f.path) : null}
+    onoffice={(f) => openOffice(f.area, f.path)}
+    officeok={officeOk}
     onopenpath={(a, p) => openPath(a, p)}
     canPdf={pdfOk && canWrite}
     onpdfedit={(f) => { viewer = null; dialog = { kind: 'pdf', item: f } }}
@@ -1971,8 +1978,8 @@
   <ContextMenu x={ctx.x} y={ctx.y} title={ctx.x === null ? ctx.item.name : ''} items={ctx.remote ? remoteMenu(ctx.item) : ctx.dual !== undefined ? dualMenu(ctx.item, ctx.dual) : menuFor(ctx.item)} onclose={() => (ctx = null)} />
 {/if}
 
-{#if dialog?.kind === 'mkdir' || dialog?.kind === 'rename' || dialog?.kind === 'newfile' || dialog?.kind === 'newsheet'}
-  <Dialog title={dialog.kind === 'mkdir' ? t('files.newFolder') : dialog.kind === 'newfile' ? t('files.newNote') : dialog.kind === 'newsheet' ? t('office.newSheet') : t('files.rename')} onclose={() => (dialog = null)}>
+{#if dialog?.kind === 'mkdir' || dialog?.kind === 'rename' || dialog?.kind === 'newfile' || dialog?.kind === 'newsheet' || dialog?.kind === 'newdoc'}
+  <Dialog title={dialog.kind === 'mkdir' ? t('files.newFolder') : dialog.kind === 'newfile' ? t('files.newNote') : dialog.kind === 'newsheet' ? t('office.newSheet') : dialog.kind === 'newdoc' ? t('office.newDoc') : t('files.rename')} onclose={() => (dialog = null)}>
     <form id="name-form" onsubmit={submitName}>
       <!-- svelte-ignore a11y_autofocus -->
       <input bind:value={nameValue} autofocus required maxlength="255" />

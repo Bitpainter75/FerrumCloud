@@ -5,9 +5,9 @@
 import { api, ApiError } from './api.js'
 
 // Endung zu Art. Muss zu officeKinds im Server (internal/modules/files/office.go) passen.
-const kinds = { xlsx: 'sheet' }
+const kinds = { xlsx: 'sheet', docx: 'doc' }
 
-// officeKindOf nennt die Art einer Datei ('sheet') oder ''.
+// officeKindOf nennt die Art einer Datei ('sheet', 'doc') oder ''.
 export function officeKindOf(name) {
   const i = (name || '').lastIndexOf('.')
   if (i <= 0) return ''
@@ -15,7 +15,10 @@ export function officeKindOf(name) {
 }
 
 // Endung neuer Dateien je Art.
-export const officeExt = { sheet: '.xlsx' }
+export const officeExt = { sheet: '.xlsx', doc: '.docx' }
+
+// Symbol je Art (Leiste des Editors, Betrachter, Kontextmenü).
+export const officeIcon = { sheet: 'table', doc: 'file-text' }
 
 // officePath ist die Adresse der Editor-Seite für eine Datei.
 export function officePath(area, path) {
@@ -62,6 +65,8 @@ export const reasonKeys = [
   'charts', 'drawings', 'comments', 'tables', 'pivots', 'validation', 'filter', 'protection', 'sparklines',
   'macros', 'externalLinks', 'objects', 'slicers', 'connections', 'other',
   'print', 'tabColor', 'richText', 'properties', 'views',
+  // Textdokumente
+  'endnotes', 'chunks', 'subdocs', 'docProtection', 'shapes', 'effects', 'math',
 ]
 
 // sortReasons ordnet Gründe nach reasonKeys; unbekannte ans Ende.
@@ -108,10 +113,10 @@ export function officeInfo(area, path) {
   return api('GET', `/m/files/office/info?${new URLSearchParams({ area: String(area), path })}`)
 }
 
-// officeTools fragt einmal je Seitenaufruf, welche Editoren der Server anbietet ({sheet}).
+// officeTools fragt einmal je Seitenaufruf, welche Editoren der Server anbietet ({sheet, doc}).
 let toolsPromise = null
 export function officeTools() {
-  if (!toolsPromise) toolsPromise = api('GET', '/m/files/office/tools').catch(() => ({ sheet: false }))
+  if (!toolsPromise) toolsPromise = api('GET', '/m/files/office/tools').catch(() => ({ sheet: false, doc: false }))
   return toolsPromise
 }
 
@@ -120,8 +125,10 @@ export function openOffice(area, path) {
   location.assign(officePath(area, path))
 }
 
-export function newOffice(area, dir, name) {
-  return api('POST', '/m/files/office/new', { area, dir, name })
+// newOffice legt eine leere Datei an (Art nach der Endung); lang bestimmt bei Textdokumenten
+// Sprache und Papierformat.
+export function newOffice(area, dir, name, lang = '') {
+  return api('POST', '/m/files/office/new', lang ? { area, dir, name, lang } : { area, dir, name })
 }
 
 async function failure(res) {
@@ -150,6 +157,39 @@ export async function loadSheet(area, path, locale, fetchImpl = globalThis.fetch
   if (!res.ok) throw await failure(res)
   const etag = (res.headers.get('ETag') || '').replace(/^"|"$/g, '')
   return { bytes: new Uint8Array(await res.arrayBuffer()), etag }
+}
+
+// loadOfficeFile holt eine Datei, die der Editor selbst liest (Textdokumente), samt etag.
+export async function loadOfficeFile(area, path, fetchImpl = globalThis.fetch) {
+  const q = new URLSearchParams({ area: String(area), path })
+  let res
+  try {
+    res = await fetchImpl(`/api/m/files/office/file?${q}`, { credentials: 'same-origin' })
+  } catch {
+    throw new ApiError(0, 'server_unreachable')
+  }
+  if (!res.ok) throw await failure(res)
+  const etag = (res.headers.get('ETag') || '').replace(/^"|"$/g, '')
+  return { bytes: new Uint8Array(await res.arrayBuffer()), etag }
+}
+
+// docToolbarIds: Einträge der Werkzeugleiste des Textdokument-Editors, deren Beschriftung aus den
+// Sprachdateien kommt (office.doc.tb.<id>).
+export const docToolbarIds = [
+  'bold', 'italic', 'underline', 'strikethrough', 'fontFamily', 'fontSize', 'color', 'highlight', 'search', 'link',
+  'image', 'tableOfContents', 'table', 'tableActions', 'addRowBefore', 'addRowAfter', 'addColumnBefore',
+  'addColumnAfter', 'deleteRow', 'deleteColumn', 'deleteTable', 'removeBorders', 'mergeCells', 'splitCell',
+  'fixTables', 'textAlign', 'bulletList', 'numberedList', 'indentLeft', 'indentRight', 'directionLtr',
+  'directionRtl', 'zoom', 'undo', 'redo', 'trackChanges', 'trackChangesAccept', 'trackChangesReject',
+  'trackChangesOriginal', 'trackChangesFinal', 'clearFormatting', 'copyFormat', 'lineHeight', 'formatText',
+  'ruler', 'formattingMarks', 'pageBreak', 'documentEditingMode', 'documentSuggestingMode',
+  'documentViewingMode', 'documentEditingModeDescription', 'documentSuggestingModeDescription',
+  'documentViewingModeDescription', 'linkedStyles', 'ai',
+]
+
+// docToolbarTexts baut die Beschriftungen der Werkzeugleiste in der Sprache der Oberfläche.
+export function docToolbarTexts(t) {
+  return Object.fromEntries(docToolbarIds.map((id) => [id, t('office.doc.tb.' + id)]))
 }
 
 // saveOffice speichert: body sind die Bytes, format 'ironcalc' (Tabellen) oder 'raw'. mode

@@ -2,7 +2,7 @@
   // Betrachter über der ganzen Seite: Bilder, Video, Ton, PDF, Text und Markdown. Blättern mit
   // den Pfeiltasten oder den Knöpfen am Rand, auf dem Handy auch durch Wischen.
   import { tick } from 'svelte'
-  import { officeKindOf } from '../../lib/office.js'
+  import { officeKindOf, officeIcon } from '../../lib/office.js'
   import Icon from '../Icon.svelte'
   import Toc from '../../site/Toc.svelte'
   import WidthMenu from '../WidthMenu.svelte'
@@ -27,7 +27,8 @@
   // items: { area, path, name, size, mtime } je Datei, auch aus verschiedenen Ordnern
   // (Schnellfilter wie "Fotos").
   // onedit: Datei im Editor öffnen (nur Text und Markdown, nur mit Schreibrecht).
-  // onoffice: Datei im Office-Editor öffnen (eigene Seite; ohne Schreibrecht nur zum Lesen).
+  // onoffice: Datei im Office-Editor öffnen (eigene Seite; ohne Schreibrecht nur zum Lesen);
+  // officeok sagt je Art (sheet, doc), ob der Server den Editor dafür hat.
   // onopenpath: Link auf eine andere Markdown-Seite angeklickt.
   // urls: andere Adressen als die der Ablage, etwa für eine öffentliche Freigabe:
   //   { file(path), download(path) oder null, wenn Herunterladen nicht erlaubt ist }.
@@ -36,7 +37,7 @@
   // onimageedit(file): Bild bearbeiten (nur in der Ablage mit Schreibrecht, canImage).
   // ondelete(file): Löschen in der Kopfleiste (mit Rückfrage beim Aufrufer); nur gesetzt, wenn das Recht
   // vorhanden ist; einzelne Einträge können es mit canDelete: false abschalten.
-  let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, canImage = false, onimageedit = null, onextracted = null, ondelete = null, onoffice = null } = $props()
+  let { items, index, onclose, onindex, canEdit = false, onedit, onopenpath, urls = null, canPdf = false, onpdfedit = null, canImage = false, onimageedit = null, onextracted = null, ondelete = null, onoffice = null, officeok = {} } = $props()
 
   let file = $derived(items[index])
   // Dokumente der Sicht Dokumente: Link teilen (canShare, Recht Bearbeiten) und Per Mail senden
@@ -217,8 +218,10 @@
       {#if canEdit && (kind === 'markdown' || kind === 'text')}
         <button class="btn edit" data-write onclick={() => onedit?.(file)} title={t('editor.edit')}><Icon name="pen" /><span>{t('editor.edit')}</span></button>
       {/if}
-      {#if onoffice && !fileUrls && !file.docId && officeKindOf(file.name)}
-        <button class="btn edit" onclick={() => onoffice(file)} title={canEdit ? t('office.edit') : t('office.view')}><Icon name="table" /><span>{canEdit ? t('office.edit') : t('office.view')}</span></button>
+      {#if onoffice && !fileUrls && !file.docId && officeok[officeKindOf(file.name)]}
+        {@const okind = officeKindOf(file.name)}
+        {@const olabel = canEdit ? t('office.edit') : t(okind === 'doc' ? 'office.viewDoc' : 'office.view')}
+        <button class="btn edit" onclick={() => onoffice(file)} title={olabel}><Icon name={officeIcon[okind]} /><span>{olabel}</span></button>
       {/if}
       {#if kind === 'markdown' || kind === 'text'}<WidthMenu />{/if}
       {#if kind === 'image' && canImage && onimageedit && !fileUrls && isEditableImage(file.name)}<button class="btn" data-write onclick={() => onimageedit(file)} title={t('image.edit')} aria-label={t('image.edit')}><Icon name="crop" /></button>{/if}

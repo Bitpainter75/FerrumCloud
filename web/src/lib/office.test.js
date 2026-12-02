@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { officeKindOf, officePath, parseOfficeQuery, withExt, copyName, sheetLocale, sheetLanguage, editState, sortReasons, themeVariables, saveOffice, loadSheet } from './office.js'
+import { officeKindOf, officePath, parseOfficeQuery, withExt, copyName, sheetLocale, sheetLanguage, editState, sortReasons, themeVariables, saveOffice, loadSheet, loadOfficeFile, docToolbarTexts, docToolbarIds, officeIcon, officeExt, reasonKeys } from './office.js'
+import de from './locales/de.js'
+import en from './locales/en.js'
 import { menuKeys } from './filemenu.js'
 import { classify, shellAssets } from './offlinecore.js'
 
@@ -10,6 +12,40 @@ describe('office', () => {
     expect(officeKindOf('a.xls')).toBe('')
     expect(officeKindOf('a.ods')).toBe('')
     expect(officeKindOf('xlsx')).toBe('')
+    expect(officeKindOf('Brief.docx')).toBe('doc')
+    expect(officeKindOf('Brief.DOCX')).toBe('doc')
+    expect(officeKindOf('Brief.doc')).toBe('')
+    expect(officeKindOf('Brief.odt')).toBe('')
+    expect(officeExt.doc).toBe('.docx')
+    expect(officeIcon.doc).toBe('file-text')
+  })
+
+  it('labels the document toolbar in every language', () => {
+    for (const dict of [de, en]) {
+      const texts = docToolbarTexts((k) => dict[k])
+      for (const id of docToolbarIds) expect(texts[id], id).toBeTruthy()
+    }
+    expect(docToolbarTexts((k) => de[k]).bold).toBe('Fett')
+  })
+
+  it('has a text for every reason', () => {
+    for (const k of reasonKeys) {
+      expect(de['office.reason.' + k], k).toBeTruthy()
+      expect(en['office.reason.' + k], k).toBeTruthy()
+    }
+  })
+
+  it('loads a document as it is, with the etag from the header', async () => {
+    let url = ''
+    const fetchImpl = async (u) => {
+      url = u
+      return new Response(new Uint8Array([80, 75, 3, 4]), { headers: { ETag: '"abc"' } })
+    }
+    const res = await loadOfficeFile(2, 'Brief.docx', fetchImpl)
+    expect(url).toBe('/api/m/files/office/file?area=2&path=Brief.docx')
+    expect(res.etag).toBe('abc')
+    expect([...res.bytes]).toEqual([80, 75, 3, 4])
+    await expect(loadOfficeFile(2, 'x.docx', async () => new Response(JSON.stringify({ error: 'not_found' }), { status: 404 }))).rejects.toMatchObject({ code: 'not_found' })
   })
 
   it('builds and reads the address of the editor page', () => {

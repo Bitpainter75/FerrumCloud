@@ -35,6 +35,7 @@ The **New** button on the left of the bar at the top offers:
 | **Upload folder** | Uploads a whole folder with its subfolders |
 | **New folder** | Creates an empty folder |
 | **New Markdown file** | Creates a note and opens it in the editor |
+| **New text document** | Creates an empty text document (DOCX) and opens it in the document editor |
 | **New spreadsheet** | Creates an empty spreadsheet (XLSX) and opens it in the spreadsheet editor |
 
 The quickest way to upload is to drag files from your file manager into the window. Drop them on a folder and they land in that folder. Progress is shown at the bottom.
@@ -221,6 +222,24 @@ Some things Excel and other programs write into a file are unknown to the editor
 Smaller things that only affect the look at the edges, such as print settings (paper size, margins, headers and footers), sheet tab colors or mixed formatting within a cell, do not prevent editing. A notice you can expand lists them, and the editor asks once before the first save.
 
 > **Note:** The sheet itself stays light like paper even with the dark appearance: spreadsheets nearly always carry black text as a fixed color. On a phone the editor is fine for viewing and small changes; larger work is easier on a computer. Other formats (XLS, ODS, CSV) are not opened by the editor; you can download them as before.
+
+## Editing text documents
+
+You can edit text documents in DOCX format (from Word, LibreOffice and similar programs) in the browser as well. Double-clicking the file (a tap on the phone) opens it straight in the document editor; **Edit** in the viewer or in the context menu opens the document editor on its own page; without write access the entry is called **View in document editor**. **New** and **New text document** create an empty document; paper size and language follow the language of the interface (English: Letter).
+
+![The document editor with an invitation](images/office-doc.png)
+
+The document appears page by page as in a word processor, with headers and footers. The toolbar above offers font and size, bold, italic, underline and strikethrough, colors, links, pictures, tables, alignment, bullets and numbering, indents, line spacing, styles, format painter and search. Comments and tracked changes from the file appear next to the page; the menu at the far right switches between **Editing**, **Suggesting** (your changes are tracked as suggestions) and **Viewing**.
+
+Saving, versions, conflicts and the back arrow work exactly as for spreadsheets (see above). The file is saved as DOCX again.
+
+### What the editor does not keep in text documents
+
+Nearly everything Word writes into a file is kept when saving: styles, lists, tables, pictures, headers and footers with page numbers, footnotes, comments, tracked changes, page setup and sections, table of contents and other fields, text boxes, shapes and charts. A few things the editor cannot write back safely: **endnotes**, **embedded objects** (such as an Excel sheet inside a Word document), embedded HTML or RTF sections, subdocuments, macros and **document protection**. Such files open **read only**; **Edit as copy** saves to a new file next to it, the original stays unchanged.
+
+Small things at the edges, namely the fallback rendering of text boxes and shapes for very old programs, text effects such as outline, shadow or glow and the paragraph formatting around equations, do not prevent editing; the editor lists them and asks once before the first save.
+
+> **Note:** The pages stay white like paper even with the dark appearance, and the fonts of the document stay as they are in the file (if a font is missing on your device, the browser uses a similar one). On a phone the page fits the width; that is enough for reading and small changes, larger work is easier on a computer. Older formats (DOC, ODT, RTF) are not opened by the editor; you can download them as before.
 
 ## Archives
 
