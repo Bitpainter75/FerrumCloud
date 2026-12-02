@@ -28,7 +28,16 @@ type liveRun struct {
 func (lr *liveRun) snapshot() Run {
 	lr.mu.Lock()
 	defer lr.mu.Unlock()
-	return lr.run
+	return lr.copyRun()
+}
+
+// copyRun liefert den Lauf mit eigener Kopie der Schritte: set schreibt das Ende eines Schritts
+// in die vorhandene Liste, ein Leser darf sie also nie mit dem laufenden Lauf teilen. Nur mit
+// gehaltener Sperre aufrufen.
+func (lr *liveRun) copyRun() Run {
+	r := lr.run
+	r.Steps = append([]StepTime(nil), lr.run.Steps...)
+	return r
 }
 
 // set ändert den Lauf. Wechselt dabei der Schritt oder das Repository, endet der bisherige
@@ -182,7 +191,7 @@ func (m *Module) saveProgress(lr *liveRun, force bool) {
 		return
 	}
 	lr.saved = time.Now()
-	r := lr.run
+	r := lr.copyRun()
 	lr.mu.Unlock()
 	prog := encodeProgress(r)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

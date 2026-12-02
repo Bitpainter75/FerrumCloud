@@ -522,7 +522,7 @@ func (m *Module) liveView(r Run) Run {
 	}
 	lr.mu.Lock()
 	defer lr.mu.Unlock()
-	return lr.run
+	return lr.copyRun()
 }
 
 func (m *Module) runLog(ctx context.Context, id int64) ([]LogLine, error) {
