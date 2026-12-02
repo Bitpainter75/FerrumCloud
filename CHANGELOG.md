@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Watch and bookmarks: the most important actions appear as small icons in each row (and bookmark tile) in front of the "..." button on the computer (open in browser, check now, edit, pause or resume; open, copy address, edit); the menu keeps all commands with labels. Not on the phone.
 - Watch: "Open in browser" opens the watched page or the repository releases in a new tab, in the detail panel and the list context menu.
 
 ## 0.7.0

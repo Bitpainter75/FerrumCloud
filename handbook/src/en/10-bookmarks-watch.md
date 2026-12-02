@@ -20,7 +20,7 @@ The side bar shows **All bookmarks**, **No folder**, your **Folders** as a tree 
 
 If you've saved the address before, FerrumCloud asks: **Discard the new one, open the existing** or **Keep both**. **Reload** in the context menu fetches title, description and icon fresh later on; anything you changed yourself stays as it is.
 
-A click selects a bookmark, also on its title. Open it with a double click, <kbd>Enter</kbd> or **Open** in the bar at the top; a middle click opens it in a new tab right away. Select several bookmarks the same way as files to move them together, tag them or delete them. Right-click folders to rename, nest or delete them.
+A click selects a bookmark, also on its title. Open it with a double click, <kbd>Enter</kbd> or **Open** in the bar at the top; a middle click opens it in a new tab right away. Select several bookmarks the same way as files to move them together, tag them or delete them. Right-click folders to rename, nest or delete them. On the computer, every row and tile shows small icons for **Open**, **Copy address** and **Edit bookmark** in front of **...**; the name appears as a tooltip. All commands with their labels remain under **...** and in the context menu (on the phone: long press).
 
 ### Import and export
 
@@ -99,6 +99,6 @@ Pages that are only built in the browser with JavaScript can't be compared; Ferr
 
 ### Interval and managing watches
 
-Under **Check** you decide how often to look, from every 15 minutes to daily; hourly by default. **Check now** looks right away, **Open in browser** shows the watched page or the repository releases in a new tab (also in the list context menu), **Pause** stops a watch without deleting it. **Duplicate** creates a new watch with the same settings, for example for another repository with the same pattern and target folder; you then only change the name and address. The **History** shows every event. Use **Sort** to order the list by last change (the default, unseen first), name, last checked or type; a second click reverses the order.
+Under **Check** you decide how often to look, from every 15 minutes to daily; hourly by default. **Check now** looks right away, **Open in browser** shows the watched page or the repository releases in a new tab (also in the list context menu), **Pause** stops a watch without deleting it. On the computer, **Open in browser**, **Check now**, **Edit** and **Pause** or **Resume** are also icons in every row of the list, in front of **...**. **Duplicate** creates a new watch with the same settings, for example for another repository with the same pattern and target folder; you then only change the name and address. The **History** shows every event. Use **Sort** to order the list by last change (the default, unseen first), name, last checked or type; a second click reverses the order.
 
 If a check fails several times in a row, you get a notification, at most once a day. When you delete a watch, files it already loaded stay in your files.
