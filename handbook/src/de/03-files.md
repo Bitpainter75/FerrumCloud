@@ -246,7 +246,7 @@ Ist der Name am alten Ort inzwischen belegt, kommt der Eintrag als "Name (2)" zu
 
 ## Suchen
 
-Das Suchfeld oben in der Leiste sucht in der Ablage, sobald du tippst. <kbd>/</kbd> springt hinein. Gesucht wird in Namen und im Text der Dateien, über alle Bereiche, die du lesen darfst.
+Das Suchfeld oben in der Leiste sucht in der Ablage, sobald du tippst. <kbd>/</kbd> springt hinein. Gesucht wird in Namen und im Text der Dateien, über alle Bereiche, die du lesen darfst. Text liest FerrumCloud aus Textdateien (etwa TXT, Markdown, CSV), aus PDF mit Textebene und aus Office-Dokumenten: Word (DOCX) samt Kopf- und Fußzeilen und Fußnoten, Excel (XLSX) mit dem Text und den Zahlen der Zellen, PowerPoint (PPTX) mit Folien und Notizen, OpenDocument-Text, -Tabellen und -Präsentationen (ODT, ODS, ODP) sowie RTF. Bilder und Scans werden erst durchsuchbar, wenn sie durch einen Eingang der Dokumente gegangen sind.
 
 Über den Treffern stehen Chips für die Art: **Bilder**, **Videos**, **Audio** und **Dokumente**. Ein Klick grenzt die Suche darauf ein. Zwei kleine Kürzel helfen bei Dokumenten:
 

@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -35,6 +36,9 @@ type Indexer struct {
 	log    *slog.Logger
 	mu     sync.Mutex // ein Abgleich zur Zeit
 	pdfBin string     // pdftotext, falls vorhanden
+
+	verOnce sync.Mutex // upgradeTextVersion einmal je Prozess
+	verDone bool
 }
 
 func NewIndexer(db *sql.DB, areas *Areas, log *slog.Logger) *Indexer {
@@ -74,10 +78,63 @@ func (ix *Indexer) ScanAll(ctx context.Context) (int, error) {
 			errs = append(errs, err)
 		}
 	}
+	if err := ix.upgradeTextVersion(ctx); err != nil {
+		errs = append(errs, err)
+	}
 	if _, err := ix.ExtractPending(ctx, 0); err != nil {
 		errs = append(errs, err)
 	}
 	return changed, errors.Join(errs...)
+}
+
+// textVersion zählt, welche Formate der Textleser kennt. Steigt sie, bekommen schon indexierte
+// Dateien der neu hinzugekommenen Formate einmal ihren Text (ohne alles neu zu lesen).
+//   - 2: Office-Dateien und RTF (officetext.go).
+const textVersion = 2
+
+const textVersionKey = "files.text_version"
+
+// textVersionExts: je Fassung die Endungen, die sie neu lesen kann.
+var textVersionExts = map[int][]string{
+	2: {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".rtf"},
+}
+
+// upgradeTextVersion setzt Dateien neuer Formate, die bisher als "kein Text" galten, auf
+// "Text ausstehend" und merkt sich die Fassung in settings.
+func (ix *Indexer) upgradeTextVersion(ctx context.Context) error {
+	ix.verOnce.Lock()
+	defer ix.verOnce.Unlock()
+	if ix.verDone {
+		return nil
+	}
+	have := 1
+	var raw string
+	err := ix.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", textVersionKey).Scan(&raw)
+	switch {
+	case err == nil:
+		if v, err := strconv.Atoi(raw); err == nil {
+			have = v
+		}
+	case !errors.Is(err, sql.ErrNoRows):
+		return err
+	}
+	for v := have + 1; v <= textVersion; v++ {
+		for _, ext := range textVersionExts[v] {
+			// LIKE vergleicht ASCII ohne Groß/Klein; "_" kommt in den Endungen nicht vor.
+			if _, err := ix.db.ExecContext(ctx, "UPDATE files SET text_state = ? WHERE is_dir = 0 AND text_state = ? AND name LIKE ?",
+				textPending, textNone, "%"+ext); err != nil {
+				return err
+			}
+		}
+	}
+	if have < textVersion {
+		if _, err := ix.db.ExecContext(ctx, `INSERT INTO settings(key, value) VALUES(?, ?)
+			ON CONFLICT(key) DO UPDATE SET value = excluded.value`, textVersionKey, strconv.Itoa(textVersion)); err != nil {
+			return err
+		}
+	}
+	ix.verDone = true
+	return nil
 }
 
 // Scan gleicht einen Teilbaum (sub, "" für den ganzen Bereich) mit der Platte ab und gibt die
@@ -331,8 +388,8 @@ var textExtensions = map[string]bool{
 	".go": true, ".py": true, ".js": true, ".ts": true, ".sql": true, ".env": true,
 }
 
-// extract liest den Text einer Datei: Textformate direkt, PDF über pdftotext (Textebene; OCR
-// für gescannte PDF kommt mit der Sicht Dokumente).
+// extract liest den Text einer Datei: Textformate direkt, Office-Dateien und RTF in Go, PDF über
+// pdftotext (Textebene; OCR für gescannte PDF kommt mit der Sicht Dokumente).
 func (ix *Indexer) extract(ctx context.Context, a Area, p string) (string, bool) {
 	ext := strings.ToLower(filepath.Ext(p))
 	switch {
@@ -354,6 +411,24 @@ func (ix *Indexer) extract(ctx context.Context, a Area, p string) (string, bool)
 			return "", false
 		}
 		return strings.ToValidUTF8(string(data), " "), true
+	case officeExtensions[ext]:
+		// Office-Dateien und RTF: Text rein in Go (officetext.go).
+		root, err := ix.areas.Open(a)
+		if err != nil {
+			return "", false
+		}
+		f, err := openForTool(root, p)
+		root.Close()
+		if err != nil {
+			return "", false
+		}
+		defer f.Close()
+		st, err := f.Stat()
+		if err != nil || !st.Mode().IsRegular() {
+			return "", false
+		}
+		text, err := officeText(f, st.Size(), ext)
+		return text, err == nil && text != ""
 	case ext == ".pdf" && ix.pdfBin != "" && toolsSupported():
 		// pdftotext bekommt die über os.Root geöffnete Datei, nicht ihren Pfad (siehe tools.go).
 		root, err := ix.areas.Open(a)

@@ -179,5 +179,6 @@ var ocrReasons = map[string][2]string{
 	"ocr_language":    {"Language data for text recognition is missing.", "Sprachdaten der Texterkennung fehlen."},
 	"ocr_interrupted": {"Text recognition was interrupted.", "Die Texterkennung wurde unterbrochen."},
 	"ocr_not_pdf":     {"The result was not a PDF.", "Das Ergebnis war kein PDF."},
+	"ocr_convert":     {"The image could not be converted for text recognition.", "Das Bild ließ sich für die Texterkennung nicht umwandeln."},
 	"ocr_other":       {"Unknown error.", "Unbekannter Fehler."},
 }

@@ -29,11 +29,15 @@ Ein Eingang ist ein gewöhnlicher Ordner. Alles, was dort ankommt, wird durchsuc
 
 Jede Person hat einen eigenen Eingang: den Ordner **Eingang** in **Meine Dateien**. Er entsteht von selbst und bleibt privat, bis du ein Dokument ablegst. Zusätzlich kann es gemeinsame Eingänge geben, etwa für die Haushaltspost in einem gemeinsamen Bereich. Einen weiteren Eingang legst du unter **Verwalten**, **Eingänge** mit **Eingang hinzufügen** an; dafür brauchst du auf dem Ordner das Recht **Rechte vergeben**.
 
-Neue Dateien landen auf jedem Weg im Eingang: hochgeladen, hineingezogen, aus dem Mailabruf, aus dem Mail-Client oder direkt auf dem NAS abgelegt. FerrumCloud nimmt PDF, JPG, PNG und TIFF an.
+Neue Dateien landen auf jedem Weg im Eingang: hochgeladen, hineingezogen, aus dem Mailabruf, aus dem Mail-Client oder direkt auf dem NAS abgelegt. FerrumCloud nimmt an:
+
+- **PDF**
+- **Bilder**: JPG, PNG und TIFF, dazu HEIC und HEIF (Fotos vom iPhone), AVIF, WebP, BMP und GIF (bei bewegten GIF das erste Bild). Diese weiteren Formate wandelt FerrumCloud vor der Texterkennung um, gedreht so, wie das Foto aufgenommen wurde.
+- **Office- und Textdateien**: DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF sowie TXT, CSV, TSV, Markdown (MD), JSON, XML und LOG. Sie bringen ihren Text selbst mit, brauchen keine Texterkennung und bleiben, wie sie sind; Datum, Regeln und Suche arbeiten mit ihrem Text.
 
 ### Was mit einer neuen Datei passiert
 
-1. **Texterkennung**: Gescannte PDF bekommen eine unsichtbare Textebene, damit du sie durchsuchen und Text daraus kopieren kannst. Aus Bildern entsteht ein durchsuchbares PDF. Erkannt werden in der Vorgabe Deutsch und Englisch.
+1. **Texterkennung**: Gescannte PDF bekommen eine unsichtbare Textebene, damit du sie durchsuchen und Text daraus kopieren kannst. Aus Bildern entsteht ein durchsuchbares PDF daneben, das Bild selbst geht in den Papierkorb (gelöscht vom System). Erkannt werden in der Vorgabe Deutsch und Englisch. Office- und Textdateien überspringen diesen Schritt.
 2. **Datum**: FerrumCloud sucht im Text das erste plausible Datum, etwa `31.12.2026`, `2026-12-31` oder `31. Dezember 2026`, und schlägt es als Dokumentdatum vor.
 3. **Regeln**: Die erste passende Regel schlägt Korrespondent, Dokumententyp, Schlagworte, Titel und Speicherpfad vor.
 4. **Hinweis**: Alle, die den Eingang lesen dürfen, bekommen einen Hinweis in der Glocke und, wenn eingeschaltet, auf dem Handy.
@@ -42,7 +46,7 @@ Solange die Erkennung läuft, steht am Dokument **Text wird erkannt...**.
 
 ### Wenn die Texterkennung fehlschlägt
 
-Klappt die Erkennung nicht, bleibt die Datei, wie sie war, und das Dokument wartet trotzdem im Eingang. Karte und Detailleiste zeigen dann **Texterkennung fehlgeschlagen** mit dem Grund, etwa "Das PDF ist verschlüsselt.", "Hat länger als 10 Minuten gedauert." oder "Sprachdaten der Texterkennung fehlen.". Unter **Meldung des Programms** klappst du die genaue Zeile der Texterkennung auf; sie hilft, wenn du den Fehler deiner Administration meldest. Derselbe Grund steht im Hinweis in der Glocke.
+Klappt die Erkennung nicht, bleibt die Datei, wie sie war, und das Dokument wartet trotzdem im Eingang. Karte und Detailleiste zeigen dann **Texterkennung fehlgeschlagen** mit dem Grund, etwa "Das PDF ist verschlüsselt.", "Hat länger als 10 Minuten gedauert.", "Das Bild ließ sich für die Texterkennung nicht umwandeln (Format nicht unterstützt oder Datei beschädigt)." oder "Sprachdaten der Texterkennung fehlen.". Unter **Meldung des Programms** klappst du die genaue Zeile der Texterkennung auf; sie hilft, wenn du den Fehler deiner Administration meldest. Derselbe Grund steht im Hinweis in der Glocke.
 
 Mit **Erneut versuchen** läuft die Erkennung sofort noch einmal, etwa nachdem du ein verschlüsseltes PDF entsperrt oder die Seiten im PDF-Editor bearbeitet hast. Was du an der Karte schon eingetragen hast (Titel, Korrespondent, Datum, Schlagworte), bleibt dabei stehen; nur der Vorschlag wird neu berechnet. Auch ein bereits abgelegtes Dokument ohne Text lässt sich so erneut versuchen; dann läuft nur die Erkennung, und es bleibt, wo es ist. In der Tabelle tragen solche Dokumente das Kennzeichen **Ohne Text**, und der Filter **Texterkennung fehlgeschlagen** zeigt sie alle.
 

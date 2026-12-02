@@ -204,7 +204,7 @@ func TestIntakeSuggestsAndNotifies(t *testing.T) {
 	}
 
 	e.upload(e.anna, a.ID, personalInboxName, "scan.pdf", "%PDF-1.4 Stadtwerke Musterstadt Rechnung vom 31.12.2025")
-	e.upload(e.anna, a.ID, personalInboxName, "notiz.txt", "keine Dokumentart")
+	e.upload(e.anna, a.ID, personalInboxName, "programm.exe", "keine Dokumentart")
 	e.intake()
 
 	_, d := e.doc(e.anna, a.ID, personalInboxName+"/scan.pdf")
@@ -220,8 +220,8 @@ func TestIntakeSuggestsAndNotifies(t *testing.T) {
 	if d.CorrespondentID != 0 || len(d.TagIDs) != 0 || d.Date != "" {
 		t.Fatalf("suggestion applied too early: %+v", d)
 	}
-	if r, d := e.doc(e.anna, a.ID, personalInboxName+"/notiz.txt"); r.code != 200 || d.Status != "" {
-		t.Fatalf("text file became a document: %+v", d)
+	if r, d := e.doc(e.anna, a.ID, personalInboxName+"/programm.exe"); r.code != 200 || d.Status != "" {
+		t.Fatalf("program file became a document: %+v", d)
 	}
 	got := notes.forUser(e.anna.ID)
 	if len(got) != 1 || got[0].kind != notify.KindInbox || got[0].body != "1" || got[0].title != personalInboxName {

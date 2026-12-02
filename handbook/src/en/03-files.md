@@ -246,7 +246,7 @@ If the name is taken at the old location by now, the item comes back as "Name (2
 
 ## Searching
 
-The search field at the top of the side bar searches your files as you type. <kbd>/</kbd> jumps into it. It searches names and the text inside files, across every area you can read.
+The search field at the top of the side bar searches your files as you type. <kbd>/</kbd> jumps into it. It searches names and the text inside files, across every area you can read. Text is read from text files (such as TXT, Markdown, CSV), from PDF files with a text layer and from office documents: Word (DOCX) with headers, footers and footnotes, Excel (XLSX) with cell text and numbers, PowerPoint (PPTX) with slides and notes, OpenDocument text, spreadsheets and presentations (ODT, ODS, ODP) and RTF. Pictures and scans only become searchable once they have gone through a document inbox.
 
 Above the results are chips for the kind: **Images**, **Videos**, **Audio** and **Documents**. A click narrows the search to that kind. Two little shortcuts help with documents:
 

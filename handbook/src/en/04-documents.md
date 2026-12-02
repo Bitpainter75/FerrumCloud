@@ -29,11 +29,15 @@ An inbox is an ordinary folder. Everything that lands in it is made searchable a
 
 Everyone has an inbox of their own: the folder **Eingang** in **My files**. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox under **Manage**, **Inboxes** with **Add inbox**; this needs the **Manage permissions** permission on the folder.
 
-New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts PDF, JPG, PNG and TIFF.
+New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts:
+
+- **PDF**
+- **Pictures**: JPG, PNG and TIFF, plus HEIC and HEIF (iPhone photos), AVIF, WebP, BMP and GIF (the first frame of an animated GIF). FerrumCloud converts these extra formats before text recognition, turned the way the photo was taken.
+- **Office and text files**: DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF as well as TXT, CSV, TSV, Markdown (MD), JSON, XML and LOG. They bring their own text, need no text recognition and stay as they are; date, rules and search work with their text.
 
 ### What happens to a new file
 
-1. **Text recognition**: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF. By default German and English are recognized.
+1. **Text recognition**: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF next to them, and the picture itself goes to the trash (deleted by the system). By default German and English are recognized. Office and text files skip this step.
 2. **Date**: FerrumCloud looks for the first plausible date in the text, such as `31.12.2026`, `2026-12-31` or `December 31, 2026`, and suggests it as the document date.
 3. **Rules**: The first matching rule suggests correspondent, document type, tags, title and storage path.
 4. **Notification**: Everyone who can read the inbox gets a notification in the bell and, if enabled, on their phone.
@@ -42,7 +46,7 @@ While recognition is running, the document shows **Recognising text...**.
 
 ### When text recognition fails
 
-If recognition does not work, the file stays as it was and the document still waits in the inbox. The card and the details panel then show **Text recognition failed** with the reason, such as "The PDF is encrypted.", "Took longer than 10 minutes." or "Language data for text recognition is missing.". **Program output** expands the exact line from text recognition; it helps when you report the problem to your administrator. The same reason appears in the notification in the bell.
+If recognition does not work, the file stays as it was and the document still waits in the inbox. The card and the details panel then show **Text recognition failed** with the reason, such as "The PDF is encrypted.", "Took longer than 10 minutes.", "The image could not be converted for text recognition (format not supported or file damaged)." or "Language data for text recognition is missing.". **Program output** expands the exact line from text recognition; it helps when you report the problem to your administrator. The same reason appears in the notification in the bell.
 
 **Try again** runs recognition again right away, for example after you have unlocked an encrypted PDF or edited its pages in the PDF editor. Whatever you have already entered on the card (title, correspondent, date, tags) is kept; only the suggestion is worked out again. A document that was already filed without text can be retried the same way; then only recognition runs and it stays where it is. In the table such documents are marked **No text**, and the filter **Text recognition failed** shows all of them.
 

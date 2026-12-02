@@ -22,6 +22,7 @@ const (
 	ocrErrLanguage    = "ocr_language"    // Sprachdaten für Tesseract fehlen
 	ocrErrInterrupted = "ocr_interrupted" // Exit 130 oder Signal
 	ocrErrNotPDF      = "ocr_not_pdf"     // Ergebnis beginnt nicht mit %PDF-
+	ocrErrConvert     = "ocr_convert"     // Bild ließ sich vorher nicht umwandeln (docs_convert.go)
 	ocrErrOther       = "ocr_other"
 )
 
@@ -52,6 +53,10 @@ func classifyOCRError(err error, timedOut bool) (code, detail string) {
 	}
 	if errors.Is(err, errOCRNotPDF) {
 		return ocrErrNotPDF, ""
+	}
+	if errors.Is(err, errOCRConvert) {
+		// Ohne Detail: die Meldung des Programms kann Pfade tragen.
+		return ocrErrConvert, ""
 	}
 	var f *ocrFailure
 	if !errors.As(err, &f) {

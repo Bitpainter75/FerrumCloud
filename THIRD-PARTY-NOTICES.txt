@@ -20,7 +20,7 @@ Go modules (compiled into the program):
   golang.org/x/crypto             v0.59.0   BSD-3-Clause
   golang.org/x/image              v0.48.0   BSD-3-Clause
   golang.org/x/net                v0.63.0   BSD-3-Clause (HTML parser for watched pages and mails)
-  golang.org/x/text               v0.44.0   BSD-3-Clause (character sets of mails)
+  golang.org/x/text               v0.44.0   BSD-3-Clause (character sets of mails and RTF files)
   github.com/microcosm-cc/bluemonday v1.0.27 BSD-3-Clause (cleaning HTML mails)
   github.com/aymerick/douceur     v0.2.0    MIT (CSS parser, used by bluemonday)
   github.com/gorilla/css          v1.0.1    BSD-3-Clause (CSS scanner, used by bluemonday)

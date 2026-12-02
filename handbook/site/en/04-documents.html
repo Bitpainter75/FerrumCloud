@@ -43,17 +43,22 @@
 <h2 id="inboxes">Inboxes</h2>
 <p>An inbox is an ordinary folder. Everything that lands in it is made searchable and gets a suggestion for tags, correspondent and where to file it.</p>
 <p>Everyone has an inbox of their own: the folder <strong>Eingang</strong> in <strong>My files</strong>. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox under <strong>Manage</strong>, <strong>Inboxes</strong> with <strong>Add inbox</strong>; this needs the <strong>Manage permissions</strong> permission on the folder.</p>
-<p>New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts PDF, JPG, PNG and TIFF.</p>
+<p>New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts:</p>
+<ul>
+<li><strong>PDF</strong></li>
+<li><strong>Pictures</strong>: JPG, PNG and TIFF, plus HEIC and HEIF (iPhone photos), AVIF, WebP, BMP and GIF (the first frame of an animated GIF). FerrumCloud converts these extra formats before text recognition, turned the way the photo was taken.</li>
+<li><strong>Office and text files</strong>: DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF as well as TXT, CSV, TSV, Markdown (MD), JSON, XML and LOG. They bring their own text, need no text recognition and stay as they are; date, rules and search work with their text.</li>
+</ul>
 <h3 id="what-happens-to-a-new-file">What happens to a new file</h3>
 <ol>
-<li><strong>Text recognition</strong>: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF. By default German and English are recognized.</li>
+<li><strong>Text recognition</strong>: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF next to them, and the picture itself goes to the trash (deleted by the system). By default German and English are recognized. Office and text files skip this step.</li>
 <li><strong>Date</strong>: FerrumCloud looks for the first plausible date in the text, such as <code>31.12.2026</code>, <code>2026-12-31</code> or <code>December 31, 2026</code>, and suggests it as the document date.</li>
 <li><strong>Rules</strong>: The first matching rule suggests correspondent, document type, tags, title and storage path.</li>
 <li><strong>Notification</strong>: Everyone who can read the inbox gets a notification in the bell and, if enabled, on their phone.</li>
 </ol>
 <p>While recognition is running, the document shows <strong>Recognising text...</strong>.</p>
 <h3 id="when-text-recognition-fails">When text recognition fails</h3>
-<p>If recognition does not work, the file stays as it was and the document still waits in the inbox. The card and the details panel then show <strong>Text recognition failed</strong> with the reason, such as &quot;The PDF is encrypted.&quot;, &quot;Took longer than 10 minutes.&quot; or &quot;Language data for text recognition is missing.&quot;. <strong>Program output</strong> expands the exact line from text recognition; it helps when you report the problem to your administrator. The same reason appears in the notification in the bell.</p>
+<p>If recognition does not work, the file stays as it was and the document still waits in the inbox. The card and the details panel then show <strong>Text recognition failed</strong> with the reason, such as &quot;The PDF is encrypted.&quot;, &quot;Took longer than 10 minutes.&quot;, &quot;The image could not be converted for text recognition (format not supported or file damaged).&quot; or &quot;Language data for text recognition is missing.&quot;. <strong>Program output</strong> expands the exact line from text recognition; it helps when you report the problem to your administrator. The same reason appears in the notification in the bell.</p>
 <p><strong>Try again</strong> runs recognition again right away, for example after you have unlocked an encrypted PDF or edited its pages in the PDF editor. Whatever you have already entered on the card (title, correspondent, date, tags) is kept; only the suggestion is worked out again. A document that was already filed without text can be retried the same way; then only recognition runs and it stays where it is. In the table such documents are marked <strong>No text</strong>, and the filter <strong>Text recognition failed</strong> shows all of them.</p>
 <h3 id="sorting-your-inbox">Sorting your inbox</h3>
 <p>Click an inbox to see its new documents as cards. Each card has a preview on the left and the details on the right: title, correspondent, date, document type, tags and storage path, each filled in with the <strong>Suggested</strong> value.</p>

@@ -26,16 +26,42 @@ type Notifier interface {
 // SetNotifier verbindet das Modul mit den Hinweisen; main.go ruft es beim Start auf.
 func (m *Module) SetNotifier(n Notifier) { m.notifier = n }
 
-// Dateien, die aus einem Eingang zu Dokumenten werden.
-var docExtensions = map[string]bool{".pdf": true, ".jpg": true, ".jpeg": true, ".png": true, ".tif": true, ".tiff": true}
+// Dateien, die aus einem Eingang zu Dokumenten werden, stehen an dieser einen Stelle:
+//   - PDF: Texterkennung an Ort und Stelle;
+//   - Bilder, die ocrmypdf direkt nimmt (ocrImageExtensions): daraus wird ein PDF daneben;
+//   - Bilder, die vorher umgewandelt werden (convertImageExtensions, docs_convert.go): erst in
+//     JPEG oder PNG, dann wie die übrigen Bilder;
+//   - Formate mit Text (docTextExtensions): ohne Texterkennung, den Text liest der Indexer.
+var ocrImageExtensions = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".tif": true, ".tiff": true}
 
-func isDocCandidate(name string) bool {
-	return docExtensions[strings.ToLower(path.Ext(name))]
+var convertImageExtensions = map[string]bool{
+	".heic": true, ".heif": true, ".hif": true, ".avif": true, ".webp": true, ".bmp": true, ".gif": true,
 }
 
+// docTextExtensions: Office-Dateien, RTF und einfache Textformate. Sie werden im Eingang
+// Dokumente ohne Texterkennung (ocr_state skipped); ihren Text liefert Indexer.extract (Office
+// und RTF über officetext.go, die übrigen über textExtensions), er dient Datumserkennung,
+// Regeln und der Suche der Sicht Dokumente.
+var docTextExtensions = map[string]bool{
+	".docx": true, ".xlsx": true, ".pptx": true, ".odt": true, ".ods": true, ".odp": true, ".rtf": true,
+	".txt": true, ".text": true, ".csv": true, ".tsv": true, ".md": true, ".markdown": true,
+	".json": true, ".xml": true, ".log": true,
+}
+
+func isDocCandidate(name string) bool {
+	ext := strings.ToLower(path.Ext(name))
+	return ext == ".pdf" || ocrImageExtensions[ext] || convertImageExtensions[ext] || docTextExtensions[ext]
+}
+
+// isImageDoc: Bilder, aus denen die Texterkennung ein PDF daneben macht.
 func isImageDoc(name string) bool {
 	ext := strings.ToLower(path.Ext(name))
-	return ext != ".pdf" && docExtensions[ext]
+	return ocrImageExtensions[ext] || convertImageExtensions[ext]
+}
+
+// isTextDoc: Dokumente, die ihren Text selbst mitbringen und keine Texterkennung brauchen.
+func isTextDoc(name string) bool {
+	return docTextExtensions[strings.ToLower(path.Ext(name))]
 }
 
 // ocrTimeout begrenzt die Texterkennung einer Datei.
@@ -220,7 +246,7 @@ func (m *Module) processDoc(ctx context.Context, d docRow) error {
 	p := d.Path
 	state := "skipped"
 	var ocrCode, ocrDetail string
-	if m.ocrPath != "" && m.ocrEnabled(ctx) {
+	if m.ocrPath != "" && m.ocrEnabled(ctx) && !isTextDoc(d.Path) {
 		newPath, err := m.ocrDoc(ctx, root, a, d)
 		if err != nil && ctx.Err() != nil {
 			// Beim Beenden abgebrochen: das Dokument bleibt wartend und kommt beim nächsten Lauf
@@ -284,15 +310,28 @@ func (m *Module) processDoc(ctx context.Context, d docRow) error {
 // zurück. Ein PDF wird an seinem Platz ersetzt; aus einem Bild entsteht ein neues PDF mit
 // freiem Namen daneben, das Bild geht in den Papierkorb.
 func (m *Module) ocrDoc(ctx context.Context, root *os.Root, a Area, d docRow) (string, error) {
-	in, err := openForTool(root, d.Path)
-	if err != nil {
-		return "", err
-	}
-	defer in.Close()
 	tmpDir := internalDir + "/tmp"
 	if err := root.MkdirAll(tmpDir, 0o750); err != nil {
 		return "", err
 	}
+	var in *os.File
+	var err error
+	if needsConversion(d.Path) {
+		// HEIC, WebP und Co. nimmt ocrmypdf nicht: erst in JPEG oder PNG umwandeln, die
+		// Zwischendatei liegt in .ferrumnix/tmp und geht danach weg.
+		conv, cerr := m.convertForOCR(ctx, root, d.Path)
+		if cerr != nil {
+			return "", cerr
+		}
+		defer root.Remove(conv)
+		in, err = root.Open(conv)
+	} else {
+		in, err = openForTool(root, d.Path)
+	}
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
 	tmp := tmpDir + "/" + randomName()
 	out, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
 	if err != nil {

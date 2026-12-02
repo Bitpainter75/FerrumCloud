@@ -38,7 +38,7 @@ export const reprocessDoc = (area, path) => api('POST', '/m/files/docs/reprocess
 // Gründe einer gescheiterten Texterkennung, wie der Server sie am Dokument (ocrError) und im
 // Hinweis ocr_failed meldet; übersetzt unter docs.ocrReason.<Schlüssel>.
 export const ocrReasonCodes = ['ocr_timeout', 'ocr_input', 'ocr_missing', 'ocr_output', 'ocr_access', 'ocr_has_text',
-  'ocr_tool', 'ocr_encrypted', 'ocr_config', 'ocr_language', 'ocr_interrupted', 'ocr_not_pdf', 'ocr_other']
+  'ocr_tool', 'ocr_encrypted', 'ocr_config', 'ocr_language', 'ocr_interrupted', 'ocr_not_pdf', 'ocr_convert', 'ocr_other']
 
 // ocrReasonText: der übersetzte Grund einer gescheiterten Texterkennung, leer ohne bekannten Grund.
 export function ocrReasonText(doc, tr) {
