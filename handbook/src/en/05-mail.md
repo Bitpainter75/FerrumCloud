@@ -108,7 +108,7 @@ If a message contains an invitation to an event, a card with **When**, **Where**
 
 Unlike elsewhere in FerrumCloud, you don't need to mark anything for mail: on every device that can read offline, FerrumCloud keeps the chosen folders of each mailbox ready, by default only the inbox. For each folder that is the newest 200 messages with attachments up to 5 MB.
 
-Choose the folders in **Manage mailboxes** under **Available offline**; the choice applies to this device only. Without a connection, Mail shows the stored folders with a quiet notice. Writing, moving, deleting and searching don't work then, and opening a message offline doesn't mark it as read. There's more in the chapter [On the go](11-mobile.html#offline-reading).
+Choose the folders in **Manage mailboxes** under **Available offline**; the choice applies to this device only. Without a connection, Mail shows the stored folders with a quiet notice. Writing, moving, deleting and searching don't work then, and opening a message offline doesn't mark it as read. There's more in the chapter [On the go](12-mobile.html#offline-reading).
 
 ## On the phone
 

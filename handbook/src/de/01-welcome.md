@@ -95,7 +95,7 @@ Wie viele Codes noch offen sind, siehst du im Bereich **Konto** auf der Seite **
 
 Unter dem Knopf **Anmelden** führt der Link **Hilfe** zu diesem Handbuch, auch ohne Anmeldung.
 
-> **Tipp:** Nach zehn falschen Versuchen sperrt FerrumCloud die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der [Notfallzugang](12-administration.html#notfallzugang) auf dem Server.
+> **Tipp:** Nach zehn falschen Versuchen sperrt FerrumCloud die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der [Notfallzugang](13-administration.html#notfallzugang) auf dem Server.
 
 ## Die Oberfläche im Überblick
 
@@ -120,7 +120,7 @@ Die Breite der Leiste kannst du an ihrer Kante mit der Maus ziehen; ein Doppelkl
 Oben rechts sitzen die **Glocke** mit deinen Hinweisen und das **Kontomenü** mit deinem Anfangsbuchstaben. Im Kontomenü findest du:
 
 - **Erscheinungsbild**: Thema (Dunkel, Hell, Grau dunkel, Grau hell, Blaugrau), Akzentfarbe und Akzentstärke
-- **Benachrichtigungen**: Hinweise auf diesem Gerät, siehe [Unterwegs](11-mobile.html#benachrichtigungen-auf-dem-gerät)
+- **Benachrichtigungen**: Hinweise auf diesem Gerät, siehe [Unterwegs](12-mobile.html#benachrichtigungen-auf-dem-gerät)
 - **Offline verfügbar**: was dieses Gerät ohne Netz lesen kann
 - **Wiederherstellungscodes** (nur mit zweitem Faktor)
 - **Geräte und App-Kennwörter**: für Handy, Thunderbird und Floccus
@@ -143,7 +143,7 @@ Auf der Seite **Kennwort ändern** gibst du dein **Bisheriges Kennwort** und zwe
 
 ![Die Seite Kennwort ändern](images/account-password.png)
 
-Hast du einen [Passwort-Tresor](14-passwords.html), wird er im selben Schritt an das neue Kennwort gebunden: entweder ändert sich beides oder nichts. Verlangt dein Tresor beim Entsperren einen Code, öffne ihn vorher einmal; die Seite sagt dir dann Bescheid. Setzt dagegen ein Administrator dein Kennwort neu, öffnet sich der Tresor danach nur noch mit seinem Wiederherstellungsschlüssel.
+Hast du einen [Passwort-Tresor](11-passwords.html), wird er im selben Schritt an das neue Kennwort gebunden: entweder ändert sich beides oder nichts. Verlangt dein Tresor beim Entsperren einen Code, öffne ihn vorher einmal; die Seite sagt dir dann Bescheid. Setzt dagegen ein Administrator dein Kennwort neu, öffnet sich der Tresor danach nur noch mit seinem Wiederherstellungsschlüssel.
 
 Wie in den übrigen Abschnitten öffnen Einstellungen und Verwaltung, die über ein Menü oder einen Eintrag in der Leiste erreichbar sind, eine eigene Seite statt eines Fensters über der Seite: etwa **Postfächer verwalten** in Mail, **Adressbücher** in den Kontakten, **Auf dem Handy einrichten** im Kalender, **Importieren** und **Mit Browsern abgleichen (Floccus)** in den Lesezeichen, **Anpassen** in der Übersicht und **Veröffentlichen** in der Wiki-Ansicht. Kleine Rückfragen und Formulare zu einem einzelnen Eintrag (etwa ein Termin, ein Kontakt oder ein Lesezeichen) erscheinen weiter als Dialog.
 
@@ -159,7 +159,7 @@ Am unteren Rand zeigt eine schmale Statusleiste links, was die aktuelle Seite me
 
 Auf dem Handy ersetzt eine untere Leiste Symbolleiste und Statusleiste. Sie bietet **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail** und **Mehr**. **Mehr** öffnet eine Schublade mit allen Abschnitten als Raster, darüber die Suche und darunter die Leiste der aktuellen Seite. Die Zahlen für Neues seit dem letzten Besuch stehen an den Symbolen der unteren Leiste und der Schublade; die Zahl an **Mehr** fasst die Abschnitte zusammen, die nur in der Schublade stehen, etwa **Beobachten**.
 
-Die Kopfleiste ist auf dem Handy aufgeräumt: Menü, Name des Abschnitts, Glocke und Konto. Filter, Sortierung und Aktionen stehen in einer eigenen Reihe darunter, die du seitlich wischen kannst. Mehr dazu im Kapitel [Unterwegs](11-mobile.html).
+Die Kopfleiste ist auf dem Handy aufgeräumt: Menü, Name des Abschnitts, Glocke und Konto. Filter, Sortierung und Aktionen stehen in einer eigenen Reihe darunter, die du seitlich wischen kannst. Mehr dazu im Kapitel [Unterwegs](12-mobile.html).
 
 ### Kontextmenüs und Auswahl
 
@@ -169,6 +169,6 @@ Rückfragen erscheinen als Dialog in FerrumCloud selbst. Mit <kbd>Esc</kbd> schl
 
 ### Die Hilfe
 
-Dieses Handbuch steckt auch in FerrumCloud selbst. **Hilfe** im Kontomenü öffnet es in einem neuen Tab, und zwar gleich beim Kapitel zur Seite, auf der du gerade bist: aus der Ablage das Kapitel [Die Ablage](03-files.html), aus Mail das Kapitel [Mail](06-mail.html) und so weiter. Am Rechner geht das am schnellsten mit <kbd>F1</kbd>, auf dem Handy über **Mehr** und **Hilfe**.
+Dieses Handbuch steckt auch in FerrumCloud selbst. **Hilfe** im Kontomenü öffnet es in einem neuen Tab, und zwar gleich beim Kapitel zur Seite, auf der du gerade bist: aus der Ablage das Kapitel [Die Ablage](03-files.html), aus Mail das Kapitel [Mail](05-mail.html) und so weiter. Am Rechner geht das am schnellsten mit <kbd>F1</kbd>, auf dem Handy über **Mehr** und **Hilfe**.
 
 Das Handbuch erscheint in der Sprache, die du für FerrumCloud gewählt hast. Oben im Handbuch führt **Zurück zu FerrumCloud** wieder in die App.

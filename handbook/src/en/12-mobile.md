@@ -53,7 +53,7 @@ Only what you choose yourself is stored offline, and you choose it right where i
 
 A folder takes at most 1000 files and 1 GB, a view up to 200 documents. FerrumCloud keeps wikis and folders up to date in the background while the device is online; only what has changed is loaded again.
 
-Mail is the exception: you don't need to mark anything for it. How it works is explained under [Mail offline](06-mail.html#mail-offline).
+Mail is the exception: you don't need to mark anything for it. How it works is explained under [Mail offline](05-mail.html#mail-offline).
 
 ### Your offline content at a glance
 

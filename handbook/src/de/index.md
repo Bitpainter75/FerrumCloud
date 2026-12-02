@@ -21,9 +21,9 @@ Deine Dateien bleiben gewöhnliche Dateien in gewöhnlichen Ordnern auf deiner P
 
 Dateien, Dokumente und Wiki sind keine getrennten Welten, sondern drei Blicke auf dieselbe Ordnerstruktur. Ein Scan, der in deinem Eingang landet, ist eine Datei in einem Ordner. Eine Wiki-Seite ist eine Markdown-Datei. Wer einen Ordner lesen darf, darf das in jeder dieser Sichten.
 
-Manches in diesem Handbuch betrifft nur Administratoren, also die Personen, die FerrumCloud eingerichtet haben und betreuen. Diese Stellen sind gekennzeichnet; das Kapitel [Verwaltung](12-administration.html) richtet sich ganz an sie.
+Manches in diesem Handbuch betrifft nur Administratoren, also die Personen, die FerrumCloud eingerichtet haben und betreuen. Diese Stellen sind gekennzeichnet; das Kapitel [Verwaltung](13-administration.html) richtet sich ganz an sie.
 
-> **Tipp:** In der Übersicht, der Ablage, den Lesezeichen und bei Beobachten springst du mit <kbd>/</kbd> direkt ins Suchfeld. Alle Tastenkürzel findest du im Kapitel [Tastenkürzel](13-shortcuts.html).
+> **Tipp:** In der Übersicht, der Ablage, den Lesezeichen und bei Beobachten springst du mit <kbd>/</kbd> direkt ins Suchfeld. Alle Tastenkürzel findest du im Kapitel [Tastenkürzel](14-shortcuts.html).
 
 ---
 

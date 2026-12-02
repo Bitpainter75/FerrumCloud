@@ -43,7 +43,7 @@ Ein Album öffnest du mit einem Klick. Oben stehen Cover, Titel, Interpret, Jahr
 
 ![Ein Album mit Titelliste](images/music-album.png)
 
-Über **Offline verfügbar** im Kopf eines Albums hältst du es auf diesem Gerät auch ohne Netz bereit, siehe [Unterwegs](11-mobile.html#offline-lesen).
+Über **Offline verfügbar** im Kopf eines Albums hältst du es auf diesem Gerät auch ohne Netz bereit, siehe [Unterwegs](12-mobile.html#offline-lesen).
 
 ### Kontextmenüs und Auswahl
 

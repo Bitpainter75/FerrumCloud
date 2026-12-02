@@ -27,7 +27,7 @@ Jede Kachel fasst einen Bereich zusammen. Ein Klick auf einen Eintrag öffnet ih
 
 Kacheln für Bereiche, die deine Installation nicht anbietet, erscheinen gar nicht erst. Oben rechts neben dem Suchfeld lädt **Neu laden** alle Kacheln frisch.
 
-> **Tipp:** Die Kachel **Backup** warnt deutlich, solange kein Plan FerrumCloud selbst sichert. Wie du das änderst, steht unter [Backup](12-administration.html#backup).
+> **Tipp:** Die Kachel **Backup** warnt deutlich, solange kein Plan FerrumCloud selbst sichert. Wie du das änderst, steht unter [Backup](13-administration.html#backup).
 
 ## Überall suchen
 

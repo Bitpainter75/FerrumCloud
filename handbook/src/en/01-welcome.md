@@ -95,7 +95,7 @@ The **Recovery codes** page in the **Account** area (account menu at the top rig
 
 Below the **Sign in** button, the **Help** link leads to this manual, even before you sign in.
 
-> **Tip:** After ten wrong attempts FerrumCloud blocks signing in for a few minutes. If you are locked out and have no code left, the [emergency access](12-administration.html#emergency-access) on the server helps.
+> **Tip:** After ten wrong attempts FerrumCloud blocks signing in for a few minutes. If you are locked out and have no code left, the [emergency access](13-administration.html#emergency-access) on the server helps.
 
 ## A tour of the interface
 
@@ -120,7 +120,7 @@ Drag the edge of the side bar to change its width; double-click the edge to rese
 At the top right are the **bell** with your notifications and the **account menu** with your initial. In the account menu you find:
 
 - **Appearance**: theme (Dark, Light, Gray dark, Gray light, Blue gray), accent color and accent strength
-- **Notifications**: notifications on this device, see [On the go](11-mobile.html#notifications-on-your-device)
+- **Notifications**: notifications on this device, see [On the go](12-mobile.html#notifications-on-your-device)
 - **Available offline**: what this device can read without a connection
 - **Recovery codes** (only with a second factor)
 - **Devices and app passwords**: for your phone, Thunderbird and Floccus
@@ -143,7 +143,7 @@ On the **Change password** page you enter your **Current password** and the **Ne
 
 ![The Change password page](images/account-password.png)
 
-If you have a [password vault](14-passwords.html), it is bound to the new password in the same step: either both change or nothing does. If your vault asks for a code when unlocking, open it once beforehand; the page lets you know. If an administrator sets a new password for you instead, the vault afterwards opens only with its recovery key.
+If you have a [password vault](11-passwords.html), it is bound to the new password in the same step: either both change or nothing does. If your vault asks for a code when unlocking, open it once beforehand; the page lets you know. If an administrator sets a new password for you instead, the vault afterwards opens only with its recovery key.
 
 As in the other sections, settings and management that you reach from a menu or a sidebar entry open a page of their own instead of a window on top of the page: for example **Manage mailboxes** in Mail, **Address books** in Contacts, **Set up on your phone** in the calendar, **Import** and **Sync with browsers (Floccus)** in Bookmarks, **Customize** on the overview and **Publish** in the wiki view. Small questions and forms for a single entry (such as an event, a contact or a bookmark) still appear as a dialog.
 
@@ -159,7 +159,7 @@ A slim status bar along the bottom shows on the left what the current page repor
 
 On the phone, a bottom bar replaces the rail and the status bar. It offers **Overview**, **My files**, **Documents**, **Mail** and **More**. **More** opens a drawer with all sections as a grid, the search above them and the side bar of the current page below. The numbers for what is new since your last visit sit on the icons of the bottom bar and the drawer; the number on **More** adds up the sections that are only in the drawer, such as **Watch**.
 
-The header on the phone is kept tidy: menu, section name, bell and account. Filters, sorting and actions sit in a row of their own below it that you can swipe sideways. There's more in the chapter [On the go](11-mobile.html).
+The header on the phone is kept tidy: menu, section name, bell and account. Filters, sorting and actions sit in a row of their own below it that you can swipe sideways. There's more in the chapter [On the go](12-mobile.html).
 
 ### Context menus and selection
 
@@ -169,6 +169,6 @@ Questions appear as dialogs inside FerrumCloud. <kbd>Esc</kbd> closes the topmos
 
 ### Help
 
-This manual is also built into FerrumCloud itself. **Help** in the account menu opens it in a new tab, right at the chapter for the page you are on: from your files the chapter [Files](03-files.html), from mail the chapter [Mail](06-mail.html), and so on. On a computer the quickest way is <kbd>F1</kbd>; on the phone use **More** and **Help**.
+This manual is also built into FerrumCloud itself. **Help** in the account menu opens it in a new tab, right at the chapter for the page you are on: from your files the chapter [Files](03-files.html), from mail the chapter [Mail](05-mail.html), and so on. On a computer the quickest way is <kbd>F1</kbd>; on the phone use **More** and **Help**.
 
 The manual appears in the language you chose for FerrumCloud. At the top of the manual, **Back to FerrumCloud** takes you back to the app.

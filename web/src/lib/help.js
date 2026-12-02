@@ -11,27 +11,27 @@ const chapters = {
   overview: '02-overview.html',
   files: '03-files.html',
   docs: '04-documents.html',
-  wiki: '05-wiki.html',
-  mail: '06-mail.html',
-  contacts: '07-contacts-calendar.html',
-  calendar: '07-contacts-calendar.html',
-  music: '08-music.html',
-  books: '09-books.html',
+  wiki: '07-wiki.html',
+  mail: '05-mail.html',
+  contacts: '06-contacts-calendar.html',
+  calendar: '06-contacts-calendar.html',
+  music: '09-music.html',
+  books: '08-books.html',
   bookmarks: '10-bookmarks-watch.html',
   watch: '10-bookmarks-watch.html',
-  vault: '14-passwords.html',
-  admin: '12-administration.html',
+  vault: '11-passwords.html',
+  admin: '13-administration.html',
 }
 
 // Seiten des Kontos (lib/account.js): beschrieben sind sie dort, wo die Funktion erklärt wird.
 const accountChapters = {
   appearance: '01-welcome.html',
   recovery: '01-welcome.html',
-  notifications: '11-mobile.html',
-  offline: '11-mobile.html',
-  devices: '07-contacts-calendar.html',
+  notifications: '12-mobile.html',
+  offline: '12-mobile.html',
+  devices: '06-contacts-calendar.html',
   password: '01-welcome.html',
-  about: '12-administration.html',
+  about: '13-administration.html',
 }
 
 // Abschnitte für die eigenen Seiten der Musik und der Bücher (tab in der Adresse), je Sprache des

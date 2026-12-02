@@ -141,7 +141,7 @@ Wird eine ältere Sicherung der Datenbank eingespielt, gilt der Stand dieser Sic
 
 ## Den Tresor löschen
 
-Hast du Kennwort und Wiederherstellungsschlüssel verloren, kommt niemand mehr an die Einträge, auch kein Administrator. Dann bleibt nur der Neuanfang, und den macht ein Administrator: in der Kontenverwaltung mit **Passwort-Tresor zurücksetzen** (siehe [Verwaltung](12-administration.html)). Alle Einträge samt Anhängen, Gruppen, Freigaben und Geräte zum Entsperren mit Fingerabdruck verschwinden endgültig; du bekommst einen Hinweis und richtest danach einen neuen Tresor ein. Selbst löschen kannst du deinen Tresor nicht, damit eine übernommene Sitzung ihn nicht mit einem Klick vernichten kann.
+Hast du Kennwort und Wiederherstellungsschlüssel verloren, kommt niemand mehr an die Einträge, auch kein Administrator. Dann bleibt nur der Neuanfang, und den macht ein Administrator: in der Kontenverwaltung mit **Passwort-Tresor zurücksetzen** (siehe [Verwaltung](13-administration.html)). Alle Einträge samt Anhängen, Gruppen, Freigaben und Geräte zum Entsperren mit Fingerabdruck verschwinden endgültig; du bekommst einen Hinweis und richtest danach einen neuen Tresor ein. Selbst löschen kannst du deinen Tresor nicht, damit eine übernommene Sitzung ihn nicht mit einem Klick vernichten kann.
 
 ## Auf dem Handy
 

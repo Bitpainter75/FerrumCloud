@@ -54,4 +54,4 @@ Reading positions and highlights are private. Another account reading the same b
 
 ## Reading offline
 
-For the train or a holiday, **Make available offline** in the library or the reader keeps a book readable on this device without a connection. Anything you read and highlight offline is passed on as soon as the device is back online. There's more in the chapter [On the go](11-mobile.html#offline-reading).
+For the train or a holiday, **Make available offline** in the library or the reader keeps a book readable on this device without a connection. Anything you read and highlight offline is passed on as soon as the device is back online. There's more in the chapter [On the go](12-mobile.html#offline-reading).

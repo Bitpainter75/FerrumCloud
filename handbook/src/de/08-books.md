@@ -54,4 +54,4 @@ Lesestand und Markierungen sind privat. Ein anderes Konto, das dasselbe Buch lie
 
 ## Offline lesen
 
-Für die Bahn oder den Urlaub machst du ein Buch über **Offline verfügbar machen** in der Bibliothek oder im Leser auf diesem Gerät ohne Netz lesbar. Was du offline liest und markierst, reicht FerrumCloud nach, sobald das Gerät wieder online ist. Mehr im Kapitel [Unterwegs](11-mobile.html#offline-lesen).
+Für die Bahn oder den Urlaub machst du ein Buch über **Offline verfügbar machen** in der Bibliothek oder im Leser auf diesem Gerät ohne Netz lesbar. Was du offline liest und markierst, reicht FerrumCloud nach, sobald das Gerät wieder online ist. Mehr im Kapitel [Unterwegs](12-mobile.html#offline-lesen).

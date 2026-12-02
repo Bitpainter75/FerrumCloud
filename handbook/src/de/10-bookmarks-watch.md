@@ -55,7 +55,7 @@ Im Browser wählst du den Ordner, der abgeglichen werden soll, etwa alle Lesezei
 Ohne Erweiterung geht es auch. Beides erklärt der Eintrag **Vom Browser und vom Handy** unter dem Zahnrad:
 
 - **Am Desktop: Bookmarklet.** Blende die Lesezeichenleiste deines Browsers ein und ziehe den Knopf **In FerrumCloud merken** von der Seite **Vom Browser und vom Handy** hinein. Auf einer Seite, die du dir merken willst, klickst du ihn an, und ein kleines Fenster zum Speichern öffnet sich.
-- **Auf dem Handy: Teilen.** Installiere FerrumCloud auf dem Startbildschirm (siehe [Unterwegs](11-mobile.html#als-app-installieren)). Danach erscheint FerrumCloud im Teilen-Menü jeder App, und eine geteilte Seite öffnet direkt den Dialog zum Anlegen.
+- **Auf dem Handy: Teilen.** Installiere FerrumCloud auf dem Startbildschirm (siehe [Unterwegs](12-mobile.html#als-app-installieren)). Danach erscheint FerrumCloud im Teilen-Menü jeder App, und eine geteilte Seite öffnet direkt den Dialog zum Anlegen.
 
 ## Beobachten
 

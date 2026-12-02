@@ -21,9 +21,9 @@ Your files stay ordinary files in ordinary folders on your disk. FerrumCloud nev
 
 Files, documents and wiki are not separate worlds, but three ways of looking at the same folders. A scan that lands in your inbox is a file in a folder. A wiki page is a Markdown file. Whoever may read a folder may do so in each of these views.
 
-Some parts of this manual only concern administrators, the people who set up and look after FerrumCloud. Those parts are marked as such, and the chapter [Administration](12-administration.html) is entirely for them.
+Some parts of this manual only concern administrators, the people who set up and look after FerrumCloud. Those parts are marked as such, and the chapter [Administration](13-administration.html) is entirely for them.
 
-> **Tip:** On the overview, in your files, in bookmarks and in watch, <kbd>/</kbd> takes you straight to the search field. You'll find every shortcut in the chapter [Keyboard shortcuts](13-shortcuts.html).
+> **Tip:** On the overview, in your files, in bookmarks and in watch, <kbd>/</kbd> takes you straight to the search field. You'll find every shortcut in the chapter [Keyboard shortcuts](14-shortcuts.html).
 
 ---
 

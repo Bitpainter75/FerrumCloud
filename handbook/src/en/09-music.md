@@ -43,7 +43,7 @@ Click an album to open it. At the top are the cover, title, artist, year, number
 
 ![An album with its track list](images/music-album.png)
 
-**Available offline** in an album's header keeps it on this device for listening without a connection, see [On the go](11-mobile.html#offline-reading).
+**Available offline** in an album's header keeps it on this device for listening without a connection, see [On the go](12-mobile.html#offline-reading).
 
 ### Context menus and selection
 

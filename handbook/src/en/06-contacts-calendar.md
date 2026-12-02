@@ -66,11 +66,11 @@ In the **Tasks** view, type a new task and press <kbd>Enter</kbd>. Tasks have a 
 
 ### Invitations
 
-If you have a mailbox with SMTP set up, FerrumCloud can send invitations by mail. Add **Attendees** and turn on **Send invitations**. When you save, everyone gets an invitation; changes and cancellations go out the same way, and you see on the event who has accepted or declined. You answer incoming invitations right in [Mail](06-mail.html#invitations).
+If you have a mailbox with SMTP set up, FerrumCloud can send invitations by mail. Add **Attendees** and turn on **Send invitations**. When you save, everyone gets an invitation; changes and cancellations go out the same way, and you see on the event who has accepted or declined. You answer incoming invitations right in [Mail](05-mail.html#invitations).
 
 ### Events for documents and mail
 
-You can link an event to a document, such as the due date of an invoice: with **Create an event for this document** in the context menu of your files, or **Event** on a card in the inbox. The event then shows a link to the document. Events can be linked to mail in the same way, see [Events from mail](06-mail.html#events-from-mail).
+You can link an event to a document, such as the due date of an invoice: with **Create an event for this document** in the context menu of your files, or **Event** on a card in the inbox. The event then shows a link to the document. Events can be linked to mail in the same way, see [Events from mail](05-mail.html#events-from-mail).
 
 ### Managing and sharing calendars
 

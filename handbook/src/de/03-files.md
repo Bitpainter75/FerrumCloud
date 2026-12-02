@@ -19,7 +19,7 @@ Die Ablage ist in Bereiche gegliedert. Du siehst sie in der linken Leiste:
 - **Serverordner** sind vorhandene Ordner des Servers, etwa Freigaben des NAS, die ein Administrator eingebunden hat. Die Dateien bleiben dort, wo sie sind.
 - Ordner, die dir jemand anderes freigegeben hat, erscheinen ebenfalls in der Leiste.
 
-Unter den Ordnern folgen **Meine Freigaben** und der **Papierkorb**. Die Verwaltung der Bereiche und das Backup finden Administratoren unter **Einstellungen** (siehe [Verwaltung](12-administration.html#bereiche-und-zugriff)). Danach kommen **Dokumente** mit Eingängen, Schlagworten und Korrespondenten und ganz unten der **Speicher**: wie viel Platz belegt ist und wie viel davon deine eigenen Dateien brauchen.
+Unter den Ordnern folgen **Meine Freigaben** und der **Papierkorb**. Die Verwaltung der Bereiche und das Backup finden Administratoren unter **Einstellungen** (siehe [Verwaltung](13-administration.html#bereiche-und-zugriff)). Danach kommen **Dokumente** mit Eingängen, Schlagworten und Korrespondenten und ganz unten der **Speicher**: wie viel Platz belegt ist und wie viel davon deine eigenen Dateien brauchen.
 
 ## Ordner und Dateien
 
@@ -109,7 +109,7 @@ Bei <kbd>F5</kbd> und <kbd>F6</kbd> fragt FerrumCloud kurz nach; der Zielordner 
 
 ### Mit einem Server arbeiten
 
-Administratoren können in der rechten Hälfte statt eines Ordners der Ablage einen Ordner auf einem Server öffnen, etwa die Dateien einer Website. Dafür steht ganz links im Kopf der rechten Hälfte ein kleiner Umschalter: **Ablage** oder eine der [Verbindungen](12-administration.html#verbindungen), dazu die Ziele von **Auf Server übertragen**. Die Hälfte zeigt dann den Startordner des Servers mit Brotkrumen ab `/`, Ordner zuerst, mit Größe und Änderungszeit. Die Wahl merkt sich der Browser.
+Administratoren können in der rechten Hälfte statt eines Ordners der Ablage einen Ordner auf einem Server öffnen, etwa die Dateien einer Website. Dafür steht ganz links im Kopf der rechten Hälfte ein kleiner Umschalter: **Ablage** oder eine der [Verbindungen](13-administration.html#verbindungen), dazu die Ziele von **Auf Server übertragen**. Die Hälfte zeigt dann den Startordner des Servers mit Brotkrumen ab `/`, Ordner zuerst, mit Größe und Änderungszeit. Die Wahl merkt sich der Browser.
 
 ![Rechts ein Ordner auf einem Webserver, links die Ablage](images/files-remote.png)
 
@@ -137,7 +137,7 @@ Ein Doppelklick öffnet eine Datei im Betrachter. Mit <kbd>Pfeil links</kbd> und
 | PDF | Im Rahmen des Browsers; auf dem Handy als Seitenbilder mit **Im PDF-Programm öffnen** |
 | Text und Markdown | Lesbar gesetzt, Markdown mit Inhaltsverzeichnis am rechten Rand |
 | Video und Ton | Mit den Bedienelementen des Browsers; Musik spielt im Player von FerrumCloud |
-| E-Books | Im eingebauten Leser, siehe [Bücher](09-books.html) |
+| E-Books | Im eingebauten Leser, siehe [Bücher](08-books.html) |
 | ZIP und TAR | Als Baum ihres Inhalts, ohne sie zu entpacken |
 
 ### Vorschaubilder

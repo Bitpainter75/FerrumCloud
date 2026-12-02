@@ -55,7 +55,7 @@ In the browser, choose the folder to sync, such as all bookmarks, save the profi
 It works without an extension too. The entry **From the browser and the phone** under the gear explains both:
 
 - **On the desktop: bookmarklet.** Show the bookmarks bar of your browser and drag the **Keep in FerrumCloud** button from the **From the browser and the phone** page into it. On a page you want to keep, click it, and a small window for saving opens.
-- **On the phone: share.** Install FerrumCloud on your home screen (see [On the go](11-mobile.html#installing-as-an-app)). FerrumCloud then appears in the share menu of every app, and a shared page opens the dialog for adding it right away.
+- **On the phone: share.** Install FerrumCloud on your home screen (see [On the go](12-mobile.html#installing-as-an-app)). FerrumCloud then appears in the share menu of every app, and a shared page opens the dialog for adding it right away.
 
 ## Watch
 

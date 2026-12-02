@@ -27,7 +27,7 @@ Each tile sums up one section. Click an entry to open it right where it lives; t
 
 Tiles for sections your installation doesn't offer don't appear at all. **Reload** at the top right, next to the search field, refreshes every tile.
 
-> **Tip:** The **Backup** tile shows a clear warning as long as no plan backs up FerrumCloud itself. How to fix that is explained under [Backup](12-administration.html#backup).
+> **Tip:** The **Backup** tile shows a clear warning as long as no plan backs up FerrumCloud itself. How to fix that is explained under [Backup](13-administration.html#backup).
 
 ## Search everywhere
 

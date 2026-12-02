@@ -19,7 +19,7 @@ Your files are organized in areas, which you see in the side bar:
 - **Server folders** are existing folders on the server, such as shares of your NAS, that an administrator has added. The files stay where they are.
 - Folders that someone else has shared with you show up in the side bar as well.
 
-Below the folders come **My shares** and the **Trash**. Administrators manage areas and backups under **Settings** (see [Administration](12-administration.html#areas-and-access)). Then come **Documents** with inboxes, tags and correspondents and, at the very bottom, **Storage**: how much space is used and how much of it your own files take up.
+Below the folders come **My shares** and the **Trash**. Administrators manage areas and backups under **Settings** (see [Administration](13-administration.html#areas-and-access)). Then come **Documents** with inboxes, tags and correspondents and, at the very bottom, **Storage**: how much space is used and how much of it your own files take up.
 
 ## Folders and files
 
@@ -109,7 +109,7 @@ With <kbd>F5</kbd> and <kbd>F6</kbd> FerrumCloud asks briefly first; the folder 
 
 ### Working with a server
 
-Administrators can open a folder on a server in the right half instead of a folder of the storage, for example the files of a website. A small switch at the very left of the header of the right half chooses the source: **Storage** or one of the [connections](12-administration.html#connections), plus the targets of **Transfer to server**. The half then shows the start folder on the server with breadcrumbs from `/`, folders first, with size and modification time. The browser remembers the choice.
+Administrators can open a folder on a server in the right half instead of a folder of the storage, for example the files of a website. A small switch at the very left of the header of the right half chooses the source: **Storage** or one of the [connections](13-administration.html#connections), plus the targets of **Transfer to server**. The half then shows the start folder on the server with breadcrumbs from `/`, folders first, with size and modification time. The browser remembers the choice.
 
 ![On the right a folder on a web server, on the left the storage](images/files-remote.png)
 
@@ -137,7 +137,7 @@ A double-click opens a file in the viewer. <kbd>Left arrow</kbd> and <kbd>Right 
 | PDF | In the browser's own frame; on the phone as page images with **Open in PDF app** |
 | Text and Markdown | Nicely set for reading, Markdown with a table of contents on the right |
 | Video and audio | With the browser's controls; music plays in FerrumCloud's player |
-| E-books | In the built-in reader, see [Books](09-books.html) |
+| E-books | In the built-in reader, see [Books](08-books.html) |
 | ZIP and TAR | As a tree of their contents, without extracting them |
 
 ### Thumbnails

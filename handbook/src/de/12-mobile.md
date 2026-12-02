@@ -53,7 +53,7 @@ Offline gespeichert wird nur, was du selbst auswählst, und zwar dort, wo es ste
 
 Ein Ordner nimmt höchstens 1000 Dateien und 1 GB mit, eine Ansicht bis zu 200 Dokumente. Wikis und Ordner hält FerrumCloud im Hintergrund aktuell, solange das Gerät online ist; neu geladen wird nur, was sich geändert hat.
 
-Mail ist die Ausnahme: dafür musst du nichts markieren. Wie das geht, steht unter [Mail offline](06-mail.html#mail-offline).
+Mail ist die Ausnahme: dafür musst du nichts markieren. Wie das geht, steht unter [Mail offline](05-mail.html#mail-offline).
 
 ### Die Übersicht der Offline-Inhalte
 

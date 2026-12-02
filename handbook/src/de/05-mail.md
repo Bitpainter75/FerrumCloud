@@ -108,7 +108,7 @@ Enthält eine Mail eine Einladung zu einem Termin, erscheint über dem Text eine
 
 Anders als sonst in FerrumCloud musst du für Mail nichts von Hand markieren: Auf jedem Gerät, das offline lesen kann, hält FerrumCloud von jedem Postfach die gewählten Ordner bereit, in der Vorgabe nur den Posteingang. Je Ordner sind das die neuesten 200 Mails samt Anhängen bis 5 MB.
 
-Welche Ordner das sind, wählst du in **Postfächer verwalten** unter **Offline verfügbar**; die Wahl gilt nur für dieses Gerät. Ohne Netz zeigt Mail die gespeicherten Ordner mit einem ruhigen Hinweis. Schreiben, Verschieben, Löschen und Suchen gehen dann nicht, und beim Öffnen wird offline nichts als gelesen markiert. Mehr dazu im Kapitel [Unterwegs](11-mobile.html#offline-lesen).
+Welche Ordner das sind, wählst du in **Postfächer verwalten** unter **Offline verfügbar**; die Wahl gilt nur für dieses Gerät. Ohne Netz zeigt Mail die gespeicherten Ordner mit einem ruhigen Hinweis. Schreiben, Verschieben, Löschen und Suchen gehen dann nicht, und beim Öffnen wird offline nichts als gelesen markiert. Mehr dazu im Kapitel [Unterwegs](12-mobile.html#offline-lesen).
 
 ## Auf dem Handy
 

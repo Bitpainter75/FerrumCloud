@@ -141,7 +141,7 @@ If an older backup of the database is restored, the state of that backup applies
 
 ## Deleting the vault
 
-If you lost both your password and your recovery key, nobody can get at the entries any more, not even an administrator. Then all that is left is a fresh start, and an administrator does it: in the account management with **Reset password vault** (see [Administration](12-administration.html)). All entries including attachments, groups, shares and the devices that unlock with a fingerprint disappear for good; you get a notice and then set up a new vault. You cannot delete your vault yourself, so that a hijacked session cannot destroy it with one click.
+If you lost both your password and your recovery key, nobody can get at the entries any more, not even an administrator. Then all that is left is a fresh start, and an administrator does it: in the account management with **Reset password vault** (see [Administration](13-administration.html)). All entries including attachments, groups, shares and the devices that unlock with a fingerprint disappear for good; you get a notice and then set up a new vault. You cannot delete your vault yourself, so that a hijacked session cannot destroy it with one click.
 
 ## On the phone
 

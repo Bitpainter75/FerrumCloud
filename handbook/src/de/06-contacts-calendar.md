@@ -66,11 +66,11 @@ In der Ansicht **Aufgaben** tippst du eine neue Aufgabe ein und drückst <kbd>En
 
 ### Einladungen
 
-Hast du ein Postfach mit SMTP eingerichtet, kann FerrumCloud Einladungen per Mail verschicken. Trage **Teilnehmer** ein und schalte **Einladungen senden** ein. Beim Speichern bekommen alle eine Einladung; Änderungen und Absagen gehen ebenso hinaus, und wer zu- oder absagt, siehst du am Termin. Eingehende Einladungen beantwortest du direkt in [Mail](06-mail.html#einladungen).
+Hast du ein Postfach mit SMTP eingerichtet, kann FerrumCloud Einladungen per Mail verschicken. Trage **Teilnehmer** ein und schalte **Einladungen senden** ein. Beim Speichern bekommen alle eine Einladung; Änderungen und Absagen gehen ebenso hinaus, und wer zu- oder absagt, siehst du am Termin. Eingehende Einladungen beantwortest du direkt in [Mail](05-mail.html#einladungen).
 
 ### Termine zu Dokumenten und Mails
 
-Einen Termin kannst du mit einem Dokument verknüpfen, etwa mit der Frist einer Rechnung: über **Termin zu diesem Dokument anlegen** im Kontextmenü der Ablage oder **Termin** auf einer Karte im Eingang. Der Termin zeigt dann einen Link zum Dokument. Genauso lassen sich Termine mit Mails verknüpfen, siehe [Termine aus Mails](06-mail.html#termine-aus-mails).
+Einen Termin kannst du mit einem Dokument verknüpfen, etwa mit der Frist einer Rechnung: über **Termin zu diesem Dokument anlegen** im Kontextmenü der Ablage oder **Termin** auf einer Karte im Eingang. Der Termin zeigt dann einen Link zum Dokument. Genauso lassen sich Termine mit Mails verknüpfen, siehe [Termine aus Mails](05-mail.html#termine-aus-mails).
 
 ### Kalender verwalten und teilen
 

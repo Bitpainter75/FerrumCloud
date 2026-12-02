@@ -335,6 +335,25 @@ for (const [pkg, weights] of [
   }
 }
 
+// Kapitel, die bei der Neuordnung nach der Navigation (2026-12-02) eine neue Nummer bekamen:
+// alter Dateiname ohne Endung zu neuem.
+const movedChapters = {
+  '05-wiki': '07-wiki',
+  '06-mail': '05-mail',
+  '07-contacts-calendar': '06-contacts-calendar',
+  '08-music': '09-music',
+  '09-books': '08-books',
+  '11-mobile': '12-mobile',
+  '12-administration': '13-administration',
+  '13-shortcuts': '14-shortcuts',
+  '14-passwords': '11-passwords',
+}
+
+// redirectPage ist eine kleine Seite ohne Skript, die per meta refresh weiterleitet.
+function redirectPage(target) {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${target}"><link rel="canonical" href="${target}"><title>FerrumCloud</title></head><body><a href="${target}">${target}</a></body></html>\n`
+}
+
 const counts = {}
 const slugsOf = {}
 for (const lang of langs) {
@@ -345,6 +364,11 @@ for (const lang of langs) {
   checkLinks(lang, built)
   for (const b of built) {
     fs.writeFileSync(path.join(outDir, lang, b.chapter.html), page(lang, b.chapter, chapters, b.rendered))
+  }
+  // Frühere Adressen umbenannter Kapitel leiten weiter, damit alte Links nicht ins Leere führen.
+  for (const [old, now] of Object.entries(movedChapters)) {
+    if (!slugsOf[lang].includes(now + '.html')) problems.push(`${lang}: Weiterleitung ${old} auf fehlendes Kapitel ${now}`)
+    fs.writeFileSync(path.join(outDir, lang, old + '.html'), redirectPage(now + '.html'))
   }
   counts[lang] = chapters.length
 }
