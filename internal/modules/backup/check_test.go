@@ -286,3 +286,31 @@ func waitFor(t *testing.T, cond func() bool) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+// Der Passwort-Tresor muss in "FerrumCloud selbst sichern" bleiben: seine Einträge stecken im
+// frischen Schnappschuss der Datenbank, die Anhänge liegen unter data/vault. Kein Ausschluss darf
+// diesen Ordner treffen, nur seine Zwischendateien unter data/tmp/vault.
+func TestSelfBackupKeepsVault(t *testing.T) {
+	e := newEnv(t)
+	data := e.m.dataDir()
+	vault := filepath.Join(data, "vault", "1", "anhang")
+	for _, ex := range e.m.selfExcludes() {
+		p := strings.TrimPrefix(strings.TrimPrefix(ex, "pp:"), "sh:")
+		if strings.HasPrefix(ex, "pp:") && (vault == p || strings.HasPrefix(vault, p+string(filepath.Separator))) {
+			t.Fatalf("Ausschluss %q trifft den Tresor", ex)
+		}
+		if strings.HasPrefix(ex, "sh:") && strings.Contains(p, string(filepath.Separator)+"vault") {
+			t.Fatalf("Muster %q trifft den Tresor", ex)
+		}
+	}
+	tmp := filepath.Join(data, "tmp", "vault", "x")
+	hit := false
+	for _, ex := range e.m.selfExcludes() {
+		if p := strings.TrimPrefix(ex, "pp:"); p != ex && strings.HasPrefix(tmp, p+string(filepath.Separator)) {
+			hit = true
+		}
+	}
+	if !hit {
+		t.Fatal("Zwischendateien des Tresors werden mitgesichert")
+	}
+}
