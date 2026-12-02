@@ -11,6 +11,7 @@
   import HeaderSlot from '../HeaderSlot.svelte'
   import SortMenu from '../SortMenu.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
+  import RowActions from '../RowActions.svelte'
   import WatchDialog from '../watch/WatchDialog.svelte'
   import WatchDetail from '../watch/WatchDetail.svelte'
   import { longpress } from '../files/press.js'
@@ -235,6 +236,16 @@
     }
   }
 
+  // Symbole in der Zeile: die wichtigsten Einträge des Menüs ohne Beschriftung, ohne Löschen.
+  function rowActions(w) {
+    return [
+      { icon: 'external', label: t('watch.openInBrowser'), hidden: !sourceUrl(w), action: () => openSource(w) },
+      { icon: 'refresh', label: t('watch.checkNow'), disabled: checking.has(w.id) || !!w.running, action: () => check(w) },
+      { icon: 'edit', label: t('watch.editShort'), action: () => (dialog = { kind: 'edit', watch: w }) },
+      { icon: w.enabled ? 'pause' : 'play', label: w.enabled ? t('watch.pause') : t('watch.resume'), action: () => toggle(w) },
+    ]
+  }
+
   // Tastatur: "/" springt in die Suche, ESC schließt das Detail.
   function onkey(e) {
     const tag = e.target?.tagName
@@ -334,6 +345,7 @@
                   <span>{w.enabled ? (w.nextCheck ? t('watch.nextAt', { when: relativeTime(w.nextCheck, lang) }) : '') : t('watch.paused')}</span>
                 </span>
                 <span class="state {st}" title={t('watch.state.' + st)}></span>
+                <RowActions actions={rowActions(w)} minWidth={620} />
                 <button class="more" aria-label={t('watch.more')} onclick={(e) => { e.stopPropagation(); menu(e, w) }}><Icon name="more" size={16} /></button>
               </div>
             {/each}
@@ -555,7 +567,7 @@
 
   .row {
     display: grid;
-    grid-template-columns: 24px 1fr auto 10px 32px;
+    grid-template-columns: 24px 1fr auto 10px auto 32px;
     align-items: center;
     gap: 12px;
     min-height: 60px;
