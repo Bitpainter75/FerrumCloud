@@ -13,7 +13,7 @@
   import { when, relativeTime } from '../../lib/backup.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { routeFor, parentPath } from '../../lib/files.js'
-  import { listEvents, listSnapshots, getSnapshot, releasesUrl, intervalText, watchState, patternFromName } from '../../lib/watch.js'
+  import { listEvents, listSnapshots, getSnapshot, releasesUrl, sourceUrl, openSource, intervalText, watchState, patternFromName } from '../../lib/watch.js'
 
   let { watch, checking = false, version = 0, onclose, onedit, onduplicate, oncheck, ontoggle, ondelete } = $props()
 
@@ -163,6 +163,7 @@
   <div class="actions">
     <button onclick={oncheck} disabled={checking}><Icon name="refresh" size={16} /> {t('watch.checkNow')}</button>
     <button onclick={onedit}><Icon name="edit" size={16} /> {t('watch.editShort')}</button>
+    {#if sourceUrl(watch)}<button onclick={() => openSource(watch)} title={sourceUrl(watch)}><Icon name="external" size={16} /> {t('watch.openInBrowser')}</button>{/if}
     {#if onduplicate}<button onclick={onduplicate} title={t('watch.duplicate')}><Icon name="copy" size={16} /> {t('watch.duplicate')}</button>{/if}
     <button onclick={ontoggle}><Icon name={watch.enabled ? 'pause' : 'play'} size={16} /> {watch.enabled ? t('watch.pause') : t('watch.resume')}</button>
     <button class="danger" onclick={ondelete} title={t('watch.delete')} aria-label={t('watch.delete')}><Icon name="trash" size={16} /></button>

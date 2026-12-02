@@ -1367,6 +1367,7 @@ export default {
   'watch.emptyHint': "Beobachte GitHub-Releases, um neue Versionen gemeldet und ihre Dateien gleich in die Ablage geladen zu bekommen, oder eine Seite, um bei Änderungen Bescheid zu bekommen.",
   'watch.noResults': "Keine passende Beobachtung.",
   'watch.checkNow': "Jetzt prüfen",
+  'watch.openInBrowser': "Im Browser öffnen",
   'watch.checking': "Wird geprüft ...",
   'watch.pause': "Pausieren",
   'watch.resume': "Fortsetzen",

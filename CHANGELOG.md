@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Watch: "Open in browser" opens the watched page or the repository releases in a new tab, in the detail panel and the list context menu.
+
 ## 0.7.0
 
 - Viewer and editors share one title bar layout: name on the left, actions on the right, close at the far right.

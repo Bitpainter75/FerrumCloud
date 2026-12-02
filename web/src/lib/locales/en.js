@@ -1368,6 +1368,7 @@ export default {
   'watch.emptyHint': "Watch GitHub releases to hear about new versions and get their files loaded into your files right away, or a page to hear when it changes.",
   'watch.noResults': "No matching watch.",
   'watch.checkNow': "Check now",
+  'watch.openInBrowser': "Open in browser",
   'watch.checking': "Checking ...",
   'watch.pause': "Pause",
   'watch.resume': "Resume",

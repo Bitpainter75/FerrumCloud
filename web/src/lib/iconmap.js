@@ -82,6 +82,7 @@ export const iconMap = {
   'flip-v': 'flip-vertical',
   forward: 'arrow-bend-up-right',
   globe: 'globe',
+  external: 'arrow-square-out',
   grid: 'grid-four',
   layout: 'layout',
   grip: 'dots-six-vertical',

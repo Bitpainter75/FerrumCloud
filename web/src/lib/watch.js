@@ -68,6 +68,20 @@ export function parseRepo(input) {
 
 export const releasesUrl = (repo) => `https://github.com/${repo}/releases`
 
+// Adresse, die "Im Browser öffnen" zeigt: Releases des Repositorys bzw. die beobachtete Seite.
+// Nur http und https, sonst leer.
+export function sourceUrl(w) {
+  if (w?.kind === 'release') return w.release?.repo ? releasesUrl(w.release.repo) : ''
+  const u = w?.page?.url || ''
+  return /^https?:\/\//i.test(u) ? u : ''
+}
+
+// Öffnet die Quelle in einem neuen Tab ohne Verbindung zur App.
+export function openSource(w) {
+  const u = sourceUrl(w)
+  if (u) window.open(u, '_blank', 'noopener,noreferrer')
+}
+
 // --- Muster für Dateinamen ---
 
 // patternRegExp übersetzt ein Muster wie bei path.Match in Go: * steht für beliebig viele

@@ -99,6 +99,6 @@ Pages that are only built in the browser with JavaScript can't be compared; Ferr
 
 ### Interval and managing watches
 
-Under **Check** you decide how often to look, from every 15 minutes to daily; hourly by default. **Check now** looks right away, **Pause** stops a watch without deleting it. **Duplicate** creates a new watch with the same settings, for example for another repository with the same pattern and target folder; you then only change the name and address. The **History** shows every event. Use **Sort** to order the list by last change (the default, unseen first), name, last checked or type; a second click reverses the order.
+Under **Check** you decide how often to look, from every 15 minutes to daily; hourly by default. **Check now** looks right away, **Open in browser** shows the watched page or the repository releases in a new tab (also in the list context menu), **Pause** stops a watch without deleting it. **Duplicate** creates a new watch with the same settings, for example for another repository with the same pattern and target folder; you then only change the name and address. The **History** shows every event. Use **Sort** to order the list by last change (the default, unseen first), name, last checked or type; a second click reverses the order.
 
 If a check fails several times in a row, you get a notification, at most once a day. When you delete a watch, files it already loaded stay in your files.

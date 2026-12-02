@@ -38,6 +38,8 @@
     watchForm,
     watchBody,
     defaultInterval,
+    sourceUrl,
+    openSource,
   } from '../../lib/watch.js'
 
   let { me, onLogout, rest } = $props()
@@ -222,6 +224,7 @@
       title: w.name,
       items: [
         { icon: 'info', label: t('watch.open'), action: () => open(w) },
+        ...(sourceUrl(w) ? [{ icon: 'external', label: t('watch.openInBrowser'), action: () => openSource(w) }] : []),
         { icon: 'refresh', label: t('watch.checkNow'), action: () => check(w) },
         { icon: 'edit', label: t('watch.editShort'), action: () => (dialog = { kind: 'edit', watch: w }) },
         { icon: 'copy', label: t('watch.duplicate'), action: () => (dialog = { kind: 'copy', watch: w }) },

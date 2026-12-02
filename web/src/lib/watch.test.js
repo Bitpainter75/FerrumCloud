@@ -229,3 +229,13 @@ describe('patternFromName', () => {
     expect(matchPattern(patternFromName('app-1.4.0-linux.tar.gz', 'v1.4.0'), 'app-1.5.0-linux.tar.gz')).toBe(true)
   })
 })
+
+describe('sourceUrl', () => {
+  it('liefert Releases bzw. die Seite, nur http und https', async () => {
+    const { sourceUrl } = await import('./watch.js')
+    expect(sourceUrl({ kind: 'release', release: { repo: 'a/b' } })).toBe('https://github.com/a/b/releases')
+    expect(sourceUrl({ kind: 'page', page: { url: 'https://x.de/y' } })).toBe('https://x.de/y')
+    expect(sourceUrl({ kind: 'page', page: { url: 'javascript:alert(1)' } })).toBe('')
+    expect(sourceUrl({ kind: 'release', release: { repo: '' } })).toBe('')
+  })
+})
