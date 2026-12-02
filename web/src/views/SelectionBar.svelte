@@ -16,6 +16,9 @@
     if (!el) return
     const buttons = [...el.querySelectorAll('button')].filter((b) => b.querySelector('.lbl'))
     for (const b of buttons) b.classList.remove('nolbl')
+    // Breite mit allen Beschriftungen, für die Kopfleiste (AppFrame entscheidet damit, ob die
+    // Werkzeuge der Seite daneben Platz haben).
+    el.dataset.full = String(el.scrollWidth)
     const prios = buttons.map((b) => Number(b.dataset.prio) || 5)
     const fits = () => el.scrollWidth <= el.clientWidth + 1
     const cut = labelCutoff(prios, (limit) => {

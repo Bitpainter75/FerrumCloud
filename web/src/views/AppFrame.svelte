@@ -42,6 +42,42 @@
   // über HeaderSlot) oder die eigenen Werkzeuge der Seite.
   let topMode = $derived(topbarContent({ selection: !!headerbar.snippet, bar: !!headerbar.bar, dragging: headerbar.dragging }))
 
+  // Mit Auswahl am Rechner: hinter der Auswahlleiste bleiben die Werkzeuggruppen der Seite stehen
+  // (Aktualisieren, Details, Ansicht, Sortieren), solange die Auswahlleiste mit allen
+  // Beschriftungen und die Werkzeuge zusammen in die Reihe passen; sonst gehört der Platz der
+  // Auswahl. Die volle Breite der Auswahlleiste meldet SelectionBar in data-full.
+  let selRow = $state(null)
+  let hideTools = $state(false)
+  let toolsWidth = 0
+  function fitTools() {
+    if (!selRow) return
+    const sel = selRow.querySelector('.selbar')
+    const tools = selRow.querySelector('.tools-only')
+    if (tools) toolsWidth = tools.scrollWidth
+    const full = Number(sel?.dataset.full) || sel?.scrollWidth || 0
+    const next = !toolsWidth || full + toolsWidth + 12 > selRow.clientWidth
+    if (next !== hideTools) hideTools = next
+  }
+  $effect(() => {
+    const row = selRow
+    if (!row) return
+    let frame = 0
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fitTools)
+    }
+    schedule()
+    const ro = new ResizeObserver(schedule)
+    ro.observe(row)
+    const mo = new MutationObserver(schedule)
+    mo.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-full'] })
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  })
+
   // Ziehen innerhalb der App (nicht Dateien aus dem System): solange zeigt die Kopfleiste wieder
   // die Leiste mit den Brotkrumen, auch wenn eine Auswahl läuft. Erst nach dem Ereignis setzen,
   // eine Änderung im DOM während dragstart bricht das Ziehen in manchen Browsern ab.
@@ -168,6 +204,13 @@
                ganze Seite anhalten (so blieb etwa der Weg von den Einstellungen zur Übersicht
                hängen); dann bleibt die Leiste einen Augenblick leer. -->
           <div class="hbar"><svelte:boundary>{@render headerbar.bar?.()}{#snippet failed()}{/snippet}</svelte:boundary></div>
+        {:else if headerbar.bar && headerbar.snippet}
+          <div class="selrow" bind:this={selRow}>
+            <svelte:boundary>{@render headerbar.snippet?.()}{#snippet failed()}{/snippet}</svelte:boundary>
+            {#if !hideTools}
+              <div class="tools-only"><svelte:boundary>{@render headerbar.bar?.()}{#snippet failed()}{/snippet}</svelte:boundary></div>
+            {/if}
+          </div>
         {:else}
           {#if !headerbar.bar}{@render toolbar?.()}{/if}
           {#if headerbar.snippet}<svelte:boundary>{@render headerbar.snippet?.()}{#snippet failed()}{/snippet}</svelte:boundary>{/if}
@@ -318,6 +361,44 @@
     flex: 1;
     min-width: 0;
     margin: 0;
+  }
+
+  /* Auswahl mit den Werkzeugen der Seite dahinter: die Auswahlleiste links, die Werkzeuggruppen
+     rechts daneben. Von der Leiste der Seite bleiben nur die Werkzeuggruppen (.tool-group) und
+     was sie enthält; Neu, Titel und Brotkrumen sind ausgeblendet. */
+  .selrow {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .selrow > :global(.selbar) {
+    flex: 0 1 auto;
+  }
+
+  .tools-only {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .tools-only :global(*:not(.tool-group):not(:has(.tool-group)):not(.tool-group *)) {
+    display: none !important;
+  }
+
+  .tools-only :global(:has(.tool-group):not(.tool-group *)) {
+    display: flex !important;
+    flex: none !important;
+    gap: 8px;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
+    width: auto !important;
   }
 
   /* Ohne zweite Leiste rechnen Seiten mit fester Höhe (Mail, Kontakte, Kalender) ohne sie. */
