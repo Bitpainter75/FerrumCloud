@@ -68,6 +68,15 @@ function de(now, daysAgo) {
       shareName: 'Urlaub an der See',
       versionsDir: 'Haushalt',
       versionsFile: 'Putzplan.md',
+      // Tabelle für den Office-Editor (im gemeinsamen Bereich)
+      sheet: {
+        path: 'Haushalt/Haushaltsbuch.xlsx',
+        title: 'Haushaltsbuch',
+        sheet: 'Erstes Halbjahr',
+        head: ['Monat', 'Einnahmen', 'Miete', 'Lebensmittel', 'Strom', 'Übrig'],
+        months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni'],
+        total: 'Summe',
+      },
     },
     pdf: { dateLabel: 'Datum', recipient: 'Familie Beispiel, Musterweg 5, 12345 Musterstadt', total: 'Gesamtbetrag', footer: 'Dieses Dokument ist ein erfundenes Beispiel.' },
     docs: {
@@ -425,6 +434,14 @@ function en(now, daysAgo) {
       shareName: 'Holiday by the Sea',
       versionsDir: 'Household',
       versionsFile: 'Cleaning Rota.md',
+      sheet: {
+        path: 'Household/Household Budget.xlsx',
+        title: 'Household Budget',
+        sheet: 'First Half',
+        head: ['Month', 'Income', 'Rent', 'Groceries', 'Power', 'Left'],
+        months: ['January', 'February', 'March', 'April', 'May', 'June'],
+        total: 'Total',
+      },
     },
     pdf: { dateLabel: 'Date', recipient: 'The Example Family, 5 Maple Lane, Maplewood 12345', total: 'Total', footer: 'This document is a made-up example.' },
     docs: {

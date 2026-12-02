@@ -97,6 +97,16 @@ The function keys only work without <kbd>Ctrl</kbd> and <kbd>Alt</kbd>; with tho
 | <kbd>Enter</kbd> | Apply the crop |
 | <kbd>Esc</kbd> | Discard the crop |
 
+### Spreadsheet editor
+
+| Key | Effect |
+|---|---|
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> | Save |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo |
+| <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd>, <kbd>Ctrl</kbd>+<kbd>U</kbd> | Bold, italic, underline |
+| <kbd>F2</kbd> | Edit cell |
+
 ### Conflicts
 
 | Key | Action |

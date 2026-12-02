@@ -35,6 +35,7 @@ Der Knopf **Neu** links in der Leiste oben bietet:
 | **Ordner hochladen** | Lädt einen ganzen Ordner samt Unterordnern hoch |
 | **Neuer Ordner** | Legt einen leeren Ordner an |
 | **Neue Markdown-Datei** | Legt eine Notiz an und öffnet sie im Editor |
+| **Neue Tabelle** | Legt eine leere Tabelle (XLSX) an und öffnet sie im Tabelleneditor |
 
 Am schnellsten lädst du hoch, indem du Dateien aus deinem Dateimanager in das Fenster ziehst. Über einem Ordner losgelassen, landen sie in diesem Ordner. Ein Fortschritt unten zeigt, wie weit es ist.
 
@@ -199,6 +200,27 @@ Wähle eine oder mehrere Seiten aus und nutze die Knöpfe und Menüs:
 Mit <kbd>Strg</kbd>+<kbd>Z</kbd> machst du einen Schritt rückgängig, mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Z</kbd> oder <kbd>Strg</kbd>+<kbd>Y</kbd> wiederholst du ihn. Beim **Speichern** wählst du **Als neue Datei** oder **Original ersetzen (alte Fassung in den Papierkorb)**. Beim Ersetzen behält die Datei ihren Platz, ihre Rechte und Freigaben.
 
 Hast du mehrere PDF ausgewählt, fügt **Zusammenführen** sie zu einer Datei zusammen; die Reihenfolge änderst du im Dialog per Ziehen.
+
+## Tabellen bearbeiten
+
+Tabellen im Format XLSX (aus Excel, LibreOffice und ähnlichen Programmen) bearbeitest du direkt im Browser. **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Tabelleneditor auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Tabelleneditor ansehen** und die Tabelle ist nur zum Lesen offen. Eine leere Tabelle legst du über **Neu** und **Neue Tabelle** an.
+
+![Der Tabelleneditor mit einem Haushaltsbuch](images/office-sheet.png)
+
+Der Editor kann, was man im Alltag braucht: Werte und Formeln (in deutscher Oberfläche mit deutschen Funktionsnamen wie `SUMME`), Zahlen- und Datumsformate, Schrift, Farben, Rahmen, Ausrichtung, verbundene Zellen, mehrere Blätter, fixierte Zeilen und Spalten, Spaltenbreiten und Zeilenhöhen, bedingte Formatierung und Namen für Bereiche.
+
+- **Speichern** oder <kbd>Strg</kbd>+<kbd>S</kbd> schreibt die Datei zurück in die Ablage. Solange etwas nicht gespeichert ist, steht **Nicht gespeichert** neben dem Namen, und beim Verlassen der Seite fragt FerrumCloud nach.
+- Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf, wie bei Textdateien. **Versionen** (Uhr-Symbol) zeigt die früheren Stände; **Wiederherstellen** holt einen zurück, der jetzige bleibt dabei als Version erhalten.
+- Hat jemand anderes die Tabelle gespeichert, während du sie offen hattest, fragt der Editor: **Neu laden** verwirft deine Änderungen, **Trotzdem speichern** überschreibt die anderen (sie bleiben als Version erhalten).
+- Der Pfeil links oben führt zurück in den Ordner.
+
+### Was der Editor nicht erhält
+
+Manches, was Excel und andere Programme in eine Datei schreiben, kennt der Editor nicht: Diagramme, Bilder und Formen, Kommentare, Tabellenobjekte, Pivot-Tabellen, Datenüberprüfung (Auswahllisten), Filter, Blattschutz, Makros und einiges mehr. Damit dabei nichts verloren geht, prüft FerrumCloud jede Datei beim Öffnen. Enthält sie so etwas, öffnet sie **nur zum Lesen**, und ein Hinweis nennt, was drin ist. **Als Kopie bearbeiten** schaltet dann das Bearbeiten frei; gespeichert wird in eine neue Datei daneben (etwa "Bericht (Kopie).xlsx"), das Original bleibt unverändert.
+
+Kleinere Dinge, die nur das Aussehen am Rand betreffen, etwa Druckeinstellungen (Papierformat, Ränder, Kopf- und Fußzeilen), Farben der Blattreiter oder unterschiedliche Formatierung innerhalb einer Zelle, hindern das Bearbeiten nicht. Ein aufklappbarer Hinweis nennt sie, und vor dem ersten Speichern fragt der Editor einmal nach.
+
+> **Hinweis:** Die Tabelle selbst bleibt auch im dunklen Erscheinungsbild hell wie Papier: Tabellen tragen fast immer schwarze Schrift als feste Farbe. Auf dem Handy taugt der Editor zum Ansehen und für kleine Änderungen; für größere Arbeiten ist ein Rechner bequemer. Andere Formate (XLS, ODS, CSV) öffnet der Editor nicht, sie lassen sich wie bisher herunterladen.
 
 ## Archive
 

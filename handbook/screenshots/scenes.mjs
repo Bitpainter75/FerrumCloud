@@ -122,6 +122,17 @@ export async function defineMain(env) {
     await page.mouse.up()
     await sleep(300)
   })
+  // Office-Editor mit dem Haushaltsbuch aus seed.mjs (nur, wenn es angelegt werden konnte):
+  // eine Zelle mit Formel gewählt, damit die Formelzeile etwas zeigt.
+  if (ids.sheet) {
+    scene('office-sheet', `/office/edit?area=${ids.sheet.area}&path=${encodeURIComponent(ids.sheet.path)}`, async (page) => {
+      await page.locator('.ic-widget canvas').first().waitFor()
+      await sleep(1200)
+      const box = await page.locator('.ic-widget canvas').first().boundingBox()
+      await page.mouse.click(box.x + 30 + 130 + 110 * 4 + 50, box.y + 25 * 3 + 12)
+      await sleep(400)
+    })
+  }
   scene('files-share', () => filesUrl(ids.personal, Fd.shareParent), async (page) => {
     await page.locator('main').getByText(Fd.shareName, { exact: true }).first().click({ button: 'right' })
     await page.getByText(T('share.action'), { exact: true }).last().click()

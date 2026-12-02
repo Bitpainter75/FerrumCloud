@@ -72,6 +72,7 @@
   import { nav, ensureNav } from '../../lib/navstate.svelte.js'
   import { deployPath } from '../../lib/deploy.js'
   import { pdfTools, isPdf } from '../../lib/pdf.js'
+  import { officeTools, officeKindOf, officeExt, withExt, newOffice, openOffice } from '../../lib/office.js'
   import { archiveSupported, archiveBaseName, extractArchive, createArchive } from '../../lib/archive.js'
   import { findConflicts, resolveConflicts, uploadItem, uploadParams, moveErrors } from '../../lib/conflicts.js'
   import { askConflict } from '../../lib/conflicts.svelte.js'
@@ -240,6 +241,10 @@
   // PDF-Werkzeuge gibt es nur, wenn der Server qpdf hat.
   let pdfOk = $state(false)
   onMount(() => pdfTools().then((r) => (pdfOk = !!r.available)))
+  // Office-Editor (eigene Seite /office/edit): welche Arten der Server bearbeiten kann.
+  let officeOk = $state({ sheet: false })
+  onMount(() => officeTools().then((r) => (officeOk = r)))
+  const canOffice = (name) => !!officeOk[officeKindOf(name)]
 
   // --- Zwei Fenster (Norton Commander) ---
 
@@ -1352,7 +1357,7 @@
   let nameValue = $state('')
 
   function askName(kind, current = '', place = currentPlace()) {
-    nameValue = current || (kind === 'newfile' ? t('files.newNoteName') : '')
+    nameValue = current || (kind === 'newfile' ? t('files.newNoteName') : kind === 'newsheet' ? t('office.newSheetName') : '')
     dialog = { kind, current, place }
   }
 
@@ -1368,6 +1373,11 @@
         const res = await uploadFile({ area: p.area, dir: p.dir, name, file: new Blob([''], { type: 'text/markdown' }) })
         // Neue Seite gleich zum Schreiben öffnen.
         editor = { area: p.area, path: res.path }
+      } else if (d.kind === 'newsheet') {
+        // Leere Tabelle auf dem Server anlegen und gleich im Editor öffnen.
+        const res = await newOffice(p.area, p.dir, withExt(nameValue, officeExt.sheet))
+        openOffice(p.area, res.path)
+        return
       } else await post('/m/files/rename', { area: p.area, path: joinPath(p.dir, d.current), name: nameValue })
       p.after()
     } catch (err) {
@@ -1478,6 +1488,7 @@
       multi,
       isDir: it.isDir,
       editable: editable(it),
+      office: !it.isDir && canOffice(it.name),
       canWrite: place.canWrite,
       canManage: place.canManage,
       sharesEnabled: instance.sharesEnabled,
@@ -1500,6 +1511,7 @@
       open: { icon: it.isDir ? 'folder' : 'file', label: t('files.open'), action: o.open },
       newTab: { icon: 'layers', label: t('files.tabs.openNew'), action: () => openInTab(it, true) },
       edit: { icon: 'pen', label: t('editor.edit'), action: () => (editor = { area: it.area, path: it.path }) },
+      office: { icon: 'table', label: place.canWrite ? t('office.edit') : t('office.view'), action: () => openOffice(it.area, it.path) },
       play: { icon: 'play', label: t('music.play'), action: () => playAudioFrom(it, list.length > 1 ? list : fileItems) },
       queue: { icon: 'queue-music', label: t('music.addQueue'), action: () => enqueue(audioFilesOf([{ name: it.name, size: it.size, mtime: it.mtime }], it.area, parentPath(it.path))) },
       playFolder: { icon: 'play', label: t('music.playFolder'), action: () => playFolder(it) },
@@ -1594,6 +1606,7 @@
     { divider: true },
     { icon: 'folder-plus', label: t('files.newFolder'), action: () => askName('mkdir') },
     { icon: 'file-plus', label: t('files.newNote'), action: () => askName('newfile') },
+    ...(officeOk.sheet ? [{ icon: 'table', label: t('office.newSheet'), action: () => askName('newsheet') }] : []),
     // Den offenen Ordner (auch die Wurzel eines Bereichs) als Wiki markieren oder öffnen.
     ...(inFolder && loc.area && !dualShown
       ? (() => {
@@ -1919,6 +1932,7 @@
     onclose={() => (viewer = null)}
     onindex={(i) => (viewer = { ...viewer, index: i })}
     onedit={(f) => { viewer = null; editor = { area: f.area, path: f.path } }}
+    onoffice={officeOk.sheet ? (f) => openOffice(f.area, f.path) : null}
     onopenpath={(a, p) => openPath(a, p)}
     canPdf={pdfOk && canWrite}
     onpdfedit={(f) => { viewer = null; dialog = { kind: 'pdf', item: f } }}
@@ -1946,8 +1960,8 @@
   <ContextMenu x={ctx.x} y={ctx.y} title={ctx.x === null ? ctx.item.name : ''} items={ctx.remote ? remoteMenu(ctx.item) : ctx.dual !== undefined ? dualMenu(ctx.item, ctx.dual) : menuFor(ctx.item)} onclose={() => (ctx = null)} />
 {/if}
 
-{#if dialog?.kind === 'mkdir' || dialog?.kind === 'rename' || dialog?.kind === 'newfile'}
-  <Dialog title={dialog.kind === 'mkdir' ? t('files.newFolder') : dialog.kind === 'newfile' ? t('files.newNote') : t('files.rename')} onclose={() => (dialog = null)}>
+{#if dialog?.kind === 'mkdir' || dialog?.kind === 'rename' || dialog?.kind === 'newfile' || dialog?.kind === 'newsheet'}
+  <Dialog title={dialog.kind === 'mkdir' ? t('files.newFolder') : dialog.kind === 'newfile' ? t('files.newNote') : dialog.kind === 'newsheet' ? t('office.newSheet') : t('files.rename')} onclose={() => (dialog = null)}>
     <form id="name-form" onsubmit={submitName}>
       <!-- svelte-ignore a11y_autofocus -->
       <input bind:value={nameValue} autofocus required maxlength="255" />

@@ -428,6 +428,16 @@ func (m *Module) handleVersionRestore(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errForbidden)
 		return
 	}
+	// Office-Dateien (office.go) haben eine eigene Größengrenze und entstehen nie neu.
+	if _, ok := officeKindOf(vi.Path); ok {
+		res, err := m.writeOfficeNote(r.Context(), a, vi.Path, content, req.ETag, "restored", false, v.User.ID)
+		if err != nil {
+			m.failText(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, textResult{ETag: res.ETag, Mtime: res.Mtime, Size: res.Size})
+		return
+	}
 	res, err := m.writeText(r.Context(), a, vi.Path, content, req.ETag, true, "restored", false, v.User.ID)
 	if err != nil {
 		m.failText(w, err)

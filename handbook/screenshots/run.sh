@@ -45,6 +45,12 @@ trap cleanup EXIT
 
 export TZ="${TZ:-Europe/Berlin}"
 
+# Tabellen im Office-Editor brauchen sheetconv (docker/sheetconv). Ohne FERRUMCLOUD_SHEETCONV gilt
+# ein lokaler Bau, falls vorhanden; sonst entfallen Tabelle und Bild office-sheet.
+if [[ -z "${FERRUMCLOUD_SHEETCONV:-}" && -x "$repo/docker/sheetconv/target/release/sheetconv" ]]; then
+  export FERRUMCLOUD_SHEETCONV="$repo/docker/sheetconv/target/release/sheetconv"
+fi
+
 # Je Sprache ein eigener frischer Server mit eigenem Temp-Ordner und eigenen Demodaten in
 # dieser Sprache: Ersteinrichtung, seed.mjs, dann alle Bilder.
 for l in $langs; do

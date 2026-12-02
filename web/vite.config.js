@@ -9,6 +9,31 @@ import { shellAssets, shellVersion } from './src/lib/offlinecore.js'
 // dist/sw-assets.json (Gerüst der App mit Version), dist/sw-core.js (die Regeln aus
 // src/lib/offlinecore.js ohne export, für importScripts) und setzt die Version in dist/sw.js ein,
 // damit der Browser einen neuen Service Worker erkennt, sobald sich das Gerüst ändert.
+// officeOnly nennt die gebauten Dateien, die nur der Einstieg office.html braucht (Editor,
+// React, WebAssembly): erreichbar von ihm, aber nicht von der App. Sie gehören nicht ins
+// Gerüst für "Offline lesen".
+function officeOnly(bundle) {
+  const reach = (entryName) => {
+    const seen = new Set()
+    const stack = Object.values(bundle)
+      .filter((c) => c.type === 'chunk' && c.isEntry && c.name === entryName)
+      .map((c) => c.fileName)
+    while (stack.length) {
+      const f = stack.pop()
+      if (seen.has(f)) continue
+      seen.add(f)
+      const c = bundle[f]
+      if (!c || c.type !== 'chunk') continue
+      const meta = c.viteMetadata || {}
+      for (const n of [...c.imports, ...c.dynamicImports, ...(meta.importedCss || []), ...(meta.importedAssets || [])]) stack.push(n)
+    }
+    return seen
+  }
+  const app = reach('main')
+  const office = reach('office')
+  return new Set([...office].filter((f) => !app.has(f)))
+}
+
 function offlineShell() {
   let assets = []
   let outDir = 'dist'
@@ -19,7 +44,7 @@ function offlineShell() {
       outDir = resolve(cfg.root, cfg.build.outDir)
     },
     generateBundle(_opts, bundle) {
-      assets = shellAssets(Object.keys(bundle))
+      assets = shellAssets(Object.keys(bundle), officeOnly(bundle))
       const version = shellVersion(assets)
       this.emitFile({ type: 'asset', fileName: 'sw-assets.json', source: JSON.stringify({ version, assets }) })
       const core = readFileSync(fileURLToPath(new URL('./src/lib/offlinecore.js', import.meta.url)), 'utf8')
@@ -60,10 +85,14 @@ function handbook() {
 
 // Beim Entwickeln läuft Vite auf 5173 und reicht /api und /help an den Go-Server auf 8080 weiter.
 // Gebaut wird nach dist; von dort bindet web/embed.go die Dateien in das Programm ein.
-// Zwei Einstiege: index.html ist die App, site.html das schlanke Leselayout für veröffentlichte
-// Seiten unter /p/<slug> (der Server liefert es dort statt index.html aus).
+// Drei Einstiege: index.html ist die App, site.html das schlanke Leselayout für veröffentlichte
+// Seiten unter /p/<slug> (der Server liefert es dort statt index.html aus), office.html der
+// Office-Editor unter /office/ (nur dort erlaubt die Inhaltsrichtlinie WebAssembly).
 export default defineConfig({
   plugins: [svelte(), offlineShell(), handbook()],
+  // Das WebAssembly des Tabelleneditors lädt sich über new URL(..., import.meta.url); beim
+  // Entwickeln darf Vite das Paket deshalb nicht vorab bündeln.
+  optimizeDeps: { exclude: ['@ironcalc/wasm'] },
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:8080',
@@ -77,6 +106,8 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         site: fileURLToPath(new URL('./site.html', import.meta.url)),
+        // Office-Editor (/office/edit): eigene Seite, nur dort WebAssembly (siehe server.go).
+        office: fileURLToPath(new URL('./office.html', import.meta.url)),
       },
     },
   },

@@ -170,12 +170,23 @@ func securityHeaders(next http.Handler) http.Handler {
 		// E-Book-Lesers laufen als blob:-Iframes und erben diese Richtlinie, Skripte aus Büchern
 		// laufen damit nicht. Für die Buchseiten erlaubt sind nur Rahmen, Stile, Schriften und
 		// Medien aus blob: (Inhalte des Buchs im Browser), nie aus dem Netz.
-		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		h.Set("Content-Security-Policy", appCSP(false))
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Frame-Options", "DENY")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// appCSP ist die Inhaltsrichtlinie der App. Mit wasm erlaubt sie zusätzlich das Übersetzen von
+// WebAssembly ('wasm-unsafe-eval'); das gilt nur für die Seite des Office-Editors (office.html),
+// nie für die übrige App. Skripte bleiben auch dort nur aus der App selbst, ohne eval.
+func appCSP(wasm bool) string {
+	script := "script-src 'self'"
+	if wasm {
+		script += " 'wasm-unsafe-eval'"
+	}
+	return "default-src 'self'; " + script + "; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 }
 
 func csrf(next http.Handler) http.Handler {
@@ -310,6 +321,15 @@ func spaHandler(fsys fs.FS) http.Handler {
 		var err error
 		if p == "p" || strings.HasPrefix(p, "p/") {
 			data, err = fs.ReadFile(fsys, "site.html")
+		}
+		// Der Office-Editor (/office/...) ist eine eigene Seite: nur sie lädt WebAssembly und
+		// bekommt dafür 'wasm-unsafe-eval'. Fehlt sie im Bau, gilt die App mit ihrer Richtlinie.
+		if p == "office" || strings.HasPrefix(p, "office/") {
+			if data, err = fs.ReadFile(fsys, "office.html"); err == nil {
+				w.Header().Set("Content-Security-Policy", appCSP(true))
+			} else {
+				data = nil
+			}
 		}
 		if data == nil {
 			data, err = fs.ReadFile(fsys, "index.html")

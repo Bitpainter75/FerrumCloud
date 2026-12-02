@@ -56,6 +56,14 @@ export const webProjects = [
   { id: 'jsqr', name: 'jsQR', package: 'jsqr', license: 'Apache-2.0', url: 'https://github.com/cozmo/jsQR' },
   // Wortliste der Passphrasen im Generator des Passwort-Tresors (web/src/lib/wordlist.js).
   { id: 'eff-wordlist', name: 'EFF Short Wordlist 1', version: '2016', license: 'CC-BY-3.0', licenseName: 'CC BY 3.0 US', url: 'https://www.eff.org/dice', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/' },
+  // Tabelleneditor (nur auf der Seite des Office-Editors geladen).
+  { id: 'ironcalc', name: 'IronCalc', package: '@ironcalc/workbook', license: 'MIT', licenseName: 'MIT / Apache-2.0', url: 'https://github.com/ironcalc/IronCalc', licenseUrl: 'https://github.com/ironcalc/IronCalc/blob/main/LICENSE-MIT' },
+  { id: 'react', name: 'React', package: 'react', license: 'MIT', url: 'https://react.dev' },
+  { id: 'react-dom', name: 'React DOM', package: 'react-dom', license: 'MIT', url: 'https://react.dev' },
+  { id: 'i18next', name: 'i18next', package: 'i18next', license: 'MIT', url: 'https://www.i18next.com' },
+  { id: 'react-i18next', name: 'react-i18next', package: 'react-i18next', license: 'MIT', url: 'https://react.i18next.com' },
+  { id: 'lucide', name: 'Lucide', package: 'lucide-react', license: 'ISC', url: 'https://lucide.dev' },
+  { id: 'react-colorful', name: 'react-colorful', version: '5.8', license: 'MIT', url: 'https://github.com/omgovich/react-colorful' },
   { id: 'vite', name: 'Vite', package: 'vite', license: 'MIT', url: 'https://vite.dev', buildOnly: true },
 ]
 
@@ -75,6 +83,7 @@ export const toolProjects = [
   { id: 'libjpeg-turbo', name: 'libjpeg-turbo (jpegtran)', tool: 'jpegtran', license: 'BSD-3-Clause', licenseName: 'IJG, BSD-3-Clause, Zlib', url: 'https://libjpeg-turbo.org', licenseUrl: 'https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md' },
   { id: 'libheif', name: 'libheif (heif-thumbnailer)', tool: 'heif-thumbnailer', license: 'LGPL-3.0-or-later', url: 'https://github.com/strukturag/libheif' },
   { id: 'rclone', name: 'rclone', tool: 'rclone', license: 'MIT', url: 'https://rclone.org' },
+  { id: 'sheetconv', name: 'IronCalc (sheetconv)', tool: 'sheetconv', license: 'MIT', licenseName: 'MIT / Apache-2.0', url: 'https://github.com/ironcalc/IronCalc', licenseUrl: 'https://github.com/ironcalc/IronCalc/blob/main/LICENSE-MIT' },
   { id: 'openssh', name: 'OpenSSH', tool: 'ssh', license: 'SSH-OpenSSH', licenseName: 'BSD (OpenSSH)', url: 'https://www.openssh.com' },
 ]
 

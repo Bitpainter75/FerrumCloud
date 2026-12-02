@@ -1,0 +1,20 @@
+[package]
+name = "sheetconv"
+version = "1.0.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+
+# Umwandlung zwischen XLSX und dem internen Format des Tabelleneditors im Browser.
+# Die Fassung MUSS genau der von @ironcalc/wasm in web/package.json entsprechen: das interne
+# Format ist nur innerhalb derselben Fassung lesbar.
+[dependencies]
+ironcalc = "=0.9.1"
+ironcalc_base = "=0.9.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

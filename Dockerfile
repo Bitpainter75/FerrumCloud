@@ -8,6 +8,13 @@ COPY web/ ./
 COPY handbook/site/ /src/handbook/site/
 RUN npm run build
 
+# Umwandlung der Tabellen zwischen XLSX und dem internen Format des Editors (docker/sheetconv,
+# statisch gegen musl gebaut). Die Fassung der Bibliothek ist in Cargo.toml und Cargo.lock fest.
+FROM docker.io/library/rust:1-alpine3.22 AS sheetconv
+WORKDIR /src
+COPY docker/sheetconv/ ./
+RUN cargo build --release --locked && cp target/release/sheetconv /sheetconv
+
 FROM docker.io/library/golang:1.27-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -38,6 +45,7 @@ RUN apk add --no-cache ca-certificates tzdata poppler-utils su-exec \
         borgbackup openssh-client-default qpdf py3-pikepdf py3-img2pdf ffmpeg rclone libjpeg-turbo-utils heif-thumbnailer \
     && mkdir /data
 COPY --from=build /out/ferrumcloud /usr/local/bin/ferrumcloud
+COPY --from=sheetconv /sheetconv /usr/local/bin/sheetconv
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/mail2pdf.py /usr/local/lib/ferrumcloud/mail2pdf.py
 COPY docker/pdfkit.py /usr/local/lib/ferrumcloud/pdfkit.py

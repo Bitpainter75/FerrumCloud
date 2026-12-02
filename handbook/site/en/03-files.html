@@ -65,6 +65,10 @@
 <td><strong>New Markdown file</strong></td>
 <td>Creates a note and opens it in the editor</td>
 </tr>
+<tr>
+<td><strong>New spreadsheet</strong></td>
+<td>Creates an empty spreadsheet (XLSX) and opens it in the spreadsheet editor</td>
+</tr>
 </tbody></table></div>
 <p>The quickest way to upload is to drag files from your file manager into the window. Drop them on a folder and they land in that folder. Progress is shown at the bottom.</p>
 <h3 id="when-a-name-is-already-taken">When a name is already taken</h3>
@@ -265,6 +269,23 @@
 </ul>
 <p><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes a step, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes it. When you <strong>Save</strong>, choose <strong>As a new file</strong> or <strong>Replace the original (old version goes to the trash)</strong>. Replacing keeps the file in its place, with its permissions and shares.</p>
 <p>With several PDF files selected, <strong>Merge</strong> joins them into one; change the order in the dialog by dragging.</p>
+<h2 id="editing-spreadsheets">Editing spreadsheets</h2>
+<p>You can edit spreadsheets in XLSX format (from Excel, LibreOffice and similar programs) right in the browser. <strong>Edit</strong> in the viewer or in the context menu opens the spreadsheet editor on its own page; without write access the entry is called <strong>View in spreadsheet editor</strong> and the spreadsheet opens read only. <strong>New</strong> and <strong>New spreadsheet</strong> create an empty one.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/office-sheet.png" alt="The spreadsheet editor with a household budget">
+
+<p>The editor covers everyday needs: values and formulas, number and date formats, fonts, colors, borders, alignment, merged cells, several sheets, frozen rows and columns, column widths and row heights, conditional formatting and names for ranges.</p>
+<ul>
+<li><strong>Save</strong> or <kbd>Ctrl</kbd>+<kbd>S</kbd> writes the file back to the file store. As long as something is unsaved, <strong>Not saved</strong> appears next to the name, and FerrumCloud asks before you leave the page.</li>
+<li>Before every overwrite FerrumCloud keeps the old state, just like with text files. <strong>Versions</strong> (clock icon) lists the earlier states; <strong>Restore</strong> brings one back, the current one is kept as a version.</li>
+<li>If someone else saved the spreadsheet while you had it open, the editor asks: <strong>Reload</strong> discards your changes, <strong>Save anyway</strong> overwrites the others (they are kept as a version).</li>
+<li>The arrow at the top left takes you back to the folder.</li>
+</ul>
+<h3 id="what-the-editor-does-not-keep">What the editor does not keep</h3>
+<p>Some things Excel and other programs write into a file are unknown to the editor: charts, pictures and shapes, comments, table objects, pivot tables, data validation (drop-down lists), filters, sheet protection, macros and a few more. So that nothing gets lost, FerrumCloud checks every file when it opens. If it contains such content, it opens <strong>read only</strong> and a notice says what is in it. <strong>Edit as copy</strong> then unlocks editing; saving creates a new file next to it (such as &quot;Report (Copy).xlsx&quot;), the original stays unchanged.</p>
+<p>Smaller things that only affect the look at the edges, such as print settings (paper size, margins, headers and footers), sheet tab colors or mixed formatting within a cell, do not prevent editing. A notice you can expand lists them, and the editor asks once before the first save.</p>
+<blockquote>
+<p><strong>Note:</strong> The sheet itself stays light like paper even with the dark appearance: spreadsheets nearly always carry black text as a fixed color. On a phone the editor is fine for viewing and small changes; larger work is easier on a computer. Other formats (XLS, ODS, CSV) are not opened by the editor; you can download them as before.</p>
+</blockquote>
 <h2 id="archives">Archives</h2>
 <p>You open ZIP and TAR files like any other file: the viewer shows their contents as a tree, and you can look at single files without extracting everything. <strong>Extract here</strong> in the context menu puts the contents into a new folder next to the archive. The other way round, <strong>Save as ZIP</strong> packs your selection into a ZIP file in your files.</p>
 <p>FerrumCloud only extracts what is safe: it skips entries with suspicious paths or links and tells you how many there were.</p>
@@ -324,7 +345,7 @@
 <div class="pager"><a class="pn prev" href="02-overview.html"><span>Previous</span><b>The overview</b></a><a class="pn next" href="04-documents.html"><span>Next</span><b>Documents</b></a></div>
 <footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#areas">Areas</a></li><li><a href="#folders-and-files">Folders and files</a></li><li class="sub"><a href="#new-and-uploading">New and uploading</a></li><li class="sub"><a href="#when-a-name-is-already-taken">When a name is already taken</a></li><li class="sub"><a href="#status-display">Status display</a></li><li class="sub"><a href="#selecting-context-menu-and-dragging">Selecting, context menu and dragging</a></li><li class="sub"><a href="#view-and-sorting">View and sorting</a></li><li class="sub"><a href="#details">Details</a></li><li class="sub"><a href="#tabs">Tabs</a></li><li><a href="#two-panes">Two panes</a></li><li class="sub"><a href="#working-with-a-server">Working with a server</a></li><li><a href="#viewing-files">Viewing files</a></li><li class="sub"><a href="#thumbnails">Thumbnails</a></li><li class="sub"><a href="#editing-and-versions">Editing and versions</a></li><li><a href="#editing-pictures">Editing pictures</a></li><li><a href="#editing-pdf-files">Editing PDF files</a></li><li><a href="#archives">Archives</a></li><li><a href="#sharing">Sharing</a></li><li class="sub"><a href="#share-links">Share links</a></li><li class="sub"><a href="#sharing-folders-with-other-accounts">Sharing folders with other accounts</a></li><li><a href="#the-trash">The trash</a></li><li><a href="#searching">Searching</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#areas">Areas</a></li><li><a href="#folders-and-files">Folders and files</a></li><li class="sub"><a href="#new-and-uploading">New and uploading</a></li><li class="sub"><a href="#when-a-name-is-already-taken">When a name is already taken</a></li><li class="sub"><a href="#status-display">Status display</a></li><li class="sub"><a href="#selecting-context-menu-and-dragging">Selecting, context menu and dragging</a></li><li class="sub"><a href="#view-and-sorting">View and sorting</a></li><li class="sub"><a href="#details">Details</a></li><li class="sub"><a href="#tabs">Tabs</a></li><li><a href="#two-panes">Two panes</a></li><li class="sub"><a href="#working-with-a-server">Working with a server</a></li><li><a href="#viewing-files">Viewing files</a></li><li class="sub"><a href="#thumbnails">Thumbnails</a></li><li class="sub"><a href="#editing-and-versions">Editing and versions</a></li><li><a href="#editing-pictures">Editing pictures</a></li><li><a href="#editing-pdf-files">Editing PDF files</a></li><li><a href="#editing-spreadsheets">Editing spreadsheets</a></li><li class="sub"><a href="#what-the-editor-does-not-keep">What the editor does not keep</a></li><li><a href="#archives">Archives</a></li><li><a href="#sharing">Sharing</a></li><li class="sub"><a href="#share-links">Share links</a></li><li class="sub"><a href="#sharing-folders-with-other-accounts">Sharing folders with other accounts</a></li><li><a href="#the-trash">The trash</a></li><li><a href="#searching">Searching</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

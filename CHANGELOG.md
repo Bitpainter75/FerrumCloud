@@ -16,6 +16,7 @@
 - Viewer: files without a modification time (mail and vault attachments) no longer fail to open.
 - Account: new page "Change password"; a vault is rewrapped in the same step. Administrators are warned before setting the password of an account with a vault.
 - Mail: address suggestions in To, Cc and Bcc also include people who wrote to you (no-reply senders left out), shown as "Name <address>".
+- Spreadsheets: XLSX files open in a spreadsheet editor in the browser ("Edit" in the viewer and context menu, "New spreadsheet" under New), with formulas, formats, several sheets, versions, conflict check and Ctrl+S. Files with content the editor cannot keep (charts, pictures, comments, pivot tables, validation, filters, protection, macros and more) open read only, with "Edit as copy" saving a new file; smaller losses such as print settings are listed and confirmed before the first save.
 
 ## 0.6.0
 

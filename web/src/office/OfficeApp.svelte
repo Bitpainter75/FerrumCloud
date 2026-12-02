@@ -1,0 +1,504 @@
+<script>
+  // Rahmen des Office-Editors (/office/edit?area&path), allgemein für jede Art: Anmeldung,
+  // Sprache und Thema wie die App, Leiste mit Zurück, Namen, Zustand, Speichern (auch STRG+S),
+  // Versionen und Herunterladen, Hinweise (nur lesen, was beim Speichern verloren ginge),
+  // Konflikt (neu laden oder trotzdem speichern), Rückfrage beim Verlassen mit ungespeicherten
+  // Änderungen. Den eigentlichen Editor liefert je Art eine eigene Komponente (engines), die
+  // erst bei Bedarf geladen wird.
+  import { onMount } from 'svelte'
+  import { get, ApiError } from '../lib/api.js'
+  import { t, errorText, setLanguage, currentLanguage } from '../lib/i18n.js'
+  import { applyAppearance, appearanceOf } from '../lib/theme.js'
+  import { instance, loadInstance } from '../lib/instance.svelte.js'
+  import { askConfirm, askChoice } from '../lib/ask.svelte.js'
+  import { fileUrl, routeFor, parentPath } from '../lib/files.js'
+  import { formatDateTime, formatBytes } from '../lib/format.js'
+  import { listVersions, restoreVersion } from '../lib/wiki.js'
+  import { parseOfficeQuery, officeInfo, officePath, editState, saveOffice, copyName, sortReasons } from '../lib/office.js'
+  import Icon from '../views/Icon.svelte'
+  import AskHost from '../views/AskHost.svelte'
+  import Dialog from '../views/files/Dialog.svelte'
+
+  // Editor je Art; eine weitere Art (etwa Textdokumente) kommt hier dazu.
+  const engines = {
+    sheet: () => import('./SheetEngine.svelte'),
+  }
+
+  const place = parseOfficeQuery(location.search)
+
+  let phase = $state('loading') // loading, login, error, ready
+  let fatal = $state('')
+  let info = $state(null)
+  let Engine = $state(null)
+  let engine = $state()
+  let engineKey = $state(0)
+  let engineReady = $state(false)
+  let etag = ''
+  let dirty = $state(false)
+  let saving = $state(false)
+  let message = $state('')
+  // loadError: der Editor konnte die Datei nicht laden (etwa eine Datei, die die Umwandlung
+  // nicht versteht); dann bleibt nur Herunterladen.
+  let loadError = $state('')
+  let copyMode = $state(false)
+  let lossesConfirmed = false
+  let leaving = false
+  let versions = $state(null)
+
+  let mode = $derived(info ? editState(info) : 'unavailable')
+  let editable = $derived(mode === 'edit' || copyMode)
+  let lang = $derived(currentLanguage())
+
+  async function start() {
+    if (!place) {
+      phase = 'error'
+      fatal = t('office.badAddress')
+      return
+    }
+    await loadInstance().catch(() => {})
+    try {
+      const me = await get('/me')
+      setLanguage(me.language || instance.defaultLanguage)
+      applyAppearance(appearanceOf(me, instance.defaultTheme, instance.defaultAccent))
+      if (me.totpRequired) {
+        phase = 'login'
+        return
+      }
+    } catch (e) {
+      phase = e instanceof ApiError && e.status === 401 ? 'login' : 'error'
+      fatal = phase === 'error' ? errorText(e) : ''
+      return
+    }
+    await openFile(place.area, place.path)
+  }
+
+  async function openFile(area, path) {
+    try {
+      info = await officeInfo(area, path)
+      document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
+      const load = engines[info.kind]
+      if (!load) throw new ApiError(415, 'not_office')
+      if (info.available) Engine = (await load()).default
+      phase = 'ready'
+    } catch (e) {
+      phase = 'error'
+      fatal = errorText(e)
+    }
+  }
+
+  function onready(res) {
+    etag = res.etag
+    engineReady = true
+  }
+
+  function onerror(err) {
+    loadError = errorText(err)
+  }
+
+  function ondirty() {
+    if (editable) dirty = true
+  }
+
+  // Neu laden: der Editor entsteht neu aus dem Stand auf dem Server.
+  async function reload() {
+    loadError = ''
+    dirty = false
+    engineReady = false
+    message = ''
+    info = await officeInfo(info.area, info.path)
+    engineKey++
+  }
+
+  async function save() {
+    if (!editable || saving || !engineReady || !engine) return
+    if (info.losses.length && !lossesConfirmed && !copyMode) {
+      const ok = await askConfirm(t('office.lossesConfirm'), {
+        title: t('office.lossesTitle'),
+        details: sortReasons(info.losses).map((k) => t('office.reason.' + k)).join('\n'),
+        okLabel: t('office.save'),
+      })
+      if (!ok) return
+      lossesConfirmed = true
+    }
+    saving = true
+    message = ''
+    try {
+      const { body, format } = engine.content()
+      if (copyMode) {
+        const res = await saveOffice(info.area, info.path, { body, format, mode: 'copy', name: copyName(info.name, t('office.copySuffix')) })
+        // Ab jetzt ist die Kopie die geöffnete Datei.
+        copyMode = false
+        history.replaceState(null, '', officePath(info.area, res.path))
+        info = await officeInfo(info.area, res.path)
+        document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
+        etag = res.etag
+        lossesConfirmed = true
+      } else {
+        const res = await saveOffice(info.area, info.path, { body, format, etag })
+        etag = res.etag
+      }
+      dirty = false
+      message = t('office.saved')
+      setTimeout(() => {
+        if (message === t('office.saved')) message = ''
+      }, 2500)
+    } catch (err) {
+      if (err.code === 'conflict') await conflict(err.etag)
+      else message = errorText(err)
+    } finally {
+      saving = false
+    }
+  }
+
+  // Jemand anderes hat inzwischen gespeichert: neu laden (eigene Änderungen verwerfen) oder
+  // trotzdem speichern (fremde Änderungen überschreiben, sie bleiben als Version).
+  async function conflict(current) {
+    const choice = await askChoice(t('office.conflictTitle'), t('office.conflict'), [t('office.reload'), t('office.saveAnyway')])
+    if (choice === 0) await reload()
+    else if (choice === 1) {
+      etag = current
+      saving = false
+      await save()
+    }
+  }
+
+  function editCopy() {
+    copyMode = true
+    engine?.setEditable(true)
+  }
+
+  function folderUrl() {
+    return routeFor(info?.area ?? place.area, parentPath(info?.path ?? place.path))
+  }
+
+  async function back() {
+    if (dirty && !(await askConfirm(t('office.discard'), { danger: true }))) return
+    leaving = true
+    location.href = folderUrl()
+  }
+
+  async function showVersions() {
+    try {
+      versions = await listVersions(info.area, info.path)
+    } catch (err) {
+      message = errorText(err)
+    }
+  }
+
+  async function restore(v) {
+    if (dirty && !(await askConfirm(t('office.discard'), { danger: true }))) return
+    if (!(await askConfirm(t('office.restoreConfirm', { date: formatDateTime(new Date(v.createdAt * 1000).toISOString()) })))) return
+    try {
+      await restoreVersion(v.id, etag)
+      versions = null
+      await reload()
+    } catch (err) {
+      if (err.code === 'conflict') {
+        versions = null
+        await conflict(err.etag)
+      } else message = errorText(err)
+    }
+  }
+
+  // Ändert sich die Höhe über dem Editor (Hinweis weg, Werkzeugleiste dazu), soll er die neue
+  // Fläche nutzen; der Tabelleneditor misst bei einer Größenänderung des Fensters neu.
+  $effect(() => {
+    copyMode
+    mode
+    info?.losses?.length
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))
+  })
+
+  function onkeydown(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+      e.preventDefault()
+      e.stopPropagation()
+      save()
+    }
+  }
+
+  function onbeforeunload(e) {
+    if (dirty && !leaving) {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+  }
+
+  onMount(() => {
+    // Im Erfassen, damit der Editor STRG+S nicht vorher bekommt.
+    window.addEventListener('keydown', onkeydown, true)
+    start()
+    return () => window.removeEventListener('keydown', onkeydown, true)
+  })
+</script>
+
+<svelte:window {onbeforeunload} />
+
+{#if phase === 'loading'}
+  <div class="center"><p class="dim">{t('app.loading')}</p></div>
+{:else if phase === 'login'}
+  <div class="center">
+    <div class="card">
+      <p>{t('office.login')}</p>
+      <a class="btn accent" href="/">{t('office.toLogin')}</a>
+    </div>
+  </div>
+{:else if phase === 'error'}
+  <div class="center">
+    <div class="card">
+      <p class="error">{fatal}</p>
+      <a class="btn" href={place ? routeFor(place.area, parentPath(place.path)) : '/'}>{t('office.back')}</a>
+    </div>
+  </div>
+{:else}
+  <div class="office">
+    <header class="bar">
+      <button class="btn icon" onclick={back} title={t('office.back')} aria-label={t('office.back')}><Icon name="chevron-left" /></button>
+      <div class="name">
+        <Icon name="table" />
+        <strong title={info.path}>{info.name}</strong>
+        {#if copyMode}<span class="chip accent">{t('office.copyChip')}</span>
+        {:else if !editable}<span class="chip">{t('office.readOnly')}</span>
+        {:else if dirty}<span class="chip accent">{t('office.unsaved')}</span>{/if}
+      </div>
+      {#if message}<span class="msg" role="status">{message}</span>{/if}
+      <div class="tools">
+        {#if editable}
+          <button class="btn" class:accent={dirty || copyMode} onclick={save} disabled={saving || !engineReady} title={t('office.saveHint')}>
+            <Icon name="save" /><span class="lbl">{saving ? t('office.saving') : copyMode ? t('office.saveCopy') : t('office.save')}</span>
+          </button>
+        {/if}
+        <button class="btn icon" onclick={showVersions} title={t('office.versions')} aria-label={t('office.versions')}><Icon name="history" /></button>
+        <a class="btn icon wide-only" href={fileUrl(info.area, info.path, true)} title={t('files.download')} aria-label={t('files.download')}><Icon name="download" /></a>
+      </div>
+    </header>
+
+    {#if mode === 'unavailable'}
+      <div class="notice"><Icon name="info" /><div>{t('office.unavailable')}</div></div>
+    {:else if mode === 'protected' && !copyMode}
+      <div class="notice">
+        <Icon name="lock" />
+        <div>
+          <p>{t('office.protected')}</p>
+          <ul>{#each sortReasons(info.blockers) as k (k)}<li>{t('office.reason.' + k)}</li>{/each}</ul>
+          {#if info.canCopy && !loadError}<button class="btn" onclick={editCopy}><Icon name="copy" /><span>{t('office.editCopy')}</span></button>{/if}
+        </div>
+      </div>
+    {:else if mode === 'readonly' && !copyMode}
+      <div class="notice">
+        <Icon name="lock" />
+        <div>
+          <p>{t('office.noWrite')}</p>
+          {#if info.canCopy && !loadError}<button class="btn" onclick={editCopy}><Icon name="copy" /><span>{t('office.editCopy')}</span></button>{/if}
+        </div>
+      </div>
+    {:else if copyMode}
+      <div class="notice"><Icon name="info" /><div>{t('office.copyHint', { name: copyName(info.name, t('office.copySuffix')) })}</div></div>
+    {:else if info.losses.length}
+      <details class="notice soft" ontoggle={() => window.dispatchEvent(new Event('resize'))}>
+        <summary><Icon name="info" /><span>{t('office.lossesHint')}</span></summary>
+        <ul>{#each sortReasons(info.losses) as k (k)}<li>{t('office.reason.' + k)}</li>{/each}</ul>
+      </details>
+    {/if}
+
+    {#if loadError}
+      <div class="center grow">
+        <div class="card">
+          <p class="error">{loadError}</p>
+          <a class="btn" href={fileUrl(info.area, info.path, true)}><Icon name="download" /><span>{t('files.download')}</span></a>
+        </div>
+      </div>
+    {:else if Engine}
+      {#key engineKey}
+        <Engine bind:this={engine} {info} {editable} {lang} {onready} {onerror} {ondirty} />
+      {/key}
+    {:else}
+      <div class="center grow"><a class="btn" href={fileUrl(info.area, info.path, true)}><Icon name="download" /><span>{t('files.download')}</span></a></div>
+    {/if}
+  </div>
+{/if}
+
+{#if versions}
+  <Dialog title={t('office.versions')} onclose={() => (versions = null)}>
+    {#if versions.length === 0}
+      <p class="dim">{t('office.noVersions')}</p>
+    {:else}
+      <ul class="versions">
+        {#each versions as v (v.id)}
+          <li>
+            <div>
+              <strong>{formatDateTime(new Date(v.createdAt * 1000).toISOString())}</strong>
+              <span class="dim">{v.author || ''} {formatBytes(v.size)}</span>
+            </div>
+            {#if info.canWrite}<button class="btn" onclick={() => restore(v)}><Icon name="restore" /><span>{t('office.restore')}</span></button>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </Dialog>
+{/if}
+
+<AskHost />
+
+<style>
+  :global(html, body) {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  :global(#office) {
+    height: 100dvh;
+  }
+  .office {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--bar-h);
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .name strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chip {
+    flex: none;
+    font-size: 0.8rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-dim);
+  }
+  .chip.accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .msg {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 40vw;
+  }
+  .tools {
+    display: flex;
+    gap: 6px;
+    flex: none;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  a.btn {
+    padding: 9px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  a.btn.accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  a.btn:hover {
+    border-color: var(--accent);
+  }
+  .btn.icon {
+    padding: 9px 10px;
+  }
+  .notice {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.92rem;
+  }
+  .notice p {
+    margin: 0 0 6px;
+  }
+  .notice ul {
+    margin: 0 0 8px;
+    padding-left: 18px;
+  }
+  details.notice {
+    display: block;
+  }
+  details.notice summary {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+    color: var(--text-dim);
+  }
+  details.notice ul {
+    margin: 8px 0 0 30px;
+  }
+  .center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 16px;
+  }
+  .center.grow {
+    flex: 1;
+    height: auto;
+  }
+  .versions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .versions li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .versions li > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 520px) {
+    .wide-only {
+      display: none;
+    }
+    .chip {
+      font-size: 0.72rem;
+      padding: 2px 6px;
+    }
+  }
+  @media (max-width: 700px) {
+    .lbl {
+      display: none;
+    }
+    .msg {
+      max-width: 28vw;
+    }
+  }
+</style>

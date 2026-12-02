@@ -65,6 +65,10 @@
 <td><strong>Neue Markdown-Datei</strong></td>
 <td>Legt eine Notiz an und öffnet sie im Editor</td>
 </tr>
+<tr>
+<td><strong>Neue Tabelle</strong></td>
+<td>Legt eine leere Tabelle (XLSX) an und öffnet sie im Tabelleneditor</td>
+</tr>
 </tbody></table></div>
 <p>Am schnellsten lädst du hoch, indem du Dateien aus deinem Dateimanager in das Fenster ziehst. Über einem Ordner losgelassen, landen sie in diesem Ordner. Ein Fortschritt unten zeigt, wie weit es ist.</p>
 <h3 id="wenn-ein-name-schon-vergeben-ist">Wenn ein Name schon vergeben ist</h3>
@@ -265,6 +269,23 @@
 </ul>
 <p>Mit <kbd>Strg</kbd>+<kbd>Z</kbd> machst du einen Schritt rückgängig, mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Z</kbd> oder <kbd>Strg</kbd>+<kbd>Y</kbd> wiederholst du ihn. Beim <strong>Speichern</strong> wählst du <strong>Als neue Datei</strong> oder <strong>Original ersetzen (alte Fassung in den Papierkorb)</strong>. Beim Ersetzen behält die Datei ihren Platz, ihre Rechte und Freigaben.</p>
 <p>Hast du mehrere PDF ausgewählt, fügt <strong>Zusammenführen</strong> sie zu einer Datei zusammen; die Reihenfolge änderst du im Dialog per Ziehen.</p>
+<h2 id="tabellen-bearbeiten">Tabellen bearbeiten</h2>
+<p>Tabellen im Format XLSX (aus Excel, LibreOffice und ähnlichen Programmen) bearbeitest du direkt im Browser. <strong>Bearbeiten</strong> im Betrachter oder im Kontextmenü öffnet den Tabelleneditor auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag <strong>Im Tabelleneditor ansehen</strong> und die Tabelle ist nur zum Lesen offen. Eine leere Tabelle legst du über <strong>Neu</strong> und <strong>Neue Tabelle</strong> an.</p>
+<img loading="lazy" decoding="async" width="1600" height="1000" src="images/office-sheet.png" alt="Der Tabelleneditor mit einem Haushaltsbuch">
+
+<p>Der Editor kann, was man im Alltag braucht: Werte und Formeln (in deutscher Oberfläche mit deutschen Funktionsnamen wie <code>SUMME</code>), Zahlen- und Datumsformate, Schrift, Farben, Rahmen, Ausrichtung, verbundene Zellen, mehrere Blätter, fixierte Zeilen und Spalten, Spaltenbreiten und Zeilenhöhen, bedingte Formatierung und Namen für Bereiche.</p>
+<ul>
+<li><strong>Speichern</strong> oder <kbd>Strg</kbd>+<kbd>S</kbd> schreibt die Datei zurück in die Ablage. Solange etwas nicht gespeichert ist, steht <strong>Nicht gespeichert</strong> neben dem Namen, und beim Verlassen der Seite fragt FerrumCloud nach.</li>
+<li>Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf, wie bei Textdateien. <strong>Versionen</strong> (Uhr-Symbol) zeigt die früheren Stände; <strong>Wiederherstellen</strong> holt einen zurück, der jetzige bleibt dabei als Version erhalten.</li>
+<li>Hat jemand anderes die Tabelle gespeichert, während du sie offen hattest, fragt der Editor: <strong>Neu laden</strong> verwirft deine Änderungen, <strong>Trotzdem speichern</strong> überschreibt die anderen (sie bleiben als Version erhalten).</li>
+<li>Der Pfeil links oben führt zurück in den Ordner.</li>
+</ul>
+<h3 id="was-der-editor-nicht-erhält">Was der Editor nicht erhält</h3>
+<p>Manches, was Excel und andere Programme in eine Datei schreiben, kennt der Editor nicht: Diagramme, Bilder und Formen, Kommentare, Tabellenobjekte, Pivot-Tabellen, Datenüberprüfung (Auswahllisten), Filter, Blattschutz, Makros und einiges mehr. Damit dabei nichts verloren geht, prüft FerrumCloud jede Datei beim Öffnen. Enthält sie so etwas, öffnet sie <strong>nur zum Lesen</strong>, und ein Hinweis nennt, was drin ist. <strong>Als Kopie bearbeiten</strong> schaltet dann das Bearbeiten frei; gespeichert wird in eine neue Datei daneben (etwa &quot;Bericht (Kopie).xlsx&quot;), das Original bleibt unverändert.</p>
+<p>Kleinere Dinge, die nur das Aussehen am Rand betreffen, etwa Druckeinstellungen (Papierformat, Ränder, Kopf- und Fußzeilen), Farben der Blattreiter oder unterschiedliche Formatierung innerhalb einer Zelle, hindern das Bearbeiten nicht. Ein aufklappbarer Hinweis nennt sie, und vor dem ersten Speichern fragt der Editor einmal nach.</p>
+<blockquote>
+<p><strong>Hinweis:</strong> Die Tabelle selbst bleibt auch im dunklen Erscheinungsbild hell wie Papier: Tabellen tragen fast immer schwarze Schrift als feste Farbe. Auf dem Handy taugt der Editor zum Ansehen und für kleine Änderungen; für größere Arbeiten ist ein Rechner bequemer. Andere Formate (XLS, ODS, CSV) öffnet der Editor nicht, sie lassen sich wie bisher herunterladen.</p>
+</blockquote>
 <h2 id="archive">Archive</h2>
 <p>ZIP- und TAR-Dateien öffnest du wie jede andere Datei: der Betrachter zeigt ihren Inhalt als Baum, und einzelne Dateien daraus kannst du ansehen, ohne alles zu entpacken. <strong>Hier entpacken</strong> im Kontextmenü legt den Inhalt in einen neuen Ordner neben dem Archiv. Umgekehrt packt <strong>Als ZIP speichern</strong> deine Auswahl in eine ZIP-Datei in der Ablage.</p>
 <p>FerrumCloud entpackt nur, was sicher ist: Einträge mit verdächtigen Pfaden oder Verknüpfungen überspringt es und sagt dir, wie viele es waren.</p>
@@ -324,7 +345,7 @@
 <div class="pager"><a class="pn prev" href="02-overview.html"><span>Zurück</span><b>Die Übersicht</b></a><a class="pn next" href="04-documents.html"><span>Weiter</span><b>Dokumente</b></a></div>
 <footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#bereiche">Bereiche</a></li><li><a href="#ordner-und-dateien">Ordner und Dateien</a></li><li class="sub"><a href="#neu-und-hochladen">Neu und Hochladen</a></li><li class="sub"><a href="#wenn-ein-name-schon-vergeben-ist">Wenn ein Name schon vergeben ist</a></li><li class="sub"><a href="#statusanzeige">Statusanzeige</a></li><li class="sub"><a href="#auswählen-kontextmenü-und-ziehen">Auswählen, Kontextmenü und Ziehen</a></li><li class="sub"><a href="#ansicht-und-sortierung">Ansicht und Sortierung</a></li><li class="sub"><a href="#details">Details</a></li><li class="sub"><a href="#reiter">Reiter</a></li><li><a href="#zwei-fenster">Zwei Fenster</a></li><li class="sub"><a href="#mit-einem-server-arbeiten">Mit einem Server arbeiten</a></li><li><a href="#dateien-ansehen">Dateien ansehen</a></li><li class="sub"><a href="#vorschaubilder">Vorschaubilder</a></li><li class="sub"><a href="#bearbeiten-und-versionen">Bearbeiten und Versionen</a></li><li><a href="#bilder-bearbeiten">Bilder bearbeiten</a></li><li><a href="#pdf-bearbeiten">PDF bearbeiten</a></li><li><a href="#archive">Archive</a></li><li><a href="#teilen">Teilen</a></li><li class="sub"><a href="#freigabelinks">Freigabelinks</a></li><li class="sub"><a href="#ordner-mit-anderen-konten-teilen">Ordner mit anderen Konten teilen</a></li><li><a href="#der-papierkorb">Der Papierkorb</a></li><li><a href="#suchen">Suchen</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#bereiche">Bereiche</a></li><li><a href="#ordner-und-dateien">Ordner und Dateien</a></li><li class="sub"><a href="#neu-und-hochladen">Neu und Hochladen</a></li><li class="sub"><a href="#wenn-ein-name-schon-vergeben-ist">Wenn ein Name schon vergeben ist</a></li><li class="sub"><a href="#statusanzeige">Statusanzeige</a></li><li class="sub"><a href="#auswählen-kontextmenü-und-ziehen">Auswählen, Kontextmenü und Ziehen</a></li><li class="sub"><a href="#ansicht-und-sortierung">Ansicht und Sortierung</a></li><li class="sub"><a href="#details">Details</a></li><li class="sub"><a href="#reiter">Reiter</a></li><li><a href="#zwei-fenster">Zwei Fenster</a></li><li class="sub"><a href="#mit-einem-server-arbeiten">Mit einem Server arbeiten</a></li><li><a href="#dateien-ansehen">Dateien ansehen</a></li><li class="sub"><a href="#vorschaubilder">Vorschaubilder</a></li><li class="sub"><a href="#bearbeiten-und-versionen">Bearbeiten und Versionen</a></li><li><a href="#bilder-bearbeiten">Bilder bearbeiten</a></li><li><a href="#pdf-bearbeiten">PDF bearbeiten</a></li><li><a href="#tabellen-bearbeiten">Tabellen bearbeiten</a></li><li class="sub"><a href="#was-der-editor-nicht-erhält">Was der Editor nicht erhält</a></li><li><a href="#archive">Archive</a></li><li><a href="#teilen">Teilen</a></li><li class="sub"><a href="#freigabelinks">Freigabelinks</a></li><li class="sub"><a href="#ordner-mit-anderen-konten-teilen">Ordner mit anderen Konten teilen</a></li><li><a href="#der-papierkorb">Der Papierkorb</a></li><li><a href="#suchen">Suchen</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script src="../assets/docs.js"></script>
