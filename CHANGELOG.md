@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - Viewer and editors share one title bar layout: name on the left, actions on the right, close at the far right.
 - Text documents: team features (suggesting mode, accept or reject changes) are hidden.
