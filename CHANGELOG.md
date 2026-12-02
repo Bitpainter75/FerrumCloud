@@ -17,6 +17,7 @@
 - Account: new page "Change password"; a vault is rewrapped in the same step. Administrators are warned before setting the password of an account with a vault.
 - Mail: address suggestions in To, Cc and Bcc also include people who wrote to you (no-reply senders left out), shown as "Name <address>".
 - Spreadsheets: XLSX files open in a spreadsheet editor in the browser ("Edit" in the viewer and context menu, "New spreadsheet" under New), with formulas, formats, several sheets, versions, conflict check and Ctrl+S. Files with content the editor cannot keep (charts, pictures, comments, pivot tables, validation, filters, protection, macros and more) open read only, with "Edit as copy" saving a new file; smaller losses such as print settings are listed and confirmed before the first save.
+- Text documents: DOCX files open in a document editor in the browser ("Edit" in the viewer and context menu, "New text document" under New), page by page with headers and footers, styles, lists, tables, pictures, comments and tracked changes (also a suggesting mode), with versions, conflict check and Ctrl+S. Files with endnotes, embedded objects or sections, subdocuments, macros or document protection open read only with "Edit as copy"; text effects, fallback shapes for old programs and the paragraph formatting around equations are listed and confirmed before the first save. New documents use A4 or Letter by the interface language. On a phone the page fits the width.
 
 ## 0.6.0
 

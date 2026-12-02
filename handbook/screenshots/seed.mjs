@@ -155,6 +155,7 @@ async function files() {
   // Ansicht: Urlaubsfotos als Raster.
   await anna.put(F + '/viewpref', { area: personal, path: Fd.shareFolder, view: 'grid', sort: 'name', desc: false })
   await sheet()
+  await textDoc()
   log('Ablage fertig')
 }
 
@@ -205,6 +206,20 @@ async function sheet() {
   await anna.putRaw(F + '/office/save' + q({ area: family, path: res.path, format: 'ironcalc', etag: info.etag }), m.toBytes())
   state.ids.sheet = { area: family, path: res.path }
   log('Tabelle', res.path)
+}
+
+// Textdokument für den Office-Editor: als DOCX erzeugt (assets.mjs) und hochgeladen, so wie man
+// eine Datei aus Word in die Ablage legt.
+async function textDoc() {
+  const S = D.files.doc
+  const tools = await anna.get(F + '/office/tools')
+  if (!tools.doc) return
+  const file = path.join(work, 'einladung.docx')
+  A.docx(file, { ...S, lang }, work)
+  const dir = path.posix.dirname(S.path)
+  await anna.putRaw(F + '/upload' + q({ area: family, path: dir, name: path.posix.basename(S.path) }), fs.readFileSync(file))
+  state.ids.doc = { area: family, path: S.path }
+  log('Textdokument', S.path)
 }
 
 // ------------------------------------------------------------------------------ Dokumente

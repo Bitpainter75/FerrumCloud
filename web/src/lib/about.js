@@ -58,6 +58,8 @@ export const webProjects = [
   { id: 'eff-wordlist', name: 'EFF Short Wordlist 1', version: '2016', license: 'CC-BY-3.0', licenseName: 'CC BY 3.0 US', url: 'https://www.eff.org/dice', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/' },
   // Tabelleneditor (nur auf der Seite des Office-Editors geladen).
   { id: 'ironcalc', name: 'IronCalc', package: '@ironcalc/workbook', license: 'MIT', licenseName: 'MIT / Apache-2.0', url: 'https://github.com/ironcalc/IronCalc', licenseUrl: 'https://github.com/ironcalc/IronCalc/blob/main/LICENSE-MIT' },
+  { id: 'superdoc', name: 'SuperDoc', package: 'superdoc', license: 'AGPL-3.0', url: 'https://github.com/superdoc-dev/superdoc', licenseUrl: 'https://github.com/superdoc-dev/superdoc/blob/main/LICENSE' },
+  { id: 'vue', name: 'Vue', version: '3.5', license: 'MIT', url: 'https://vuejs.org', licenseUrl: 'https://github.com/vuejs/core/blob/main/LICENSE' },
   { id: 'react', name: 'React', package: 'react', license: 'MIT', url: 'https://react.dev' },
   { id: 'react-dom', name: 'React DOM', package: 'react-dom', license: 'MIT', url: 'https://react.dev' },
   { id: 'i18next', name: 'i18next', package: 'i18next', license: 'MIT', url: 'https://www.i18next.com' },

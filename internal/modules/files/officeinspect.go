@@ -95,7 +95,10 @@ var (
 		"workbookProtection": regexp.MustCompile(`\b(lockStructure|lockWindows|lockRevision)="(1|true)"|\b(workbookPassword|workbookHashValue|revisionsPassword)=`),
 	}
 	protectionPattern = regexp.MustCompile(`<(?:[A-Za-z0-9_]+:)?(sheetProtection|workbookProtection)\b([^<>]*)>`)
-	elemPattern       = regexp.MustCompile(`<(?:[A-Za-z0-9_]+:)?([A-Za-z]+)[\s/>]`)
+	// Gruppe 1 ist das Präfix, Gruppe 2 der Elementname. Gesucht wird nach dem Namen allein und,
+	// für Namen, die es in mehreren Namensräumen gibt, mit Präfix (etwa "w14:shadow" neben
+	// "w:shadow").
+	elemPattern = regexp.MustCompile(`<(?:([A-Za-z0-9_]+):)?([A-Za-z]+)[\s/>]`)
 	// Angaben in docProps/core.xml, die der Editor nicht zurückschreibt.
 	coreProps = regexp.MustCompile(`<(?:[A-Za-z0-9_]+:)?(title|subject|description|keywords|category)\b[^>]*>[^<\s]`)
 )
@@ -180,11 +183,16 @@ func scanElems(f *zip.File, elems map[string]string, found map[string]bool) erro
 		}
 		buf = append(buf, tmp[:n]...)
 		for _, m := range elemPattern.FindAllSubmatch(buf, -1) {
-			if _, ok := protectionOn[string(m[1])]; ok {
+			local := string(m[2])
+			if _, ok := protectionOn[local]; ok {
 				continue
 			}
-			if r, ok := elems[string(m[1])]; ok {
+			if r, ok := elems[local]; ok {
 				found[r] = true
+			} else if len(m[1]) > 0 {
+				if r, ok := elems[string(m[1])+":"+local]; ok {
+					found[r] = true
+				}
 			}
 		}
 		// Schutz zählt nur, wenn er eingeschaltet ist; manche Programme schreiben ein leeres

@@ -22,6 +22,9 @@ import (
 // Prüfung, leere Datei), steht in officeKinds und den Funktionen dazu; eine weitere Art (etwa
 // Textdokumente) braucht nur einen Eintrag dort und ihren Editor in der Oberfläche.
 //
+// Textdokumente (DOCX): der Editor im Browser liest und schreibt die Datei selbst (Format "raw",
+// officedocx.go).
+//
 // Tabellen (XLSX): der Editor im Browser rechnet mit einem internen Format. Die Umwandlung
 // zwischen XLSX und diesem Format macht das Hilfsprogramm sheetconv (docker/sheetconv) aus
 // derselben Bibliothek und Fassung wie der Editor; Eingabe auf stdin, Ergebnis auf stdout.
@@ -42,7 +45,7 @@ var (
 
 // officeKind beschreibt eine Art von Office-Datei.
 type officeKind struct {
-	name string // Art für die Oberfläche: "sheet"
+	name string // Art für die Oberfläche: "sheet", "doc"
 	// format ist das Format, in dem der Editor speichert ("ironcalc": internes Format der
 	// Tabellen, "raw": die Datei selbst).
 	format string
@@ -51,6 +54,7 @@ type officeKind struct {
 // officeKinds: Endung zu Art. Nur was hier steht, öffnet der Office-Editor.
 var officeKinds = map[string]officeKind{
 	".xlsx": {name: "sheet", format: "ironcalc"},
+	".docx": {name: "doc", format: "raw"},
 }
 
 func officeKindOf(p string) (officeKind, bool) {
@@ -80,6 +84,7 @@ func (m *Module) routesOffice(mux *http.ServeMux) {
 	mux.HandleFunc("GET /office/tools", m.handleOfficeTools)
 	mux.HandleFunc("GET /office/info", m.handleOfficeInfo)
 	mux.HandleFunc("GET /office/sheet", m.handleOfficeSheet)
+	mux.HandleFunc("GET /office/file", m.handleOfficeFile)
 	mux.HandleFunc("PUT /office/save", m.handleOfficeSave)
 	mux.HandleFunc("POST /office/new", m.handleOfficeNew)
 }
@@ -216,13 +221,15 @@ func inspectOffice(kind officeKind, data []byte) (blockers, losses []string, err
 	switch kind.name {
 	case "sheet":
 		return inspectXLSX(data)
+	case "doc":
+		return inspectDOCX(data)
 	}
 	return nil, nil, nil
 }
 
 // handleOfficeTools sagt je Art, ob ihr Editor auf diesem Server geht.
 func (m *Module) handleOfficeTools(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]bool{"sheet": m.sheetAvailable()})
+	writeJSON(w, http.StatusOK, map[string]bool{"sheet": m.sheetAvailable(), "doc": true})
 }
 
 func (m *Module) handleOfficeInfo(w http.ResponseWriter, r *http.Request) {
@@ -291,6 +298,27 @@ func (m *Module) handleOfficeSheet(w http.ResponseWriter, r *http.Request) {
 	w.Write(out)
 }
 
+// handleOfficeFile liefert eine Office-Datei, die der Editor selbst liest (Format "raw"), samt
+// etag in der Kopfzeile ETag; so passen Inhalt und etag sicher zusammen.
+func (m *Module) handleOfficeFile(w http.ResponseWriter, r *http.Request) {
+	_, _, kind, data, _, err := m.officeTarget(r, Read)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	if kind.format != "raw" {
+		m.fail(w, errNotOffice)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "application/octet-stream")
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "no-store")
+	h.Set("ETag", `"`+textETag(data)+`"`)
+	w.Write(data)
+}
+
 type officeSaveResult struct {
 	Path  string `json:"path"`
 	Name  string `json:"name"`
@@ -304,6 +332,9 @@ type officeSaveResult struct {
 func (m *Module) officeBytes(ctx context.Context, kind officeKind, format string, body []byte) ([]byte, error) {
 	switch format {
 	case "raw":
+		if kind.name == "doc" && !validDOCX(body) {
+			return nil, errOfficeInvalid
+		}
 	case "ironcalc":
 		if kind.format != "ironcalc" {
 			return nil, errBadFormat
@@ -496,6 +527,7 @@ func (m *Module) handleOfficeNew(w http.ResponseWriter, r *http.Request) {
 		Area int64  `json:"area"`
 		Dir  string `json:"dir"`
 		Name string `json:"name"`
+		Lang string `json:"lang"` // Sprache der Oberfläche für neue Textdokumente
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	dec.DisallowUnknownFields()
@@ -529,6 +561,8 @@ func (m *Module) handleOfficeNew(w http.ResponseWriter, r *http.Request) {
 		if err == nil && !isZip(data) {
 			err = errSheetFailed
 		}
+	case "doc":
+		data, err = newDOCX(req.Lang)
 	default:
 		err = errNotOffice
 	}

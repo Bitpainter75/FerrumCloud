@@ -133,6 +133,14 @@ export async function defineMain(env) {
       await sleep(400)
     })
   }
+  // Editor für Textdokumente mit der Einladung aus seed.mjs: Seite, Werkzeugleiste und der
+  // Kommentar daneben.
+  if (ids.doc) {
+    scene('office-doc', `/office/edit?area=${ids.doc.area}&path=${encodeURIComponent(ids.doc.path)}`, async (page) => {
+      await page.locator('.doc-host .superdoc').first().waitFor()
+      await sleep(2500)
+    })
+  }
   scene('files-share', () => filesUrl(ids.personal, Fd.shareParent), async (page) => {
     await page.locator('main').getByText(Fd.shareName, { exact: true }).first().click({ button: 'right' })
     await page.getByText(T('share.action'), { exact: true }).last().click()

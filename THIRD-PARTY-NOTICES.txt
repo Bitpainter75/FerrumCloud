@@ -58,6 +58,28 @@ Spreadsheet editor (only loaded on the office editor page /office/edit):
   The WebAssembly module of @ironcalc/wasm contains Rust crates and Unicode CLDR locale data;
   the notices shipped with the package follow at the end of this file.
 
+Text document editor (only loaded on the office editor page /office/edit):
+  superdoc                        1.47.3    AGPL-3.0 (DOCX editor in the browser, Harbour Enterprises,
+    Inc.; same license as FerrumCloud, full text in LICENSE; source at
+    https://github.com/superdoc-dev/superdoc). Only the 1.x line is used: from 2.0 on the package
+    depends on a proprietary engine (@superdoc/docx-engine) that is neither open source nor
+    redistributable, so it must not be added.
+  vue                             3.5       MIT (interface of the document editor)
+  yjs                             13.6      MIT (document model of the editor, no collaboration is used)
+  lib0                            0.2       MIT (used by yjs)
+  @hocuspocus/provider, @hocuspocus/common   2.15   MIT (imported by the editor, not used)
+  Bundled inside superdoc (MIT unless noted): pinia, konva, prosemirror-commands,
+    prosemirror-dropcursor, prosemirror-gapcursor, prosemirror-history, prosemirror-keymap,
+    prosemirror-model, prosemirror-state, prosemirror-tables, prosemirror-transform,
+    prosemirror-view, orderedmap, rope-sequence, w3c-keyname, y-prosemirror, y-protocols,
+    y-websocket, jszip (MIT OR GPL-3.0-or-later, used under MIT), pako (MIT AND Zlib), xml-js,
+    sax (BlueOak-1.0.0), utif2, he, lodash, parse5, entities (BSD-2-Clause), unified, remark-parse,
+    remark-gfm, remark-stringify, rehype-parse, rehype-remark, rehype-minify-whitespace and the
+    mdast, hast, micromark, unist and vfile utilities they use, eventemitter3, uuid, tippy.js,
+    @popperjs/core, color2k, ret, safe-regex2, @lifeomic/attempt, @docfonts/fallbacks,
+    @ungap/structured-clone (ISC), EMF and WMF renderers from rtf.js, and Font Awesome Free icons
+    (CC BY 4.0, https://fontawesome.com/license/free).
+
 Programs in the container image (called as separate programs, not compiled in):
   WeasyPrint                                BSD-3-Clause (mails as PDF)
   BorgBackup                                BSD-3-Clause (backups)
