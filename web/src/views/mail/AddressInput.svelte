@@ -135,9 +135,11 @@
         <li role="option" aria-selected={i === active}>
           <button type="button" class:on={i === active} onmousedown={(e) => { e.preventDefault(); choose(s) }}>
             {#if s.group}
-              <Icon name="users" size={14} /> <strong>{s.group}</strong> <span class="dim">{t('mailclient.groupMembers', { n: s.members.length })}</span>
+              <Icon name="users" size={16} /><strong class="nm">{s.group}</strong><span class="dim">{t('mailclient.groupMembers', { n: s.members.length })}</span>
             {:else}
-              {#if s.contact}<Icon name="contacts" size={14} /> {/if}{#if s.name}<strong>{s.name}</strong> <span class="dim">&lt;{s.addr}&gt;</span>{:else}<span>{s.addr}</span>{/if}
+              <!-- Gleich breiter Platz für das Symbol, damit Namen untereinander fluchten. -->
+              <span class="ic">{#if s.contact}<Icon name="contacts" size={16} />{/if}</span>
+              {#if s.name}<strong class="nm">{s.name}</strong><span class="dim">&lt;{s.addr}&gt;</span>{:else}<span class="nm">{s.addr}</span>{/if}
             {/if}
           </button>
         </li>
@@ -265,14 +267,45 @@
   }
 
   .sugg button {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
-    padding: 6px 8px;
+    min-width: 0;
+    padding: 7px 10px;
     border: none;
     border-radius: 6px;
     background: none;
     text-align: left;
     color: var(--text);
+  }
+
+  .sugg .ic {
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    color: var(--text-dim);
+  }
+
+  .sugg :global(svg) {
+    flex: none;
+  }
+
+  .sugg .nm {
+    overflow: hidden;
+    flex: 0 1 auto;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sugg .dim {
+    overflow: hidden;
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--text-dim);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .sugg button.on,
