@@ -5,6 +5,7 @@
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import DeleteUserDialog from '../DeleteUserDialog.svelte'
+  import VaultResetDialog from '../VaultResetDialog.svelte'
   import LibraryRootsAdmin from '../LibraryRootsAdmin.svelte'
   import PageBar from '../PageBar.svelte'
   import Icon from '../Icon.svelte'
@@ -30,6 +31,14 @@
 
   // Konto, für das der Löschdialog offen ist
   let deleting = $state(null)
+  // Konto, dessen Passwort-Tresor zurückgesetzt werden soll
+  let vaultResetting = $state(null)
+
+  async function resetVault(confirm) {
+    const u = vaultResetting
+    const ok = await run(() => post(`/m/accounts/users/${u.id}/vault-reset`, { confirm }), t('accounts.vaultResetDone', { name: u.username }))
+    if (ok) vaultResetting = null
+  }
 
   async function load() {
     try {
@@ -176,6 +185,9 @@
             {#if u.totpEnabled}
               <button onclick={() => resetTotp(u)} disabled={busy}>{t('accounts.resetTotp')}</button>
             {/if}
+            {#if u.hasVault && u.id !== me.id}
+              <button class="danger" onclick={() => (vaultResetting = u)} disabled={busy}>{t('accounts.vaultReset')}</button>
+            {/if}
             {#if u.id !== me.id}
               <button class="danger" onclick={() => deleteUser(u)} disabled={busy}>{t('accounts.delete')}</button>
             {/if}
@@ -235,6 +247,10 @@
 
 {#if deleting}
   <DeleteUserDialog user={deleting} {busy} onconfirm={confirmDelete} onclose={() => (deleting = null)} />
+{/if}
+
+{#if vaultResetting}
+  <VaultResetDialog user={vaultResetting} {busy} onconfirm={resetVault} onclose={() => (vaultResetting = null)} />
 {/if}
 
 <style>

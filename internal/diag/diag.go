@@ -60,12 +60,12 @@ var longJobs = map[string]bool{
 
 // longSegments sind Teile von Wegen, die bekannt lange dauern dürfen: Hoch- und Herunterladen,
 // Archive, PDF-Werkzeuge, Vorschaubilder, Wiederherstellen, Abruf, Prüfungen, Tags der Musik,
-// Vorschau einer Übertragung auf einen Server.
+// Vorschau einer Übertragung auf einen Server, Anhänge im Passwort-Tresor.
 // Verglichen wird je Pfadteil, damit etwa "file" nicht auf "files" passt.
 var longSegments = map[string]bool{"upload": true, "file": true, "zip": true, "zipmulti": true, "archive": true,
 	"pdf": true, "pdfpage": true, "thumb": true, "export": true, "import": true, "restore": true, "fetch": true,
 	"check": true, "keyexport": true, "test": true, "diag": true, "extract": true, "stream": true, "tags": true,
-	"preview": true}
+	"preview": true, "attachments": true}
 
 // Config ist der gültige Stand der Einstellungen.
 type Config struct {

@@ -189,3 +189,13 @@ The function keys only work without <kbd>Ctrl</kbd> and <kbd>Alt</kbd>; with tho
 | <kbd>Esc</kbd> | Clear the calculation | Calculator |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Save right away | Note |
 | <kbd>Esc</kbd> | Stop editing | Note |
+
+## Passwords
+
+| Key | Action |
+|---|---|
+| <kbd>/</kbd> | Jump to the search field |
+| <kbd>Arrow up</kbd>, <kbd>Arrow down</kbd> | Move through the list |
+| <kbd>U</kbd> | Copy the username of the selected entry |
+| <kbd>P</kbd> | Copy the password of the selected entry |
+| <kbd>C</kbd> | Copy the one-time code of the selected entry |

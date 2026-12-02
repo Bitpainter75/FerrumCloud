@@ -595,8 +595,11 @@ func TestSharingSingleItemAndCascade(t *testing.T) {
 		}
 	}
 	// Löscht ben seinen Tresor, fallen die an ihn geteilten Schlüssel mit.
-	if st, _ := ben.v("POST", "/reset", map[string]any{"password": ben.pw}); st != 200 {
-		t.Fatalf("reset: %d", st)
+	if st, _ := ben.v("POST", "/reset", map[string]any{"password": ben.pw}); st != 404 && st != 405 {
+		t.Fatalf("self reset must not exist: %d", st)
+	}
+	if ok, err := e.m.ResetVault(ctx, ben.user.ID); !ok || err != nil {
+		t.Fatalf("reset: %v %v", ok, err)
 	}
 	if _, out := ben.v("GET", "/state", nil); out["exists"] != false {
 		t.Fatalf("after reset: %v", out)

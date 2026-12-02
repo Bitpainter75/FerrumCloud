@@ -6,10 +6,11 @@
   import Icon from '../Icon.svelte'
   import TotpField from './TotpField.svelte'
   import GeneratorPanel from './GeneratorPanel.svelte'
+  import AttachmentList from './AttachmentList.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { emptyEntry, normalizeEntry } from '../../lib/vault.js'
   import { strength } from '../../lib/passgen.js'
-  import { vault, saveItem } from '../../lib/vaultstore.svelte.js'
+  import { vault, saveItem, uploadAttachment } from '../../lib/vaultstore.svelte.js'
 
   let { item = null, type: newType = 'login', groupId: newGroup = '', onsaved, onclose } = $props()
 
@@ -30,6 +31,9 @@
   let showGen = $state(false)
   let busy = $state(false)
   let error = $state('')
+  // Anhänge eines neuen Eintrags: erst nach dem Speichern hochgeladen (vorher gibt es keinen
+  // Schlüssel des Eintrags).
+  let pending = $state([])
 
   let pwStrength = $derived(type === 'login' && e.password ? strength(e.password) : null)
 
@@ -49,6 +53,14 @@
     try {
       const entry = { ...$state.snapshot(e), tags: tagsText.split(','), urls: urlsText.split(/\n/) }
       const saved = await saveItem({ id: init.id, type, groupId, entry })
+      for (const f of pending) {
+        try {
+          await uploadAttachment(saved.id, f)
+        } catch (err) {
+          error = errorText(err)
+        }
+      }
+      pending = []
       onsaved?.(saved)
     } catch (err) {
       error = err?.code === 'conflict' ? t('vault.conflict') : errorText(err)
@@ -105,6 +117,10 @@
         </div>
       {/each}
       <button type="button" class="plain small add" onclick={addField}><Icon name="plus" size={14} /> {t('vault.addField')}</button>
+    </div>
+    <div class="field">
+      <span class="lbl">{t('vault.attachments')}</span>
+      <AttachmentList item={init.id ? item : null} editable bind:pending />
     </div>
     {#if error}<p class="error">{error}</p>{/if}
   </form>

@@ -358,6 +358,8 @@ export function notificationText(n, tr) {
     }
     case 'recovery_code_used':
       return { title: tr('notify.recoveryUsedTitle'), body: tr('notify.recoveryUsedBody', { n: Number(n.body) || 0 }) }
+    case 'vault_reset':
+      return { title: tr('notify.vaultResetTitle'), body: tr('notify.vaultResetBody') }
     default:
       return { title: n.title, body: n.body }
   }

@@ -41,6 +41,7 @@ Unter **Konten** legst du mit **Neuer Benutzer** ein Konto an: Benutzername und 
 - **Kennwort setzen**: ein neues Kennwort; alle Sitzungen dieses Kontos werden beendet
 - **Zum Administrator machen** und **Administratorrechte entziehen**; ein Administrator muss immer bleiben
 - **Zweiten Faktor zurücksetzen**, etwa wenn das Handy verloren ging; das Konto richtet ihn bei der nächsten Anmeldung neu ein
+- **Passwort-Tresor zurücksetzen** (nur bei Konten mit Tresor, nie für dich selbst): der Neuanfang, wenn jemand Kennwort und Wiederherstellungsschlüssel verloren hat. Alle Einträge samt Anhängen, Gruppen, Freigaben dieses Kontos und Geräte zum Entsperren mit Fingerabdruck werden endgültig gelöscht; was das Konto mit anderen geteilt hatte, sehen diese danach nicht mehr. Zur Bestätigung tippst du den Benutzernamen ein. Lesen kannst du dabei nichts, die Einträge bleiben bis zuletzt verschlüsselt. Das Konto bekommt einen Hinweis und richtet danach einen neuen Tresor ein
 - **Löschen**
 
 Beim Löschen fragt FerrumCloud, was mit dem persönlichen Bereich geschehen soll. **Dateien behalten** (die Vorgabe) macht daraus einen gemeinsamen Bereich "Ehemals ...", den zunächst nur Administratoren sehen. **Dateien endgültig löschen** entfernt ihn; dafür musst du den Benutzernamen zur Bestätigung eintippen.

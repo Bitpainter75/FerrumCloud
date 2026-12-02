@@ -1,7 +1,7 @@
 ---
 title: Passwords
 nav: Passwords
-description: The password vault with one-time codes, generator, import and export, sharing with your family, recovery key and moving servers
+description: The password vault with one-time codes, attachments, generator, import and export, sharing with your family, fingerprint unlock, recovery key and moving servers
 ---
 
 # Passwords
@@ -36,6 +36,18 @@ The vault locks with **Lock** in the bar, when you sign out, when you reload, an
 
 If your account has a second factor, you can also turn on **Require a second factor code to unlock** there. The server then hands out the encrypted vault only after a fresh code from your authenticator app. This protects you if someone sits at your signed-in device and knows your password. Turning it off needs a code as well.
 
+### Unlocking with fingerprint or face
+
+On the phone and the computer the vault also unlocks without the password, with your fingerprint, face or the device PIN. To do so, set up a passkey once on every device under **Tools**, **Settings**, **Unlock with fingerprint or face**: check the device name, enter your sign-in password, choose **Set up on this device** and confirm on the device. From then on the locked vault shows **Unlock with fingerprint** at the top; the password stays below as a second way.
+
+![Devices that unlock with a fingerprint in the settings](images/vault-passkeys.png)
+
+How it works: when you confirm, the device produces a secret value that never leaves it. Your browser turns it into a key and wraps your vault key with it; only this wrapped key is stored on the server. Before the server hands it out, it checks that this very device has confirmed with fingerprint or face. That confirmation is a strong second factor in itself, so unlocking with a fingerprint does not ask for a code as well.
+
+- This needs HTTPS and a browser that supports the PRF extension for passkeys (current versions of Chrome, Edge and Safari, on Android with Google Password Manager). If a device cannot do it, the page shows a calm hint and the password stays the way to unlock.
+- The list shows every device set up, with the time it was set up and last used, at most ten. **Remove** takes fingerprint unlocking away from a device, for example when it got lost.
+- If an administrator sets a new password for you, your device still opens the vault with the fingerprint; it is your own device. If you enter the new password below at that moment, the password works again afterwards too. Changing your own password or creating a new recovery key keeps everything set up as well.
+
 ## Entries
 
 **New** offers **New login**, **New secure note** and **New group**. A login has a title, username, password, one or more addresses, notes, tags, an optional one-time code and **Custom fields** (such as a PIN, hidden if you like). Mark entries you often need as **Favorite**.
@@ -46,6 +58,22 @@ The list shows the title and username of each entry, and for entries with a one-
 
 On the left you find **All**, **Favorites**, **With TOTP** and **Notes**, below them your **Groups**, what is **Shared with me**, and your **Tags**. The search field at the top searches titles, usernames, addresses and tags, never passwords. The arrow keys move through the list.
 
+### Quick copy
+
+You can copy the username, password and one-time code straight from the list without opening the entry. On the computer three small buttons appear as soon as the mouse is over a row or the row is selected; on the phone they always sit on the right of the row. The keyboard is even faster: in the list, <kbd>U</kbd> copies the username, <kbd>P</kbd> the password and <kbd>C</kbd> the one-time code of the selected entry. A right click, or a long press on the phone, opens a menu with the same commands. Here too FerrumCloud clears the clipboard after 30 seconds. Shared entries work just the same, since copying is only reading.
+
+![Quick copy in the list](images/vault-quickcopy.png)
+
+### Attachments
+
+You can attach files to an entry, such as the scan of an ID card, a recovery file or a photo of the router with its Wi-Fi password. The right panel and the **Edit** dialog have **Attach file** for this; on the computer you can also drop files on the area or paste them there with <kbd>Ctrl</kbd>+<kbd>V</kbd>, on the phone **Take photo** takes a picture right away. **View** opens pictures and PDF in the viewer, anything else you download.
+
+Attachments are encrypted in your browser like the entries, each with a key of its own. On the server they are only encrypted files in the data folder; name, type and size are encrypted as well. They are part of the backup of FerrumCloud itself. Each file may be at most 25 MB (less if the installation limits uploads further), each entry can have 20 attachments and each account 1 GB in total. Whoever an entry is shared with can view and download its attachments, but cannot add or delete any.
+
+### Duplicating entries
+
+**Duplicate** in the right panel (or in the row menu) creates a new entry with the same details, the title marked "(copy)", in the same group, with all attachments but without the previous passwords. The copy opens for editing right away. For an entry shared with you the button reads **Copy to my vault**: the copy then belongs to you alone, with no link to the original.
+
 ### One-time codes (TOTP)
 
 Many services offer a second factor with one-time codes. You add its secret key in the **One-time code (TOTP)** field in one of these ways:
@@ -55,7 +83,7 @@ Many services offer a second factor with one-time codes. You add its secret key 
 - on the computer, paste a screenshot into the field with <kbd>Ctrl</kbd>+<kbd>V</kbd> or drop a picture onto it,
 - on the phone, tap **Camera** and simply hold the QR code in view.
 
-If the QR code also names the service and your account, FerrumCloud fills in the title and username right away. Your browser calculates the codes itself; the server never sees them. **Settings** in the field lets you adjust the algorithm, digits and seconds in case a service uses something other than the usual six digits every 30 seconds.
+If the QR code also names the service and your account, FerrumCloud fills in the title and username right away. Your browser calculates the codes itself; the server never sees them. The secret key is usually given in Base32 (letters and the digits 2 to 7). Some services give it as hex or as a plain string, though: then the field offers **Key format** with **Base32 (default)**, **Hex** and **Text** and suggests one that fits the input. The preview next to it shows the code before you apply it, so compare it with the service. Imports convert such keys too, and the preview says how many there were. **Settings** in the field lets you adjust the algorithm, digits and seconds in case a service uses something other than the usual six digits every 30 seconds.
 
 ## Generator
 
@@ -65,7 +93,7 @@ If the QR code also names the service and your account, FerrumCloud fills in the
 
 ## Groups and sharing
 
-**Groups** help you sort entries, such as **Streaming** or **Household**. An entry belongs to at most one group; **Group** in the right panel moves it.
+**Groups** help you sort entries, such as **Streaming** or **Household**. An entry belongs to at most one group; **Group** in the right panel moves it. A group can only be deleted while it is empty: as long as it still holds entries, **Delete group** is disabled and tells you how many. Move or delete them first.
 
 You can share groups and single entries with other accounts, with individual people or with a group of accounts from the account management (such as **Family**). **Share** opens the dialog; choose an account or a group under **Share with**. When you share a group, the recipients see all entries in it, including ones you add later.
 
@@ -80,7 +108,7 @@ Sharing keeps everything encrypted as well: every account with a vault has its o
 - People who have not set up a vault yet cannot receive anything yet. The dialog then says **has not set up a vault yet**.
 - If someone joins later (sets up a vault or becomes a member of the group of accounts), they show as **waiting for the owner**. The next time you open your vault, your browser takes care of it in the background.
 
-**Remove** in the dialog takes away someone's access. For groups your browser then renews the group key, so an old key is of no further use. Whatever the person could see before, however, they may still know: change important passwords when you take away someone's access. When you delete an entry or a group, it disappears for everyone.
+**Remove** in the dialog takes away someone's access. For groups your browser then renews the group key, so an old key is of no further use. Whatever the person could see before, however, they may still know: change important passwords when you take away someone's access. When you delete an entry (with its attachments) or an empty group, it disappears for everyone.
 
 ### Fingerprint
 
@@ -100,10 +128,10 @@ From an authenticator app you bring in many accounts at once: export them there 
 
 **Export** writes your own entries to a file; entries others shared with you are not included.
 
-- **Encrypted** is the recommended way: the file is protected by a password of its own and can be imported here again.
-- **Unencrypted (Bitwarden JSON)** is meant for moving to another program. It holds all passwords in plain text, so FerrumCloud asks twice.
+- **Encrypted** is the recommended way: the file is protected by a password of its own, includes the attachments and can be imported here again.
+- **Unencrypted (Bitwarden JSON)** is meant for moving to another program. It holds all passwords in plain text, so FerrumCloud asks twice. This format cannot carry attachments, they are missing from it (the page points this out). An import from Bitwarden brings no attachments either, they are separate files there.
 
-For the curious, the format of the encrypted file: a JSON object with `format` (`ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 with SHA-256, `iterations` and `salt` in base64url), `cipher` (AES-256-GCM), `aad`, `iv` and `data` (both base64url). Decrypted, `data` is JSON with `items`, each with `type` and `entry`.
+For the curious, the format of the encrypted file: a JSON object with `format` (`ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 with SHA-256, `iterations` and `salt` in base64url), `cipher` (AES-256-GCM), `aad`, `iv` and `data` (both base64url). Decrypted, `data` is JSON with `items`, each with `type`, `entry` and, if present, `attachments` (each with `name`, `type` and the content in `data` as base64).
 
 ## Moving to a new server
 
@@ -113,10 +141,12 @@ If an older backup of the database is restored, the state of that backup applies
 
 ## Deleting the vault
 
-If you lost both your password and your recovery key, nobody can get at the entries any more, not even an administrator. Then all that is left is **Delete vault** (under **Settings**, or in the locked vault via **Lost the key? Delete vault**): all entries, groups and shares disappear for good, and you can start over.
+If you lost both your password and your recovery key, nobody can get at the entries any more, not even an administrator. Then all that is left is a fresh start, and an administrator does it: in the account management with **Reset password vault** (see [Administration](12-administration.html)). All entries including attachments, groups, shares and the devices that unlock with a fingerprint disappear for good; you get a notice and then set up a new vault. You cannot delete your vault yourself, so that a hijacked session cannot destroy it with one click.
 
 ## On the phone
 
-On the phone the list and the entry alternate as in Mail and Contacts: a tap opens the entry, the cross takes you back to the list. New one-time codes are easiest to add with **Camera**.
+On the phone the list and the entry alternate as in Mail and Contacts: a tap opens the entry, the cross takes you back to the list. The quick copy buttons sit on the right of every row. New one-time codes are easiest to add with **Camera**, attachments with **Take photo**.
+
+If you installed FerrumCloud as an app, a long press on the app icon offers **Passwörter**, which leads straight into the vault. Unlocked with your fingerprint, it is open within seconds.
 
 ![The vault on the phone](images/phone-vault.png)

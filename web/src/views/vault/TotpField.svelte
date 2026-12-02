@@ -2,11 +2,14 @@
   // TOTP eines Eintrags eingeben: Geheimnis tippen, otpauth-Link einfügen, QR-Code aus einer
   // Bilddatei, aus der Zwischenablage (Bildschirmfoto mit Strg+V) oder per Ziehen, auf dem Handy mit
   // der Kamera. onfound meldet Aussteller und Konto aus dem Link (für Titel und Benutzername).
+  // Ein Geheimnis, das kein Base32 ist, gilt wahlweise als Hex oder Text (Vorschlag nach dem
+  // Inhalt, wählbar); gespeichert wird immer Base32 der rohen Bytes. Vor dem Übernehmen zeigt eine
+  // Vorschau den Code, zum Vergleich mit dem Dienst.
   import Icon from '../Icon.svelte'
   import TotpCode from './TotpCode.svelte'
   import QrScanDialog from './QrScanDialog.svelte'
   import { t } from '../../lib/i18n.js'
-  import { totpFromInput, parseMigration, ALGORITHMS, validTotp } from '../../lib/totp.js'
+  import { totpFromInput, parseMigration, ALGORITHMS, validTotp, secretFormatOf, SECRET_FORMATS } from '../../lib/totp.js'
   import { decodeImage, cameraAvailable, imageFromTransfer } from '../../lib/qrscan.js'
 
   let { totp = $bindable(null), onfound = null } = $props()
@@ -17,6 +20,13 @@
   let advanced = $state(false)
   let fileInput = $state(null)
   let over = $state(false)
+  // Format des Schlüssels: leer heißt Vorschlag nach dem Inhalt.
+  let format = $state('')
+
+  let plainSecret = $derived(!!text.trim() && !/^otpauth(-migration)?:/i.test(text.trim()))
+  let suggested = $derived(plainSecret ? secretFormatOf(text) : 'base32')
+  let chosen = $derived(format || suggested)
+  let preview = $derived(plainSecret ? totpFromInput(text, {}, chosen) : null)
 
   function apply(raw) {
     error = ''
@@ -31,7 +41,7 @@
       error = list?.length ? t('vault.totpMigrationMany', { n: list.length }) : t('vault.totpInvalid')
       return
     }
-    const parsed = totpFromInput(s)
+    const parsed = totpFromInput(s, {}, /^otpauth:/i.test(s) ? '' : chosen)
     if (!parsed) {
       error = t('vault.totpInvalid')
       return
@@ -42,6 +52,7 @@
   function set(p) {
     totp = { secret: p.secret, algorithm: p.algorithm || 'SHA1', digits: Number(p.digits || 6), period: Number(p.period || 30) }
     text = ''
+    format = ''
     if (p.issuer || p.account) onfound?.({ issuer: p.issuer || '', account: p.account || '' })
   }
 
@@ -124,6 +135,20 @@
       />
       <button type="button" onclick={() => apply(text)} disabled={!text.trim()}>{t('vault.totpApply')}</button>
     </div>
+    {#if plainSecret}
+      <div class="fmt">
+        <label>{t('vault.totpFormat')}
+          <select value={chosen} onchange={(e) => (format = e.currentTarget.value)}>
+            {#each SECRET_FORMATS as f (f)}<option value={f}>{t('vault.totpFormat.' + f)}</option>{/each}
+          </select>
+        </label>
+        {#if preview}
+          <span class="dim small">{t('vault.totpPreview')}</span> <TotpCode totp={preview} compact />
+        {:else}
+          <span class="error small">{t('vault.totpInvalidFormat')}</span>
+        {/if}
+      </div>
+    {/if}
     <div class="ways">
       <button type="button" class="plain small" onclick={() => fileInput?.click()}><Icon name="qr" size={16} /> {t('vault.qrFromImage')}</button>
       {#if cameraAvailable()}
@@ -157,6 +182,7 @@
 
   .current,
   .enter,
+  .fmt,
   .ways {
     display: flex;
     flex-wrap: wrap;

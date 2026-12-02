@@ -28,6 +28,7 @@ import (
 
 	"github.com/Bitpainter75/FerrumCloud/internal/auth"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumCloud/internal/notify"
 )
 
 // Grenzen.
@@ -76,7 +77,19 @@ type Module struct {
 	limiter *auth.Limiter
 	log     *slog.Logger
 	now     func() time.Time
+	// passkeyCh: offene Challenges für Passkeys (Registrieren, Entsperren).
+	passkeyCh challenges
+	// dataDir: Datenverzeichnis; Anhänge liegen unter vault/<Konto>/<Nummer>, Zwischendateien
+	// unter tmp/vault. Leer: keine Anhänge (501).
+	dataDir string
+	// maxUploadMB liefert cfg.files.maxUploadMB (0 unbegrenzt); nil heißt unbegrenzt.
+	maxUploadMB func(context.Context) int
+	// notifier legt Hinweise an (Tresor vom Administrator zurückgesetzt).
+	notifier *notify.Store
 }
+
+// SetNotify verbindet das Modul mit den Hinweisen.
+func (m *Module) SetNotify(n *notify.Store) { m.notifier = n }
 
 func New(db *sql.DB, log *slog.Logger) *Module {
 	if log == nil {
@@ -92,6 +105,12 @@ func (m *Module) SetAuth(users *auth.Users, limiter *auth.Limiter) {
 	m.limiter = limiter
 }
 
+// SetStorage legt fest, wo Anhänge liegen, und woher die Obergrenze für Hochladen kommt.
+func (m *Module) SetStorage(dataDir string, maxUploadMB func(context.Context) int) {
+	m.dataDir = dataDir
+	m.maxUploadMB = maxUploadMB
+}
+
 func (m *Module) Info() modules.Info {
 	return modules.Info{ID: "vault", Name: "Passwords", Icon: "key"}
 }
@@ -105,7 +124,18 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("PUT /recovery", m.handleRecovery)
 	mux.HandleFunc("PUT /keypair", m.handleKeyPair)
 	mux.HandleFunc("PUT /settings", m.handleSettings)
-	mux.HandleFunc("POST /reset", m.handleReset)
+
+	mux.HandleFunc("GET /passkeys", m.handlePasskeys)
+	mux.HandleFunc("POST /passkeys/register/begin", m.handlePasskeyRegisterBegin)
+	mux.HandleFunc("POST /passkeys", m.handlePasskeyRegister)
+	mux.HandleFunc("POST /passkeys/unlock/begin", m.handlePasskeyUnlockBegin)
+	mux.HandleFunc("POST /passkeys/unlock", m.handlePasskeyUnlock)
+	mux.HandleFunc("DELETE /passkeys/{id}", m.handlePasskeyDelete)
+
+	mux.HandleFunc("GET /attachments", m.handleAttachments)
+	mux.HandleFunc("POST /items/{id}/attachments", m.handleAttachmentUpload)
+	mux.HandleFunc("GET /attachments/{id}", m.handleAttachmentDownload)
+	mux.HandleFunc("DELETE /attachments/{id}", m.handleAttachmentDelete)
 
 	mux.HandleFunc("GET /items", m.handleItems)
 	mux.HandleFunc("POST /items", m.handleItemCreate)

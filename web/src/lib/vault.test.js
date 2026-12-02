@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeEntry, withHistory, matches, sortItems, allTags, counts, openableUrl, hostOf, normalizeTags } from './vault.js'
+import { normalizeEntry, withHistory, matches, sortItems, allTags, counts, openableUrl, hostOf, normalizeTags, copyTitle, quickCopyKey } from './vault.js'
 
 const item = (id, entry, type = 'login', extra = {}) => ({ id, type, entry: normalizeEntry(entry, type), ...extra })
 
@@ -45,5 +45,17 @@ describe('vault helpers', () => {
 		expect(openableUrl('javascript:alert(1)')).toBe('')
 		expect(openableUrl('http://nas.local:5000/')).toBe('http://nas.local:5000/')
 		expect(hostOf('https://www.a.example/x')).toBe('www.a.example')
+	})
+})
+
+describe('copy helpers', () => {
+	it('names copies and maps quick copy keys', () => {
+		expect(copyTitle('Bank', '(Kopie)')).toBe('Bank (Kopie)')
+		expect(copyTitle('  ', '(copy)')).toBe('(copy)')
+		expect(quickCopyKey({ key: 'u' })).toBe('username')
+		expect(quickCopyKey({ key: 'P' })).toBe('password')
+		expect(quickCopyKey({ key: 'c' })).toBe('totp')
+		expect(quickCopyKey({ key: 'c', ctrlKey: true })).toBe(null)
+		expect(quickCopyKey({ key: 'x' })).toBe(null)
 	})
 })

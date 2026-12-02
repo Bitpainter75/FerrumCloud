@@ -347,7 +347,17 @@ func run() error {
 	// Anmeldung. Hängt nicht an secret.key.
 	vaultModule := vault.New(db, log)
 	vaultModule.SetAuth(users, limiter)
+	vaultModule.SetStorage(cfg.DataDir, func(ctx context.Context) int {
+		return installSettings.IntValue(ctx, settings.MaxUploadMB)
+	})
+	for _, j := range vaultModule.Jobs() {
+		if err := sched.Add(j); err != nil {
+			return err
+		}
+	}
 	accountsModule.SetVaultUsers(vaultModule.VaultUsers)
+	accountsModule.SetVaultReset(vaultModule.ResetVault)
+	vaultModule.SetNotify(notifications)
 	if err := reg.Add(vaultModule); err != nil {
 		return err
 	}

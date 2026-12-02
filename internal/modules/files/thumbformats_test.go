@@ -56,7 +56,7 @@ func tiffRAW(t *testing.T, orientation uint16, small, large []byte) []byte {
 	largeOff := smallOff + uint32(len(small))
 	lossOff := largeOff + uint32(len(large))
 	type ent struct {
-		tag, typ uint16
+		tag, typ   uint16
 		count, val uint32
 	}
 	writeIFD := func(at int, es []ent) {

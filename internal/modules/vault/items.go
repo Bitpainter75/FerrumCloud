@@ -284,6 +284,7 @@ func (m *Module) handleItemDelete(w http.ResponseWriter, r *http.Request) {
 		q += " AND revision = ?"
 		args = append(args, n)
 	}
+	attIDs := m.itemAttachmentIDs(r.Context(), u.ID, id)
 	res, err := m.db.ExecContext(r.Context(), q, args...)
 	if err != nil {
 		m.internal(w, "delete item", err)
@@ -297,5 +298,6 @@ func (m *Module) handleItemDelete(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
 	}
+	m.removeAttachmentFiles(u.ID, attIDs)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

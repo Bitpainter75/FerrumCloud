@@ -1,9 +1,15 @@
 // Zustand des Passwort-Tresors in der Oberfläche: entsperrt oder nicht, entschlüsselte Einträge,
 // Gruppen, Freigaben. Die Schlüssel liegen nur im Speicher dieser Seite (session, außerhalb des
 // Svelte-Zustands); Neuladen, Sperren, Abmelden und ein Wechsel des Kontos vergessen sie.
-import { api, get, post } from './api.js'
+import { api, ApiError, get, post } from './api.js'
 import {
 	aad,
+	attachmentKey,
+	decryptAttachment,
+	decryptAttachmentMeta,
+	encryptAttachment,
+	unwrapWithPasskey,
+	wrapWithPasskey,
 	createVault,
 	cryptoAvailable,
 	decryptGroupName,
@@ -26,7 +32,8 @@ import {
 	wrapItemKey,
 	wrapWithPassword
 } from './vaultcrypto.js'
-import { normalizeEntry, withHistory } from './vault.js'
+import { normalizeEntry, withHistory, copyTitle } from './vault.js'
+import { createPasskey, getPasskey, passkeyError, rememberPasskey, forgetPasskey, rememberedPasskeys, localPasskeys } from './passkey.js'
 
 const base = '/m/vault'
 
@@ -40,6 +47,12 @@ export const vault = $state({
 	shares: [],
 	shared: { items: [], groups: [], owners: [], pending: [] },
 	people: null,
+	// Anhänge je Eintrag (entschlüsselte Angaben: id, name, type, size, createdAt, own) und die
+	// Grenzen des Servers.
+	attachments: {},
+	attachmentLimits: { used: 0, quota: 1 << 30, maxFile: 25 << 20, maxPerItem: 20 },
+	// Passkeys des Kontos (Einstellungen) und ob es welche für diesen Rechnernamen gibt.
+	passkeys: [],
 	// Hinweise nach dem Entsperren (Hintergrundarbeit für Freigaben).
 	busy: false
 })
@@ -181,6 +194,7 @@ export function lockVault() {
 	vault.shares = []
 	vault.shared = { items: [], groups: [], owners: [], pending: [] }
 	vault.people = null
+	vault.attachments = {}
 	if (vault.status === 'unlocked') vault.status = 'locked'
 }
 
@@ -251,6 +265,7 @@ export async function reloadAll() {
 			let ik
 			if (it.wrapped) ik = await shareUnwrap(s.privateKey, it.wrapped, aad.shareItem(it.ownerId, it.id))
 			else ik = await unwrapItemKey(s.sharedGroupKeys.get(it.groupId), it.ownerId, it.id, it.keyWrap)
+			s.itemKeys.set(it.id, ik)
 			out.entry = normalizeEntry(await decryptItem(ik, it.ownerId, it.id, it.data), it.type)
 		} catch {
 			out.entry = normalizeEntry({}, it.type)
@@ -265,6 +280,7 @@ export async function reloadAll() {
 	vault.items = il
 	vault.shares = shares.shares
 	vault.shared = { items: si, groups: sg, owners: [...owners].map(([id, username]) => ({ id, username })), pending: shared.pending || [] }
+	await loadAttachments().catch(() => {})
 }
 
 async function decryptOwn(s, it) {
@@ -344,12 +360,16 @@ export async function deleteItem(id) {
 	session?.itemKeys.delete(id)
 	vault.items = vault.items.filter((i) => i.id !== id)
 	vault.shares = vault.shares.filter((x) => !(x.kind === 'item' && x.targetId === id))
+	const { [id]: _gone, ...rest } = vault.attachments
+	vault.attachments = rest
 }
 
 // importEntries legt viele Einträge an (je Anfrage höchstens 500).
 export async function importEntries(list, groupId = '', onprogress) {
 	const s = requireSession()
 	let done = 0
+	// Anhänge aus einem verschlüsselten Export von FerrumCloud: nach dem Anlegen hochladen.
+	const withFiles = []
 	for (let i = 0; i < list.length; i += 200) {
 		const chunk = list.slice(i, i + 200)
 		const body = []
@@ -359,10 +379,17 @@ export async function importEntries(list, groupId = '', onprogress) {
 			const e = normalizeEntry(x.entry, x.type)
 			body.push({ id: nid, groupId, type: x.type, keyWrap: await wrapItemKey(wrappingFor(s, groupId), s.uid, nid, ik), data: await encryptItem(ik, s.uid, nid, e) })
 			s.itemKeys.set(nid, ik)
+			if (x.attachments?.length) withFiles.push({ id: nid, files: x.attachments })
 		}
 		await post(base + '/items/batch', { items: body })
 		done += chunk.length
 		onprogress?.(done)
+	}
+	for (const w of withFiles) {
+		for (const f of w.files) {
+			const bytes = base64ToBytes(f.data || '')
+			await uploadAttachmentBytes(w.id, bytes, { name: f.name, type: f.type })
+		}
 	}
 	await reloadAll()
 	return done
@@ -393,10 +420,11 @@ export async function renameGroup(id, name) {
 	vault.groups = vault.groups.map((x) => (x.id === id ? { ...x, ...res, name } : x))
 }
 
-// deleteGroup nimmt die Einträge vorher heraus (privat) und löscht dann die Gruppe.
+// deleteGroup löscht eine leere Gruppe. Einträge darin muss man vorher herausnehmen oder
+// löschen (Patrick, 2026-12-02); der Server weist sonst mit group_not_empty ab.
 export async function deleteGroup(id) {
 	requireSession()
-	for (const it of vault.items.filter((i) => i.groupId === id)) await saveItem({ id: it.id, type: it.type, groupId: '', entry: it.entry })
+	if (vault.items.some((i) => i.groupId === id)) throw new ApiError(409, 'group_not_empty')
 	await api('DELETE', `${base}/groups/${encodeURIComponent(id)}`)
 	session?.groupKeys.delete(id)
 	vault.groups = vault.groups.filter((g) => g.id !== id)
@@ -588,13 +616,6 @@ export async function passwordChangeWrap(oldPassword, newPassword) {
 	}
 }
 
-export async function resetVault(password) {
-	await post(base + '/reset', { password })
-	lockVault()
-	vault.state = { ...vault.state, exists: false }
-	vault.status = 'nosetup'
-}
-
 // --- Zwischenablage ---
 
 let clipToken = 0
@@ -611,4 +632,296 @@ export async function copySecret(text, clear = true) {
 		if (my !== clipToken) return
 		if (typeof document !== 'undefined' && document.hasFocus()) navigator.clipboard.writeText('').catch(() => {})
 	}, CLIPBOARD_SECONDS * 1000)
+}
+
+// --- Entsperren mit Passkey ---
+
+function rpId() {
+	return globalThis.location?.hostname || ''
+}
+
+export async function loadPasskeys() {
+	const res = await get(base + '/passkeys')
+	vault.passkeys = res.passkeys || []
+	return vault.passkeys
+}
+
+// passkeysHere: Passkeys des Kontos für diesen Rechnernamen; local: davon auf diesem Gerät
+// eingerichtet (im Browser gemerkt).
+export function passkeysHere(uid = vault.state?.userId) {
+	const here = (vault.passkeys || []).filter((p) => p.rpId === rpId()).map((p) => p.credentialId)
+	return { here, local: localPasskeys(here, rememberedPasskeys(uid)) }
+}
+
+function codeError(code) {
+	const e = new Error(code)
+	e.code = code
+	return e
+}
+
+// registerPasskey richtet auf diesem Gerät einen Passkey ein. Das Anmeldekennwort öffnet den
+// Tresor-Schlüssel (die Sitzung hält ihn nicht exportierbar) und bestätigt dem Server das Konto.
+export async function registerPasskey(password, label) {
+	const s = requireSession()
+	let raw
+	try {
+		raw = await unwrapWithPassword(s.material, password, s.uid)
+	} catch {
+		throw codeError('wrong_password')
+	}
+	try {
+		const begin = await post(base + '/passkeys/register/begin', {})
+		let cred
+		try {
+			cred = await createPasskey(begin, rpId(), 'FerrumCloud')
+		} catch (err) {
+			throw codeError(passkeyError(err))
+		}
+		let prf = cred.prfOutput
+		if (!prf && cred.prfEnabled) {
+			// Manche Geräte liefern die PRF-Ausgabe erst bei der ersten Anmeldung.
+			try {
+				prf = (await getPasskey(crypto.getRandomValues(new Uint8Array(32)), rpId(), [cred.id])).prfOutput
+			} catch (err) {
+				throw codeError(passkeyError(err))
+			}
+		}
+		if (!prf) {
+			// Der Passkey liegt dann zwar auf dem Gerät, taugt aber nicht zum Entsperren.
+			try {
+				await globalThis.PublicKeyCredential?.signalUnknownCredential?.({ rpId: rpId(), credentialId: cred.id })
+			} catch {
+				// nicht jeder Browser kennt das
+			}
+			throw codeError('passkey_no_prf')
+		}
+		const w = await wrapWithPasskey(raw, prf, s.uid, cred.id)
+		prf.fill(0)
+		const res = await post(base + '/passkeys', {
+			password,
+			rpId: rpId(),
+			label,
+			clientDataJSON: cred.clientDataJSON,
+			attestationObject: cred.attestationObject,
+			credentialId: cred.id,
+			prfSalt: w.prfSalt,
+			wrap: w.wrap
+		})
+		rememberPasskey(s.uid, res.credentialId)
+		await loadPasskeys()
+		return res
+	} finally {
+		raw.fill(0)
+	}
+}
+
+export async function removePasskey(p) {
+	await api('DELETE', `${base}/passkeys/${p.id}`)
+	forgetPasskey(vault.state?.userId, p.credentialId)
+	await loadPasskeys()
+}
+
+// unlockWithPasskey entsperrt mit Fingerabdruck oder Gesicht. allow leer: Auswahl über den
+// Browser. Gilt die Verpackung mit dem Kennwort nicht mehr (Administrator hat das Kennwort
+// gesetzt) und ist password angegeben, wird mit dem aktuellen Kennwort neu verpackt.
+export async function unlockWithPasskey(allow = [], password = '') {
+	const uid = vault.state.userId
+	const begin = await post(base + '/passkeys/unlock/begin', { rpId: rpId() })
+	let a
+	try {
+		a = await getPasskey(begin.challenge, rpId(), allow)
+	} catch (err) {
+		throw codeError(passkeyError(err))
+	}
+	if (!a.prfOutput) throw codeError('passkey_no_prf')
+	const res = await post(base + '/passkeys/unlock', {
+		credentialId: a.credentialId,
+		clientDataJSON: a.clientDataJSON,
+		authenticatorData: a.authenticatorData,
+		signature: a.signature
+	})
+	let raw
+	try {
+		raw = await unwrapWithPasskey(a.prfOutput, res.passkey.prfSalt, res.passkey.wrap, uid, res.passkey.credentialId)
+	} catch {
+		throw codeError('passkey_wrap_failed')
+	} finally {
+		a.prfOutput.fill(0)
+	}
+	rememberPasskey(uid, res.passkey.credentialId)
+	let m = res.material
+	if (m.passwordStale && password) {
+		const pw = await wrapWithPassword(raw, password, uid)
+		await post(base + '/rewrap', { password, ...pw })
+		vault.state = { ...vault.state, passwordStale: false }
+		m = { ...m, ...pw, passwordStale: false }
+	}
+	await openSession(raw, m)
+}
+
+// --- Anhänge ---
+
+function base64ToBytes(s) {
+	const bin = atob(s)
+	const out = new Uint8Array(bin.length)
+	for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+	return out
+}
+
+function bytesToBase64(b) {
+	let s = ''
+	for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
+	return btoa(s)
+}
+
+// loadAttachments holt alle lesbaren Anhänge und entschlüsselt ihre Angaben.
+export async function loadAttachments() {
+	const s = requireSession()
+	const res = await get(base + '/attachments')
+	const by = {}
+	for (const a of res.attachments || []) {
+		const ik = s.itemKeys.get(a.itemId)
+		const out = { id: a.id, itemId: a.itemId, ownerId: a.ownerId, own: a.ownerId === s.uid, createdAt: a.createdAt, stored: a.size, keyWrap: a.keyWrap, name: '?', type: '', size: 0 }
+		try {
+			const key = await attachmentKey(ik, a.ownerId, a.itemId, a.id, a.keyWrap)
+			Object.assign(out, await decryptAttachmentMeta(key, a.ownerId, a.id, a.meta))
+			key.fill(0)
+		} catch {
+			out.broken = true
+		}
+		;(by[a.itemId] ||= []).push(out)
+	}
+	if (session !== s) return
+	vault.attachments = by
+	vault.attachmentLimits = { used: res.used, quota: res.quota, maxFile: res.maxFile, maxPerItem: res.maxPerItem }
+}
+
+// checkAttachment prüft die Grenzen vorher, damit nichts umsonst verschlüsselt und gesendet wird.
+export function attachmentProblem(itemId, size) {
+	const l = vault.attachmentLimits
+	if (size > l.maxFile) return { code: 'attachment_too_large', limit: l.maxFile }
+	if ((vault.attachments[itemId] || []).length >= l.maxPerItem) return { code: 'too_many_attachments', limit: l.maxPerItem }
+	if (l.used + size > l.quota) return { code: 'attachment_quota', limit: l.quota }
+	return null
+}
+
+function sendAttachment(itemId, attId, enc, onProgress) {
+	return new Promise((resolve, reject) => {
+		const xhr = new XMLHttpRequest()
+		xhr.open('POST', `/api${base}/items/${encodeURIComponent(itemId)}/attachments`)
+		xhr.setRequestHeader('X-FerrumNix', '1')
+		xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+		xhr.setRequestHeader('X-Vault-Attachment-Id', attId)
+		xhr.setRequestHeader('X-Vault-Key-Wrap', enc.keyWrap)
+		xhr.setRequestHeader('X-Vault-Meta', enc.meta)
+		xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total)
+		xhr.onload = () => {
+			let data = null
+			try {
+				data = JSON.parse(xhr.responseText)
+			} catch {
+				data = null
+			}
+			if (xhr.status >= 200 && xhr.status < 300) resolve(data)
+			else {
+				const err = new ApiError(xhr.status, data?.error)
+				err.data = data
+				reject(err)
+			}
+		}
+		xhr.onerror = () => reject(new ApiError(0, 'server_unreachable'))
+		xhr.send(enc.body)
+	})
+}
+
+// uploadAttachmentBytes verschlüsselt und lädt einen Anhang zu einem eigenen Eintrag hoch.
+export async function uploadAttachmentBytes(itemId, bytes, info, onProgress) {
+	const s = requireSession()
+	const problem = attachmentProblem(itemId, bytes.length)
+	if (problem) {
+		const err = new ApiError(problem.code === 'attachment_too_large' ? 413 : 409, problem.code)
+		err.data = { limit: problem.limit }
+		throw err
+	}
+	const ik = s.itemKeys.get(itemId)
+	if (!ik) throw codeError('not_found')
+	const attId = newId()
+	const enc = await encryptAttachment(ik, s.uid, itemId, attId, bytes, info)
+	const res = await sendAttachment(itemId, attId, enc, onProgress)
+	const att = { id: attId, itemId, ownerId: s.uid, own: true, createdAt: res.createdAt, stored: res.size, keyWrap: enc.keyWrap, name: info.name || '', type: info.type || '', size: bytes.length }
+	vault.attachments = { ...vault.attachments, [itemId]: [...(vault.attachments[itemId] || []), att] }
+	vault.attachmentLimits = { ...vault.attachmentLimits, used: vault.attachmentLimits.used + res.size }
+	return att
+}
+
+export async function uploadAttachment(itemId, file, onProgress) {
+	if (file.size > vault.attachmentLimits.maxFile) {
+		const err = new ApiError(413, 'attachment_too_large')
+		err.data = { limit: vault.attachmentLimits.maxFile }
+		throw err
+	}
+	const bytes = new Uint8Array(await file.arrayBuffer())
+	return uploadAttachmentBytes(itemId, bytes, { name: file.name, type: file.type }, onProgress)
+}
+
+// attachmentBytes lädt und entschlüsselt einen Anhang (auch geteilte).
+export async function attachmentBytes(att) {
+	const s = requireSession()
+	const res = await fetch(`/api${base}/attachments/${encodeURIComponent(att.id)}`, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' } })
+	if (!res.ok) {
+		let code = ''
+		try {
+			code = (await res.json()).error
+		} catch {
+			code = ''
+		}
+		throw new ApiError(res.status, code)
+	}
+	const body = new Uint8Array(await res.arrayBuffer())
+	const ik = s.itemKeys.get(att.itemId)
+	const key = await attachmentKey(ik, att.ownerId, att.itemId, att.id, att.keyWrap)
+	try {
+		return await decryptAttachment(key, att.ownerId, att.id, body)
+	} finally {
+		key.fill(0)
+	}
+}
+
+export async function attachmentBlob(att) {
+	return new Blob([await attachmentBytes(att)], { type: att.type || 'application/octet-stream' })
+}
+
+export async function deleteAttachment(att) {
+	await api('DELETE', `${base}/attachments/${encodeURIComponent(att.id)}`)
+	const list = (vault.attachments[att.itemId] || []).filter((a) => a.id !== att.id)
+	vault.attachments = { ...vault.attachments, [att.itemId]: list }
+	vault.attachmentLimits = { ...vault.attachmentLimits, used: Math.max(0, vault.attachmentLimits.used - (att.stored || 0)) }
+}
+
+// exportAttachments: Anhänge eigener Einträge für den verschlüsselten Export (Base64).
+export async function exportAttachments(itemId) {
+	const out = []
+	for (const a of vault.attachments[itemId] || []) {
+		if (a.broken) continue
+		out.push({ name: a.name, type: a.type, data: bytesToBase64(await attachmentBytes(a)) })
+	}
+	return out
+}
+
+// --- Kopieren ---
+
+// duplicateItem legt eine Kopie an: neuer Schlüssel, Titel mit "(Kopie)", gleiche Felder ohne
+// Verlauf der Kennwörter, Anhänge neu verschlüsselt. Eigene Einträge bleiben in ihrer Gruppe,
+// geteilte landen privat im eigenen Tresor, ohne Verbindung zum Original.
+export async function duplicateItem(item, suffix) {
+	requireSession()
+	const entry = $state.snapshot(item.entry)
+	entry.title = copyTitle(entry.title, suffix)
+	entry.history = []
+	const copy = await saveItem({ type: item.type, groupId: item.own ? item.groupId || '' : '', entry })
+	for (const a of vault.attachments[item.id] || []) {
+		if (a.broken) continue
+		await uploadAttachmentBytes(copy.id, await attachmentBytes(a), { name: a.name, type: a.type })
+	}
+	return copy
 }

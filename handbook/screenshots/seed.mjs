@@ -555,9 +555,20 @@ async function vault() {
   }
   const va = await create(anna, A)
   const vb = await create(ben, B)
+  let first = null
   for (const e of Vd.logins) {
     const h = (e.history || []).map((x) => ({ ...x, changedAt: daysAgo(40).getTime() }))
-    await add(anna, A, va.vaultKey, 'login', full({ ...e, history: h }))
+    const it = await add(anna, A, va.vaultKey, 'login', full({ ...e, history: h }))
+    first ||= it
+  }
+  // Ein Anhang am ersten Eintrag, verschlüsselt wie im Browser.
+  for (const f of Vd.attachments || []) {
+    const attId = VC.newId()
+    const enc = await VC.encryptAttachment(first.ik, A, first.id, attId, new TextEncoder().encode(f.text), { name: f.name, type: 'text/plain' })
+    const res = await anna.raw('POST', V + '/items/' + first.id + '/attachments', enc.body, {
+      'Content-Type': 'application/octet-stream', 'X-Vault-Attachment-Id': attId, 'X-Vault-Key-Wrap': enc.keyWrap, 'X-Vault-Meta': enc.meta,
+    })
+    if (res.status >= 400) throw new Error('vault attachment ' + res.status)
   }
   await add(anna, A, va.vaultKey, 'note', { title: Vd.note.title, notes: Vd.note.notes, tags: Vd.note.tags, favorite: false, fields: [] })
   const gid = VC.newId()

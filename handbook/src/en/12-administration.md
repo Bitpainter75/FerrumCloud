@@ -41,6 +41,7 @@ Under **Accounts**, **New user** creates an account: username and password. For 
 - **Set password**: a new password; all sessions of this account are ended
 - **Make administrator** and **Revoke administrator**; there must always be one administrator left
 - **Reset second factor**, if the phone got lost for example; the account sets it up again at its next sign-in
+- **Reset password vault** (only for accounts with a vault, never for yourself): the fresh start when someone has lost both password and recovery key. All entries including attachments, groups, shares of this account and the devices that unlock with a fingerprint are deleted for good; whatever the account had shared, the others no longer see. Type the username to confirm. You cannot read anything in the process, the entries stay encrypted to the end. The account gets a notice and then sets up a new vault
 - **Delete**
 
 When deleting, FerrumCloud asks what should happen to the personal area. **Keep the files** (the default) turns it into a shared area "Ehemals ..." that only administrators see at first. **Delete the files for good** removes it; for that you have to type the username to confirm.

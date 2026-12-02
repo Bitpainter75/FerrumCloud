@@ -5,6 +5,15 @@
 - Passwords: a private password vault, end-to-end encrypted in the browser (opens with the sign-in password, printable recovery key, optional second factor code, automatic locking). Logins with one-time codes (TOTP from a secret, otpauth link, QR code from an image, pasted screenshot or the camera), secure notes, custom fields, password history, generator for passwords and passphrases, copy with clipboard clearing.
 - Passwords: groups, and sharing of single entries or groups with accounts and groups of accounts, read only for recipients; removing a recipient renews the group key.
 - Passwords: import from Bitwarden/Vaultwarden JSON, CSV (Bitwarden, Chrome, Firefox, KeePassXC) and authenticator app exports; export encrypted with a password or as Bitwarden JSON.
+- Passwords: unlock with fingerprint or face through a passkey per device (WebAuthn with the PRF extension, verified by the server); devices are listed in the vault settings and can be removed.
+- Passwords: quick copy of username, password and one-time code straight from the list (buttons on hover, always on the phone, keys u, p and c, row context menu).
+- Passwords: encrypted file attachments on entries (own key per file, stored as encrypted files in the data folder, included in the encrypted export; 25 MB per file, 20 per entry, 1 GB per account); recipients of shared entries can view and download them.
+- Passwords: duplicate an entry (with attachments, without the password history); recipients copy shared entries into their own vault.
+- Passwords: one-time code keys given as hex or plain text are accepted (key format choice with a live code preview, converted on import too); stored as Base32 as before.
+- Passwords: a group can only be deleted while it is empty.
+- Passwords: deleting a vault for a fresh start is now an administrator action ("Reset password vault" in the account management, the account gets a notice); the self-service delete is gone.
+- Installed app: long-pressing the app icon offers a "Passwörter" shortcut straight into the vault.
+- Viewer: files without a modification time (mail and vault attachments) no longer fail to open.
 - Account: new page "Change password"; a vault is rewrapped in the same step. Administrators are warned before setting the password of an account with a vault.
 - Mail: address suggestions in To, Cc and Bcc also include people who wrote to you (no-reply senders left out), shown as "Name <address>".
 

@@ -1,6 +1,8 @@
 <script>
   // Aufklappmenü an einem Knopf. Schließt beim Klick daneben, mit ESC und nach der Auswahl.
-  // Einträge: { icon, label, action, active, danger }, { divider: true } oder { section: 'Titel' }.
+  // Einträge: { icon, label, action, active, danger, disabled, hint }, { divider: true } oder
+  // { section: 'Titel' }. hint ist eine kleine Zeile unter der Beschriftung (etwa warum ein Eintrag
+  // gerade nicht geht).
   import Icon from './Icon.svelte'
 
   let { items, trigger, align = 'left', header = '', label = '' } = $props()
@@ -67,9 +69,9 @@
         {:else if it.section}
           <div class="section">{it.section}</div>
         {:else}
-          <button class="item" class:active={it.active} class:danger={it.danger} role="menuitem" onclick={() => choose(it)}>
+          <button class="item" class:active={it.active} class:danger={it.danger} role="menuitem" disabled={it.disabled} onclick={() => choose(it)}>
             {#if it.icon}<Icon name={it.icon} size={18} />{/if}
-            <span>{it.label}</span>
+            {#if it.hint}<span class="two-line"><span>{it.label}</span><small>{it.hint}</small></span>{:else}<span>{it.label}</span>{/if}
             {#if it.active}<span class="check"><Icon name="check" size={16} /></span>{/if}
           </button>
         {/if}
@@ -139,6 +141,27 @@
 
   .item.danger {
     color: var(--danger);
+  }
+
+  .item:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .item:disabled:hover {
+    background: none;
+  }
+
+  .two-line {
+    display: flex;
+    flex-direction: column;
+    white-space: normal;
+    max-width: 280px;
+  }
+
+  .two-line small {
+    color: var(--text-dim);
+    font-size: 0.78rem;
   }
 
   .check {

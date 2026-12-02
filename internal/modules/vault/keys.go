@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -360,42 +361,46 @@ func (m *Module) handleSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"requireTotp": k.RequireTOTP && u.TOTPEnabled, "autolockMinutes": k.Autolock})
 }
 
-// handleReset löscht den ganzen Tresor des Kontos (alle Einträge, Gruppen, Freigaben, die an
-// das Konto geteilten Schlüssel), etwa wenn Kennwort und Wiederherstellungsschlüssel verloren
-// sind. Verlangt das aktuelle Kennwort.
-func (m *Module) handleReset(w http.ResponseWriter, r *http.Request) {
-	u := userOf(r)
-	var req struct {
-		Password string `json:"password"`
-	}
-	if !readJSON(w, r, &req, maxBody) {
-		return
-	}
-	if !m.checkPassword(w, r, u, req.Password) {
-		return
-	}
-	tx, err := m.db.BeginTx(r.Context(), nil)
+// ResetVault löscht den ganzen Tresor eines Kontos: Einträge, Anhänge (Zeilen und Dateien),
+// Gruppen, Freigaben des Kontos, die an das Konto geteilten Schlüssel und die Passkeys. Nur für
+// Administratoren über die Kontenverwaltung (Neuanfang, wenn Kennwort und
+// Wiederherstellungsschlüssel verloren sind); danach richtet das Konto einen neuen Tresor ein.
+// Liefert false, wenn es keinen Tresor gab.
+func (m *Module) ResetVault(ctx context.Context, uid int64) (bool, error) {
+	tx, err := m.db.BeginTx(ctx, nil)
 	if err != nil {
-		m.internal(w, "reset", err)
-		return
+		return false, err
 	}
 	defer tx.Rollback()
+	var n int
+	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM vault_keys WHERE user_id = ?", uid).Scan(&n); err != nil {
+		return false, err
+	}
+	if n == 0 {
+		return false, nil
+	}
 	for _, q := range []string{
+		"DELETE FROM vault_passkeys WHERE user_id = ?",
+		"DELETE FROM vault_attachments WHERE owner_id = ?",
 		"DELETE FROM vault_items WHERE owner_id = ?",
 		"DELETE FROM vault_groups WHERE owner_id = ?",
 		"DELETE FROM vault_shares WHERE owner_id = ?",
 		"DELETE FROM vault_share_keys WHERE user_id = ?",
 		"DELETE FROM vault_keys WHERE user_id = ?",
 	} {
-		if _, err := tx.ExecContext(r.Context(), q, u.ID); err != nil {
-			m.internal(w, "reset", err)
-			return
+		if _, err := tx.ExecContext(ctx, q, uid); err != nil {
+			return false, err
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		m.internal(w, "reset", err)
-		return
+		return false, err
 	}
-	m.log.Info("vault deleted", "user", u.ID)
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	m.removeUserAttachments(uid)
+	m.log.Info("vault reset", "user", uid)
+	if m.notifier != nil {
+		if err := m.notifier.Create(ctx, uid, "vault_reset", "", "", "/m/vault"); err != nil {
+			m.log.Error("vault: notify reset", "error", err)
+		}
+	}
+	return true, nil
 }

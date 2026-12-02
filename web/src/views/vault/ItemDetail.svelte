@@ -5,12 +5,13 @@
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
   import TotpCode from './TotpCode.svelte'
+  import AttachmentList from './AttachmentList.svelte'
   import { t } from '../../lib/i18n.js'
   import { openableUrl } from '../../lib/vault.js'
   import { vault, copySecret, CLIPBOARD_SECONDS } from '../../lib/vaultstore.svelte.js'
   import { formatDateTime } from '../../lib/format.js'
 
-  let { item, onedit, ondelete, onshare, onmove, onclose } = $props()
+  let { item, onedit, ondelete, onshare, onmove, onclose, onduplicate } = $props()
 
   let e = $derived(item.entry)
   let showPw = $state(false)
@@ -70,7 +71,12 @@
       <Menu items={moveItems} label={t('vault.moveTo')}>
         {#snippet trigger()}<span class="mv"><Icon name="folder" size={16} /> {t('vault.moveTo')}</span>{/snippet}
       </Menu>
+      <button onclick={onduplicate} title={t('vault.duplicateHint')}><Icon name="copy" size={16} /> {t('vault.duplicate')}</button>
       <button class="icon" onclick={ondelete} title={t('vault.delete')} aria-label={t('vault.delete')}><Icon name="trash" size={18} /></button>
+    </div>
+  {:else if !item.broken}
+    <div class="actions">
+      <button onclick={onduplicate}><Icon name="copy" size={16} /> {t('vault.copyToMine')}</button>
     </div>
   {/if}
 
@@ -109,6 +115,11 @@
       </dd>
     {/each}
   </dl>
+
+  {#if item.own || (vault.attachments[item.id] || []).length}
+    <h4>{t('vault.attachments')}</h4>
+    <AttachmentList {item} editable={item.own && !item.broken} compact />
+  {/if}
 
   {#if e.notes}
     <h4>{t('vault.fieldNotes')}</h4>

@@ -1,14 +1,18 @@
 <script>
   // Einstellungen des Tresors: automatisch sperren, Code des zweiten Faktors beim Entsperren,
-  // neuer Wiederherstellungsschlüssel, Fingerabdruck des eigenen Schlüssels, Tresor löschen.
+  // Entsperren mit Fingerabdruck oder Gesicht (Passkeys je Gerät), neuer
+  // Wiederherstellungsschlüssel, Fingerabdruck des eigenen Schlüssels. Den Tresor löschen kann nur
+  // ein Administrator (Kontenverwaltung).
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
   import RecoveryKeyBox from './RecoveryKeyBox.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { AUTOLOCK_CHOICES } from '../../lib/vault.js'
-  import { vault, saveVaultSettings, renewRecovery, resetVault, ownPublicKey } from '../../lib/vaultstore.svelte.js'
+  import { vault, saveVaultSettings, renewRecovery, ownPublicKey, loadPasskeys, registerPasskey, removePasskey } from '../../lib/vaultstore.svelte.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { fingerprint } from '../../lib/vaultcrypto.js'
+  import { passkeySupport, deviceLabel, rememberedPasskeys } from '../../lib/passkey.js'
+  import { formatDateTime } from '../../lib/format.js'
 
   let { me } = $props()
 
@@ -19,14 +23,57 @@
   let error = $state('')
   let recPw = $state('')
   let newKey = $state('')
-  let delPw = $state('')
   let busy = $state(false)
   let ownFp = $state('')
+  let support = $state('')
+  let pkPw = $state('')
+  let pkLabel = $state(deviceLabel())
+  let pkError = $state('')
+  let host = globalThis.location?.hostname || ''
+  let mine = $derived(vault.passkeys && new Set(rememberedPasskeys(vault.state?.userId)))
+  // Auf diesem Gerät (gleicher Rechnername, im Browser gemerkt) schon eingerichtet?
+  let hereMine = $derived(vault.passkeys.some((p) => p.rpId === host && mine.has(p.credentialId)))
 
   onMount(async () => {
     const pk = ownPublicKey()
     if (pk) ownFp = await fingerprint(pk).catch(() => '')
+    support = await passkeySupport()
+    loadPasskeys().catch((err) => (pkError = errorText(err)))
   })
+
+  function pkMessage(err) {
+    const c = err?.code || err?.message
+    if (c === 'wrong_password' || c === 'invalid_password') return t('vault.wrongPassword')
+    if (c === 'passkey_cancelled') return t('vault.passkeyCancelled')
+    if (c === 'passkey_exists') return t('vault.passkeyExistsHere')
+    if (c === 'passkey_no_prf' || c === 'passkey_unsupported') return t('vault.passkeyNoPrf')
+    if (c === 'too_many_passkeys') return t('vault.passkeyTooMany', { n: 10 })
+    return errorText(err)
+  }
+
+  async function addPasskey(e) {
+    e.preventDefault()
+    busy = true
+    pkError = ''
+    try {
+      await registerPasskey(pkPw, pkLabel.trim() || deviceLabel())
+      pkPw = ''
+      done(t('vault.passkeyAdded'))
+    } catch (err) {
+      pkError = pkMessage(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function dropPasskey(p) {
+    if (!(await askConfirm(t('vault.passkeyRemoveConfirm', { name: p.label }), { danger: true, okLabel: t('vault.passkeyRemove') }))) return
+    try {
+      await removePasskey(p)
+    } catch (err) {
+      pkError = errorText(err)
+    }
+  }
 
   function done(text) {
     msg = text
@@ -72,20 +119,6 @@
     }
   }
 
-  async function remove(e) {
-    e.preventDefault()
-    if (!(await askConfirm(t('vault.resetConfirm'), { danger: true, okLabel: t('vault.resetOk') }))) return
-    busy = true
-    error = ''
-    try {
-      await resetVault(delPw)
-      delPw = ''
-    } catch (err) {
-      error = errorText(err)
-    } finally {
-      busy = false
-    }
-  }
 </script>
 
 <div class="page">
@@ -117,6 +150,40 @@
       {/if}
     </section>
 
+    <section class="card pad" id="passkeys">
+      <h3><Icon name="fingerprint" size={18} /> {t('vault.passkeyTitle')}</h3>
+      <p class="dim">{t('vault.passkeyIntro')}</p>
+      {#if vault.passkeys.length}
+        <ul class="pk-list">
+          {#each vault.passkeys as p (p.id)}
+            <li>
+              <Icon name="fingerprint" size={18} />
+              <span class="pk-meta">
+                <strong>{p.label}{#if mine.has(p.credentialId)} <span class="badge-here">{t('vault.passkeyThisDevice')}</span>{/if}</strong>
+                <span class="dim small">{p.rpId !== host ? p.rpId + ' · ' : ''}{t('vault.passkeyCreated', { date: formatDateTime(p.createdAt * 1000) })} · {p.lastUsedAt ? t('vault.passkeyLastUsed', { date: formatDateTime(p.lastUsedAt * 1000) }) : t('vault.passkeyNeverUsed')}</span>
+              </span>
+              <button class="icon-btn" onclick={() => dropPasskey(p)} title={t('vault.passkeyRemove')} aria-label={t('vault.passkeyRemove')}><Icon name="trash" size={16} /></button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if support === 'insecure' || support === 'no'}
+        <p class="dim small">{t('vault.passkeyUnavailable')}</p>
+      {:else if hereMine}
+        <p class="dim small">{t('vault.passkeyReadyHere')}</p>
+      {:else if support && vault.passkeys.length < 10}
+        {#if support === 'maybe'}<p class="dim small">{t('vault.passkeyMaybe')}</p>{/if}
+        <form onsubmit={addPasskey} class="pk-form">
+          <label>{t('vault.passkeyLabel')}<input bind:value={pkLabel} maxlength="80" required /></label>
+          <label>{t('vault.loginPassword')}<input type="password" bind:value={pkPw} autocomplete="current-password" required /></label>
+          <div class="page-actions"><button class="accent" disabled={busy || !pkPw}><Icon name="fingerprint" size={16} /> {t('vault.passkeySetup')}</button></div>
+        </form>
+      {:else if support}
+        <p class="dim small">{t('vault.passkeyTooMany', { n: 10 })}</p>
+      {/if}
+      {#if pkError}<p class="error">{pkError}</p>{/if}
+    </section>
+
     <section class="card pad">
       <h3><Icon name="key" size={18} /> {t('vault.recoveryRenew')}</h3>
       <p class="dim">{t('vault.recoveryRenewHint')}</p>
@@ -134,13 +201,9 @@
       </section>
     {/if}
 
-    <section class="card pad danger-zone">
+    <section class="card pad">
       <h3><Icon name="trash" size={18} /> {t('vault.resetTitle')}</h3>
-      <p class="dim">{t('vault.resetIntro')}</p>
-      <form onsubmit={remove} class="row">
-        <input type="password" bind:value={delPw} placeholder={t('vault.loginPassword')} aria-label={t('vault.loginPassword')} autocomplete="current-password" required />
-        <button class="danger" disabled={busy}>{t('vault.resetOk')}</button>
-      </form>
+      <p class="dim">{t('vault.resetAdminHint')}</p>
     </section>
   {/if}
   {#if msg}<p class="ok-msg">{msg}</p>{/if}
@@ -194,14 +257,59 @@
     font-family: var(--font-mono);
   }
 
-  .danger-zone {
-    border-left: 3px solid var(--danger);
+  .pk-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
   }
 
-  button.danger {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: #fff;
+  .pk-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .pk-meta {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .badge-here {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .pk-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    padding: 6px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .icon-btn:hover {
+    color: var(--danger);
   }
 
   .ok-msg {

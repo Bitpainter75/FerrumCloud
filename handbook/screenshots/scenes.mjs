@@ -326,7 +326,7 @@ export async function defineMain(env) {
   const Vd = D.vault
   const unlock = async (page) => {
     await page.locator('input[autocomplete="current-password"]').first().fill('demo-kennwort-2026')
-    await page.getByRole('button', { name: T('vault.unlock') }).click()
+    await page.getByRole('button', { name: T('vault.unlock'), exact: true }).click()
     await page.locator('.row[data-nav]').first().waitFor({ timeout: 30000 })
     await sleep(600)
   }
@@ -367,6 +367,21 @@ export async function defineMain(env) {
     await pickEntry(page, Vd.groupLogins[0].title)
   }, { user: 'ben' })
   scene('vault-generator', '/m/vault/generator')
+  // Schnell kopieren: Maus über der Zeile, die Knöpfe erscheinen.
+  scene('vault-quickcopy', '/m/vault', async (page) => {
+    await unlock(page)
+    await pickEntry(page, Vd.logins[0].title)
+    await page.locator('.row-wrap', { hasText: Vd.logins[2].title }).first().hover()
+    await sleep(400)
+  })
+  // Geräte zum Entsperren mit Fingerabdruck (Liste vorgetäuscht, fakes.mjs).
+  scene('vault-passkeys', '/m/vault', async (page) => {
+    await unlock(page)
+    await page.locator('nav a.item[href$="/settings"]').first().click()
+    await page.locator('#passkeys li').first().waitFor({ timeout: 10000 })
+    await page.locator('#passkeys').scrollIntoViewIfNeeded()
+    await sleep(500)
+  })
   scene('account-password', '/account/password')
   scene('phone-vault', '/m/vault', async (page) => {
     await unlock(page)

@@ -1,7 +1,7 @@
 ---
 title: Passwörter
 nav: Passwörter
-description: Der Passwort-Tresor mit Einmalcodes, Generator, Import und Export, Teilen mit der Familie, Wiederherstellungsschlüssel und Umzug
+description: Der Passwort-Tresor mit Einmalcodes, Anhängen, Generator, Import und Export, Teilen mit der Familie, Entsperren mit Fingerabdruck, Wiederherstellungsschlüssel und Umzug
 ---
 
 # Passwörter
@@ -36,6 +36,18 @@ Gesperrt wird der Tresor mit **Sperren** in der Leiste, beim Abmelden, beim Neul
 
 Hast du für dein Konto einen zweiten Faktor eingerichtet, kannst du dort zusätzlich **Code des zweiten Faktors beim Entsperren verlangen** einschalten. Dann gibt der Server den verschlüsselten Tresor erst nach einem frischen Code aus deiner Authenticator-App heraus. Das schützt, falls jemand an deinem angemeldeten Gerät sitzt und dein Kennwort kennt. Zum Ausschalten brauchst du ebenfalls einen Code.
 
+### Mit Fingerabdruck oder Gesicht entsperren
+
+Auf dem Handy und am Rechner geht das Entsperren auch ohne Kennwort, mit Fingerabdruck, Gesicht oder der PIN des Geräts. Dafür richtest du unter **Werkzeuge**, **Einstellungen**, **Entsperren mit Fingerabdruck oder Gesicht** auf jedem Gerät einmal einen Passkey ein: Name des Geräts prüfen, dein Anmeldekennwort eingeben, **Auf diesem Gerät einrichten** und am Gerät bestätigen. Danach steht im gesperrten Tresor ganz oben **Mit Fingerabdruck entsperren**; das Kennwort bleibt darunter als zweiter Weg.
+
+![Geräte zum Entsperren mit Fingerabdruck in den Einstellungen](images/vault-passkeys.png)
+
+So funktioniert es: das Gerät erzeugt beim Bestätigen einen geheimen Wert, der es nie verlässt. Dein Browser macht daraus einen Schlüssel und verpackt damit den Schlüssel deines Tresors; nur diese Verpackung liegt auf dem Server. Bevor der Server sie herausgibt, prüft er, dass sich wirklich dieses Gerät mit Fingerabdruck oder Gesicht gemeldet hat. Diese Bestätigung ist selbst ein starker zweiter Faktor, deshalb fragt das Entsperren mit Fingerabdruck nicht zusätzlich nach einem Code.
+
+- Das geht nur über HTTPS und in Browsern, die die Erweiterung PRF für Passkeys kennen (aktuelle Fassungen von Chrome, Edge und Safari, auf Android mit dem Google-Passwortmanager). Kann ein Gerät es nicht, zeigt die Seite einen ruhigen Hinweis, und es bleibt beim Kennwort.
+- Die Liste zeigt alle eingerichteten Geräte mit Zeitpunkt der Einrichtung und der letzten Verwendung, höchstens zehn. **Entfernen** nimmt einem Gerät das Entsperren mit Fingerabdruck, etwa wenn es verloren ging.
+- Ändert ein Administrator dein Kennwort, öffnet dein Gerät den Tresor weiter mit dem Fingerabdruck; es ist dein eigenes Gerät. Trägst du dabei unten dein neues Kennwort ein, gilt danach auch das Kennwort wieder. Auch nach dem eigenen Ändern des Kennworts und nach einem neuen Wiederherstellungsschlüssel bleibt alles eingerichtet.
+
 ## Einträge
 
 **Neu** bietet **Neue Anmeldung**, **Neue sichere Notiz** und **Neue Gruppe**. Eine Anmeldung hat Titel, Benutzername, Kennwort, eine oder mehrere Adressen, Notizen, Schlagworte, wahlweise einen Einmalcode und **Eigene Felder** (etwa eine PIN, auf Wunsch verborgen). Mit **Favorit** markierst du Einträge, die du oft brauchst.
@@ -46,6 +58,22 @@ In der Liste steht je Eintrag Titel und Benutzername, bei Einträgen mit Einmalc
 
 Links findest du **Alle**, **Favoriten**, **Mit TOTP** und **Notizen**, darunter deine **Gruppen**, was **Mit mir geteilt** ist, und deine **Schlagworte**. Das Suchfeld oben sucht in Titeln, Benutzernamen, Adressen und Schlagworten, nie in Kennwörtern. Mit den Pfeiltasten gehst du durch die Liste.
 
+### Schnell kopieren
+
+Benutzername, Kennwort und Einmalcode kopierst du auch direkt aus der Liste, ohne den Eintrag zu öffnen. Am Rechner erscheinen dafür drei kleine Knöpfe, sobald die Maus über einer Zeile steht oder die Zeile gewählt ist; auf dem Handy stehen sie immer rechts in der Zeile. Mit der Tastatur geht es noch schneller: in der Liste kopiert <kbd>U</kbd> den Benutzernamen, <kbd>P</kbd> das Kennwort und <kbd>C</kbd> den Einmalcode des gewählten Eintrags. Ein Rechtsklick, auf dem Handy langes Drücken, öffnet ein Menü mit denselben Befehlen. Auch hier leert FerrumCloud die Zwischenablage nach 30 Sekunden. Bei geteilten Einträgen geht das genauso, Kopieren ist ja nur Lesen.
+
+![Schnell kopieren in der Liste](images/vault-quickcopy.png)
+
+### Anhänge
+
+An einen Eintrag kannst du Dateien hängen, etwa den Scan eines Ausweises, eine Wiederherstellungsdatei oder ein Foto des Routers mit dem WLAN-Kennwort. In der rechten Leiste und im Dialog **Bearbeiten** gibt es dafür **Datei anhängen**; am Rechner ziehst du Dateien auch auf die Fläche oder fügst sie dort mit <kbd>Strg</kbd>+<kbd>V</kbd> ein, auf dem Handy nimmst du mit **Foto aufnehmen** gleich ein Bild auf. Bilder und PDF öffnet **Ansehen** im Betrachter, alles andere lädst du herunter.
+
+Anhänge werden wie die Einträge in deinem Browser verschlüsselt, jeder mit einem eigenen Schlüssel. Auf dem Server liegen sie nur als verschlüsselte Dateien im Datenordner; Name, Art und Größe sind ebenfalls verschlüsselt. Sie gehören zur Sicherung von FerrumCloud selbst dazu. Je Datei sind höchstens 25 MB erlaubt (weniger, wenn die Installation das Hochladen kleiner begrenzt), je Eintrag 20 Anhänge und je Konto zusammen 1 GB. Wer einen Eintrag geteilt bekommt, kann seine Anhänge ansehen und herunterladen, aber keine hinzufügen oder löschen.
+
+### Einträge kopieren
+
+**Kopieren** in der rechten Leiste (oder im Menü der Zeile) legt einen neuen Eintrag mit denselben Angaben an, Titel mit dem Zusatz "(Kopie)", in derselben Gruppe, mit allen Anhängen, aber ohne die früheren Kennwörter. Die Kopie öffnet sich gleich zum Bearbeiten. Bei einem mit dir geteilten Eintrag heißt der Knopf **In meinen Tresor kopieren**: die Kopie gehört dann dir allein, ohne Verbindung zum Original.
+
 ### Einmalcodes (TOTP)
 
 Viele Dienste bieten einen zweiten Faktor mit Einmalcodes an. Den geheimen Schlüssel dafür trägst du im Feld **Einmalcode (TOTP)** ein, auf eine dieser Arten:
@@ -55,7 +83,7 @@ Viele Dienste bieten einen zweiten Faktor mit Einmalcodes an. Den geheimen Schl�
 - am Rechner ein Bildschirmfoto mit <kbd>Strg</kbd>+<kbd>V</kbd> in das Feld einfügen oder ein Bild darauf ziehen,
 - auf dem Handy **Kamera** und den QR-Code einfach ins Bild halten.
 
-Steht im QR-Code auch der Name des Dienstes und dein Konto, füllt FerrumCloud Titel und Benutzername gleich mit aus. Die Codes rechnet dein Browser selbst, der Server sieht sie nie. Unter **Einstellungen** im Feld lassen sich Verfahren, Stellen und Sekunden anpassen, falls ein Dienst etwas anderes als die üblichen sechs Stellen alle 30 Sekunden verwendet.
+Steht im QR-Code auch der Name des Dienstes und dein Konto, füllt FerrumCloud Titel und Benutzername gleich mit aus. Die Codes rechnet dein Browser selbst, der Server sieht sie nie. Meist ist der geheime Schlüssel in Base32 angegeben (Buchstaben und Ziffern 2 bis 7). Manche Dienste nennen ihn aber als Hex oder als einfache Zeichenkette: dann bietet das Feld **Format des Schlüssels** mit **Base32 (Standard)**, **Hex** und **Text** an und schlägt passend zum Inhalt eines vor. Die Vorschau daneben zeigt den Code schon vor dem Übernehmen, vergleiche ihn mit dem Dienst. Auch beim Import werden solche Schlüssel umgewandelt, die Vorschau nennt, wie viele es waren. Unter **Einstellungen** im Feld lassen sich Verfahren, Stellen und Sekunden anpassen, falls ein Dienst etwas anderes als die üblichen sechs Stellen alle 30 Sekunden verwendet.
 
 ## Generator
 
@@ -65,7 +93,7 @@ Steht im QR-Code auch der Name des Dienstes und dein Konto, füllt FerrumCloud T
 
 ## Gruppen und Teilen
 
-Mit **Gruppen** ordnest du Einträge, etwa **Streaming** oder **Haushalt**. Ein Eintrag gehört zu höchstens einer Gruppe; **In Gruppe** in der rechten Leiste verschiebt ihn.
+Mit **Gruppen** ordnest du Einträge, etwa **Streaming** oder **Haushalt**. Ein Eintrag gehört zu höchstens einer Gruppe; **In Gruppe** in der rechten Leiste verschiebt ihn. Löschen lässt sich eine Gruppe nur, wenn sie leer ist: solange noch Einträge darin sind, ist **Gruppe löschen** gesperrt und nennt ihre Zahl. Verschiebe oder lösche sie vorher.
 
 Gruppen und einzelne Einträge kannst du mit anderen Konten teilen, mit einzelnen Personen oder mit einer Gruppe von Konten aus der Kontenverwaltung (etwa **Familie**). **Teilen** öffnet den Dialog; dort wählst du bei **Teilen mit** ein Konto oder eine Gruppe. Teilst du eine Gruppe, sehen die Empfänger alle Einträge darin, auch solche, die du später hinzufügst.
 
@@ -80,7 +108,7 @@ Auch beim Teilen bleibt alles verschlüsselt: jedes Konto mit Tresor hat ein eig
 - Wer noch keinen Tresor eingerichtet hat, kann noch nichts bekommen. Im Dialog steht dann **hat noch keinen Tresor eingerichtet**.
 - Kommt jemand später dazu (richtet seinen Tresor ein oder wird Mitglied der Gruppe von Konten), steht er auf **wartet auf den Besitzer**. Sobald du deinen Tresor das nächste Mal öffnest, erledigt dein Browser das im Hintergrund.
 
-**Entfernen** im Dialog nimmt jemandem den Zugriff. Bei Gruppen erneuert dein Browser danach den Schlüssel der Gruppe, damit ein alter Schlüssel nichts mehr nützt. Was die Person vorher sehen konnte, kennt sie aber womöglich noch: ändere wichtige Kennwörter, wenn du jemandem den Zugriff entziehst. Löschst du einen Eintrag oder eine Gruppe, verschwindet sie für alle.
+**Entfernen** im Dialog nimmt jemandem den Zugriff. Bei Gruppen erneuert dein Browser danach den Schlüssel der Gruppe, damit ein alter Schlüssel nichts mehr nützt. Was die Person vorher sehen konnte, kennt sie aber womöglich noch: ändere wichtige Kennwörter, wenn du jemandem den Zugriff entziehst. Löschst du einen Eintrag (samt Anhängen) oder eine leere Gruppe, verschwindet er für alle.
 
 ### Fingerabdruck
 
@@ -100,10 +128,10 @@ Aus einer Authenticator-App übernimmst du viele Konten auf einmal: exportiere s
 
 **Export** schreibt deine eigenen Einträge in eine Datei; mit dir geteilte Einträge anderer gehören nicht dazu.
 
-- **Verschlüsselt** ist der empfohlene Weg: die Datei ist mit einem eigenen Kennwort geschützt und lässt sich hier wieder importieren.
-- **Ohne Verschlüsselung (Bitwarden-JSON)** ist für den Umzug in ein anderes Programm gedacht. Darin stehen alle Kennwörter im Klartext; FerrumCloud fragt deshalb zweimal nach.
+- **Verschlüsselt** ist der empfohlene Weg: die Datei ist mit einem eigenen Kennwort geschützt, enthält auch die Anhänge und lässt sich hier wieder importieren.
+- **Ohne Verschlüsselung (Bitwarden-JSON)** ist für den Umzug in ein anderes Programm gedacht. Darin stehen alle Kennwörter im Klartext; FerrumCloud fragt deshalb zweimal nach. Anhänge kann dieses Format nicht tragen, sie fehlen darin (die Seite weist darauf hin). Auch beim Import aus Bitwarden kommen keine Anhänge mit, dort sind es eigene Dateien.
 
-Für Neugierige das Format der verschlüsselten Datei: ein JSON-Objekt mit `format` (`ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 mit SHA-256, `iterations` und `salt` in Base64url), `cipher` (AES-256-GCM), `aad`, `iv` und `data` (beide Base64url). Entschlüsselt ergibt `data` ein JSON mit `items`, je Eintrag `type` und `entry`.
+Für Neugierige das Format der verschlüsselten Datei: ein JSON-Objekt mit `format` (`ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 mit SHA-256, `iterations` und `salt` in Base64url), `cipher` (AES-256-GCM), `aad`, `iv` und `data` (beide Base64url). Entschlüsselt ergibt `data` ein JSON mit `items`, je Eintrag `type`, `entry` und gegebenenfalls `attachments` (je Anhang `name`, `type` und der Inhalt in `data` als Base64).
 
 ## Umzug auf einen neuen Server
 
@@ -113,10 +141,12 @@ Wird eine ältere Sicherung der Datenbank eingespielt, gilt der Stand dieser Sic
 
 ## Den Tresor löschen
 
-Hast du Kennwort und Wiederherstellungsschlüssel verloren, kommt niemand mehr an die Einträge, auch kein Administrator. Dann bleibt nur **Tresor löschen** (unter **Einstellungen**, im gesperrten Tresor über **Schlüssel verloren? Tresor löschen**): alle Einträge, Gruppen und Freigaben verschwinden endgültig, und du kannst neu beginnen.
+Hast du Kennwort und Wiederherstellungsschlüssel verloren, kommt niemand mehr an die Einträge, auch kein Administrator. Dann bleibt nur der Neuanfang, und den macht ein Administrator: in der Kontenverwaltung mit **Passwort-Tresor zurücksetzen** (siehe [Verwaltung](12-administration.html)). Alle Einträge samt Anhängen, Gruppen, Freigaben und Geräte zum Entsperren mit Fingerabdruck verschwinden endgültig; du bekommst einen Hinweis und richtest danach einen neuen Tresor ein. Selbst löschen kannst du deinen Tresor nicht, damit eine übernommene Sitzung ihn nicht mit einem Klick vernichten kann.
 
 ## Auf dem Handy
 
-Auf dem Handy wechseln Liste und Eintrag wie in Mail und Kontakten: ein Tipp öffnet den Eintrag, das Kreuz führt zurück zur Liste. Neue Einmalcodes nimmst du am bequemsten mit **Kamera** auf.
+Auf dem Handy wechseln Liste und Eintrag wie in Mail und Kontakten: ein Tipp öffnet den Eintrag, das Kreuz führt zurück zur Liste. Die Knöpfe zum schnellen Kopieren stehen rechts in jeder Zeile. Neue Einmalcodes nimmst du am bequemsten mit **Kamera** auf, Anhänge mit **Foto aufnehmen**.
+
+Hast du FerrumCloud als App installiert, öffnet langes Drücken auf das App-Symbol den Eintrag **Passwörter**, der direkt in den Tresor führt. Mit Fingerabdruck entsperrt ist er dann in Sekunden offen.
 
 ![Der Tresor auf dem Handy](images/phone-vault.png)

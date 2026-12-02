@@ -127,6 +127,9 @@ func MessageFor(lang, kind, title, body, link string) Message {
 		m.Title = pick("Recovery code used", "Wiederherstellungscode verwendet")
 		left, _ := strconv.Atoi(strings.TrimSpace(body))
 		m.Body = pick("Someone signed in to your account with a recovery code. Codes left: ", "Jemand hat sich mit einem Wiederherstellungscode angemeldet. Übrige Codes: ") + strconv.Itoa(left)
+	case "vault_reset":
+		m.Title = pick("Password vault reset", "Passwort-Tresor zurückgesetzt")
+		m.Body = pick("An administrator has deleted your password vault. You can set up a new one.", "Ein Administrator hat deinen Passwort-Tresor gelöscht. Du kannst einen neuen einrichten.")
 	case "calendar_reminder":
 		// body: Beginn als RFC 3339 oder, ganztägig, als JJJJ-MM-TT.
 		if t, err := time.Parse(time.RFC3339, strings.TrimSpace(body)); err == nil {

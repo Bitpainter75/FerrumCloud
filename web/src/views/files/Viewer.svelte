@@ -210,7 +210,7 @@
     <header>
       <div class="title">
         <strong>{file.name}</strong>
-        <span class="dim"><span>{formatBytes(file.size)}</span> <span>{formatDateTime(new Date(file.mtime * 1000).toISOString())}</span></span>
+        <span class="dim"><span>{formatBytes(file.size)}</span> {#if file.mtime}<span>{formatDateTime(file.mtime * 1000)}</span>{/if}</span>
       </div>
       {#if canEdit && (kind === 'markdown' || kind === 'text')}
         <button class="btn edit" data-write onclick={() => onedit?.(file)} title={t('editor.edit')}><Icon name="pen" /><span>{t('editor.edit')}</span></button>

@@ -31,6 +31,7 @@ var Kinds = []string{
 	"calendar_reminder", "calendar_birthday",
 	"diag_hang",
 	"recovery_code_used",
+	"vault_reset",
 }
 
 // keepPerUser begrenzt die gespeicherten Hinweise je Konto; ältere fallen weg.

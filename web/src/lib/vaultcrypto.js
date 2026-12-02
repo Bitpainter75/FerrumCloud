@@ -67,7 +67,11 @@ export const aad = {
 	groupName: (owner, id) => `fnx-vault|v1|group-name|${owner}|${id}`,
 	shareItem: (owner, id) => `fnx-vault|v1|share-item|${owner}|${id}`,
 	shareGroup: (owner, id, version) => `fnx-vault|v1|share-group|${owner}|${id}|${version}`,
-	export: () => 'fnx-vault|v1|export'
+	export: () => 'fnx-vault|v1|export',
+	passkey: (uid, credentialId) => `fnx-vault|v1|vault-key|${uid}|passkey|${credentialId}`,
+	attachmentKey: (owner, itemId, attId) => `fnx-vault|v1|attachment-key|${owner}|${itemId}|${attId}`,
+	attachmentMeta: (owner, attId) => `fnx-vault|v1|attachment-meta|${owner}|${attId}`,
+	attachment: (owner, attId) => `fnx-vault|v1|attachment|${owner}|${attId}`
 }
 
 async function aesKey(raw, usages = ['encrypt', 'decrypt']) {
@@ -353,4 +357,75 @@ export async function decryptExport(password, file) {
 	if (file?.format !== EXPORT_FORMAT || file.version !== 1) throw new Error('bad_format')
 	const key = await passwordKek(password, file.kdf)
 	return openJSON(key, `v1:${file.iv}:${file.data}`, aad.export())
+}
+
+// --- Entsperren mit Passkey (WebAuthn PRF) ---
+
+// PRF_INPUT: feste Eingabe der PRF-Erweiterung. Der Browser bildet daraus mit dem geheimen
+// Schlüssel des Passkeys 32 Byte, die nie das Gerät verlassen; der Server sieht sie nie.
+export const PRF_INPUT = enc.encode('fnx-vault|v1|passkey-prf-input')
+
+// passkeyKek leitet aus der PRF-Ausgabe (32 Byte) und dem Salz des Passkeys den Schlüssel ab, der
+// den Tresor-Schlüssel verpackt.
+export async function passkeyKek(prfOutput, prfSalt) {
+	const base = await subtle().importKey('raw', prfOutput, 'HKDF', false, ['deriveKey'])
+	return subtle().deriveKey(
+		{ name: 'HKDF', hash: 'SHA-256', salt: fromB64u(prfSalt), info: enc.encode('fnx-vault|v1|passkey') },
+		base,
+		{ name: 'AES-GCM', length: 256 },
+		false,
+		['encrypt', 'decrypt']
+	)
+}
+
+// wrapWithPasskey verpackt den Tresor-Schlüssel für einen Passkey, gebunden an Konto und
+// Kennung des Passkeys.
+export async function wrapWithPasskey(rawVaultKey, prfOutput, uid, credentialId) {
+	const prfSalt = b64u(randomBytes(32))
+	const kek = await passkeyKek(prfOutput, prfSalt)
+	return { prfSalt, wrap: await seal(kek, rawVaultKey, aad.passkey(uid, credentialId)) }
+}
+
+export async function unwrapWithPasskey(prfOutput, prfSalt, wrap, uid, credentialId) {
+	const kek = await passkeyKek(prfOutput, prfSalt)
+	return open(kek, wrap, aad.passkey(uid, credentialId))
+}
+
+// --- Anhänge ---
+//
+// Je Anhang ein eigener Schlüssel (AES-256-GCM), verpackt mit dem Schlüssel des Eintrags: Teilen
+// und das Erneuern eines Gruppenschlüssels berühren die Dateien nie. Angaben (Name, Typ, Größe)
+// verschlüsselt in meta. Der Inhalt geht als IV (12 Byte) und Geheimtext an den Server.
+
+// encryptAttachment liefert {keyWrap, meta, body}; bytes ist der Inhalt als Uint8Array.
+export async function encryptAttachment(itemKey, owner, itemId, attId, bytes, info) {
+	const key = newRawKey()
+	try {
+		const keyWrap = await seal(itemKey, key, aad.attachmentKey(owner, itemId, attId))
+		const meta = await sealJSON(key, { name: info.name || '', type: info.type || '', size: bytes.length }, aad.attachmentMeta(owner, attId))
+		const k = await aesKey(key)
+		const iv = randomBytes(12)
+		const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad.attachment(owner, attId)) }, k, bytes))
+		const body = new Uint8Array(12 + ct.length)
+		body.set(iv)
+		body.set(ct, 12)
+		return { keyWrap, meta, body }
+	} finally {
+		key.fill(0)
+	}
+}
+
+export async function attachmentKey(itemKey, owner, itemId, attId, keyWrap) {
+	return open(itemKey, keyWrap, aad.attachmentKey(owner, itemId, attId))
+}
+
+export async function decryptAttachmentMeta(key, owner, attId, meta) {
+	return openJSON(key, meta, aad.attachmentMeta(owner, attId))
+}
+
+export async function decryptAttachment(key, owner, attId, body) {
+	const b = body instanceof Uint8Array ? body : new Uint8Array(body)
+	const k = key instanceof Uint8Array ? await aesKey(key) : key
+	const pt = await subtle().decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: enc.encode(aad.attachment(owner, attId)) }, k, b.subarray(12))
+	return new Uint8Array(pt)
 }

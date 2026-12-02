@@ -69,7 +69,7 @@
     error = ''
     try {
       const data = await decryptExport(exportPw, encrypted)
-      parsed = { format: 'ferrumcloud', items: (data.items || []).map((x) => ({ type: x.type === 'note' ? 'note' : 'login', entry: normalizeEntry(x.entry, x.type === 'note' ? 'note' : 'login') })) }
+      parsed = { format: 'ferrumcloud', items: (data.items || []).map((x) => ({ type: x.type === 'note' ? 'note' : 'login', entry: normalizeEntry(x.entry, x.type === 'note' ? 'note' : 'login'), attachments: Array.isArray(x.attachments) ? x.attachments.filter((a) => a && typeof a.data === 'string') : [] })) }
       encrypted = null
       exportPw = ''
     } catch {
@@ -166,6 +166,7 @@
         {/each}
         {#if parsed.items.length > 8}<li class="dim">{t('vault.importMore', { n: parsed.items.length - 8 })}</li>{/if}
       </ul>
+      {#if parsed.items.some((x) => x.totpConverted)}<p class="dim small">{t('vault.importTotpConverted', { n: parsed.items.filter((x) => x.totpConverted).length })}</p>{/if}
       <label>{t('vault.importInto')}
         <select bind:value={groupId}>
           <option value="">{t('vault.noGroup')}</option>

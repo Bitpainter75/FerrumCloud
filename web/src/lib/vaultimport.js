@@ -4,18 +4,23 @@
 import { normalizeEntry, normalizeTags } from './vault.js'
 import { parseOtpauth, totpFromInput, buildOtpauth } from './totp.js'
 
-// totpOf liest ein TOTP-Feld (Geheimnis oder otpauth-Adresse); Unbrauchbares bleibt als Feld.
+// totpOf liest ein TOTP-Feld (Geheimnis oder otpauth-Adresse); ein Geheimnis, das kein Base32 ist,
+// gilt als Hex oder Text und wird umgewandelt; Unbrauchbares bleibt als Feld.
 function totpOf(text) {
 	const s = String(text || '').trim()
 	if (!s) return null
 	return /^otpauth:/i.test(s) ? parseOtpauth(s) : totpFromInput(s)
 }
 
+// login baut einen Eintrag. Ein Schlüssel, der kein Base32 ist (Hex oder einfacher Text), wird
+// umgewandelt; totpConverted zählt das für die Zusammenfassung des Imports.
 function login(fields, extra = {}) {
 	const t = totpOf(fields.totp)
 	const e = normalizeEntry({ ...fields, totp: t }, 'login')
 	if (fields.totp && !t) e.fields.push({ name: 'TOTP', value: String(fields.totp), hidden: true })
-	return { type: 'login', entry: { ...e, ...extra } }
+	const out = { type: 'login', entry: { ...e, ...extra } }
+	if (t?.converted) out.totpConverted = true
+	return out
 }
 
 // --- Bitwarden JSON ---

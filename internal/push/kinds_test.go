@@ -32,6 +32,7 @@ var kindSamples = map[string][2]string{
 	"calendar_birthday":    {"Anna", "birthday|2026-12-02|40"},
 	"diag_hang":            {"", "database"},
 	"recovery_code_used":   {"", "7"},
+	"vault_reset":          {"", ""},
 }
 
 // Jede bekannte Art hat einen eigenen Satz in beiden Sprachen; eine Art ohne Fall in
@@ -56,7 +57,7 @@ func TestEveryKindHasPushText(t *testing.T) {
 
 // Alle Arten, die der Quelltext anlegt, stehen in notify.Kinds.
 func TestKindsCoverSource(t *testing.T) {
-	calls := regexp.MustCompile(`(?:notifier\.Create|Notify\.Create|notifyAdmins|m\.notify)\([^"\n]*"([a-z_]+)"`)
+	calls := regexp.MustCompile(`(?:m\.notifier\.Create|notifier\.Create|Notify\.Create|notifyAdmins|m\.notify)\([^"\n]*"([a-z_]+)"`)
 	assigns := regexp.MustCompile(`\bkind\s*:?=\s*"([a-z]+_[a-z_]+)"`)
 	found := map[string]bool{}
 	for _, root := range []string{"../../internal", "../../cmd"} {

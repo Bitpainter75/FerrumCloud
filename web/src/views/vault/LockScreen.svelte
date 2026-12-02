@@ -2,19 +2,21 @@
   // Tresor einrichten oder entsperren. Einrichten: Anmeldekennwort eingeben (der Server prüft
   // es), dann den Wiederherstellungsschlüssel sichern. Entsperren: Anmeldekennwort, wahlweise mit
   // Code des zweiten Faktors; alternativ mit dem Wiederherstellungsschlüssel (danach wird mit dem
-  // aktuellen Kennwort neu verpackt). Ein falsches Kennwort fällt im Browser auf.
+  // aktuellen Kennwort neu verpackt) oder mit Fingerabdruck bzw. Gesicht über einen Passkey dieses
+  // Geräts (vorn, wenn einer eingerichtet ist). Ein falsches Kennwort fällt im Browser auf. Den
+  // Tresor löschen (Neuanfang) kann nur ein Administrator.
   import Icon from '../Icon.svelte'
   import RecoveryKeyBox from './RecoveryKeyBox.svelte'
   import { t, errorText } from '../../lib/i18n.js'
-  import { vault, setupVault, unlockWithPassword, unlockWithRecovery, resetVault } from '../../lib/vaultstore.svelte.js'
-  import { askConfirm } from '../../lib/ask.svelte.js'
+  import { onMount } from 'svelte'
+  import { vault, setupVault, unlockWithPassword, unlockWithRecovery, unlockWithPasskey, loadPasskeys, passkeysHere } from '../../lib/vaultstore.svelte.js'
 
   let { me, recoveryText = $bindable(''), ondone } = $props()
 
   let password = $state('')
   let code = $state('')
   let recovery = $state('')
-  let mode = $state('password') // password, recovery, reset
+  let mode = $state('password') // password, recovery, admin
   let busy = $state(false)
   let error = $state('')
 
@@ -25,12 +27,40 @@
     if (st.passwordStale && mode === 'password') mode = 'recovery'
   })
 
+  let pk = $derived(vault.passkeys && vault.state ? passkeysHere(vault.state.userId) : { here: [], local: [] })
+
+  onMount(() => {
+    if (vault.status === 'locked') loadPasskeys().catch(() => {})
+  })
+
+  $effect(() => {
+    if (vault.status === 'locked' && vault.state?.exists) loadPasskeys().catch(() => {})
+  })
+
+  async function passkeyUnlock(allow) {
+    busy = true
+    error = ''
+    try {
+      await unlockWithPasskey(allow, st.passwordStale ? password : '')
+      password = ''
+      ondone?.()
+    } catch (err) {
+      error = vaultError(err)
+    } finally {
+      busy = false
+    }
+  }
+
   function vaultError(err) {
     const c = err?.code || err?.message
     if (c === 'wrong_password') return t('vault.wrongPassword')
     if (c === 'wrong_recovery' || c === 'bad_recovery_key') return t('vault.wrongRecovery')
     if (c === 'password_stale') return t('vault.passwordStale')
     if (c === 'invalid_password') return t('error.invalid_password')
+    if (c === 'passkey_cancelled') return t('vault.passkeyCancelled')
+    if (c === 'passkey_no_prf' || c === 'passkey_unsupported') return t('vault.passkeyNoPrf')
+    if (c === 'passkey_wrap_failed') return t('vault.passkeyWrapFailed')
+    if (c === 'invalid_passkey' || c === 'passkey_unknown') return t('vault.passkeyInvalid')
     return errorText(err)
   }
 
@@ -67,21 +97,6 @@
     }
   }
 
-  async function reset(e) {
-    e.preventDefault()
-    if (!(await askConfirm(t('vault.resetConfirm'), { danger: true, okLabel: t('vault.resetOk') }))) return
-    busy = true
-    error = ''
-    try {
-      await resetVault(password)
-      password = ''
-      mode = 'password'
-    } catch (err) {
-      error = vaultError(err)
-    } finally {
-      busy = false
-    }
-  }
 </script>
 
 <div class="lock card">
@@ -116,17 +131,15 @@
     <Icon name="lock" size={40} />
     <h2>{t('vault.lockedTitle')}</h2>
     {#if st.passwordStale}<p class="note">{t('vault.passwordStale')}</p>{/if}
-    {#if mode === 'reset'}
-      <p>{t('vault.resetIntro')}</p>
-      <form onsubmit={reset}>
-        <label>{t('vault.loginPassword')}<input type="password" bind:value={password} autocomplete="current-password" required /></label>
-        {#if error}<p class="error">{error}</p>{/if}
-        <div class="page-actions">
-          <button type="button" onclick={() => (mode = 'recovery')}>{t('vault.cancel')}</button>
-          <button class="danger" disabled={busy || !password}>{t('vault.resetOk')}</button>
-        </div>
-      </form>
+    {#if mode === 'admin'}
+      <p>{t('vault.resetAdminHint')}</p>
+      <div class="links"><button class="plain" onclick={() => (mode = 'recovery')}>{t('vault.cancel')}</button></div>
     {:else}
+      {#if pk.local.length}
+        <button class="accent passkey-btn" disabled={busy} onclick={() => passkeyUnlock(pk.local)}><Icon name="fingerprint" size={20} /> {t('vault.passkeyUnlock')}</button>
+        {#if st.passwordStale}<p class="dim small">{t('vault.passkeyStaleHint')}</p>{/if}
+        <div class="or dim"><span>{t('vault.or')}</span></div>
+      {/if}
       <p class="dim">{mode === 'recovery' ? t('vault.unlockRecoveryIntro') : t('vault.unlockIntro')}</p>
       <form onsubmit={unlock}>
         {#if mode === 'recovery'}
@@ -147,9 +160,12 @@
       <div class="links">
         {#if mode === 'recovery'}
           {#if !st.passwordStale}<button class="plain" onclick={() => { mode = 'password'; error = '' }}>{t('vault.usePassword')}</button>{/if}
-          <button class="plain dim" onclick={() => { mode = 'reset'; error = '' }}>{t('vault.resetLink')}</button>
+          <button class="plain dim" onclick={() => { mode = 'admin'; error = '' }}>{t('vault.resetLink')}</button>
         {:else}
           <button class="plain" onclick={() => { mode = 'recovery'; error = '' }}>{t('vault.useRecovery')}</button>
+        {/if}
+        {#if !pk.local.length && pk.here.length}
+          <button class="plain" disabled={busy} onclick={() => passkeyUnlock([])}><Icon name="fingerprint" size={14} /> {t('vault.passkeyUnlockOther')}</button>
         {/if}
       </div>
     {/if}
@@ -206,10 +222,32 @@
     font-family: var(--font-mono);
   }
 
-  button.danger {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: #fff;
+  .passkey-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    font-size: 1rem;
+  }
+
+  .or {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+  }
+
+  .or::before,
+  .or::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--border);
+  }
+
+  .small {
+    margin: 0;
+    font-size: 0.85rem;
   }
 
   .plain {

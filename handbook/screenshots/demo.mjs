@@ -340,6 +340,7 @@ Band: 2,4 und 5 GHz
         { title: 'Videodienst', username: 'familie@example.org', password: 'Kino-Abend-Popcorn-3', urls: ['https://video.example.com'], tags: [] },
         { title: 'Musikdienst', username: 'familie@example.org', password: 'Takt-Melodie-Chor-9', urls: ['https://musik.example.com'], tags: [] },
       ],
+      attachments: [{ name: 'Ersatzcodes-Onlinebanking.txt', text: 'Ersatzcodes (Beispiel)\n1111-2222\n3333-4444\n' }],
       fromBen: { title: 'Paketstation', username: 'ben.beispiel', password: 'Paket-Kiste-Tor-21', urls: ['https://paket.example.org'], tags: [], notes: 'Abholcode kommt per Mail.' },
     },
     overview: {
@@ -690,6 +691,7 @@ Band: 2.4 and 5 GHz
         { title: 'Family mail account', username: 'family@example.org', password: 'Letter-Dove-Garden-15', urls: ['https://mail.example.org'], tags: ['Household'], totp: { secret: 'MFRGGZDFMZTWQ2LK', algorithm: 'SHA1', digits: 6, period: 30 } },
       ],
       note: { title: 'Guest Wi-Fi', notes: 'Network: Example-Guest\nPassword: Sun-Cloud-Rain-7', tags: ['Household'] },
+      attachments: [{ name: 'Backup-codes-online-banking.txt', text: 'Backup codes (example)\n1111-2222\n3333-4444\n' }],
       groupLogins: [
         { title: 'Video service', username: 'family@example.org', password: 'Movie-Night-Popcorn-3', urls: ['https://video.example.com'], tags: [] },
         { title: 'Music service', username: 'family@example.org', password: 'Beat-Melody-Choir-9', urls: ['https://music.example.com'], tags: [] },

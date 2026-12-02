@@ -1583,4 +1583,39 @@ BEGIN
 	DELETE FROM vault_shares WHERE kind = 'group' AND target_id = OLD.id;
 END;
 `,
+	// 42: Passwort-Tresor, Entsperren mit Passkey und Anhänge. vault_passkeys: je Gerät ein
+	// Passkey mit der PRF-Erweiterung; der Browser leitet aus deren Ausgabe einen Schlüssel ab und
+	// verpackt damit den Tresor-Schlüssel (wrap). Der Server hält Kennung, öffentlichen Schlüssel
+	// (COSE), RP-ID und Zähler, um die Anmeldung zu prüfen, bevor er wrap herausgibt. Hängt am
+	// Tresor: "Tresor löschen" und Konto löschen entfernen die Passkeys mit.
+	// vault_attachments: verschlüsselte Dateien zu Einträgen; der Inhalt liegt als Datei unter
+	// data/vault/<Konto>/<Nummer>, hier nur Schlüssel (mit dem Eintragsschlüssel verpackt),
+	// verschlüsselte Angaben (Name, Typ, Größe) und die Länge des Geheimtexts.
+	`
+CREATE TABLE vault_passkeys (
+	id            INTEGER PRIMARY KEY,
+	user_id       INTEGER NOT NULL REFERENCES vault_keys(user_id) ON DELETE CASCADE,
+	credential_id TEXT    NOT NULL UNIQUE,
+	public_key    BLOB    NOT NULL,
+	rp_id         TEXT    NOT NULL,
+	sign_count    INTEGER NOT NULL DEFAULT 0,
+	prf_salt      TEXT    NOT NULL,
+	wrap          TEXT    NOT NULL,
+	label         TEXT    NOT NULL,
+	created_at    INTEGER NOT NULL,
+	last_used_at  INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX vault_passkeys_user ON vault_passkeys(user_id);
+CREATE TABLE vault_attachments (
+	id         TEXT    PRIMARY KEY,
+	item_id    TEXT    NOT NULL REFERENCES vault_items(id) ON DELETE CASCADE,
+	owner_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	size       INTEGER NOT NULL,
+	key_wrap   TEXT    NOT NULL,
+	meta       TEXT    NOT NULL,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX vault_attachments_item ON vault_attachments(item_id);
+CREATE INDEX vault_attachments_owner ON vault_attachments(owner_id);
+`,
 }

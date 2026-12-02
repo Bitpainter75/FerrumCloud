@@ -3,6 +3,8 @@
   // Werkzeuge (Generator, Import, Export, Einstellungen als eigene Seiten), in der Mitte die
   // Liste (Titel, Benutzername, Einmalcode), rechts der gewählte Eintrag. Auf dem Handy wechseln
   // Liste und Eintrag. Ver- und entschlüsselt wird nur im Browser (lib/vaultstore.svelte.js).
+  // In der Liste kopieren kleine Knöpfe (und die Tasten u, p, c) Benutzername, Kennwort und Code,
+  // ohne den Eintrag zu öffnen; Rechtsklick bzw. langes Drücken öffnet ein Kontextmenü.
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
@@ -14,6 +16,7 @@
   import ItemDialog from '../vault/ItemDialog.svelte'
   import ShareDialog from '../vault/ShareDialog.svelte'
   import TotpCode from '../vault/TotpCode.svelte'
+  import ContextMenu from '../files/ContextMenu.svelte'
   import GeneratorPanel from '../vault/GeneratorPanel.svelte'
   import ImportPage from '../vault/ImportPage.svelte'
   import ExportPage from '../vault/ExportPage.svelte'
@@ -24,7 +27,9 @@
   import { listnav } from '../../lib/listnav.js'
   import { panelStyle } from '../../lib/panels.svelte.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
-  import { matches, sortItems, allTags, counts, initial, CATEGORIES } from '../../lib/vault.js'
+  import { matches, sortItems, allTags, counts, initial, CATEGORIES, quickCopyKey } from '../../lib/vault.js'
+  import { isEditable } from '../../lib/listnav.js'
+  import { totpCode } from '../../lib/totp.js'
   import { vaultPath, vaultTools, vaultPage } from '../../lib/vaultnav.js'
   import {
     vault,
@@ -35,7 +40,10 @@
     moveItem,
     createGroup,
     renameGroup,
-    deleteGroup
+    deleteGroup,
+    duplicateItem,
+    copySecret,
+    CLIPBOARD_SECONDS
   } from '../../lib/vaultstore.svelte.js'
 
   let { me, onLogout, rest = '' } = $props()
@@ -50,6 +58,9 @@
   let sharing = $state(null) // {kind, targetId, name}
   let recoveryText = $state('')
   let error = $state('')
+  let notice = $state('')
+  let noticeTimer
+  let ctx = $state(null) // Kontextmenü {x, y, item}
 
   let unlocked = $derived(vault.status === 'unlocked' && !recoveryText)
   let all = $derived([...vault.items, ...vault.shared.items])
@@ -125,6 +136,7 @@
   }
 
   async function removeGroup(g) {
+    if (vault.items.some((i) => i.groupId === g.id)) return
     if (!(await askConfirm(t('vault.groupDeleteConfirm', { name: g.name }), { danger: true }))) return
     try {
       await deleteGroup(g.id)
@@ -167,9 +179,86 @@
     navigate(vaultPath(id))
   }
 
+  let ownGroupCount = $derived(ownGroup ? vault.items.filter((i) => i.groupId === ownGroup.id).length : 0)
+  // Löschen geht nur bei leerer Gruppe (Patrick, 2026-12-02); sonst sagt der Eintrag, warum nicht.
   let groupMenu = $derived(ownGroup ? [
     { icon: 'edit', label: t('vault.groupRename'), action: () => rename(ownGroup) },
-    { icon: 'trash', label: t('vault.groupDelete'), danger: true, action: () => removeGroup(ownGroup) }
+    { icon: 'trash', label: t('vault.groupDelete'), danger: !ownGroupCount, disabled: ownGroupCount > 0,
+      hint: ownGroupCount ? t('vault.groupNotEmpty', { n: ownGroupCount }) : '', action: () => removeGroup(ownGroup) }
+  ] : [])
+
+  // --- Schnell kopieren ---
+
+  function say(text) {
+    notice = text
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => (notice = ''), 4000)
+  }
+
+  const copyLabel = { username: 'vault.fieldUsername', password: 'vault.fieldPassword', totp: 'vault.totpCode' }
+
+  function canCopy(it, what) {
+    if (it.type !== 'login' || it.broken) return false
+    if (what === 'totp') return !!it.entry.totp?.secret
+    return !!it.entry[what]
+  }
+
+  async function quickCopy(it, what) {
+    if (!canCopy(it, what)) return
+    try {
+      const value = what === 'totp' ? (await totpCode(it.entry.totp)).code : it.entry[what]
+      await copySecret(value)
+      say(t('vault.copiedWhat', { what: t(copyLabel[what]), n: CLIPBOARD_SECONDS }))
+    } catch {
+      say(t('vault.copyFailed'))
+    }
+  }
+
+  // Tasten u, p, c in der Liste: für die gewählte bzw. die Zeile mit dem Fokus.
+  function listKey(e) {
+    if (isEditable(e.target)) return
+    const what = quickCopyKey(e)
+    if (!what) return
+    const id = e.target.closest?.('[data-id]')?.dataset.id || selectedId
+    const it = list.find((x) => x.id === id)
+    if (!it) return
+    e.preventDefault()
+    quickCopy(it, what)
+  }
+
+  // --- Kopie eines Eintrags ---
+
+  async function duplicate(it) {
+    try {
+      say(t('vault.duplicating'))
+      const copy = await duplicateItem(it, t('vault.copySuffix'))
+      if (!it.own) pick({ cat: 'all' })
+      selectedId = copy.id
+      editing = { item: copy }
+      say(t('vault.duplicated'))
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function rowMenu(e, it) {
+    e.preventDefault()
+    selectedId = it.id
+    ctx = { x: e.clientX || null, y: e.clientY || null, item: it }
+  }
+
+  let ctxItems = $derived(ctx ? [
+    ...(canCopy(ctx.item, 'username') ? [{ icon: 'copy-user', label: t('vault.copyUsername'), action: () => quickCopy(ctx.item, 'username') }] : []),
+    ...(canCopy(ctx.item, 'password') ? [{ icon: 'password', label: t('vault.copyPassword'), action: () => quickCopy(ctx.item, 'password') }] : []),
+    ...(canCopy(ctx.item, 'totp') ? [{ icon: 'copy-code', label: t('vault.copyCode'), action: () => quickCopy(ctx.item, 'totp') }] : []),
+    { divider: true },
+    ...(ctx.item.own
+      ? [
+          { icon: 'edit', label: t('vault.edit'), action: () => (editing = { item: ctx.item }) },
+          { icon: 'copy', label: t('vault.duplicate'), action: () => duplicate(ctx.item) },
+          { icon: 'trash', label: t('vault.delete'), danger: true, action: () => remove(ctx.item) }
+        ]
+      : ctx.item.broken ? [] : [{ icon: 'copy', label: t('vault.copyToMine'), action: () => duplicate(ctx.item) }])
   ] : [])
 
   function sharedOf(kind, id) {
@@ -283,18 +372,29 @@
             {#if !q && !filter.owner && !filter.sharedGroup}<button class="accent" onclick={() => (editing = { type: 'login' })}>{t('vault.newLogin')}</button>{/if}
           </div>
         {:else}
-          <div class="scroll" use:listnav={{}}>
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="scroll" use:listnav={{}} onkeydown={listKey}>
             {#each list as it (it.id)}
-              <button class="row" class:on={selectedId === it.id} data-nav onclick={() => (selectedId = it.id)}>
-                <span class="avatar" class:shared={!it.own}>{initial(it)}</span>
-                <span class="meta">
-                  <strong>{it.entry.title || t('vault.untitled')}{#if it.entry.favorite}<span class="fav"><Icon name="star-fill" size={12} /></span>{/if}</strong>
-                  <span class="dim">{#if !it.own}<Icon name="eye" size={12} /> {it.ownerName}{it.entry.username ? ' · ' : ''}{/if}{it.type === 'note' ? t('vault.note') : it.entry.username}</span>
-                </span>
-                {#if it.entry.totp?.secret}<TotpCode totp={it.entry.totp} compact />{/if}
-              </button>
+              <div class="row-wrap" class:on={selectedId === it.id} data-id={it.id} oncontextmenu={(e) => rowMenu(e, it)}>
+                <button class="row" data-nav data-id={it.id} onclick={() => (selectedId = it.id)} title={it.type === 'login' ? t('vault.quickKeys') : undefined}>
+                  <span class="avatar" class:shared={!it.own}>{initial(it)}</span>
+                  <span class="meta">
+                    <strong>{it.entry.title || t('vault.untitled')}{#if it.entry.favorite}<span class="fav"><Icon name="star-fill" size={12} /></span>{/if}{#if (vault.attachments[it.id] || []).length}<span class="clip"><Icon name="paperclip" size={12} /></span>{/if}</strong>
+                    <span class="dim">{#if !it.own}<Icon name="eye" size={12} /> {it.ownerName}{it.entry.username ? ' · ' : ''}{/if}{it.type === 'note' ? t('vault.note') : it.entry.username}</span>
+                  </span>
+                  {#if it.entry.totp?.secret}<span class="code"><TotpCode totp={it.entry.totp} compact /></span>{/if}
+                </button>
+                {#if it.type === 'login' && !it.broken}
+                  <span class="quick">
+                    {#if canCopy(it, 'username')}<button class="qbtn" tabindex="-1" onclick={() => quickCopy(it, 'username')} title={t('vault.copyUsername') + ' (u)'} aria-label={t('vault.copyUsername')}><Icon name="copy-user" size={16} /></button>{/if}
+                    {#if canCopy(it, 'password')}<button class="qbtn" tabindex="-1" onclick={() => quickCopy(it, 'password')} title={t('vault.copyPassword') + ' (p)'} aria-label={t('vault.copyPassword')}><Icon name="password" size={16} /></button>{/if}
+                    {#if canCopy(it, 'totp')}<button class="qbtn" tabindex="-1" onclick={() => quickCopy(it, 'totp')} title={t('vault.copyCode') + ' (c)'} aria-label={t('vault.copyCode')}><Icon name="copy-code" size={16} /></button>{/if}
+                  </span>
+                {/if}
+              </div>
             {/each}
           </div>
+          {#if notice}<p class="list-notice" role="status">{notice}</p>{/if}
         {/if}
         <Resizer name="vault-list" side="left" label={t('panel.resize')} />
       </section>
@@ -307,6 +407,7 @@
             ondelete={() => remove(selected)}
             onshare={() => (sharing = { kind: 'item', targetId: selected.id, name: selected.entry.title })}
             onmove={(gid) => move(selected, gid)}
+            onduplicate={() => duplicate(selected)}
             onclose={() => (selectedId = '')}
           />
         {:else}
@@ -328,6 +429,10 @@
     onsaved={(it) => { editing = null; selectedId = it.id }}
     onclose={() => (editing = null)}
   />
+{/if}
+
+{#if ctx}
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.item.entry.title || t('vault.untitled')} items={ctxItems} onclose={() => (ctx = null)} />
 {/if}
 
 {#if sharing}
@@ -448,11 +553,18 @@
     padding: 4px 0 12px;
   }
 
-  .row {
+  .row-wrap {
+    position: relative;
     display: flex;
     align-items: center;
+  }
+
+  .row {
+    display: flex;
+    flex: 1;
+    align-items: center;
     gap: 10px;
-    width: 100%;
+    min-width: 0;
     padding: 8px 14px;
     border: none;
     border-radius: 0;
@@ -461,12 +573,97 @@
     text-align: left;
   }
 
-  .row:hover {
+  .row-wrap:hover {
     background: var(--surface-2);
   }
 
-  .row.on {
+  .row-wrap.on {
     background: var(--accent-soft);
+  }
+
+  /* Schnell kopieren: am Rechner beim Darüberfahren bzw. mit Fokus in der Zeile über dem Code
+     eingeblendet, auf dem Handy immer als kleine Knöpfe rechts. */
+  .quick {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: none;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+    transform: translateY(-50%);
+  }
+
+  .row-wrap:hover .quick,
+  .row-wrap:focus-within .quick,
+  .row-wrap.on .quick {
+    display: inline-flex;
+  }
+
+  .qbtn {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .qbtn:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .meta .clip {
+    display: inline-flex;
+    margin-left: 6px;
+    color: var(--text-dim);
+    vertical-align: -1px;
+  }
+
+  .list-notice {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    left: 12px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+
+  @media (pointer: coarse) {
+    .quick {
+      position: static;
+      display: inline-flex;
+      margin-right: 6px;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .qbtn {
+      width: 34px;
+      height: 34px;
+    }
+
+    .row {
+      padding-right: 6px;
+    }
+
+    .row .code {
+      display: none;
+    }
   }
 
   .avatar {
@@ -534,7 +731,8 @@
     }
 
     .list {
-      position: static;
+      position: relative;
+      top: auto;
       max-height: none;
     }
 

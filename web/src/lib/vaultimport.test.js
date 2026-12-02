@@ -62,3 +62,20 @@ describe('vaultimport', () => {
 		expect(parseImport(JSON.stringify(bw)).format).toBe('bitwarden-json')
 	})
 })
+
+describe('totp keys that are not base32', () => {
+	it('converts plain text and hex keys on import and marks them', () => {
+		const json = JSON.stringify({ encrypted: false, items: [
+			{ type: 1, name: 'A', login: { username: 'a', password: 'p', totp: 'mein geheimer schlüssel!' } },
+			{ type: 1, name: 'B', login: { username: 'b', password: 'p', totp: '0x3132333435363738393031323334353637383930' } },
+			{ type: 1, name: 'C', login: { username: 'c', password: 'p', totp: 'JBSWY3DPEHPK3PXP' } }
+		] })
+		const items = parseBitwardenJson(json)
+		expect(items.map((x) => !!x.totpConverted)).toEqual([true, true, false])
+		expect(items[0].entry.totp.secret).toMatch(/^[A-Z2-7]+$/)
+		expect(items[0].entry.fields).toEqual([])
+		const csv = 'folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\r\n,,login,D,,,0,,d,p,mein text 1\r\n'
+		const res = parseCsvImport(csv)
+		expect(res.items[0].totpConverted).toBe(true)
+	})
+})

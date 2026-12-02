@@ -30,10 +30,18 @@ type Module struct {
 	// vaultUsers nennt die Konten mit Passwort-Tresor (Wert: Verpackung mit dem Kennwort gilt
 	// noch); die Oberfläche warnt damit vor dem Setzen eines Kennworts.
 	vaultUsers func(context.Context) (map[int64]bool, error)
+	// vaultReset löscht den Tresor eines Kontos samt allem, was dazu gehört.
+	vaultReset func(context.Context, int64) (bool, error)
 }
 
 // SetVaultUsers verbindet das Modul mit dem Passwort-Tresor.
 func (m *Module) SetVaultUsers(f func(context.Context) (map[int64]bool, error)) { m.vaultUsers = f }
+
+// SetVaultReset verbindet das Zurücksetzen des Passwort-Tresors eines Kontos (Neuanfang,
+// nur durch Administratoren). Liefert false, wenn es keinen Tresor gab.
+func (m *Module) SetVaultReset(f func(ctx context.Context, userID int64) (bool, error)) {
+	m.vaultReset = f
+}
 
 // UserFiles ist der Teil der Ablage, der beim Löschen eines Kontos dessen persönlichen Ordner
 // behält oder löscht. deleteUser löscht das Konto selbst.
@@ -104,6 +112,7 @@ func (m *Module) Routes() http.Handler {
 	handle("POST /users/{id}/password", m.setPassword)
 	handle("POST /users/{id}/admin", m.setAdmin)
 	handle("POST /users/{id}/totp-reset", m.resetTOTP)
+	handle("POST /users/{id}/vault-reset", m.resetVault)
 	handle("GET /groups", m.listGroups)
 	handle("POST /groups", m.createGroup)
 	handle("DELETE /groups/{id}", m.deleteGroup)
@@ -262,6 +271,52 @@ func (m *Module) resetTOTP(w http.ResponseWriter, r *http.Request) {
 		m.userError(w, "reset totp", err)
 		return
 	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// resetVault löscht den Passwort-Tresor eines anderen Kontos unwiderruflich (alle Einträge,
+// Anhänge, Gruppen, Freigaben, Passkeys). Zur Bestätigung muss der Benutzername mitkommen. Der
+// eigene Tresor nicht: ein Administrator, der Kennwort und Wiederherstellungsschlüssel verloren
+// hat, bittet einen anderen Administrator (oder nutzt reset-access und dann ein anderes Konto).
+func (m *Module) resetVault(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if m.vaultReset == nil {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if isSelf(r, id) {
+		writeError(w, http.StatusConflict, "cannot_change_self")
+		return
+	}
+	var req struct {
+		Confirm string `json:"confirm"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	u, err := m.users.ByID(r.Context(), id)
+	if err != nil {
+		m.userError(w, "vault reset", err)
+		return
+	}
+	if req.Confirm != u.Username {
+		writeError(w, http.StatusBadRequest, "confirm_mismatch")
+		return
+	}
+	done, err := m.vaultReset(r.Context(), id)
+	if err != nil {
+		m.internal(w, "vault reset", err)
+		return
+	}
+	if !done {
+		writeError(w, http.StatusNotFound, "vault_missing")
+		return
+	}
+	admin, _ := auth.UserFrom(r.Context())
+	m.log.Info("vault reset by administrator", "user", id, "admin", admin.ID)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

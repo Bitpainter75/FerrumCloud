@@ -189,3 +189,13 @@ Die Funktionstasten wirken nur ohne <kbd>Strg</kbd> und <kbd>Alt</kbd>; mit ihne
 | <kbd>Esc</kbd> | Rechnung leeren | Taschenrechner |
 | <kbd>Strg</kbd>+<kbd>S</kbd> | Sofort speichern | Notizzettel |
 | <kbd>Esc</kbd> | Bearbeiten beenden | Notizzettel |
+
+## Passwörter
+
+| Taste | Wirkung |
+|---|---|
+| <kbd>/</kbd> | In das Suchfeld springen |
+| <kbd>Pfeil hoch</kbd>, <kbd>Pfeil runter</kbd> | Durch die Liste gehen |
+| <kbd>U</kbd> | Benutzername des gewählten Eintrags kopieren |
+| <kbd>P</kbd> | Kennwort des gewählten Eintrags kopieren |
+| <kbd>C</kbd> | Einmalcode des gewählten Eintrags kopieren |

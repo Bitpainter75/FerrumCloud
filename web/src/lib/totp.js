@@ -140,13 +140,55 @@ export function buildOtpauth(t, issuer = '', account = '') {
 	return `otpauth://totp/${label}?${p}`
 }
 
-// totpFromInput nimmt ein Geheimnis oder eine otpauth-Adresse; null bei Unsinn.
-export function totpFromInput(text, defaults = {}) {
+// Schlüssel als Text: Dienste nennen ihn meist in Base32, manche aber als Hex oder als einfache
+// Zeichenkette. Gespeichert wird immer Base32 der rohen Bytes, damit Codes, Export, Teilen und
+// Import gleich bleiben.
+export const SECRET_FORMATS = ['base32', 'hex', 'text']
+export const MAX_SECRET_BYTES = 256
+
+const hexRe = /^(0x)?([0-9a-f]{2})+$/i
+
+// secretFormatOf schlägt das Format vor: Base32, wenn es gültig ist (Vorgabe), sonst Hex bei
+// gerader Zahl von Hex-Ziffern (wahlweise mit 0x), sonst Text.
+export function secretFormatOf(text) {
+	const s = String(text || '').trim()
+	if (!s) return 'base32'
+	if (base32Decode(s)?.length) return 'base32'
+	if (hexRe.test(s.replace(/\s/g, ''))) return 'hex'
+	return 'text'
+}
+
+// secretBytes liefert die rohen Bytes des Schlüssels im gewählten Format; null bei Unsinn, leer
+// oder zu lang. Text: UTF-8 der Zeichenkette, nur außen von Leerraum befreit.
+export function secretBytes(text, format = 'base32') {
+	const s = String(text || '').trim()
+	if (!s) return null
+	let b = null
+	if (format === 'hex') {
+		const h = s.replace(/\s/g, '')
+		if (!hexRe.test(h)) return null
+		const d = h.replace(/^0x/i, '')
+		b = new Uint8Array(d.length / 2)
+		for (let i = 0; i < b.length; i++) b[i] = parseInt(d.slice(i * 2, i * 2 + 2), 16)
+	} else if (format === 'text') b = new TextEncoder().encode(s)
+	else b = base32Decode(s)
+	if (!b || !b.length || b.length > MAX_SECRET_BYTES) return null
+	return b
+}
+
+// totpFromInput nimmt ein Geheimnis oder eine otpauth-Adresse; null bei Unsinn. Ohne format wird
+// es vorgeschlagen (secretFormatOf). Ein nicht als Base32 gelesenes Geheimnis trägt converted.
+export function totpFromInput(text, defaults = {}, format = '') {
 	const s = String(text || '').trim()
 	if (!s) return null
 	if (/^otpauth:/i.test(s)) return parseOtpauth(s)
-	const t = { secret: normalizeSecret(s), algorithm: defaults.algorithm || 'SHA1', digits: Number(defaults.digits || 6), period: Number(defaults.period || 30) }
-	return validTotp(t) ? t : null
+	if (/^steam:/i.test(s)) return null
+	const f = format || secretFormatOf(s)
+	const bytes = secretBytes(s, f)
+	if (!bytes) return null
+	const t = { secret: f === 'base32' ? normalizeSecret(s) : base32Encode(bytes), algorithm: defaults.algorithm || 'SHA1', digits: Number(defaults.digits || 6), period: Number(defaults.period || 30) }
+	if (!validTotp(t)) return null
+	return f === 'base32' ? t : { ...t, converted: f }
 }
 
 // --- otpauth-migration (Export der Authenticator-App von Google) ---

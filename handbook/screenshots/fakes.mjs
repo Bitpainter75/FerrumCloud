@@ -217,6 +217,23 @@ export async function installFakes(ctx, { lang }) {
     if (/^\/remote\/c\d+\/list$/.test(p)) return json(route, remote.listing)
     return route.continue()
   })
+  // Der Wegwerf-Server läuft unter einer IP-Adresse, für die Browser keine Passkeys anbieten; für
+  // die Bilder so tun, als könne der Browser es (nur die Anzeige, nichts wird angelegt).
+  await ctx.addInitScript(() => {
+    if (globalThis.PublicKeyCredential) PublicKeyCredential.getClientCapabilities = async () => ({ 'extension:prf': true, userVerifyingPlatformAuthenticator: true })
+  })
+  // Geräte zum Entsperren des Tresors mit Fingerabdruck: ohne echtes Gerät nicht anlegbar,
+  // deshalb nur die Liste vorgetäuscht (Rechnername wie im Browser).
+  await ctx.route(/\/api\/m\/vault\/passkeys$/, (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const host = new URL(route.request().url()).hostname
+    const now = Math.floor(Date.now() / 1000)
+    const de = lang === 'de'
+    return json(route, { max: 10, passkeys: [
+      { id: 1, credentialId: 'demo-passkey-phone', rpId: host, label: de ? 'Handy (Android, Chrome)' : 'Phone (Android, Chrome)', createdAt: now - 20 * DAY, lastUsedAt: now - 2 * HOUR },
+      { id: 2, credentialId: 'demo-passkey-laptop', rpId: host, label: de ? 'Laptop (Mac, Safari)' : 'Laptop (Mac, Safari)', createdAt: now - 6 * DAY, lastUsedAt: now - 1 * DAY },
+    ] })
+  })
   const mail = mailData(lang)
   await ctx.route(/\/api\/m\/mail\//, (route) => {
     const req = route.request()

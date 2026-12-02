@@ -35,7 +35,7 @@ export function normalizeEntry(raw, type = 'login') {
 			.map((u) => str(u, 2000).trim())
 			.filter(Boolean)
 			.slice(0, 20)
-		e.totp = r.totp && r.totp.secret ? { secret: str(r.totp.secret, 200), algorithm: r.totp.algorithm || 'SHA1', digits: Number(r.totp.digits || 6), period: Number(r.totp.period || 30) } : null
+		e.totp = r.totp && r.totp.secret ? { secret: str(r.totp.secret, 512), algorithm: r.totp.algorithm || 'SHA1', digits: Number(r.totp.digits || 6), period: Number(r.totp.period || 30) } : null
 		e.history = Array.isArray(r.history)
 			? r.history
 					.filter((h) => h && h.password)
@@ -142,3 +142,17 @@ export function initial(item) {
 
 // Automatisches Sperren: Auswahl in den Einstellungen (Minuten, 0 nie).
 export const AUTOLOCK_CHOICES = [1, 5, 15, 30, 60, 240, 0]
+
+// copyTitle: Titel einer Kopie, etwa "Bank (Kopie)"; suffix kommt übersetzt aus der Oberfläche.
+export function copyTitle(title, suffix = '(copy)') {
+	const t = String(title || '').trim()
+	return t ? `${t} ${suffix}` : suffix
+}
+
+// quickCopyKey: Taste in der Liste für schnelles Kopieren (u Benutzername, p Kennwort, c Code),
+// nur ohne Strg, Alt und Meta und nicht in Eingabefeldern.
+export function quickCopyKey(e) {
+	if (!e || e.ctrlKey || e.altKey || e.metaKey) return null
+	const k = String(e.key || '').toLowerCase()
+	return k === 'u' ? 'username' : k === 'p' ? 'password' : k === 'c' ? 'totp' : null
+}

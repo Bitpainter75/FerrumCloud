@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { totpCode, base32Encode, base32Decode, parseOtpauth, buildOtpauth, parseMigration, totpFromInput, formatCode, validTotp } from './totp.js'
+import { totpCode, base32Encode, base32Decode, parseOtpauth, buildOtpauth, parseMigration, totpFromInput, formatCode, validTotp, secretFormatOf, secretBytes } from './totp.js'
 
 const enc = new TextEncoder()
 const s1 = base32Encode(enc.encode('12345678901234567890'))
@@ -40,7 +40,8 @@ describe('totp', () => {
 		const back = parseOtpauth(buildOtpauth({ secret: 'JBSWY3DPEHPK3PXP', algorithm: 'SHA1', digits: 6, period: 30 }, 'Site', 'me'))
 		expect(back).toMatchObject({ secret: 'JBSWY3DPEHPK3PXP', issuer: 'Site', account: 'me', digits: 6 })
 		expect(totpFromInput('jbsw y3dp ehpk 3pxp')).toMatchObject({ secret: 'JBSWY3DPEHPK3PXP', digits: 6 })
-		expect(totpFromInput('xyz!')).toBe(null)
+		expect(totpFromInput('')).toBe(null)
+		expect(totpFromInput('steam://ABC')).toBe(null)
 		expect(formatCode('123456')).toBe('123 456')
 		expect(validTotp({ secret: 'JBSWY3DPEHPK3PXP', digits: 9 })).toBe(false)
 	})
@@ -62,5 +63,41 @@ describe('totp', () => {
 		expect(list).toEqual([{ secret: base32Encode(enc.encode('Hello!')), algorithm: 'SHA256', digits: 8, period: 30, issuer: 'Example', account: 'anna@example.com' }])
 		expect(parseMigration('otpauth-migration://offline?data=%%%')).toBe(null)
 		expect(parseMigration('otpauth://totp/x?secret=AAAA')).toBe(null)
+	})
+})
+
+describe('secret formats', () => {
+	it('suggests base32 first, then hex, then text', () => {
+		expect(secretFormatOf('jbsw y3dp-ehpk 3pxp')).toBe('base32')
+		expect(secretFormatOf('0x3132333435363738393031323334353637383930')).toBe('hex')
+		expect(secretFormatOf('3132333435363738393031323334353637383930')).toBe('hex')
+		expect(secretFormatOf('313')).toBe('text')
+		expect(secretFormatOf('Mein Geheimnis!')).toBe('text')
+	})
+
+	it('converts hex and text to base32 of the raw bytes', async () => {
+		// RFC 6238: Schlüssel "12345678901234567890" als ASCII; Code für T = 59 s ist 94287082 (8 Stellen).
+		const viaText = totpFromInput('12345678901234567890', { digits: 8 }, 'text')
+		const viaHex = totpFromInput('0x3132333435363738393031323334353637383930', { digits: 8 })
+		expect(viaHex.converted).toBe('hex')
+		expect(viaText.secret).toBe(viaHex.secret)
+		expect(viaText.secret).toBe(base32Encode(new TextEncoder().encode('12345678901234567890')))
+		expect((await totpCode(viaHex, 59000)).code).toBe('94287082')
+		// Text mit Umlauten: UTF-8, außen getrimmt, innen unverändert.
+		const t = totpFromInput('  Grüße  aus Köln ')
+		expect(t.converted).toBe('text')
+		expect([...base32Decode(t.secret)]).toEqual([...new TextEncoder().encode('Grüße  aus Köln')])
+		// Base32 mit Leerzeichen bleibt Base32 ohne Umwandlung.
+		expect(totpFromInput('jbsw y3dp ehpk 3pxp').converted).toBeUndefined()
+	})
+
+	it('rejects empty, invalid for the format and too long keys', () => {
+		expect(secretBytes('', 'text')).toBe(null)
+		expect(secretBytes('xyz', 'hex')).toBe(null)
+		expect(secretBytes('abc', 'hex')).toBe(null)
+		expect(secretBytes('1!', 'base32')).toBe(null)
+		expect(secretBytes('a'.repeat(256), 'text').length).toBe(256)
+		expect(secretBytes('a'.repeat(257), 'text')).toBe(null)
+		expect(totpFromInput('a'.repeat(500))).toBe(null)
 	})
 })
