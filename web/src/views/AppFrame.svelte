@@ -2,6 +2,7 @@
   // Rahmen jeder Seite: links die Leiste (auf dem Handy als ausklappbare Schublade), oben die
   // Kopfleiste mit dem Werkzeugteil der Seite, rechts Hinweise, Erscheinungsbild, Verwaltung und
   // Konto.
+  import { lockVault } from '../lib/vaultstore.svelte.js'
   import { headerbar, topbarContent } from '../lib/headerbar.svelte.js'
   import Resizer from './Resizer.svelte'
   import { panelWidth } from '../lib/panels.svelte.js'
@@ -105,6 +106,7 @@
     const pending = pendingWrites()
     if (pending && !(await askConfirm(t('offline.logoutPending', { n: pending })))) return
     await forgetAll().catch(() => {})
+    lockVault()
     await post('/logout').catch(() => {})
     onLogout()
   }

@@ -8,6 +8,15 @@
 
 // Gewicht regular, außer der Eintrag nennt ausdrücklich ein anderes (`name:fill`).
 export const iconMap = {
+  'eye-slash': 'eye-slash',
+  'lock-open': 'lock-open',
+  'lock-key': 'lock-key',
+  qr: 'qr-code',
+  password: 'password',
+  dice: 'dice-five',
+  printer: 'printer',
+  shield: 'shield-check',
+  scan: 'scan',
   alert: 'warning',
   archive: 'file-zip',
   audio: 'music-note',

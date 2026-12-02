@@ -325,6 +325,23 @@ Band: 2,4 und 5 GHz
       // Änderungen zwischen den beiden Sicherungen (Unterschied zum vorherigen Archiv)
       diff: { folder: 'Haushalt', list: 'Einkaufsliste.txt', old: 'Entwurf Urlaubsplanung.txt', newDir: 'Belege 2026', newFiles: ['Quittung Fahrrad.txt', 'Rechnung Heizung.txt', 'Garantie Waschmaschine.txt'] },
     },
+    vault: {
+      group: 'Streaming',
+      logins: [
+        { title: 'Online-Banking', username: 'anna.beispiel', password: 'K7#vQp9!mX2rLw4', urls: ['https://bank.example.org'], tags: ['Finanzen'], favorite: true, totp: { secret: 'JBSWY3DPEHPK3PXP', algorithm: 'SHA1', digits: 6, period: 30 }, fields: [{ name: 'PIN Telefonbanking', value: '4826', hidden: true }], history: [{ password: 'Alt-Kennwort-2024', changedAt: 0 }] },
+        { title: 'Stadtwerke Kundenportal', username: 'anna@example.org', password: 'Fluss-Laterne-Ahorn-42', urls: ['https://kunden.stadtwerke.example.org'], tags: ['Haushalt'], favorite: true, notes: 'Kundennummer 4711-0815' },
+        { title: 'Versicherungsportal', username: 'anna.beispiel', password: 'Tz8$pLm2!qWe', urls: ['https://portal.versicherung.example.com'], tags: ['Finanzen'], totp: { secret: 'KRUGKIDROVUWG2ZA', algorithm: 'SHA1', digits: 6, period: 30 } },
+        { title: 'Fotobuch-Shop', username: 'anna@example.org', password: 'Wolke-Bucht-Mosaik-8', urls: ['https://fotobuch.example.com'], tags: ['Einkaufen'] },
+        { title: 'Router im Heimnetz', username: 'admin', password: 'Rx4!nW9#kLz2', urls: ['http://192.0.2.1'], tags: ['Haushalt'] },
+        { title: 'Mailkonto Familie', username: 'familie@example.org', password: 'Brief-Taube-Garten-15', urls: ['https://mail.example.org'], tags: ['Haushalt'], totp: { secret: 'MFRGGZDFMZTWQ2LK', algorithm: 'SHA1', digits: 6, period: 30 } },
+      ],
+      note: { title: 'WLAN für Gäste', notes: 'Netz: Beispiel-Gast\nKennwort: Sonne-Wolke-Regen-7', tags: ['Haushalt'] },
+      groupLogins: [
+        { title: 'Videodienst', username: 'familie@example.org', password: 'Kino-Abend-Popcorn-3', urls: ['https://video.example.com'], tags: [] },
+        { title: 'Musikdienst', username: 'familie@example.org', password: 'Takt-Melodie-Chor-9', urls: ['https://musik.example.com'], tags: [] },
+      ],
+      fromBen: { title: 'Paketstation', username: 'ben.beispiel', password: 'Paket-Kiste-Tor-21', urls: ['https://paket.example.org'], tags: [], notes: 'Abholcode kommt per Mail.' },
+    },
     overview: {
       weather: { name: 'Musterstadt', admin: 'Beispielland', country: 'Deutschland', lat: 52.52, lon: 13.41 },
       notePath: 'Notizen/Pinnwand.md',
@@ -661,6 +678,23 @@ Band: 2.4 and 5 GHz
     backup: {
       repo: 'External drive', plan: 'Family daily', archive: 'family-{now}', dir: 'family',
       diff: { folder: 'Household', list: 'Shopping list.txt', old: 'Draft holiday plan.txt', newDir: 'Receipts 2026', newFiles: ['Bike receipt.txt', 'Heating invoice.txt', 'Washer warranty.txt'] },
+    },
+    vault: {
+      group: 'Streaming',
+      logins: [
+        { title: 'Online banking', username: 'anna.example', password: 'K7#vQp9!mX2rLw4', urls: ['https://bank.example.org'], tags: ['Finance'], favorite: true, totp: { secret: 'JBSWY3DPEHPK3PXP', algorithm: 'SHA1', digits: 6, period: 30 }, fields: [{ name: 'Phone banking PIN', value: '4826', hidden: true }], history: [{ password: 'Old-Password-2024', changedAt: 0 }] },
+        { title: 'Utility customer portal', username: 'anna@example.org', password: 'River-Lantern-Maple-42', urls: ['https://customers.utility.example.org'], tags: ['Household'], favorite: true, notes: 'Customer number 4711-0815' },
+        { title: 'Insurance portal', username: 'anna.example', password: 'Tz8$pLm2!qWe', urls: ['https://portal.insurance.example.com'], tags: ['Finance'], totp: { secret: 'KRUGKIDROVUWG2ZA', algorithm: 'SHA1', digits: 6, period: 30 } },
+        { title: 'Photo book shop', username: 'anna@example.org', password: 'Cloud-Bay-Mosaic-8', urls: ['https://photobook.example.com'], tags: ['Shopping'] },
+        { title: 'Home router', username: 'admin', password: 'Rx4!nW9#kLz2', urls: ['http://192.0.2.1'], tags: ['Household'] },
+        { title: 'Family mail account', username: 'family@example.org', password: 'Letter-Dove-Garden-15', urls: ['https://mail.example.org'], tags: ['Household'], totp: { secret: 'MFRGGZDFMZTWQ2LK', algorithm: 'SHA1', digits: 6, period: 30 } },
+      ],
+      note: { title: 'Guest Wi-Fi', notes: 'Network: Example-Guest\nPassword: Sun-Cloud-Rain-7', tags: ['Household'] },
+      groupLogins: [
+        { title: 'Video service', username: 'family@example.org', password: 'Movie-Night-Popcorn-3', urls: ['https://video.example.com'], tags: [] },
+        { title: 'Music service', username: 'family@example.org', password: 'Beat-Melody-Choir-9', urls: ['https://music.example.com'], tags: [] },
+      ],
+      fromBen: { title: 'Parcel locker', username: 'ben.example', password: 'Parcel-Box-Gate-21', urls: ['https://parcel.example.org'], tags: [], notes: 'Pickup code arrives by mail.' },
     },
     overview: {
       weather: { name: 'Maplewood', admin: 'Example State', country: 'United States', lat: 52.52, lon: 13.41 },

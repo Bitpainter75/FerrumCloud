@@ -14,6 +14,8 @@ export const instance = $state({
   watchDefaultMinutes: 0,
   // Tage, die Gelöschtes im Papierkorb bleibt.
   trashDays: 30,
+  // Mindestlänge neuer Kennwörter.
+  minPasswordLength: 8,
   // Version des eigenen Logos; leer heißt FerrumCloud-Logo.
   logo: '',
 })

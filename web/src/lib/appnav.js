@@ -73,6 +73,7 @@ export function railEntries(mods, wikis = []) {
   if (mods) out.push({ id: 'books', icon: 'book', label: 'books.title', path: booksPath })
   if (has('music')) out.push({ id: 'music', icon: 'music', label: 'music.title', path: '/music' })
   if (has('bookmarks')) out.push({ id: 'bookmarks', icon: 'bookmark', label: 'bookmarks.title', path: bookmarksPath(null) })
+  if (has('vault')) out.push({ id: 'vault', icon: 'key', label: 'vault.title', path: '/m/vault' })
   if (has('watch')) out.push({ id: 'watch', icon: 'eye', label: 'watch.title', path: watchPath(), badge: 'watch' })
   // Verwaltung (nur Administratoren, der Server meldet ihnen die Module): ein Eintrag
   // "Einstellungen", dessen Leiste Einstellungen, Konten, System und Backup nennt.

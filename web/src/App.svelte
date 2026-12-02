@@ -9,6 +9,7 @@
   import { shareToken } from './lib/shares.js'
   import { instance, loadInstance } from './lib/instance.svelte.js'
   import { offline, startOffline } from './lib/offlinestore.svelte.js'
+  import { lockVault, sessionUserId } from './lib/vaultstore.svelte.js'
   import Setup from './views/Setup.svelte'
   import Login from './views/Login.svelte'
   import TotpSetup from './views/TotpSetup.svelte'
@@ -30,6 +31,8 @@
         return
       }
       me = await get('/me')
+      // Passwort-Tresor: ein anderes Konto sieht nie den entsperrten Tresor des vorigen.
+      if (sessionUserId() && sessionUserId() !== me.id) lockVault()
       // Offline lesen: Konto merken, gespeicherte Einträge laden, Warteschlange senden. Kam die
       // Antwort aus dem Offline-Speicher, startet die Oberfläche im Modus "nur lesen".
       startOffline(me, offline.active).catch(() => {})
@@ -41,6 +44,7 @@
       phase = me.totpRequired ? 'totp' : 'app'
     } catch (e) {
       phase = e instanceof ApiError && e.status === 401 ? 'login' : 'error'
+      if (phase === 'login') lockVault()
     }
   }
 

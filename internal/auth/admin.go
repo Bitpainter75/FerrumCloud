@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 )
 
@@ -120,4 +121,41 @@ func (s *Users) explainNoChange(ctx context.Context, res interface{ RowsAffected
 		return err
 	}
 	return ErrLastAdmin
+}
+
+// ChangePassword setzt das Kennwort eines Kontos, das sein altes kennt (das prüft der Aufrufer).
+// keepToken ist die Sitzung, die bestehen bleibt; mit endOthers enden alle anderen Sitzungen des
+// Kontos. inTx läuft in derselben Transaktion nach dem neuen Kennwort, etwa um den Tresor neu
+// verpackt zu speichern: beides gilt zusammen oder gar nicht.
+func (s *Users) ChangePassword(ctx context.Context, id int64, password, keepToken string, endOthers bool, inTx func(*sql.Tx) error) error {
+	if err := ValidatePassword(password); err != nil {
+		return err
+	}
+	hash, err := HashPassword(password)
+	if err != nil {
+		return err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, "UPDATE users SET password_hash = ? WHERE id = ?", hash, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	if inTx != nil {
+		if err := inTx(tx); err != nil {
+			return err
+		}
+	}
+	if endOthers {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", id, hashToken(keepToken)); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }

@@ -70,6 +70,13 @@ func runRecover(args []string, getenv func(string) string, out io.Writer) error 
 	if u.IsAdmin {
 		fmt.Fprintln(out, "Set up the authenticator app again right after signing in.")
 	}
+	// Der Passwort-Tresor hängt am alten Kennwort; mit dem neuen öffnet er sich nicht mehr.
+	var vaults int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM vault_keys WHERE user_id = ?", u.ID).Scan(&vaults); err == nil && vaults > 0 {
+		fmt.Fprintln(out, "")
+		fmt.Fprintln(out, "WARNING: this account has a password vault. It no longer opens with the new password,")
+		fmt.Fprintln(out, "only with its recovery key. Without the recovery key the stored passwords are lost.")
+	}
 	return nil
 }
 

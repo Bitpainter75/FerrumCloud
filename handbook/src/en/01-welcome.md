@@ -133,9 +133,17 @@ Language and appearance belong to your account and apply on every device you sig
 
 ### The Account area
 
-Appearance, Notifications, Available offline, Devices and app passwords, Recovery codes and About FerrumCloud are pages of their own in the **Account** area. A click in the account menu opens the matching page; the sidebar on the left lists all account pages and highlights the open one. Every page has its own address, and the back button of the browser and the phone takes you back to where you were. On the phone you also reach the area through **More** and **Account**.
+Appearance, Change password, Notifications, Available offline, Devices and app passwords, Recovery codes and About FerrumCloud are pages of their own in the **Account** area. A click in the account menu opens the matching page; the sidebar on the left lists all account pages and highlights the open one. Every page has its own address, and the back button of the browser and the phone takes you back to where you were. On the phone you also reach the area through **More** and **Account**.
 
 ![The Account area with the Appearance page](images/account.png)
+
+#### Change password
+
+On the **Change password** page you enter your **Current password** and the **New password** twice; if you set up a second factor, also the code from your authenticator app. The installation decides how long a password must be at least, and the page tells you the number. **Sign out on all other devices** ends every other session of your account; the one on this device stays.
+
+![The Change password page](images/account-password.png)
+
+If you have a [password vault](14-passwords.html), it is bound to the new password in the same step: either both change or nothing does. If your vault asks for a code when unlocking, open it once beforehand; the page lets you know. If an administrator sets a new password for you instead, the vault afterwards opens only with its recovery key.
 
 As in the other sections, settings and management that you reach from a menu or a sidebar entry open a page of their own instead of a window on top of the page: for example **Manage mailboxes** in Mail, **Address books** in Contacts, **Set up on your phone** in the calendar, **Import** and **Sync with browsers (Floccus)** in Bookmarks, **Customize** on the overview and **Publish** in the wiki view. Small questions and forms for a single entry (such as an event, a contact or a bookmark) still appear as a dialog.
 

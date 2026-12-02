@@ -27,7 +27,13 @@ type Module struct {
 	// files kümmert sich beim Löschen eines Kontos um dessen persönlichen Ordner; ohne sie
 	// wird nur das Konto gelöscht.
 	files UserFiles
+	// vaultUsers nennt die Konten mit Passwort-Tresor (Wert: Verpackung mit dem Kennwort gilt
+	// noch); die Oberfläche warnt damit vor dem Setzen eines Kennworts.
+	vaultUsers func(context.Context) (map[int64]bool, error)
 }
+
+// SetVaultUsers verbindet das Modul mit dem Passwort-Tresor.
+func (m *Module) SetVaultUsers(f func(context.Context) (map[int64]bool, error)) { m.vaultUsers = f }
 
 // UserFiles ist der Teil der Ablage, der beim Löschen eines Kontos dessen persönlichen Ordner
 // behält oder löscht. deleteUser löscht das Konto selbst.
@@ -64,6 +70,10 @@ type userResponse struct {
 	TOTPEnabled bool      `json:"totpEnabled"`
 	CreatedAt   time.Time `json:"createdAt"`
 	GroupIDs    []int64   `json:"groupIds"`
+	// HasVault: das Konto hat einen Passwort-Tresor. Ein neu gesetztes Kennwort öffnet ihn
+	// nicht mehr, nur noch der Wiederherstellungsschlüssel. VaultLocked: das ist schon so.
+	HasVault    bool `json:"hasVault"`
+	VaultLocked bool `json:"vaultLocked"`
 }
 
 type groupResponse struct {
@@ -119,9 +129,20 @@ func (m *Module) listUsers(w http.ResponseWriter, r *http.Request) {
 			byUser[uid] = append(byUser[uid], g.ID)
 		}
 	}
+	vaults := map[int64]bool{}
+	if m.vaultUsers != nil {
+		if vaults, err = m.vaultUsers(r.Context()); err != nil {
+			m.internal(w, "vault users", err)
+			return
+		}
+	}
 	out := make([]userResponse, 0, len(list))
 	for _, u := range list {
-		out = append(out, toUser(u, byUser[u.ID]))
+		resp := toUser(u, byUser[u.ID])
+		if valid, ok := vaults[u.ID]; ok {
+			resp.HasVault, resp.VaultLocked = true, !valid
+		}
+		out = append(out, resp)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

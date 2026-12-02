@@ -21,6 +21,7 @@
   import { connectionsPath } from '../lib/remote.js'
   import Bookmarks from './modules/Bookmarks.svelte'
   import Watch from './modules/Watch.svelte'
+  import Vault from './modules/Vault.svelte'
   import Overview from './modules/Overview.svelte'
   import Books from './modules/Books.svelte'
   import Contacts from './modules/Contacts.svelte'
@@ -48,6 +49,7 @@
   let isFiles = $derived(current.view === 'home' || (current.view === 'module' && current.id === 'files'))
   let isBookmarks = $derived(current.view === 'module' && current.id === 'bookmarks')
   let isWatch = $derived(current.view === 'module' && current.id === 'watch')
+  let isVault = $derived(current.view === 'module' && current.id === 'vault')
   let active = $derived(current.view === 'module' ? modules.find((m) => m.id === current.id) : null)
   // "Bereiche" (/m/areas) ist eine Seite unter Einstellungen ohne eigenes Modul, nur für
   // Administratoren; die frühere Adresse in der Ablage (/m/files/areas) zeigt sie ebenfalls
@@ -59,7 +61,7 @@
     if (next) history.replaceState(history.state, '', next + location.search)
   })
   // Backup hat einen eigenen Abschnitt mit Unterseiten statt eines Eintrags unter Verwaltung.
-  let adminModules = $derived(modules.filter((m) => m.id !== 'files' && m.id !== 'backup' && m.id !== 'bookmarks' && m.id !== 'watch' && m.id !== 'contacts' && m.id !== 'calendar' && m.id !== 'mail' && m.id !== 'music' && m.id !== 'lyrion' && m.id !== 'widgets'))
+  let adminModules = $derived(modules.filter((m) => m.id !== 'files' && m.id !== 'backup' && m.id !== 'bookmarks' && m.id !== 'watch' && m.id !== 'contacts' && m.id !== 'calendar' && m.id !== 'mail' && m.id !== 'music' && m.id !== 'lyrion' && m.id !== 'widgets' && m.id !== 'vault'))
   let hasBackup = $derived(modules.some((m) => m.id === 'backup'))
   let backupPage = $derived(active?.id === 'backup' ? pageOf(current.rest).page : null)
   // "Verbindungen" (SFTP für die Zwei-Fenster-Ansicht) ist eine Unterseite des Moduls deploy
@@ -100,6 +102,8 @@
   <Bookmarks {me} {onLogout} rest={current.rest} />
 {:else if isWatch}
   <Watch {me} {onLogout} rest={current.rest} />
+{:else if isVault}
+  <Vault {me} {onLogout} rest={current.rest} />
 {:else}
   <AppFrame {me} {onLogout}>
     {#snippet sidebar()}

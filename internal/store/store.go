@@ -1497,4 +1497,90 @@ CREATE TABLE remote_connections (
 	created_at           INTEGER NOT NULL
 );
 `,
+	// 41: Passwort-Tresor (Modul vault). Verschlüsselt wird nur im Browser; der Server hält
+	// ausschließlich Geheimtext und Schlüssel, die mit Schlüsseln des Browsers verpackt sind.
+	// vault_keys: je Konto der Tresor-Schlüssel, verpackt mit einem Schlüssel aus dem
+	// Anmeldekennwort (kdf mit Salz und Runden) und mit dem Wiederherstellungsschlüssel, dazu das
+	// Schlüsselpaar zum Teilen (öffentlicher Teil im Klartext, privater mit dem Tresor-Schlüssel
+	// verpackt). Ändert sich das Kennwort ohne neue Verpackung (Administrator, reset-access),
+	// setzt ein Trigger password_stale: dann öffnet nur noch der Wiederherstellungsschlüssel.
+	// vault_items: Einträge mit eigenem Schlüssel (verpackt mit dem Tresor-Schlüssel oder dem
+	// Schlüssel der Gruppe), vault_groups: Gruppen mit eigenem Schlüssel, vault_shares: wer
+	// einen Eintrag oder eine Gruppe lesen darf (Konto oder Gruppe von Konten),
+	// vault_share_keys: der Schlüssel je Empfänger, mit dessen öffentlichem Schlüssel verpackt.
+	`
+CREATE TABLE vault_keys (
+	user_id          INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+	kdf              TEXT    NOT NULL,
+	password_wrap    TEXT    NOT NULL,
+	password_stale   INTEGER NOT NULL DEFAULT 0,
+	recovery_salt    TEXT    NOT NULL,
+	recovery_wrap    TEXT    NOT NULL,
+	public_key       TEXT    NOT NULL DEFAULT '',
+	private_wrap     TEXT    NOT NULL DEFAULT '',
+	require_totp     INTEGER NOT NULL DEFAULT 0,
+	autolock_minutes INTEGER NOT NULL DEFAULT 15,
+	created_at       INTEGER NOT NULL,
+	updated_at       INTEGER NOT NULL
+);
+CREATE TRIGGER vault_keys_password_changed AFTER UPDATE OF password_hash ON users
+BEGIN
+	UPDATE vault_keys SET password_stale = 1 WHERE user_id = NEW.id;
+END;
+CREATE TABLE vault_groups (
+	id             TEXT    PRIMARY KEY,
+	owner_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	key_wrap       TEXT    NOT NULL,
+	name           TEXT    NOT NULL,
+	key_version    INTEGER NOT NULL DEFAULT 1,
+	needs_rotation INTEGER NOT NULL DEFAULT 0,
+	revision       INTEGER NOT NULL DEFAULT 1,
+	created_at     INTEGER NOT NULL,
+	updated_at     INTEGER NOT NULL
+);
+CREATE INDEX vault_groups_owner ON vault_groups(owner_id);
+CREATE TABLE vault_items (
+	id         TEXT    PRIMARY KEY,
+	owner_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	group_id   TEXT    REFERENCES vault_groups(id),
+	type       TEXT    NOT NULL CHECK (type IN ('login', 'note')),
+	key_wrap   TEXT    NOT NULL,
+	data       TEXT    NOT NULL,
+	revision   INTEGER NOT NULL DEFAULT 1,
+	created_at INTEGER NOT NULL,
+	updated_at INTEGER NOT NULL
+);
+CREATE INDEX vault_items_owner ON vault_items(owner_id);
+CREATE INDEX vault_items_group ON vault_items(group_id) WHERE group_id IS NOT NULL;
+CREATE TABLE vault_shares (
+	id         INTEGER PRIMARY KEY,
+	owner_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	kind       TEXT    NOT NULL CHECK (kind IN ('item', 'group')),
+	target_id  TEXT    NOT NULL,
+	user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+	group_id   INTEGER REFERENCES groups(id) ON DELETE CASCADE,
+	created_at INTEGER NOT NULL,
+	CHECK ((user_id IS NULL) <> (group_id IS NULL))
+);
+CREATE UNIQUE INDEX vault_shares_user ON vault_shares(kind, target_id, user_id) WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX vault_shares_group ON vault_shares(kind, target_id, group_id) WHERE group_id IS NOT NULL;
+CREATE INDEX vault_shares_owner ON vault_shares(owner_id);
+CREATE INDEX vault_shares_target ON vault_shares(target_id);
+CREATE TABLE vault_share_keys (
+	share_id    INTEGER NOT NULL REFERENCES vault_shares(id) ON DELETE CASCADE,
+	user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	wrapped     TEXT    NOT NULL,
+	key_version INTEGER NOT NULL,
+	PRIMARY KEY (share_id, user_id)
+) WITHOUT ROWID;
+CREATE INDEX vault_share_keys_user ON vault_share_keys(user_id);
+CREATE TRIGGER vault_items_deleted AFTER DELETE ON vault_items
+BEGIN
+	DELETE FROM vault_shares WHERE kind = 'item' AND target_id = OLD.id;
+END;
+CREATE TRIGGER vault_groups_deleted AFTER DELETE ON vault_groups
+BEGIN
+	DELETE FROM vault_shares WHERE kind = 'group' AND target_id = OLD.id;
+END;
+`,
 }

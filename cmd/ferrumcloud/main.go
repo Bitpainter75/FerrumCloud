@@ -32,6 +32,7 @@ import (
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/music"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/settingspage"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/system"
+	"github.com/Bitpainter75/FerrumCloud/internal/modules/vault"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/watch"
 	"github.com/Bitpainter75/FerrumCloud/internal/modules/widgets"
 	"github.com/Bitpainter75/FerrumCloud/internal/notify"
@@ -341,6 +342,16 @@ func run() error {
 		return err
 	}
 
+	// Passwort-Tresor (jedes Konto für sich, Teilen nur lesend): verschlüsselt wird nur im
+	// Browser, der Server prüft Kennwort und zweiten Faktor mit derselben Sperre wie die
+	// Anmeldung. Hängt nicht an secret.key.
+	vaultModule := vault.New(db, log)
+	vaultModule.SetAuth(users, limiter)
+	accountsModule.SetVaultUsers(vaultModule.VaultUsers)
+	if err := reg.Add(vaultModule); err != nil {
+		return err
+	}
+
 	static, err := web.Dist()
 	if err != nil {
 		return err
@@ -364,6 +375,7 @@ func run() error {
 		AppPasswords:  appPasswords,
 		// Lesezeichen-Abgleich mit Floccus über die Linkwarden-Schnittstelle unter /linkwarden/.
 		Linkwarden: bookmarksModule.LinkwardenRoutes(),
+		Vault:      vaultModule,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

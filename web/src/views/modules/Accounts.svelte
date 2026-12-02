@@ -98,6 +98,9 @@
 
   async function savePassword(e, u) {
     e.preventDefault()
+    // Passwort-Tresor: mit einem gesetzten Kennwort öffnet er sich nur noch mit dem
+    // Wiederherstellungsschlüssel.
+    if (u.hasVault && !u.vaultLocked && !(await askConfirm(t('accounts.vaultWarn', { name: u.username }), { danger: true, okLabel: t('accounts.vaultWarnOk') }))) return
     const ok = await run(
       () => post(`/m/accounts/users/${u.id}/password`, { password: passwordValue }),
       t('accounts.passwordSet'),
@@ -160,6 +163,7 @@
             <span class="dim">
               {#if u.isAdmin}<span class="badge">{t('accounts.admin')}</span>{/if}
               {u.totpEnabled ? t('accounts.totpOn') : t('accounts.totpOff')}
+              {#if u.hasVault}<span class="badge" title={u.vaultLocked ? t('accounts.vaultLockedHint') : ''}>{u.vaultLocked ? t('accounts.vaultLocked') : t('accounts.vault')}</span>{/if}
             </span>
           </div>
           <div class="buttons">
@@ -182,6 +186,7 @@
             <input type="password" bind:value={passwordValue} placeholder={t('accounts.newPassword')} autocomplete="new-password" required />
             <button class="accent" disabled={busy}>{t('accounts.save')}</button>
           </form>
+          {#if u.hasVault}<p class="vault-warn">{t('accounts.vaultWarnShort')}</p>{/if}
         {/if}
       </div>
     {/each}
@@ -233,6 +238,12 @@
 {/if}
 
 <style>
+  .vault-warn {
+    margin: 6px 0 0;
+    color: var(--danger);
+    font-size: 0.85rem;
+  }
+
   section {
     margin-bottom: 28px;
   }

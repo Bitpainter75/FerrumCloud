@@ -53,6 +53,9 @@ export const webProjects = [
   { id: 'foliate', name: 'foliate-js', version: '78914ae', license: 'MIT', url: 'https://github.com/johnfactotum/foliate-js' },
   { id: 'zipjs', name: 'zip.js', version: '2.7', license: 'BSD-3-Clause', url: 'https://github.com/gildas-lormeau/zip.js' },
   { id: 'fflate', name: 'fflate', version: '0.8', license: 'MIT', url: 'https://github.com/101arrowz/fflate' },
+  { id: 'jsqr', name: 'jsQR', package: 'jsqr', license: 'Apache-2.0', url: 'https://github.com/cozmo/jsQR' },
+  // Wortliste der Passphrasen im Generator des Passwort-Tresors (web/src/lib/wordlist.js).
+  { id: 'eff-wordlist', name: 'EFF Short Wordlist 1', version: '2016', license: 'CC-BY-3.0', licenseName: 'CC BY 3.0 US', url: 'https://www.eff.org/dice', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/' },
   { id: 'vite', name: 'Vite', package: 'vite', license: 'MIT', url: 'https://vite.dev', buildOnly: true },
 ]
 

@@ -63,6 +63,9 @@ type Options struct {
 	// /linkwarden/. Wie am DAV gilt dort keine CSRF-Kopfzeile: angemeldet wird nur mit einem
 	// App-Kennwort als Bearer-Token, Cookies zählen nicht. Braucht AppPasswords.
 	Linkwarden http.Handler
+	// Vault ist der Passwort-Tresor; beim Ändern des Kennworts wird dessen Verpackung im selben
+	// Schritt erneuert. Ohne ihn ändert sich nur das Kennwort.
+	Vault VaultHook
 }
 
 type Server struct {
@@ -118,6 +121,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/me/nav-seen", s.requireUser(false, http.HandlerFunc(s.handleNavSeenPost)))
 	mux.Handle("POST /api/me/totp/setup", s.requireUser(true, http.HandlerFunc(s.handleTOTPSetup)))
 	mux.Handle("POST /api/me/totp/enable", s.requireUser(true, http.HandlerFunc(s.handleTOTPEnable)))
+	mux.Handle("POST /api/me/password", s.requireUser(false, http.HandlerFunc(s.handlePasswordChange)))
 	mux.Handle("POST /api/me/recovery-codes", s.requireUser(false, http.HandlerFunc(s.handleRecoveryCodes)))
 	mux.Handle("GET /api/modules", s.requireUser(false, http.HandlerFunc(s.handleModules)))
 	if s.o.Notify != nil {
@@ -211,7 +215,9 @@ func (s *Server) requireUser(allowWithoutTOTP bool, next http.Handler) http.Hand
 			return
 		}
 		diag.SetUser(r.Context(), u.ID)
-		next.ServeHTTP(w, r.WithContext(auth.WithUser(r.Context(), u)))
+		// Absenderadresse auch für angemeldete Wege (Sperre nach Fehlversuchen im Tresor).
+		ctx := modules.WithRequestInfo(r.Context(), modules.RequestInfo{ClientIP: s.clientIP(r), SecureCookies: s.o.SecureCookies})
+		next.ServeHTTP(w, r.WithContext(auth.WithUser(ctx, u)))
 	})
 }
 

@@ -133,9 +133,17 @@ Sprache und Erscheinungsbild gehören zu deinem Konto und gelten auf jedem Gerä
 
 ### Der Bereich Konto
 
-Erscheinungsbild, Benachrichtigungen, Offline verfügbar, Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumCloud sind eigene Seiten im Bereich **Konto**. Ein Klick im Kontomenü öffnet die passende Seite; links in der Leiste stehen alle Seiten des Kontos, die offene ist hervorgehoben. Jede Seite hat eine eigene Adresse, die Zurück-Taste des Browsers und des Handys führt wieder dorthin, wo du vorher warst. Auf dem Handy erreichst du den Bereich auch über **Mehr** und **Konto**.
+Erscheinungsbild, Kennwort ändern, Benachrichtigungen, Offline verfügbar, Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumCloud sind eigene Seiten im Bereich **Konto**. Ein Klick im Kontomenü öffnet die passende Seite; links in der Leiste stehen alle Seiten des Kontos, die offene ist hervorgehoben. Jede Seite hat eine eigene Adresse, die Zurück-Taste des Browsers und des Handys führt wieder dorthin, wo du vorher warst. Auf dem Handy erreichst du den Bereich auch über **Mehr** und **Konto**.
 
 ![Der Bereich Konto mit der Seite Erscheinungsbild](images/account.png)
+
+#### Kennwort ändern
+
+Auf der Seite **Kennwort ändern** gibst du dein **Bisheriges Kennwort** und zweimal das **Neue Kennwort** ein; hast du einen zweiten Faktor eingerichtet, dazu den Code aus der Authenticator-App. Wie lang ein Kennwort mindestens sein muss, legt die Installation fest, die Seite nennt die Zahl. Mit **Auf allen anderen Geräten abmelden** endet jede andere Sitzung deines Kontos, die auf diesem Gerät bleibt bestehen.
+
+![Die Seite Kennwort ändern](images/account-password.png)
+
+Hast du einen [Passwort-Tresor](14-passwords.html), wird er im selben Schritt an das neue Kennwort gebunden: entweder ändert sich beides oder nichts. Verlangt dein Tresor beim Entsperren einen Code, öffne ihn vorher einmal; die Seite sagt dir dann Bescheid. Setzt dagegen ein Administrator dein Kennwort neu, öffnet sich der Tresor danach nur noch mit seinem Wiederherstellungsschlüssel.
 
 Wie in den übrigen Abschnitten öffnen Einstellungen und Verwaltung, die über ein Menü oder einen Eintrag in der Leiste erreichbar sind, eine eigene Seite statt eines Fensters über der Seite: etwa **Postfächer verwalten** in Mail, **Adressbücher** in den Kontakten, **Auf dem Handy einrichten** im Kalender, **Importieren** und **Mit Browsern abgleichen (Floccus)** in den Lesezeichen, **Anpassen** in der Übersicht und **Veröffentlichen** in der Wiki-Ansicht. Kleine Rückfragen und Formulare zu einem einzelnen Eintrag (etwa ein Termin, ein Kontakt oder ein Lesezeichen) erscheinen weiter als Dialog.
 

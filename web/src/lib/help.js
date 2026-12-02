@@ -19,6 +19,7 @@ const chapters = {
   books: '09-books.html',
   bookmarks: '10-bookmarks-watch.html',
   watch: '10-bookmarks-watch.html',
+  vault: '14-passwords.html',
   admin: '12-administration.html',
 }
 
@@ -29,6 +30,7 @@ const accountChapters = {
   notifications: '11-mobile.html',
   offline: '11-mobile.html',
   devices: '07-contacts-calendar.html',
+  password: '01-welcome.html',
   about: '12-administration.html',
 }
 

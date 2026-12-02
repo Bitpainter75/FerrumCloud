@@ -321,6 +321,57 @@ export async function defineMain(env) {
   // Verbindungen für die Zwei-Fenster-Ansicht, Einträge vorgetäuscht (fakes.mjs).
   scene('connections', '/m/deploy/connections')
 
+  // ------------------------------------------------------------------ Passwörter
+  // Der Tresor ist nach jedem Laden gesperrt: Szenen entsperren ihn mit dem Demo-Kennwort.
+  const Vd = D.vault
+  const unlock = async (page) => {
+    await page.locator('input[autocomplete="current-password"]').first().fill('demo-kennwort-2026')
+    await page.getByRole('button', { name: T('vault.unlock') }).click()
+    await page.locator('.row[data-nav]').first().waitFor({ timeout: 30000 })
+    await sleep(600)
+  }
+  const pickEntry = async (page, title) => {
+    await page.locator('.row[data-nav]', { hasText: title }).first().click()
+    await sleep(500)
+  }
+  scene('vault', '/m/vault', async (page) => {
+    await unlock(page)
+    await pickEntry(page, Vd.logins[0].title)
+  })
+  scene('vault-locked', '/m/vault', async (page) => {
+    await page.locator('input[autocomplete="current-password"]').first().fill('demo-kennwort-2026')
+  })
+  // Einrichten mit Wiederherstellungsschlüssel: clara hat noch keinen Tresor.
+  scene('vault-setup', '/m/vault', null, { user: 'clara' })
+  scene('vault-recovery', '/m/vault', async (page) => {
+    await page.locator('input[autocomplete="current-password"]').first().fill('demo-kennwort-2026')
+    await page.getByRole('button', { name: T('vault.setupSubmit') }).click()
+    await page.locator('[data-testid=recovery-key]').waitFor({ timeout: 30000 })
+  }, { user: 'clara' })
+  scene('vault-edit', '/m/vault', async (page) => {
+    await unlock(page)
+    await pickEntry(page, Vd.logins[0].title)
+    await page.getByRole('button', { name: T('vault.edit') }).first().click()
+    await page.locator('form#vault-item').waitFor()
+    await page.locator('.totp').scrollIntoViewIfNeeded()
+  })
+  scene('vault-share', '/m/vault', async (page) => {
+    await unlock(page)
+    await page.locator('nav .item', { hasText: Vd.group }).first().click()
+    await sleep(500)
+    await page.getByRole('button', { name: T('vault.share') }).first().click()
+    await page.locator('.shares').waitFor()
+  })
+  scene('vault-shared', '/m/vault', async (page) => {
+    await unlock(page)
+    await pickEntry(page, Vd.groupLogins[0].title)
+  }, { user: 'ben' })
+  scene('vault-generator', '/m/vault/generator')
+  scene('account-password', '/account/password')
+  scene('phone-vault', '/m/vault', async (page) => {
+    await unlock(page)
+  }, { kind: PHONE })
+
   // ------------------------------------------------------------------ Handy
   scene('phone-overview', '/overview', null, { kind: PHONE })
   scene('phone-files', () => filesUrl(ids.personal, Fd.shotFolder), null, { kind: PHONE })

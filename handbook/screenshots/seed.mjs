@@ -530,6 +530,48 @@ async function backup() {
   }
 }
 
+// ------------------------------------------------------------------------------ Passwörter
+// Tresore wie im Browser angelegt (dieselbe Verschlüsselung aus web/src/lib/vaultcrypto.js mit
+// WebCrypto von Node): anna mit Einträgen, Gruppe geteilt mit der Gruppe Familie, ben mit einem
+// an anna geteilten Eintrag. clara bekommt keinen Tresor (wartet, zeigt die Einrichtung).
+async function vault() {
+  const VC = await import(new URL('../../web/src/lib/vaultcrypto.js', import.meta.url).href)
+  const Vd = D.vault
+  const ben = await as('ben')
+  const A = state.ids.users.anna
+  const B = state.ids.users.ben
+  const V = '/api/m/vault'
+  const create = async (c, uid) => {
+    const v = await VC.createVault(PASSWORD, uid)
+    await c.post(V + '/setup', { password: PASSWORD, ...v.payload })
+    return v
+  }
+  const full = (e) => ({ title: '', notes: '', tags: [], favorite: false, fields: [], username: '', password: '', urls: [], totp: null, history: [], ...e })
+  const add = async (c, uid, wrapping, type, entry, groupId = '') => {
+    const id = VC.newId()
+    const ik = VC.newRawKey()
+    await c.post(V + '/items', { id, groupId, type, keyWrap: await VC.wrapItemKey(wrapping, uid, id, ik), data: await VC.encryptItem(ik, uid, id, entry) })
+    return { id, ik }
+  }
+  const va = await create(anna, A)
+  const vb = await create(ben, B)
+  for (const e of Vd.logins) {
+    const h = (e.history || []).map((x) => ({ ...x, changedAt: daysAgo(40).getTime() }))
+    await add(anna, A, va.vaultKey, 'login', full({ ...e, history: h }))
+  }
+  await add(anna, A, va.vaultKey, 'note', { title: Vd.note.title, notes: Vd.note.notes, tags: Vd.note.tags, favorite: false, fields: [] })
+  const gid = VC.newId()
+  const gk = VC.newRawKey()
+  await anna.post(V + '/groups', { id: gid, keyWrap: await VC.wrapGroupKey(va.vaultKey, A, gid, gk), name: await VC.encryptGroupName(gk, A, gid, Vd.group) })
+  for (const e of Vd.groupLogins) await add(anna, A, gk, 'login', full(e), gid)
+  const pk = async (c, name) => (await c.get(V + '/people')).users.find((u) => u.username === name).publicKey
+  await anna.post(V + '/shares', { kind: 'group', targetId: gid, groupId: state.ids.group, keys: [{ userId: B, wrapped: await VC.shareWrap(await pk(anna, 'ben'), gk, VC.aad.shareGroup(A, gid, 1)), keyVersion: 1 }] })
+  const it = await add(ben, B, vb.vaultKey, 'login', full(Vd.fromBen))
+  await ben.post(V + '/shares', { kind: 'item', targetId: it.id, userId: A, keys: [{ userId: A, wrapped: await VC.shareWrap(await pk(ben, 'anna'), it.ik, VC.aad.shareItem(B, it.id)), keyVersion: 1 }] })
+  state.ids.vaultGroup = gid
+  log('Passwörter fertig')
+}
+
 // ------------------------------------------------------------------------------ Übersicht
 async function overview() {
   await anna.put('/api/m/widgets/config', { weather: D.overview.weather, noteArea: 0, notePath: D.overview.notePath, secondZone: 'America/New_York', secondLabel: 'New York' })
@@ -547,7 +589,7 @@ async function resume() {
   family = state.ids.family
 }
 
-const steps = { accounts, areas, files, docs, wiki, contacts, calendar, music, books, bookmarks, watch, backup, overview }
+const steps = { accounts, areas, files, docs, wiki, contacts, calendar, music, books, bookmarks, watch, vault, backup, overview }
 const skip = (process.env.SEED_SKIP || '').split(',')
 const onlySteps = (process.env.SEED_ONLY || '').split(',').filter(Boolean)
 try {

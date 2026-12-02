@@ -26,6 +26,8 @@ export const panelDefaults = {
   'mail-list': { width: 380, min: 260, max: 720 },
   // Kontaktliste.
   'contacts-list': { width: 420, min: 280, max: 720 },
+  // Liste des Passwort-Tresors.
+  'vault-list': { width: 420, min: 280, max: 720 },
 }
 
 const widths = $state({})
