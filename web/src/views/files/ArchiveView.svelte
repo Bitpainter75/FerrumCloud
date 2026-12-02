@@ -4,7 +4,7 @@
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { formatBytes, formatDateTime } from '../../lib/format.js'
-  import { fileKind } from '../../lib/files.js'
+  import { fileKind, needsPreview } from '../../lib/files.js'
   import { listArchive, buildArchiveTree, archiveFileUrl, extractArchive, minimalSelection } from '../../lib/archive.js'
 
   let { area, path, canWrite = false, onextracted } = $props()
@@ -52,7 +52,8 @@
     picked = s
   }
 
-  const viewable = (name) => ['image', 'pdf', 'video', 'audio', 'text', 'markdown'].includes(fileKind(name))
+  // RAW, HEIC und TIFF zeigt der Browser nicht selbst; aus Archiven gibt es keine Vorschau dafür.
+  const viewable = (name) => !needsPreview(name) && ['image', 'pdf', 'video', 'audio', 'text', 'markdown'].includes(fileKind(name))
 
   async function show(node) {
     if (!viewable(node.name)) return

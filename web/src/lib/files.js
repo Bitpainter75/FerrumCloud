@@ -1,8 +1,11 @@
 // Hilfen für die Ablage, ohne Svelte und ohne Netz, damit sie für sich testbar sind.
 import { srcsetOf } from './srcset.js'
 
+// Kamera-RAW: der Server liefert das eingebettete JPEG als Vorschau (internal/modules/files/raw.go).
+const rawExts = ['cr2', 'cr3', 'nef', 'nrw', 'arw', 'sr2', 'dng', 'raf', 'orf', 'rw2', 'pef', 'srw', 'kdc', '3fr', 'iiq', 'rwl', 'erf', 'mrw']
+
 const kinds = {
-  image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg'],
+  image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg', 'tif', 'tiff', 'heic', 'heif', 'hif', ...rawExts],
   video: ['mp4', 'm4v', 'webm', 'mov'],
   audio: ['mp3', 'm4a', 'ogg', 'oga', 'opus', 'flac', 'wav'],
   pdf: ['pdf'],
@@ -229,22 +232,63 @@ export function snippetParts(snippet) {
   return out
 }
 
-// Vorschaubilder erzeugt der Server für Bilder und PDF.
+// Dateien mit Vorschaubild; dieselbe Liste wie thumbSourceByExt in
+// internal/modules/files/thumbformats.go. SVG rastert der Server nicht: dafür zeigt die Kachel die
+// Datei selbst (als <img> laufen nie Skripte).
+const thumbExts = new Set([
+  'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'pdf',
+  'epub', 'cbz', 'mobi', 'azw3', 'azw',
+  'mp4', 'm4v', 'mov', 'mkv', 'webm', 'avi', '3gp', 'mts', 'm2ts', 'wmv', 'flv', 'mpg', 'mpeg',
+  'heic', 'heif', 'hif', 'avif', 'tif', 'tiff', 'ico', 'cur',
+  'mp3', 'm4a', 'm4b', 'flac', 'ogg', 'oga', 'opus',
+  'odt', 'ods', 'odp', 'odg', 'docx', 'xlsx', 'pptx',
+  'svg', ...rawExts,
+])
+
+// Bildformate, die Browser nicht selbst zeigen: der Betrachter holt ein großes JPEG über /preview
+// (hasPreview im Server).
+const previewExts = new Set(['tif', 'tiff', 'heic', 'heif', 'hif', ...rawExts])
+
+const extOf = (name) => {
+  const i = (name || '').lastIndexOf('.')
+  return i > 0 ? name.slice(i + 1).toLowerCase() : ''
+}
+
 export function hasThumb(name) {
-  const k = fileKind(name)
-  return k === 'image' || k === 'pdf'
+  return thumbExts.has(extOf(name))
+}
+
+export const isSvg = (name) => extOf(name) === 'svg'
+
+// needsPreview: Bild, das der Betrachter über /preview statt über die Datei zeigt.
+export function needsPreview(name) {
+  return previewExts.has(extOf(name))
+}
+
+// previewUrl ist die Adresse der großen Vorschau für den Betrachter.
+export function previewUrl(area, path, v = 0) {
+  const q = new URLSearchParams({ area: String(area), path })
+  if (v) q.set('v', String(v))
+  return `/api/m/files/preview?${q}`
 }
 
 // thumbUrl: v (Änderungszeit) gehört in die Adresse, weil der Browser Vorschaubilder einen Tag
-// lang zwischenspeichert; ändert sich die Datei, ändert sich so auch die Adresse.
+// lang zwischenspeichert; ändert sich die Datei, ändert sich so auch die Adresse. Bei SVG ist es
+// die Datei selbst.
 export function thumbUrl(area, path, size = 256, v = 0) {
+  if (isSvg(path)) {
+    const q = new URLSearchParams({ area: String(area), path })
+    if (v) q.set('v', String(v))
+    return `/api/m/files/file?${q}`
+  }
   const q = new URLSearchParams({ area: String(area), path, size: String(size) })
   if (v) q.set('v', String(v))
   return `/api/m/files/thumb?${q}`
 }
 
-// thumbSrcset: alle Kanten eines Vorschaubilds für srcset (lib/srcset.js).
+// thumbSrcset: alle Kanten eines Vorschaubilds für srcset (lib/srcset.js); SVG hat nur eine Adresse.
 export function thumbSrcset(area, path, v = 0, opts = {}) {
+  if (isSvg(path)) return ''
   return srcsetOf((e) => thumbUrl(area, path, e, v), opts)
 }
 

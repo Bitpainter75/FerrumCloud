@@ -142,6 +142,7 @@ export function docUrls(id, mtime = 0) {
     download: () => docFileUrl(id, true),
     pdfPage: (page, size) => docPdfPageUrl(id, page, size, mtime),
     pdfInfo: () => docInfoUrl(id),
+    preview: () => docBase(id) + '/preview' + (mtime ? '?v=' + mtime : ''),
   }
 }
 

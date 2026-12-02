@@ -13,7 +13,7 @@
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { copyText } from '../../lib/shares.js'
-  import { fileKind } from '../../lib/files.js'
+  import { fileKind, needsPreview } from '../../lib/files.js'
   import { listSites, checkSlug, createSite, updateSite, deleteSite, suggestSlug, validSlug, siteDefaults } from '../../lib/sites.js'
 
   // wiki: das Wiki aus der Wiki-Ansicht ({ areaId, path, alias, site }); site ist die
@@ -74,7 +74,7 @@
       }
       // Bilder direkt im Ordner als mögliches Logo.
       const res = await get(`/m/files/list?${new URLSearchParams({ area: String(areaId), path: folderPath })}`)
-      logos = res.entries.filter((e) => !e.isDir && fileKind(e.name) === 'image').map((e) => e.name)
+      logos = res.entries.filter((e) => !e.isDir && fileKind(e.name) === 'image' && !needsPreview(e.name)).map((e) => e.name)
     } catch (err) {
       error = errorText(err)
     } finally {

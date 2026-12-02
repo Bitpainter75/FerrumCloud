@@ -131,12 +131,24 @@ A double-click opens a file in the viewer. <kbd>Left arrow</kbd> and <kbd>Right 
 
 | Kind | How it is shown |
 |---|---|
-| Pictures | Large, turned the right way round according to the camera; **Edit image** rotates, crops and resizes |
+| Pictures | Large, turned the right way round according to the camera; **Edit image** rotates, crops and resizes. Camera RAW files, HEIC from phones and TIFF are shown through a large preview; downloading always gives you the original |
 | PDF | In the browser's own frame; on the phone as page images with **Open in PDF app** |
 | Text and Markdown | Nicely set for reading, Markdown with a table of contents on the right |
 | Video and audio | With the browser's controls; music plays in FerrumCloud's player |
 | E-books | In the built-in reader, see [Books](09-books.html) |
 | ZIP and TAR | As a tree of their contents, without extracting them |
+
+### Thumbnails
+
+In the grid, tiles show a thumbnail for:
+
+- Photos and graphics: JPEG, PNG, GIF, WebP, BMP, SVG, TIFF, HEIC, HEIF, AVIF, icons (ICO, CUR)
+- Camera RAW files (such as CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2, PEF, SRW): the picture the camera itself stores in the file
+- Videos (such as MP4, MOV, MKV, WebM, AVI, MTS): a still frame from the first tenth
+- PDF (first page), e-books (EPUB, CBZ, MOBI, AZW3: the cover) and music with an embedded cover (MP3, FLAC, M4A, Ogg, Opus)
+- Office files (ODT, ODS, ODP, ODG, DOCX, XLSX, PPTX), if the program stored a thumbnail when saving
+
+Everything else shows an icon. If no picture can be taken from a file, the icon stays as well.
 
 For Markdown and text, **Reading width** sets the text **Narrow**, **Normal** or **Wide**. Code blocks have a **Copy** button.
 

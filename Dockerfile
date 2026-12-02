@@ -27,13 +27,15 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}"
 # ffmpeg (mit ffprobe): Musik; Angaben und Cover lesen, Formate umwandeln, die der Browser nicht
 # spielt. Läuft wie alle Werkzeuge als eigenes Programm.
 # libjpeg-turbo-utils (jpegtran): Fotos im Betrachter verlustfrei drehen und zuschneiden.
+# heif-thumbnailer (libheif mit libde265 und libaom): Vorschaubilder von HEIC, HEIF und AVIF;
+# ffmpeg liefert dazu Standbilder als Vorschaubilder von Videos.
 # rclone: Ordner der Ablage per SFTP auf einen Webserver übertragen (Modul deploy); ssh-keyscan
 # aus openssh-client holt dafür den Host-Schlüssel.
 FROM docker.io/library/alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata poppler-utils su-exec \
         ocrmypdf tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-eng \
         python3 weasyprint font-dejavu font-noto \
-        borgbackup openssh-client-default qpdf py3-pikepdf py3-img2pdf ffmpeg rclone libjpeg-turbo-utils \
+        borgbackup openssh-client-default qpdf py3-pikepdf py3-img2pdf ffmpeg rclone libjpeg-turbo-utils heif-thumbnailer \
     && mkdir /data
 COPY --from=build /out/ferrumcloud /usr/local/bin/ferrumcloud
 COPY docker/entrypoint.sh /entrypoint.sh

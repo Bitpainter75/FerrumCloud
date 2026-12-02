@@ -45,6 +45,13 @@ func (m *Module) handleDocThumb(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GET /docs/{id}/preview: große Vorschau für RAW, HEIC und TIFF im Betrachter.
+func (m *Module) handleDocPreview(w http.ResponseWriter, r *http.Request) {
+	if t, ok := m.docFileTarget(w, r); ok {
+		m.servePreview(w, r, t)
+	}
+}
+
 // GET /docs/{id}/pdfpage?page=&size=
 func (m *Module) handleDocPDFPage(w http.ResponseWriter, r *http.Request) {
 	if t, ok := m.docFileTarget(w, r); ok {

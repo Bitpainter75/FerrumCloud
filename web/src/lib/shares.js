@@ -25,7 +25,10 @@ export function publicUrls(token) {
     list: (path) => `${base}/list?${q({ path })}`,
     file: (path) => `${base}/file?${q({ path })}`,
     download: (path) => `${base}/file?${q({ path, download: 1 })}`,
-    thumb: (path, size = 256) => `${base}/thumb?${q({ path, size })}`,
+    // SVG zeigt die Kachel als Datei; das geht auch ohne Download (der Browser zeigt sie selbst).
+    thumb: (path, size = 256, name = path) =>
+      /\.svg$/i.test(name || '') ? `${base}/file?${q({ path })}` : `${base}/thumb?${q({ path, size })}`,
+    preview: (path) => `${base}/preview?${q({ path })}`,
     zip: (path) => `${base}/zip?${q({ path })}`,
   }
 }

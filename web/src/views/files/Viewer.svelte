@@ -18,7 +18,7 @@
   import { isEditableImage } from '../../lib/imageedit.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { t } from '../../lib/i18n.js'
-  import { fileKind, fileUrl, joinPath, parentPath } from '../../lib/files.js'
+  import { fileKind, fileUrl, joinPath, parentPath, needsPreview, previewUrl } from '../../lib/files.js'
   import { renderMarkdown, isRelativeUrl, enhanceMarkdown } from '../../lib/markdown.js'
   import { parseFileUrl, isMarkdown } from '../../lib/wiki.js'
   import { formatBytes, formatDateTime } from '../../lib/format.js'
@@ -48,7 +48,10 @@
     canSendMail().then((ok) => (canMail = ok))
   })
   let fileUrls = $derived(file?.urls || urls)
-  let kind = $derived(file ? fileKind(file.name) : 'other')
+  // RAW, HEIC und TIFF zeigen Browser nicht selbst: dafür eine große Vorschau vom Server
+  // (/preview). Ohne Adresse dafür (etwa Anhänge einer Mail) bleiben sie Downloads.
+  let viaPreview = $derived(!!file && needsPreview(file.name))
+  let kind = $derived(!file ? 'other' : viaPreview && fileUrls && !fileUrls.preview ? 'other' : fileKind(file.name))
   // Archive, die der Server lesen kann, zeigt der Betrachter als Inhaltsverzeichnis (nur in der
   // Ablage, nicht über Freigabelinks).
   let isArchive = $derived(!!file && !fileUrls && archiveSupported(file.name))
@@ -67,7 +70,7 @@
   let textError = $state(false)
 
   const srcOf = (p) => (fileUrls ? fileUrls.file(p) : fileUrl(area, p))
-  let src = $derived(file ? srcOf(path) : '')
+  let src = $derived(!file ? '' : viaPreview && kind === 'image' ? (fileUrls ? fileUrls.preview(path) : previewUrl(area, path, file.mtime)) : srcOf(path))
   let downloadHref = $derived(!file ? null : fileUrls ? (fileUrls.download ? fileUrls.download(path) : null) : fileUrl(area, path, true))
 
   // Text und Markdown werden geholt und hier dargestellt; alles andere lädt der Browser selbst.

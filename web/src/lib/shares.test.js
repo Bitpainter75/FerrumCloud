@@ -17,6 +17,8 @@ describe('share links', () => {
     expect(u.file('a b/c.jpg')).toBe('/api/p/files/s/tok12345/file?path=a+b%2Fc.jpg')
     expect(u.download('')).toBe('/api/p/files/s/tok12345/file?path=&download=1')
     expect(u.thumb('x.png', 512)).toBe('/api/p/files/s/tok12345/thumb?path=x.png&size=512')
+    expect(u.thumb('', 512, 'logo.svg')).toBe('/api/p/files/s/tok12345/file?path=')
+    expect(u.preview('a.cr2')).toBe('/api/p/files/s/tok12345/preview?path=a.cr2')
   })
 
   it('computes expiry', () => {

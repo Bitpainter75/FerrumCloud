@@ -81,7 +81,7 @@
     sortEntries(entries).map((e) => ({ key: e.name, name: e.name, isDir: e.isDir, size: e.size, mtime: e.mtime, area: 0, path: joinPath(dir, e.name) })),
   )
   let fileItems = $derived(items.filter((i) => !i.isDir))
-  let viewerUrls = $derived({ file: urls.file, download: info?.allowDownload ? urls.download : null })
+  let viewerUrls = $derived({ file: urls.file, preview: urls.preview, download: info?.allowDownload ? urls.download : null })
 
   function open(it) {
     if (it.isDir) openDir(it.path)
@@ -127,7 +127,7 @@
     <div class="card box file">
       <button class="preview" onclick={() => (viewer = { items: [single], index: 0 })}>
         {#if hasThumb(info.name)}
-          <img src={urls.thumb('', 512)} alt="" />
+          <img src={urls.thumb('', 512, info.name)} alt="" />
         {:else}
           <Icon name={iconFor(info.name)} size={64} />
         {/if}
@@ -156,7 +156,7 @@
         {#if items.length === 0}
           <p class="dim centered">{t('files.empty')}</p>
         {:else}
-          <ItemGrid {items} {selected} onclick={click} ondblclick={open} oncontext={(e) => e.preventDefault()} onlongpress={open} thumbFor={(it, size) => urls.thumb(it.path, size)} />
+          <ItemGrid {items} {selected} onclick={click} ondblclick={open} oncontext={(e) => e.preventDefault()} onlongpress={open} thumbFor={(it, size) => urls.thumb(it.path, size, it.name)} />
         {/if}
       </div>
       {#if info.expiresAt}<p class="dim small">{t('share.until', { date: when(info.expiresAt) })}</p>{/if}

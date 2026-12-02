@@ -180,9 +180,12 @@ func (m *Module) library(ctx context.Context, v *Viewer) ([]Book, error) {
 		if a.Kind == "personal" && a.OwnerID == v.User.ID {
 			b.AreaName = ""
 		}
-		if mMtime.Valid && mMtime.Int64 == b.Mtime && mSize.Int64 == b.Size {
+		// MOBI ohne Eintrag für das Cover stammt aus der Zeit, als es nicht gelesen wurde
+		// (heute steht dort "mobi:<n>" oder "-"); solche Einträge werden neu gelesen.
+		oldMOBI := b.Kind == "mobi" && cover.String == ""
+		if mMtime.Valid && mMtime.Int64 == b.Mtime && mSize.Int64 == b.Size && !oldMOBI {
 			b.Title, b.Author, b.Series, b.SeriesIndex, b.Language = title.String, author.String, series.String, seriesIdx.String, lang.String
-			b.HasCover = cover.String != "" || (b.Kind == "pdf" && m.pdfToPPM != "")
+			b.HasCover = (cover.String != "" && cover.String != "-") || (b.Kind == "pdf" && m.pdfToPPM != "")
 		} else {
 			stale = append(stale, len(books))
 		}
@@ -206,7 +209,7 @@ func (m *Module) library(ctx context.Context, v *Viewer) ([]Book, error) {
 			ON CONFLICT(area_id, path) DO UPDATE SET mtime = excluded.mtime, size = excluded.size, title = excluded.title,
 			author = excluded.author, series = excluded.series, series_index = excluded.series_index,
 			language = excluded.language, cover = excluded.cover`,
-			b.AreaID, b.Path, b.Mtime, b.Size, meta.Title, meta.Author, meta.Series, meta.SeriesIndex, meta.Language, meta.Cover)
+			b.AreaID, b.Path, b.Mtime, b.Size, meta.Title, meta.Author, meta.Series, meta.SeriesIndex, meta.Language, storedCover(b.Kind, meta.Cover))
 	}
 	// Eigener Lesestand.
 	prog, err := m.progressMap(ctx, v.User.ID)
@@ -659,4 +662,13 @@ func (m *Module) handleAnnotationDelete(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// storedCover ist der Wert für book_meta.cover: bei MOBI ohne Cover "-", damit der Eintrag als
+// gelesen gilt (siehe oldMOBI).
+func storedCover(kind, cover string) string {
+	if kind == "mobi" && cover == "" {
+		return "-"
+	}
+	return cover
 }

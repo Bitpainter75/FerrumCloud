@@ -23,11 +23,11 @@ export function isBookName(name) {
   return i > 0 && bookExtensions.includes(name.slice(i + 1).toLowerCase())
 }
 
-// Bücher mit Cover-Vorschau (EPUB, CBZ und PDF mit der ersten Seite; MOBI und AZW3 nicht).
+// Bücher mit Cover-Vorschau (EPUB, CBZ, MOBI, AZW3 und PDF mit der ersten Seite).
 export function hasCoverThumb(name) {
   const i = (name || '').lastIndexOf('.')
   const ext = i > 0 ? name.slice(i + 1).toLowerCase() : ''
-  return ext === 'epub' || ext === 'cbz' || ext === 'pdf'
+  return ['epub', 'cbz', 'pdf', 'mobi', 'azw3', 'azw'].includes(ext)
 }
 
 // Bücherordner des Kontos (wie die Musikordner).

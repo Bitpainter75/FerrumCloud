@@ -131,12 +131,24 @@ Ein Doppelklick öffnet eine Datei im Betrachter. Mit <kbd>Pfeil links</kbd> und
 
 | Art | Wie sie gezeigt wird |
 |---|---|
-| Bilder | Groß, nach der Kamera richtig gedreht; mit **Bild bearbeiten** drehen, zuschneiden, Größe ändern |
+| Bilder | Groß, nach der Kamera richtig gedreht; mit **Bild bearbeiten** drehen, zuschneiden, Größe ändern. RAW-Dateien von Kameras, HEIC vom Handy und TIFF zeigt FerrumCloud über eine große Vorschau; heruntergeladen wird immer das Original |
 | PDF | Im Rahmen des Browsers; auf dem Handy als Seitenbilder mit **Im PDF-Programm öffnen** |
 | Text und Markdown | Lesbar gesetzt, Markdown mit Inhaltsverzeichnis am rechten Rand |
 | Video und Ton | Mit den Bedienelementen des Browsers; Musik spielt im Player von FerrumCloud |
 | E-Books | Im eingebauten Leser, siehe [Bücher](09-books.html) |
 | ZIP und TAR | Als Baum ihres Inhalts, ohne sie zu entpacken |
+
+### Vorschaubilder
+
+Im Raster zeigen Kacheln ein Vorschaubild für:
+
+- Fotos und Grafiken: JPEG, PNG, GIF, WebP, BMP, SVG, TIFF, HEIC, HEIF, AVIF, Symbole (ICO, CUR)
+- RAW-Dateien von Kameras (etwa CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2, PEF, SRW): das Bild, das die Kamera selbst in die Datei legt
+- Videos (etwa MP4, MOV, MKV, WebM, AVI, MTS): ein Standbild aus dem ersten Zehntel
+- PDF (erste Seite), E-Books (EPUB, CBZ, MOBI, AZW3: das Cover) und Musik mit eingebettetem Cover (MP3, FLAC, M4A, Ogg, Opus)
+- Office-Dateien (ODT, ODS, ODP, ODG, DOCX, XLSX, PPTX), wenn das Programm beim Speichern eine Miniatur abgelegt hat
+
+Alles andere zeigt ein Symbol. Lässt sich aus einer Datei kein Bild gewinnen, bleibt es ebenfalls beim Symbol.
 
 Bei Markdown und Text stellst du über **Lesebreite** ein, ob der Text **Schmal**, **Normal** oder **Breit** gesetzt wird. Codeblöcke tragen einen Knopf **Kopieren**.
 

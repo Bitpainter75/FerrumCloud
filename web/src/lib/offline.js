@@ -54,10 +54,10 @@ import {
   pickFiles,
   staleUrls,
 } from './offlinecore.js'
-import { fileUrl, thumbUrl, hasThumb, fileKind, joinPath } from './files.js'
+import { fileUrl, thumbUrl, hasThumb, fileKind, joinPath, needsPreview, previewUrl, isSvg } from './files.js'
 import { attachedMedia, flattenTree } from './wiki.js'
 import { stateOf } from './docviews.js'
-import { docFileUrl, docThumbUrl, docInfoUrl } from './docs.js'
+import { docFileUrl, docThumbUrl, docInfoUrl, docUrls } from './docs.js'
 import { streamUrl, opusSupported, coverUrl } from './music.js'
 import { messagesPath, messagePath, attachmentUrl } from './mailclient.js'
 
@@ -171,7 +171,9 @@ function fileUrls(area, path, name) {
   const urls = [fileUrl(area, path), `/api/m/files/info?${new URLSearchParams({ area: String(area), path })}`]
   const k = fileKind(name || path)
   if (k === 'markdown' || k === 'text') urls.push(`/api/m/files/text?${new URLSearchParams({ area: String(area), path })}`)
-  if (hasThumb(name || path)) urls.push(thumbUrl(area, path, 256), thumbUrl(area, path, 512))
+  if (hasThumb(name || path) && !isSvg(name || path)) urls.push(thumbUrl(area, path, 256), thumbUrl(area, path, 512))
+  // RAW, HEIC und TIFF zeigt der Betrachter über die große Vorschau.
+  if (needsPreview(name || path)) urls.push(previewUrl(area, path))
   return urls
 }
 
@@ -182,7 +184,8 @@ function docUrlsOf(docId, area, path, name) {
   if (!docId) return fileUrls(area, path, name)
   const urls = [docFileUrl(docId)]
   if (fileKind(name || path) === 'pdf') urls.push(docInfoUrl(docId))
-  if (hasThumb(name || path)) urls.push(docThumbUrl(docId, 256), docThumbUrl(docId, 512))
+  if (hasThumb(name || path) && !isSvg(name || path)) urls.push(docThumbUrl(docId, 256), docThumbUrl(docId, 512))
+  if (needsPreview(name || path)) urls.push(docUrls(docId).preview())
   return urls
 }
 

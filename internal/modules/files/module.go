@@ -42,7 +42,13 @@ type Module struct {
 	cacheDir string
 	thumbSem chan struct{}
 	pdfToPPM string
-	pdfInfo  string // pdfinfo für Titel und Autor von PDF in der Bibliothek
+	// Hilfsprogramme für Vorschaubilder von Videos und HEIF (thumbformats.go), mit eigener Grenze.
+	toolSem   chan struct{}
+	ffmpeg    string
+	ffprobe   string
+	heifThumb string
+	heifDec   string
+	pdfInfo   string // pdfinfo für Titel und Autor von PDF in der Bibliothek
 
 	// libRootsChanged meldet geänderte Zuweisungen von Bibliotheksordnern (library_roots.go).
 	libRootsChanged func(kind string)
@@ -137,6 +143,7 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 	if p, err := exec.LookPath("pdfinfo"); err == nil {
 		m.pdfInfo = p
 	}
+	m.initThumbTools()
 	m.initDocs()
 	m.initPDF()
 	m.initImage()
@@ -278,6 +285,7 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("DELETE /trash/{id}", m.handleTrashDelete)
 	mux.HandleFunc("GET /search", m.handleSearch)
 	mux.HandleFunc("GET /thumb", m.handleThumb)
+	mux.HandleFunc("GET /preview", m.handlePreview)
 	mux.HandleFunc("GET /mail", m.handleMailList)
 	mux.HandleFunc("POST /mail", m.handleMailCreate)
 	mux.HandleFunc("POST /mail/test", m.handleMailTest)
@@ -356,6 +364,7 @@ func (m *Module) Routes() http.Handler {
 	mux.HandleFunc("PUT /docs/grants", m.handleGrantsSet)
 	mux.HandleFunc("GET /docs/{id}/file", m.handleDocFileGet)
 	mux.HandleFunc("GET /docs/{id}/thumb", m.handleDocThumb)
+	mux.HandleFunc("GET /docs/{id}/preview", m.handleDocPreview)
 	mux.HandleFunc("GET /docs/{id}/pdfpage", m.handleDocPDFPage)
 	mux.HandleFunc("GET /docs/{id}/info", m.handleDocInfo)
 	mux.HandleFunc("GET /acl", m.handleACLGet)

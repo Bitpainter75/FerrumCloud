@@ -365,6 +365,7 @@ func (m *Module) PublicRoutes() http.Handler {
 	mux.HandleFunc("GET /s/{token}/list", m.handlePublicList)
 	mux.HandleFunc("GET /s/{token}/file", m.handlePublicFile)
 	mux.HandleFunc("GET /s/{token}/thumb", m.handlePublicThumb)
+	mux.HandleFunc("GET /s/{token}/preview", m.handlePublicPreview)
 	mux.HandleFunc("GET /s/{token}/zip", m.handlePublicZip)
 	mux.HandleFunc("GET /site/{slug}", m.handlePublicSite)
 	mux.HandleFunc("POST /site/{slug}/unlock", m.handlePublicSiteUnlock)
@@ -698,6 +699,17 @@ func (m *Module) handlePublicThumb(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.serveThumb(w, r, t, r.URL.Query().Get("size"))
+}
+
+// handlePublicPreview: große Vorschau für Formate, die Browser nicht zeigen (RAW, HEIC, TIFF).
+// Wie das Vorschaubild auch ohne Download erlaubt: es ist nur ein verkleinertes Bild.
+func (m *Module) handlePublicPreview(w http.ResponseWriter, r *http.Request) {
+	_, t, err := m.shareTarget(r, r.URL.Query().Get("path"))
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	m.servePreview(w, r, t)
 }
 
 func (m *Module) handlePublicZip(w http.ResponseWriter, r *http.Request) {

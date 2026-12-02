@@ -18,6 +18,9 @@ import {
   manageRoute,
   sortEntries,
   hasThumb,
+  needsPreview,
+  previewUrl,
+  thumbSrcset,
   thumbUrl,
   zipMultiUrl,
   downloadUrlFor,
@@ -146,6 +149,24 @@ describe('filters and sorting', () => {
     expect(hasThumb('a.txt')).toBe(false)
     expect(thumbUrl(1, 'x y.jpg', 512)).toBe('/api/m/files/thumb?area=1&path=x+y.jpg&size=512')
     expect(thumbUrl(1, 'a.jpg', 256, 1700000000)).toBe('/api/m/files/thumb?area=1&path=a.jpg&size=256&v=1700000000')
+    for (const n of ['a.CR3', 'b.nef', 'c.dng', 'd.mkv', 'e.heic', 'f.avif', 'g.tif', 'h.ico', 'i.mp3', 'j.odt', 'k.docx', 'l.mobi', 'm.svg']) {
+      expect(hasThumb(n)).toBe(true)
+    }
+    expect(hasThumb('a.ts')).toBe(false)
+    expect(hasThumb('a.doc')).toBe(false)
+  })
+
+  it('shows SVG as the file itself and previews formats browsers cannot show', () => {
+    expect(thumbUrl(1, 'logo.svg', 512, 5)).toBe('/api/m/files/file?area=1&path=logo.svg&v=5')
+    expect(thumbSrcset(1, 'logo.svg')).toBe('')
+    expect(thumbSrcset(1, 'a.jpg')).toContain('size=512')
+    expect(needsPreview('Foto.CR2')).toBe(true)
+    expect(needsPreview('handy.HEIC')).toBe(true)
+    expect(needsPreview('scan.tiff')).toBe(true)
+    expect(needsPreview('bild.avif')).toBe(false)
+    expect(needsPreview('bild.jpg')).toBe(false)
+    expect(fileKind('foto.arw')).toBe('image')
+    expect(previewUrl(2, 'x y.nef', 9)).toBe('/api/m/files/preview?area=2&path=x+y.nef&v=9')
   })
 })
 

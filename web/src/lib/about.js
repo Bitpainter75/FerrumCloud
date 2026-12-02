@@ -70,6 +70,7 @@ export const toolProjects = [
   { id: 'ffmpeg', name: 'FFmpeg', tool: 'ffmpeg', license: 'GPL-2.0-or-later', url: 'https://ffmpeg.org' },
   { id: 'img2pdf', name: 'img2pdf', tool: 'pikepdf', license: 'LGPL-3.0-or-later', url: 'https://gitlab.mister-muffin.de/josch/img2pdf' },
   { id: 'libjpeg-turbo', name: 'libjpeg-turbo (jpegtran)', tool: 'jpegtran', license: 'BSD-3-Clause', licenseName: 'IJG, BSD-3-Clause, Zlib', url: 'https://libjpeg-turbo.org', licenseUrl: 'https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md' },
+  { id: 'libheif', name: 'libheif (heif-thumbnailer)', tool: 'heif-thumbnailer', license: 'LGPL-3.0-or-later', url: 'https://github.com/strukturag/libheif' },
   { id: 'rclone', name: 'rclone', tool: 'rclone', license: 'MIT', url: 'https://rclone.org' },
   { id: 'openssh', name: 'OpenSSH', tool: 'ssh', license: 'SSH-OpenSSH', licenseName: 'BSD (OpenSSH)', url: 'https://www.openssh.com' },
 ]

@@ -81,6 +81,11 @@ func (m *Module) serveThumb(w http.ResponseWriter, r *http.Request, t target, si
 		}
 		edge = n
 	}
+	m.serveThumbEdge(w, r, t, edge)
+}
+
+// serveThumbEdge liefert Vorschaubild oder Vorschau (previewEdge) mit Zwischenspeicher.
+func (m *Module) serveThumbEdge(w http.ResponseWriter, r *http.Request, t target, edge int) {
 	root, err := m.areas.Open(t.area)
 	if err != nil {
 		m.fail(w, err)
@@ -96,10 +101,8 @@ func (m *Module) serveThumb(w http.ResponseWriter, r *http.Request, t target, si
 		m.fail(w, errNotFound)
 		return
 	}
-	ext := strings.ToLower(path.Ext(t.path))
-	isPDF := ext == ".pdf"
-	coverBook := bookKind(t.path) == "epub" || bookKind(t.path) == "cbz"
-	if !thumbImageExts[ext] && !(isPDF && m.pdfToPPM != "") && !coverBook {
+	src := thumbSourceOf(t.path)
+	if !m.thumbAvailable(src) {
 		m.fail(w, errNoThumb)
 		return
 	}
@@ -115,10 +118,24 @@ func (m *Module) serveThumb(w http.ResponseWriter, r *http.Request, t target, si
 	}
 
 	cached := filepath.Join(m.cacheDir, key+".jpg")
+	// Eine Marke merkt sich, dass diese Fassung der Datei kein Vorschaubild ergibt; sonst liefe
+	// etwa ffmpeg für ein kaputtes Video bei jedem Aufruf der Ordneransicht erneut.
+	failed := filepath.Join(m.cacheDir, key+".none")
+	if _, err := os.Stat(failed); err == nil {
+		h.Del("ETag")
+		h.Set("Cache-Control", "no-store")
+		m.fail(w, errNoThumb)
+		return
+	}
 	data, err := os.ReadFile(cached)
 	if err != nil {
-		data, err = m.makeThumb(r.Context(), root, t, isPDF, edge)
+		data, err = m.makeThumb(r.Context(), root, t, src, edge)
 		if err != nil {
+			h.Del("ETag")
+			h.Set("Cache-Control", "no-store")
+			if (errors.Is(err, errNoThumb) || errors.Is(err, errTooLarge)) && r.Context().Err() == nil {
+				m.storeThumb(failed, nil)
+			}
 			m.fail(w, err)
 			return
 		}
@@ -136,23 +153,33 @@ func (m *Module) serveThumb(w http.ResponseWriter, r *http.Request, t target, si
 
 // makeThumb erzeugt ein Vorschaubild. Höchstens zwei laufen gleichzeitig: Dekodieren großer
 // Fotos kostet viel Speicher und Rechenzeit, und eine Ordneransicht fragt Dutzende auf einmal an.
-func (m *Module) makeThumb(ctx context.Context, root *os.Root, t target, isPDF bool, edge int) ([]byte, error) {
+// Videos und HEIF laufen über Hilfsprogramme mit eigener Grenze (toolSem), damit ein langsames
+// Video die Fotos nicht aufhält.
+func (m *Module) makeThumb(ctx context.Context, root *os.Root, t target, src thumbSource, edge int) ([]byte, error) {
+	sem := m.thumbSem
+	if src == srcVideo || src == srcHEIF {
+		sem = m.toolSem
+	}
 	select {
-	case m.thumbSem <- struct{}{}:
-		defer func() { <-m.thumbSem }()
+	case sem <- struct{}{}:
+		defer func() { <-sem }()
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	if isPDF {
+	switch src {
+	case srcPDF:
 		return m.pdfThumb(ctx, root, t, edge)
+	case srcImage, srcBook:
+	default:
+		return m.makeThumbFrom(ctx, root, t, src, edge)
 	}
 	f, err := root.Open(t.path)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	if k := bookKind(t.path); k == "epub" || k == "cbz" {
-		return bookThumb(f, k, t.path, edge)
+	if src == srcBook {
+		return bookThumb(f, bookKind(t.path), t.path, edge)
 	}
 	img, err := decodeOriented(f, strings.ToLower(path.Ext(t.path)))
 	if err != nil {
@@ -189,10 +216,34 @@ func decodeOriented(f io.ReadSeeker, ext string) (image.Image, error) {
 
 // encodeThumb verkleinert auf die Kantenlänge (nie vergrößern) und kodiert als JPEG.
 func encodeThumb(img image.Image, edge int) ([]byte, error) {
+	return thumbJPEG(img, 1, edge)
+}
+
+// thumbJPEG verkleinert, richtet danach aus (das kleine Bild zu drehen ist viel billiger) und
+// kodiert als JPEG; die große Vorschau des Betrachters mit etwas höherer Güte.
+func thumbJPEG(img image.Image, orientation, edge int) ([]byte, error) {
+	dst := scaleToEdge(img, edge)
+	if dst == nil {
+		return nil, errNoThumb
+	}
+	out := orient(dst, orientation)
+	quality := 80
+	if edge > 1024 {
+		quality = 85
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, out, &jpeg.Options{Quality: quality}); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// scaleToEdge verkleinert auf höchstens edge (nie vergrößern) auf das Grau der Kacheln.
+func scaleToEdge(img image.Image, edge int) *image.RGBA {
 	b := img.Bounds()
 	w, h := b.Dx(), b.Dy()
 	if w <= 0 || h <= 0 {
-		return nil, errNoThumb
+		return nil
 	}
 	nw, nh := w, h
 	if w > edge || h > edge {
@@ -206,11 +257,7 @@ func encodeThumb(img image.Image, edge int) ([]byte, error) {
 	// Durchsichtige Flächen (PNG, GIF) auf das Grau der Oberfläche statt auf Schwarz.
 	draw.Draw(dst, dst.Bounds(), image.NewUniform(thumbBackground), image.Point{}, draw.Src)
 	draw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Over, nil)
-	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 80}); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return dst
 }
 
 // pdfThumb zeichnet die erste Seite über pdftoppm. Das Programm bekommt die über os.Root

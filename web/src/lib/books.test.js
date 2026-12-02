@@ -29,7 +29,8 @@ describe('book files', () => {
     expect(isBookName('.epub')).toBe(false)
     expect(fileKind('x.mobi')).toBe('book')
     expect(hasCoverThumb('a.epub')).toBe(true)
-    expect(hasCoverThumb('a.mobi')).toBe(false)
+    expect(hasCoverThumb('a.mobi')).toBe(true)
+    expect(hasCoverThumb('a.fb2')).toBe(false)
   })
 
   it('routes the library', () => {

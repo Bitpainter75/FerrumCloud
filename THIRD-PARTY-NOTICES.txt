@@ -51,7 +51,8 @@ Programs in the container image (called as separate programs, not compiled in):
   qpdf                                      Apache-2.0 (PDF pages: rotate, delete, split, merge)
   pikepdf                                   MPL-2.0 (PDF editor: pages from several files, crop, blank pages, metadata)
   img2pdf                                   LGPL-3.0-or-later (images as PDF pages)
-  FFmpeg (ffmpeg, ffprobe)                  GPL-2.0-or-later as built by Alpine (music: tags, covers, conversion for playback)
+  FFmpeg (ffmpeg, ffprobe)                  GPL-2.0-or-later as built by Alpine (music: tags, covers, conversion for playback; still frames as video thumbnails)
+  libheif (heif-thumbnailer)                LGPL-3.0-or-later, with libde265 (LGPL-3.0-or-later) and libaom (BSD-2-Clause) (thumbnails and previews of HEIC, HEIF and AVIF)
   libjpeg-turbo (jpegtran)                  IJG, BSD-3-Clause and Zlib (rotate and crop JPEG photos without loss)
   docker/pdfkit.py is part of FerrumCloud (AGPL-3.0-or-later) and calls pikepdf and img2pdf.
   docker/mail2pdf.py is ported from mail-pdf-bridge by the same author (MIT).

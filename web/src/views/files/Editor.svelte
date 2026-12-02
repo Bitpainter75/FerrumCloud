@@ -12,7 +12,7 @@
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { renderMarkdown, isRelativeUrl, enhanceMarkdown } from '../../lib/markdown.js'
-  import { fileUrl, joinPath, parentPath, baseName, fileKind } from '../../lib/files.js'
+  import { fileUrl, joinPath, parentPath, baseName, fileKind, needsPreview } from '../../lib/files.js'
   import { getText, putText, backlinks, resolveRelative, relativeLink, parseFileUrl, isMarkdown } from '../../lib/wiki.js'
   import { uploadFile } from '../../lib/upload.js'
 
@@ -143,7 +143,7 @@
         const res = await uploadFile({ area, dir, name: fname, file })
         const rel = relativeLink(path, res.path)
         const label = baseName(res.path)
-        cm.insertText(view, fileKind(label) === 'image' ? `![${label}](${rel})\n` : `[${label}](${rel})`)
+        cm.insertText(view, fileKind(label) === 'image' && !needsPreview(label) ? `![${label}](${rel})\n` : `[${label}](${rel})`)
       } catch (err) {
         error = errorText(err)
       }

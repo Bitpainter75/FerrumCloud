@@ -104,6 +104,7 @@ const DOC_FILE_STORABLE = [
   [/^\/api\/m\/files\/docs\/\d+\/thumb$/, ['size']],
   [/^\/api\/m\/files\/docs\/\d+\/pdfpage$/, ['page', 'size']],
   [/^\/api\/m\/files\/docs\/\d+\/info$/, []],
+  [/^\/api\/m\/files\/docs\/\d+\/preview$/, []],
 ]
 const DOC_FILE_RE = /^\/api\/m\/files\/docs\/\d+\//
 

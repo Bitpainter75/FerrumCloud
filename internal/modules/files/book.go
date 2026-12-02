@@ -9,6 +9,7 @@ import (
 	"io"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -314,7 +315,9 @@ func readCBZMeta(r io.ReaderAt, size int64) (bookMeta, error) {
 // --- MOBI und AZW3 ---
 
 // readMOBIMeta liest aus dem Kopf einer Palm-Datenbank mit MOBI-Kopf den vollen Titel und aus
-// EXTH Autor (100), Titel (503) und Sprache (524). Cover werden nicht gelesen.
+// EXTH Autor (100), Titel (503) und Sprache (524). Das Cover ist ein Datensatz: erster
+// Bilddatensatz aus dem MOBI-Kopf plus Versatz aus EXTH 201 (sonst 202, die Miniatur); Cover
+// heißt dann "mobi:<Datensatz>".
 func readMOBIMeta(r io.ReaderAt, size int64) (bookMeta, error) {
 	var m bookMeta
 	head := make([]byte, 78+8)
@@ -343,6 +346,8 @@ func readMOBIMeta(r io.ReaderAt, size int64) (bookMeta, error) {
 	if nameOff > 0 && nameLen > 0 && nameLen < 1024 && nameOff+nameLen <= len(buf) {
 		m.Title = string(buf[nameOff : nameOff+nameLen])
 	}
+	firstImage := int64(binary.BigEndian.Uint32(buf[108:112]))
+	coverOff, thumbOff := int64(-1), int64(-1)
 	exthFlag := binary.BigEndian.Uint32(buf[128:132])
 	if exthFlag&0x40 != 0 {
 		off := 16 + headerLen
@@ -364,19 +369,83 @@ func readMOBIMeta(r io.ReaderAt, size int64) (bookMeta, error) {
 					m.Title = val
 				case 524:
 					m.Language = val
+				case 201, 202:
+					if l == 12 {
+						v := int64(binary.BigEndian.Uint32(buf[p+8 : p+12]))
+						if v != 0xFFFFFFFF && typ == 201 {
+							coverOff = v
+						} else if v != 0xFFFFFFFF {
+							thumbOff = v
+						}
+					}
 				}
 				p += l
 			}
 			m.Author = strings.Join(authors, ", ")
 		}
 	}
+	if coverOff < 0 {
+		coverOff = thumbOff
+	}
+	if coverOff >= 0 && firstImage > 0 && firstImage != 0xFFFFFFFF {
+		rec := firstImage + coverOff
+		if data, err := mobiRecord(r, size, rec); err == nil && isCoverImage(data) {
+			m.Cover = "mobi:" + strconv.FormatInt(rec, 10)
+		}
+	}
 	return m, nil
 }
 
-// readBookCover liest das Coverbild aus EPUB oder CBZ.
+// mobiRecord liest einen Datensatz einer Palm-Datenbank (höchstens maxCoverBytes).
+func mobiRecord(r io.ReaderAt, size, rec int64) ([]byte, error) {
+	head := make([]byte, 78)
+	if _, err := r.ReadAt(head, 0); err != nil {
+		return nil, errNotBook
+	}
+	count := int64(binary.BigEndian.Uint16(head[76:78]))
+	if rec < 0 || rec >= count {
+		return nil, errNotBook
+	}
+	entry := make([]byte, 16)
+	n, _ := r.ReadAt(entry, 78+8*rec)
+	if n < 4 {
+		return nil, errNotBook
+	}
+	start := int64(binary.BigEndian.Uint32(entry[0:4]))
+	end := size
+	if rec+1 < count && n >= 12 {
+		end = int64(binary.BigEndian.Uint32(entry[8:12]))
+	}
+	if start <= 0 || end <= start || end > size || end-start > maxCoverBytes {
+		return nil, errNotBook
+	}
+	data := make([]byte, end-start)
+	if _, err := r.ReadAt(data, start); err != nil && err != io.EOF {
+		return nil, errNotBook
+	}
+	return data, nil
+}
+
+// isCoverImage: JPEG, PNG oder GIF nach den ersten Bytes.
+func isCoverImage(b []byte) bool {
+	return bytes.HasPrefix(b, []byte{0xFF, 0xD8, 0xFF}) || bytes.HasPrefix(b, []byte("\x89PNG")) || bytes.HasPrefix(b, []byte("GIF8"))
+}
+
+// readBookCover liest das Coverbild aus EPUB, CBZ oder MOBI.
 func readBookCover(r io.ReaderAt, size int64, cover string) ([]byte, error) {
 	if cover == "" {
 		return nil, errNoThumb
+	}
+	if rec, ok := strings.CutPrefix(cover, "mobi:"); ok {
+		n, err := strconv.ParseInt(rec, 10, 64)
+		if err != nil {
+			return nil, errNoThumb
+		}
+		data, err := mobiRecord(r, size, n)
+		if err != nil {
+			return nil, errNoThumb
+		}
+		return data, nil
 	}
 	zr, err := zip.NewReader(r, size)
 	if err != nil {
