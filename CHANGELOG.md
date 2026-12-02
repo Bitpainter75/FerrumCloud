@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Thumbnails show the file icon until the image has loaded, never the browser's broken-image placeholder (files, documents, books, music covers).
 - Files: opening an XLSX file goes straight to the spreadsheet editor instead of the viewer without preview.
 - Passwords: a private password vault, end-to-end encrypted in the browser (opens with the sign-in password, printable recovery key, optional second factor code, automatic locking). Logins with one-time codes (TOTP from a secret, otpauth link, QR code from an image, pasted screenshot or the camera), secure notes, custom fields, password history, generator for passwords and passphrases, copy with clipboard clearing.
 - Passwords: groups, and sharing of single entries or groups with accounts and groups of accounts, read only for recipients; removing a recipient renews the group key.

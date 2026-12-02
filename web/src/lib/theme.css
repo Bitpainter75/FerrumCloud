@@ -578,3 +578,10 @@ body.fnx-offline [data-write] {
   padding-bottom: 4px;
 }
 
+
+/* Vorschaubilder (Aktion imgready): erst zeigen, wenn sie geladen sind; nie den Platzhalter des
+   Browsers für kaputte Bilder. */
+img[data-img='loading'],
+img[data-img='error'] {
+  visibility: hidden;
+}

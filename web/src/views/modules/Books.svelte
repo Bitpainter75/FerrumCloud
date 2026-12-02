@@ -1,4 +1,5 @@
 <script>
+  import { imgready } from '../../lib/imgready.js'
   // Bibliothek "Bücher": alle E-Books, die das Konto lesen darf, mit Cover, Titel, Autor, Serie
   // und eigenem Fortschritt. Die Bücher bleiben gewöhnliche Dateien in ihren Ordnern; hier ist nur
   // eine Sicht darauf. Oben eine Reihe "Weiterlesen", links Filter nach Stand, Autor und Serie.
@@ -203,7 +204,7 @@
         {#each reading as b (b.areaId + ':' + b.path)}
           <button class="cont card" data-nav onclick={() => openBook(b)}>
             <span class="cover small">
-              {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { min: 128, max: Math.min(512, coverMax), aspect: 0.67 })} sizes={sizesOf('64px')} alt="" loading="lazy" />{:else}<span class="ph">{b.title.slice(0, 1)}</span>{/if}
+              {#if b.hasCover && hasCoverThumb(b.name)}<img use:imgready src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { min: 128, max: Math.min(512, coverMax), aspect: 0.67 })} sizes={sizesOf('64px')} alt="" loading="lazy" />{:else}<span class="ph">{b.title.slice(0, 1)}</span>{/if}
             </span>
             <span class="meta">
               <strong>{b.title}</strong>
@@ -236,7 +237,7 @@
       {#each items as b (b.areaId + ':' + b.path)}
         <button class="book" data-nav onclick={() => openBook(b)} title={b.path}>
           <span class="cover">
-            {#if b.hasCover && hasCoverThumb(b.name)}<img src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { max: coverMax, aspect: 0.67 })} sizes={gridSizes} alt="" loading="lazy" />{:else}<span class="ph">{b.title}</span>{/if}
+            {#if b.hasCover && hasCoverThumb(b.name)}<img use:imgready src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { max: coverMax, aspect: 0.67 })} sizes={gridSizes} alt="" loading="lazy" />{:else}<span class="ph">{b.title}</span>{/if}
             {#if b.finished}<span class="badge done"><Icon name="check" size={14} /></span>{:else if b.fraction > 0}<span class="bar on-cover"><span style:width={percent(b.fraction) + '%'}></span></span>{/if}
           </span>
           {#if canOffline}

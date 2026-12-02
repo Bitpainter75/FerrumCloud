@@ -1,4 +1,5 @@
 <script>
+  import { imgready } from '../../lib/imgready.js'
   // Ansicht Dokumente: eine Tabelle über alle Dokumente, die das Konto sehen darf, mit Filtern
   // und Sortierung; im Eingangs-Modus (inbox gesetzt) stattdessen je Dokument eine Karte zum
   // Prüfen und Ablegen. Auf dem Handy werden die Zeilen zu Karten.
@@ -728,9 +729,9 @@
         <button class="thumb" data-doc-key={d.id || undefined} onclick={(e) => clickDoc(e, d, list)} ondblclick={() => onopen?.(d, list)} title={docTitle(d)}>
           {#if hasThumb(d.path) && !failedThumbs.has(d.areaId + ':' + d.path)}
             {#if d.id}
-              <img src={docThumbUrl(d.id, 512, d.mtime)} srcset={docThumbSrcset(d.id, d.mtime, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
+              <img use:imgready src={docThumbUrl(d.id, 512, d.mtime)} srcset={docThumbSrcset(d.id, d.mtime, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
             {:else}
-              <img src={thumbUrl(d.areaId, d.path, 512)} srcset={thumbSrcset(d.areaId, d.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
+              <img use:imgready src={thumbUrl(d.areaId, d.path, 512)} srcset={thumbSrcset(d.areaId, d.path, 0, { aspect: 0.71, max: edgeMax(offline.active) })} sizes={tileSizesAttr} alt="" loading="lazy" onerror={() => thumbFailed(d)} />
             {/if}
           {:else}
             <Icon name={iconFor(d.path.split('/').pop())} size={48} />

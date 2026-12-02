@@ -1,4 +1,5 @@
 <script>
+  import { imgready } from '../../lib/imgready.js'
   // Detailleiste rechts: Vorschau, Angaben zur Datei und bei Fotos die Aufnahmedaten.
   import Icon from '../Icon.svelte'
   import { offline, isMarked, mark, unmark } from '../../lib/offlinestore.svelte.js'
@@ -62,7 +63,7 @@
     <p class="dim pad">{t('files.detailsHint')}</p>
   {:else}
     {#if !item.isDir && hasThumb(item.name) && !thumbFailed}
-      <img class="preview" src={thumbUrl(item.area, item.path, 512, item.mtime)} alt="" onerror={() => (thumbFailed = true)} />
+      <img use:imgready class="preview" src={thumbUrl(item.area, item.path, 512, item.mtime)} alt="" onerror={() => (thumbFailed = true)} />
     {/if}
 
     {#if exif && (camera || exif.fNumber || exif.exposureTime || exif.iso)}
