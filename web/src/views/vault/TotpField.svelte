@@ -9,7 +9,7 @@
   import TotpCode from './TotpCode.svelte'
   import QrScanDialog from './QrScanDialog.svelte'
   import { t } from '../../lib/i18n.js'
-  import { totpFromInput, parseMigration, ALGORITHMS, validTotp, secretFormatOf, SECRET_FORMATS } from '../../lib/totp.js'
+  import { totpFromInput, parseMigration, ALGORITHMS, validTotp, secretFormatOf, SECRET_FORMATS, secretProblem, maxSecretChars } from '../../lib/totp.js'
   import { decodeImage, cameraAvailable, imageFromTransfer } from '../../lib/qrscan.js'
 
   let { totp = $bindable(null), onfound = null } = $props()
@@ -145,7 +145,8 @@
         {#if preview}
           <span class="dim small">{t('vault.totpPreview')}</span> <TotpCode totp={preview} compact />
         {:else}
-          <span class="error small">{t('vault.totpInvalidFormat')}</span>
+          {@const problem = secretProblem(text, chosen)}
+          <span class="error small">{problem === 'tooLong' ? t('vault.totpTooLong.' + chosen, { n: maxSecretChars[chosen] }) : t('vault.totpInvalid.' + chosen)}</span>
         {/if}
       </div>
     {/if}

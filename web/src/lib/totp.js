@@ -176,6 +176,28 @@ export function secretBytes(text, format = 'base32') {
 	return b
 }
 
+// secretProblem erklärt, warum ein Schlüssel im gewählten Format nicht passt: '' (passt),
+// 'invalid' (falsche Zeichen) oder 'tooLong'. maxChars nennt die Grenze in Zeichen, wie
+// Benutzer sie zählen (Base32 5 Bit je Zeichen, Hex 4 Bit, Text ein Byte je einfachem Zeichen).
+export const maxSecretChars = { base32: Math.floor((MAX_SECRET_BYTES * 8) / 5), hex: MAX_SECRET_BYTES * 2, text: MAX_SECRET_BYTES }
+export function secretProblem(text, format = 'base32') {
+	const s = String(text || '').trim()
+	if (!s) return ''
+	if (secretBytes(s, format)) return ''
+	let n = 0
+	if (format === 'hex') {
+		const h = s.replace(/\s/g, '')
+		if (!hexRe.test(h)) return 'invalid'
+		n = (h.length - (/^0x/i.test(h) ? 2 : 0)) / 2
+	} else if (format === 'text') n = new TextEncoder().encode(s).length
+	else {
+		const b = base32Decode(s)
+		if (!b || !b.length) return 'invalid'
+		n = b.length
+	}
+	return n > MAX_SECRET_BYTES ? 'tooLong' : 'invalid'
+}
+
 // totpFromInput nimmt ein Geheimnis oder eine otpauth-Adresse; null bei Unsinn. Ohne format wird
 // es vorgeschlagen (secretFormatOf). Ein nicht als Base32 gelesenes Geheimnis trägt converted.
 export function totpFromInput(text, defaults = {}, format = '') {
