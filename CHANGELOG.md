@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0
+
+- Documents: the inbox also takes HEIC, HEIF, AVIF, WebP, BMP and GIF (converted before text recognition) as well as office and text files (DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, TSV, Markdown, JSON, XML, LOG), which become documents with their text for dates, rules and search.
+- Search: the text of office files and RTF is searchable; existing files get their text once after the update.
+- Thumbnails for camera RAW, videos, HEIC/AVIF, TIFF, ICO, SVG, music covers, office files and MOBI/AZW3 covers; the viewer shows RAW, HEIC and TIFF.
+- Image editor in the viewer: rotate (JPEG lossless where possible), flip, crop with a frame and resize, saved as a new file or replacing the original.
+- Progress display for long copy, move and delete operations in the files area and on SFTP servers, with cancel.
+- Backup: difference view between two archives with restore of single entries; every run records how long its steps took.
+- Music player: streams bypass the service worker while online; playback problems are written to the log.
+- Keyboard: arrow keys in the two-pane view also go left and right, the reached entry is always fully visible, focus is shown in the accent colour; Delete in the viewer deletes after asking.
+- Bookmarks: a click selects, double click, Enter or Open opens the link.
+- Page tools stay next to the selection bar when both fit.
+- Calendar: all-day row aligned with the day columns, weekends shaded.
+- Watch: opening an entry keeps its place in the list.
+
 ## 0.5.0
 
 - Keyboard: the arrow keys move through every list and tile grid (files, documents, contacts, bookmarks, watch, music, books, Lyrion, backup, trash, shares, calendar agenda and tasks); Shift with arrows selects a range where several entries can be selected, Enter opens. In the two-pane view Shift with arrows, Page Up, Page Down, Home and End marks a range.
