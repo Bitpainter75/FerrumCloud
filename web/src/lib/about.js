@@ -57,15 +57,24 @@ export const webProjects = [
   // Wortliste der Passphrasen im Generator des Passwort-Tresors (web/src/lib/wordlist.js).
   { id: 'eff-wordlist', name: 'EFF Short Wordlist 1', version: '2016', license: 'CC-BY-3.0', licenseName: 'CC BY 3.0 US', url: 'https://www.eff.org/dice', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/' },
   // Tabelleneditor (nur auf der Seite des Office-Editors geladen).
-  { id: 'ironcalc', name: 'IronCalc', package: '@ironcalc/workbook', license: 'MIT', licenseName: 'MIT / Apache-2.0', url: 'https://github.com/ironcalc/IronCalc', licenseUrl: 'https://github.com/ironcalc/IronCalc/blob/main/LICENSE-MIT' },
-  { id: 'superdoc', name: 'SuperDoc', package: 'superdoc', license: 'AGPL-3.0', url: 'https://github.com/superdoc-dev/superdoc', licenseUrl: 'https://github.com/superdoc-dev/superdoc/blob/main/LICENSE' },
-  { id: 'vue', name: 'Vue', version: '3.5', license: 'MIT', url: 'https://vuejs.org', licenseUrl: 'https://github.com/vuejs/core/blob/main/LICENSE' },
-  { id: 'react', name: 'React', package: 'react', license: 'MIT', url: 'https://react.dev' },
-  { id: 'react-dom', name: 'React DOM', package: 'react-dom', license: 'MIT', url: 'https://react.dev' },
-  { id: 'i18next', name: 'i18next', package: 'i18next', license: 'MIT', url: 'https://www.i18next.com' },
-  { id: 'react-i18next', name: 'react-i18next', package: 'react-i18next', license: 'MIT', url: 'https://react.i18next.com' },
-  { id: 'lucide', name: 'Lucide', package: 'lucide-react', license: 'ISC', url: 'https://lucide.dev' },
-  { id: 'react-colorful', name: 'react-colorful', version: '5.8', license: 'MIT', url: 'https://github.com/omgovich/react-colorful' },
+  // Office-Editor: Dateien neben dem Programm (docker/eurooffice/prepare.sh), Schriften wie in FerrumPix.
+  { id: 'eurooffice', name: 'Euro-Office (sdkjs, web-apps)', version: '9.3.2', license: 'AGPL-3.0', url: 'https://github.com/Euro-Office/web-apps', licenseUrl: 'https://github.com/Euro-Office/web-apps/blob/main/LICENSE.txt' },
+  { id: 'eo-cryptpad', name: 'CryptPad onlyoffice-editor', version: '9.3.2+3', license: 'AGPL-3.0', url: 'https://github.com/cryptpad/onlyoffice-editor' },
+  { id: 'eo-x2t', name: 'x2t (WebAssembly)', version: '9.3.2+4', license: 'AGPL-3.0', url: 'https://github.com/cryptpad/onlyoffice-x2t-wasm' },
+  { id: 'font-liberation', name: 'Liberation Fonts', license: 'OFL-1.1', url: 'https://github.com/liberationfonts/liberation-fonts' },
+  { id: 'font-crosextra', name: 'Carlito, Caladea', license: 'OFL-1.1', url: 'https://github.com/googlefonts/carlito' },
+  { id: 'font-dejavu', name: 'DejaVu Fonts', license: 'Bitstream-Vera', licenseName: 'Bitstream Vera, Public Domain', url: 'https://dejavu-fonts.github.io', licenseUrl: 'https://dejavu-fonts.github.io/License.html' },
+  { id: 'font-noto', name: 'Noto Sans, Noto Serif', license: 'OFL-1.1', url: 'https://github.com/notofonts/latin-greek-cyrillic' },
+  { id: 'font-opensymbol', name: 'OpenSymbol', license: 'OFL-1.0', url: 'https://github.com/Euro-Office/core-fonts' },
+  { id: 'font-asana', name: 'Asana Math', license: 'OFL-1.1', url: 'https://ctan.org/pkg/asana-math' },
+  { id: 'font-roboto', name: 'Roboto', license: 'Apache-2.0', url: 'https://github.com/googlefonts/roboto' },
+  { id: 'font-opensans', name: 'Open Sans', license: 'OFL-1.1', url: 'https://github.com/googlefonts/opensans' },
+  { id: 'font-lato', name: 'Lato', license: 'OFL-1.1', url: 'https://www.latofonts.com' },
+  { id: 'font-montserrat', name: 'Montserrat', license: 'OFL-1.1', url: 'https://github.com/JulietaUla/Montserrat' },
+  { id: 'font-source', name: 'Source Sans 3, Source Serif 4', license: 'OFL-1.1', url: 'https://github.com/adobe-fonts/source-serif' },
+  { id: 'font-oswald', name: 'Oswald', license: 'OFL-1.1', url: 'https://github.com/googlefonts/OswaldFont' },
+  { id: 'font-nunito', name: 'Nunito', license: 'OFL-1.1', url: 'https://github.com/googlefonts/nunito' },
+  { id: 'font-inter', name: 'Inter', license: 'OFL-1.1', url: 'https://github.com/rsms/inter' },
   { id: 'vite', name: 'Vite', package: 'vite', license: 'MIT', url: 'https://vite.dev', buildOnly: true },
 ]
 
@@ -85,7 +94,6 @@ export const toolProjects = [
   { id: 'libjpeg-turbo', name: 'libjpeg-turbo (jpegtran)', tool: 'jpegtran', license: 'BSD-3-Clause', licenseName: 'IJG, BSD-3-Clause, Zlib', url: 'https://libjpeg-turbo.org', licenseUrl: 'https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md' },
   { id: 'libheif', name: 'libheif (heif-thumbnailer)', tool: 'heif-thumbnailer', license: 'LGPL-3.0-or-later', url: 'https://github.com/strukturag/libheif' },
   { id: 'rclone', name: 'rclone', tool: 'rclone', license: 'MIT', url: 'https://rclone.org' },
-  { id: 'sheetconv', name: 'IronCalc (sheetconv)', tool: 'sheetconv', license: 'MIT', licenseName: 'MIT / Apache-2.0', url: 'https://github.com/ironcalc/IronCalc', licenseUrl: 'https://github.com/ironcalc/IronCalc/blob/main/LICENSE-MIT' },
   { id: 'openssh', name: 'OpenSSH', tool: 'ssh', license: 'SSH-OpenSSH', licenseName: 'BSD (OpenSSH)', url: 'https://www.openssh.com' },
 ]
 

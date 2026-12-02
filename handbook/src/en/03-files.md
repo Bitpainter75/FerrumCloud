@@ -35,8 +35,9 @@ The **New** button on the left of the bar at the top offers:
 | **Upload folder** | Uploads a whole folder with its subfolders |
 | **New folder** | Creates an empty folder |
 | **New Markdown file** | Creates a note and opens it in the editor |
-| **New text document** | Creates an empty text document (DOCX) and opens it in the document editor |
-| **New spreadsheet** | Creates an empty spreadsheet (XLSX) and opens it in the spreadsheet editor |
+| **New text document** | Creates an empty text document (DOCX) and opens it in the office editor |
+| **New spreadsheet** | Creates an empty spreadsheet (XLSX) and opens it in the office editor |
+| **New presentation** | Creates an empty presentation (PPTX) and opens it in the office editor |
 
 The quickest way to upload is to drag files from your file manager into the window. Drop them on a folder and they land in that folder. Progress is shown at the bottom.
 
@@ -202,44 +203,31 @@ Select one or more pages and use the buttons and menus:
 
 With several PDF files selected, **Merge** joins them into one; change the order in the dialog by dragging.
 
-## Editing spreadsheets
+## Editing office files
 
-You can edit spreadsheets in XLSX format (from Excel, LibreOffice and similar programs) right in the browser. Double-clicking the file (a tap on the phone) opens it straight in the spreadsheet editor; **Edit** in the viewer or in the context menu opens the spreadsheet editor on its own page; without write access the entry is called **View in spreadsheet editor** and the spreadsheet opens read only. **New** and **New spreadsheet** create an empty one.
+You can edit spreadsheets, text documents and presentations right in the browser, without an extra program: XLSX, DOCX and PPTX (from Excel, Word, PowerPoint, LibreOffice and similar programs) and the OpenDocument formats ODS, ODT and ODP. Double-clicking the file (a tap on the phone) opens it in the office editor on its own page; **Edit** in the viewer or in the context menu does the same, without write access the entry is called **View** and the file opens read only. **New** with **New spreadsheet**, **New text document** or **New presentation** creates an empty file; language and paper size follow the language of the interface (English: Letter).
 
-![The spreadsheet editor with a household budget](images/office-sheet.png)
+![The office editor with a household budget](images/office-sheet.png)
 
-The editor covers everyday needs: values and formulas, number and date formats, fonts, colors, borders, alignment, merged cells, several sheets, frozen rows and columns, column widths and row heights, conditional formatting and names for ranges.
+The editor offers the familiar tools of an office program in tabs (Home, Insert, Draw, Layout, References, Formula, Data, View and so on): formulas, charts, images, shapes, tables, filters, conditional formatting, comments, tracked changes, headers and footers, footnotes, tables of contents, slides with transitions and much more. The spell check knows German and English; new text gets the language of the interface when the document does not set one itself. **Print** in the editor creates a PDF and shows it in a new tab, where you print through the browser.
 
-- **Save** or <kbd>Ctrl</kbd>+<kbd>S</kbd> writes the file back to the file store. As long as something is unsaved, **Not saved** appears next to the name, and FerrumCloud asks before you leave the page.
-- Before every overwrite FerrumCloud keeps the old state, just like with text files. **Versions** (clock icon) lists the earlier states; **Restore** brings one back, the current one is kept as a version.
-- If someone else saved the spreadsheet while you had it open, the editor asks: **Reload** discards your changes, **Save anyway** overwrites the others (they are kept as a version).
+- **Save** or <kbd>Ctrl</kbd>+<kbd>S</kbd> writes the file back to the files, in the same format. As long as something is unsaved, **Unsaved** appears next to the name, and FerrumCloud asks before you leave the page.
+- Before every overwrite FerrumCloud keeps the old state, as with text files. **Versions** (clock icon) shows the earlier states; **Restore** brings one back, the current one is kept as a version.
+- If someone else saved the file while you had it open, the editor asks: **Reload** discards your changes, **Save anyway** overwrites the others (they are kept as a version).
+- Without write access to the file but with write access to the folder, **Edit as copy** unlocks editing; it saves to a new file next to it (such as "Report (Copy).xlsx").
 - The cross at the top right closes the editor and takes you back to the folder, as in the viewer.
 
-### What the editor does not keep
+The editor runs entirely in your browser and is sealed off from FerrumCloud: it only gets the opened file and only hands that back when saving. It does not reach out to the network. FerrumCloud brings fonts along (among them fonts with the same widths as Arial, Times New Roman, Calibri and Cambria, so lines and pages break as in the original); an administrator adds own fonts to the folder `fonts` in the data directory (see chapter 12).
 
-Some things Excel and other programs write into a file are unknown to the editor: charts, pictures and shapes, comments, table objects, pivot tables, data validation (drop-down lists), filters, sheet protection, macros and a few more. So that nothing gets lost, FerrumCloud checks every file when it opens. If it contains such content, it opens **read only** and a notice says what is in it. **Edit as copy** then unlocks editing; saving creates a new file next to it (such as "Report (Copy).xlsx"), the original stays unchanged.
+### Old formats
 
-Smaller things that only affect the look at the edges, such as print settings (paper size, margins, headers and footers), sheet tab colors or mixed formatting within a cell, do not prevent editing. A notice you can expand lists them, and the editor asks once before the first save.
+The editor also opens older files: DOC and RTF (text documents), XLS and CSV (spreadsheets) and PPT (presentations). It never writes back to the old format: it saves a new file in the modern format next to it, such as "Letter.docx" for "Letter.doc" (if the name is taken, "Letter (2).docx"). The original stays unchanged; a note above the editor names the new file, and the editor asks once before the first save. After that the new file is open, further saves go into it, with versions as usual.
 
-> **Note:** The sheet itself stays light like paper even with the dark appearance: spreadsheets nearly always carry black text as a fixed color. On a phone the editor is fine for viewing and small changes; larger work is easier on a computer. Other formats (XLS, ODS, CSV) are not opened by the editor; you can download them as before.
+For **CSV** you can choose **Overwrite as CSV** instead of the new XLSX file when saving for the first time. Then only the first sheet is saved, as plain UTF-8 text with the separator of the file; formatting, formulas (the values remain), further sheets and number formats are lost, and decimals are written with a point afterwards. FerrumCloud keeps the previous state as a version. The editor detects the character set (UTF-8 or Windows-1252) and the separator (semicolon, comma, tab) on its own when opening.
 
-## Editing text documents
+When converting old formats some things may not be taken over exactly, such as very old drawing objects, embedded objects of other programs or macros; the new file may differ, the original is kept after all.
 
-You can edit text documents in DOCX format (from Word, LibreOffice and similar programs) in the browser as well. Double-clicking the file (a tap on the phone) opens it straight in the document editor; **Edit** in the viewer or in the context menu opens the document editor on its own page; without write access the entry is called **View in document editor**. **New** and **New text document** create an empty document; paper size and language follow the language of the interface (English: Letter).
-
-![The document editor with an invitation](images/office-doc.png)
-
-The document appears page by page as in a word processor, with headers and footers. The toolbar above offers font and size, bold, italic, underline and strikethrough, colors, links, pictures, tables, alignment, bullets and numbering, indents, line spacing, styles, format painter and search. Comments and tracked changes from the file appear next to the page and are kept when saving. The editor offers no team features (suggestions, accepting or rejecting changes).
-
-Saving, versions, conflicts and closing work exactly as for spreadsheets (see above). The file is saved as DOCX again.
-
-### What the editor does not keep in text documents
-
-Nearly everything Word writes into a file is kept when saving: styles, lists, tables, pictures, headers and footers with page numbers, footnotes, comments, tracked changes, page setup and sections, table of contents and other fields, text boxes, shapes and charts. A few things the editor cannot write back safely: **endnotes**, **embedded objects** (such as an Excel sheet inside a Word document), embedded HTML or RTF sections, subdocuments, macros and **document protection**. Such files open **read only**; **Edit as copy** saves to a new file next to it, the original stays unchanged.
-
-Small things at the edges, namely the fallback rendering of text boxes and shapes for very old programs, text effects such as outline, shadow or glow and the paragraph formatting around equations, do not prevent editing; the editor lists them and asks once before the first save.
-
-> **Note:** The pages stay white like paper even with the dark appearance, and the fonts of the document stay as they are in the file (if a font is missing on your device, the browser uses a similar one). On a phone the page fits the width; that is enough for reading and small changes, larger work is easier on a computer. Older formats (DOC, ODT, RTF) are not opened by the editor; you can download them as before.
+> **Note:** On the phone FerrumCloud shows office files in a slim read-only view where you page through pages, sheets and slides. For editing use a computer or a tablet with a keyboard.
 
 ## Archives
 

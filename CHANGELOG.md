@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Office: spreadsheets, text documents and presentations open in an office editor in the browser (Euro-Office): XLSX, DOCX, PPTX and ODS, ODT, ODP, with the full toolbar (formulas, charts, pictures, comments, tracked changes, slides and more), versions, conflict check, Ctrl+S and printing as PDF. Double-click opens the editor; "New" offers new spreadsheets, text documents and presentations.
+- Office: the editor runs sealed off in a frame without access to cookies, browser storage or the FerrumCloud API; files go in and out only through the office page. Nothing is loaded from the network.
+- Office: old formats (DOC, RTF, XLS, CSV, PPT) open as well and are saved as a new file in the modern format next to the original ("Name.docx", "Name (2).docx"); the original stays unchanged. CSV can optionally be overwritten as CSV (first sheet only); character set and separator are detected.
+- Office: on a phone office files open in a slim read-only view.
+- Office: free fonts as in FerrumPix (DejaVu, Liberation, Carlito, Caladea, Noto, Roboto, Open Sans, Lato, Montserrat, Source Sans 3, Source Serif 4, Oswald, Nunito, Inter); own fonts in the folder fonts of the data directory appear in the editor after a restart or when the folder changed. Spell check for German and English.
+- Office: the former spreadsheet editor (IronCalc with sheetconv) and text document editor (SuperDoc) are replaced; the image no longer contains sheetconv.
 - Watch: "Open in browser" opens the watched page or the repository releases in a new tab, in the detail panel and the list context menu.
 
 ## 0.7.0

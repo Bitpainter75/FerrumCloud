@@ -1,11 +1,15 @@
 // Office-Editor: Hilfen ohne Oberfläche. Die Editor-Seite liegt unter /office/edit?area&path
-// (eigener Einstieg office.html, nur dort ist WebAssembly erlaubt). Allgemein für jede Art; die
-// Art bestimmt die Endung, der Editor je Art steht in src/office/.
+// (eigener Einstieg office.html); der Editor ist der Euro-Office-Editor (src/office/).
 
 import { api, ApiError } from './api.js'
 
-// Endung zu Art. Muss zu officeKinds im Server (internal/modules/files/office.go) passen.
-const kinds = { xlsx: 'sheet', docx: 'doc' }
+// Endung zu Art. Muss zu officeKinds im Server (internal/modules/files/office.go) passen; alte
+// Formate speichert der Editor als neue Datei im modernen Format (officeSaveAs).
+const kinds = {
+  xlsx: 'sheet', docx: 'doc',
+  pptx: 'slide', odt: 'odt', ods: 'ods', odp: 'odp',
+  doc: 'doc97', rtf: 'rtf', xls: 'xls97', csv: 'csv', ppt: 'ppt97',
+}
 
 // officeKindOf nennt die Art einer Datei ('sheet', 'doc') oder ''.
 export function officeKindOf(name) {
@@ -15,10 +19,17 @@ export function officeKindOf(name) {
 }
 
 // Endung neuer Dateien je Art.
-export const officeExt = { sheet: '.xlsx', doc: '.docx' }
+export const officeExt = { sheet: '.xlsx', doc: '.docx', slide: '.pptx' }
 
 // Symbol je Art (Leiste des Editors, Betrachter, Kontextmenü).
-export const officeIcon = { sheet: 'table', doc: 'file-text' }
+export const officeIcon = { sheet: 'table', doc: 'file-text', slide: 'presentation', odp: 'presentation', ppt97: 'presentation', ods: 'table', xls97: 'table', csv: 'table', odt: 'file-text', doc97: 'file-text', rtf: 'file-text' }
+
+// officeSaveAs: Name der neuen Datei für ein altes Format ("Brief.doc" wird "Brief.docx"), sonst ''.
+export function officeSaveAs(name, ext) {
+  if (!ext) return ''
+  const i = name.lastIndexOf('.')
+  return (i > 0 ? name.slice(0, i) : name) + ext
+}
 
 // officePath ist die Adresse der Editor-Seite für eine Datei.
 export function officePath(area, path) {
@@ -49,62 +60,14 @@ export function copyName(name, suffix) {
   return `${base} (${suffix})${ext}`
 }
 
-// sheetLocale: Gebietsschema der Tabelle (Dezimalzeichen, Datum, Namen der Funktionen) nach der
-// Sprache der Oberfläche.
-export function sheetLocale(lang) {
-  return lang === 'de' ? 'de' : 'en'
-}
-
-// sheetLanguage: Sprache der Oberfläche des Tabelleneditors.
-export function sheetLanguage(lang) {
-  return lang === 'de' ? 'de-DE' : 'en-US'
-}
-
-// reasonKeys: Schlüssel der Gründe aus der Prüfung des Servers, in fester Reihenfolge.
-export const reasonKeys = [
-  'charts', 'drawings', 'comments', 'tables', 'pivots', 'validation', 'filter', 'protection', 'sparklines',
-  'macros', 'externalLinks', 'objects', 'slicers', 'connections', 'other',
-  'print', 'tabColor', 'richText', 'properties', 'views',
-  // Textdokumente
-  'endnotes', 'chunks', 'subdocs', 'docProtection', 'shapes', 'effects', 'math',
-]
-
-// sortReasons ordnet Gründe nach reasonKeys; unbekannte ans Ende.
-export function sortReasons(list) {
-  const rank = (k) => {
-    const i = reasonKeys.indexOf(k)
-    return i < 0 ? reasonKeys.length : i
-  }
-  return [...(list || [])].sort((a, b) => rank(a) - rank(b))
-}
-
 // editState: wie der Editor eine Datei öffnet.
-//   'unavailable': der Editor für diese Art fehlt auf dem Server
-//   'readonly':    kein Schreibrecht
-//   'protected':   Inhalt, den das Speichern zerstören würde; nur lesen, bearbeiten als Kopie
-//   'edit':        bearbeiten (losses nennt, was am Rand verloren geht)
+//   'unavailable': der Editor fehlt auf dem Server
+//   'readonly':    kein Schreibrecht (bearbeiten als Kopie, wenn im Ordner erlaubt)
+//   'edit':        bearbeiten
 export function editState(info) {
   if (!info?.available) return 'unavailable'
-  if (info.blockers?.length) return 'protected'
   if (!info.canWrite) return 'readonly'
   return 'edit'
-}
-
-// themeVariables übernimmt Akzent und Schrift der App in den Tabelleneditor (Werte der
-// CSS-Variablen, über get gelesen). Die Tabelle selbst bleibt immer hell wie Papier: Dateien
-// tragen fast immer schwarze Schrift als feste Farbe, auf dunklem Grund wäre sie unlesbar.
-export function themeVariables(get) {
-  const v = (name, fallback) => (get(name) || '').trim() || fallback
-  const accent = v('--accent', '#f08a1a')
-  return {
-    '--typography-font-family': v('--font-sans', 'sans-serif'),
-    '--palette-primary-main': accent,
-    '--palette-primary-dark': accent,
-    '--palette-sheet-outline-color': accent,
-    // Die Fläche der Auswahl zeichnet der Editor auf eine Leinwand: Hex mit Deckkraft.
-    ...(/^#[0-9a-f]{6}$/i.test(accent) ? { '--palette-sheet-outline-background-color': accent + '26' } : {}),
-    '--palette-sheet-header-selected-color': accent,
-  }
 }
 
 // --- Aufrufe ---
@@ -145,20 +108,6 @@ async function failure(res) {
   return err
 }
 
-// loadSheet holt eine Tabelle im internen Format des Editors samt etag der Datei.
-export async function loadSheet(area, path, locale, fetchImpl = globalThis.fetch) {
-  const q = new URLSearchParams({ area: String(area), path, locale })
-  let res
-  try {
-    res = await fetchImpl(`/api/m/files/office/sheet?${q}`, { credentials: 'same-origin' })
-  } catch {
-    throw new ApiError(0, 'server_unreachable')
-  }
-  if (!res.ok) throw await failure(res)
-  const etag = (res.headers.get('ETag') || '').replace(/^"|"$/g, '')
-  return { bytes: new Uint8Array(await res.arrayBuffer()), etag }
-}
-
 // loadOfficeFile holt eine Datei, die der Editor selbst liest (Textdokumente), samt etag.
 export async function loadOfficeFile(area, path, fetchImpl = globalThis.fetch) {
   const q = new URLSearchParams({ area: String(area), path })
@@ -173,26 +122,7 @@ export async function loadOfficeFile(area, path, fetchImpl = globalThis.fetch) {
   return { bytes: new Uint8Array(await res.arrayBuffer()), etag }
 }
 
-// docToolbarIds: Einträge der Werkzeugleiste des Textdokument-Editors, deren Beschriftung aus den
-// Sprachdateien kommt (office.doc.tb.<id>).
-export const docToolbarIds = [
-  'bold', 'italic', 'underline', 'strikethrough', 'fontFamily', 'fontSize', 'color', 'highlight', 'search', 'link',
-  'image', 'tableOfContents', 'table', 'tableActions', 'addRowBefore', 'addRowAfter', 'addColumnBefore',
-  'addColumnAfter', 'deleteRow', 'deleteColumn', 'deleteTable', 'removeBorders', 'mergeCells', 'splitCell',
-  'fixTables', 'textAlign', 'bulletList', 'numberedList', 'indentLeft', 'indentRight', 'directionLtr',
-  'directionRtl', 'zoom', 'undo', 'redo', 'trackChanges', 'trackChangesAccept', 'trackChangesReject',
-  'trackChangesOriginal', 'trackChangesFinal', 'clearFormatting', 'copyFormat', 'lineHeight', 'formatText',
-  'ruler', 'formattingMarks', 'pageBreak', 'documentEditingMode', 'documentSuggestingMode',
-  'documentViewingMode', 'documentEditingModeDescription', 'documentSuggestingModeDescription',
-  'documentViewingModeDescription', 'linkedStyles', 'ai',
-]
-
-// docToolbarTexts baut die Beschriftungen der Werkzeugleiste in der Sprache der Oberfläche.
-export function docToolbarTexts(t) {
-  return Object.fromEntries(docToolbarIds.map((id) => [id, t('office.doc.tb.' + id)]))
-}
-
-// saveOffice speichert: body sind die Bytes, format 'ironcalc' (Tabellen) oder 'raw'. mode
+// saveOffice speichert: body sind die Bytes der Datei, format 'raw'. mode
 // 'replace' braucht etag (sonst 409 mit err.etag), 'copy' legt name neben der Datei an.
 export async function saveOffice(area, path, { body, format, etag = '', mode = 'replace', name = '' }, fetchImpl = globalThis.fetch) {
   const q = new URLSearchParams({ area: String(area), path, format, mode })

@@ -204,6 +204,12 @@ Die Ziele von [Auf Server übertragen](#auf-server-übertragen) stehen im Umscha
 
 Die Seite **System** zeigt die Version und alle **Jobs**, also die Aufgaben, die regelmäßig im Hintergrund laufen: Ordner abgleichen, Eingänge bearbeiten, Mails abrufen, Beobachtungen prüfen, Papierkorb leeren, Musik einlesen und so weiter. Du siehst, wann jeder Job zuletzt lief und ob er Fehler hatte, und kannst ihn mit **Jetzt ausführen** sofort starten.
 
+### Schriften für den Office-Editor
+
+FerrumCloud bringt für den Office-Editor einen Satz freier Schriften mit: DejaVu, Liberation (gleich breit wie Arial, Times New Roman und Courier New), Carlito und Caladea (gleich breit wie Calibri und Cambria), Noto Sans und Noto Serif, Roboto, Open Sans, Lato, Montserrat, Source Sans 3, Source Serif 4, Oswald, Nunito und Inter. Schriften für Chinesisch, Japanisch und Koreanisch sind nicht dabei.
+
+Eigene Schriften legst du in den Ordner `fonts` im Datenverzeichnis (im Container `/data/fonts`, Unterordner sind erlaubt; TrueType und OpenType: `.ttf`, `.otf`, `.ttc`, `.otc`). FerrumCloud liest sie beim Start ein und erneut, sobald jemand einen Office-Editor öffnet, nachdem sich der Ordner geändert hat. Sie erscheinen dann in der Schriftliste, werden beim Anzeigen und im PDF verwendet und sind nur für angemeldete Konten abrufbar. Lässt sich die Liste nicht erzeugen, gilt die mitgelieferte, und das Protokoll nennt den Grund.
+
 ### Diagnose
 
 FerrumCloud passt auf sich selbst auf. Bleibt etwas hängen, etwa weil die Datenbank nicht antwortet oder eine Anfrage ungewöhnlich lange läuft, schreibt es von selbst einen Bericht nach `data/logs` und gibt allen Administratoren einen Hinweis.

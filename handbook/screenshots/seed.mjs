@@ -159,53 +159,21 @@ async function files() {
   log('Ablage fertig')
 }
 
-// Tabelle für den Office-Editor: leer auf dem Server anlegen, dann mit der Engine des Editors
-// (web/node_modules/@ironcalc/wasm) füllen und über denselben Weg speichern wie der Editor.
-// Ohne Umwandlungsprogramm (FERRUMCLOUD_SHEETCONV) entfällt sie.
+// Tabelle für den Office-Editor: als XLSX erzeugt (assets.mjs) und hochgeladen. Ohne die Dateien
+// des Editors (FERRUMCLOUD_EUROOFFICE) entfällt sie.
 async function sheet() {
   const S = D.files.sheet
   const tools = await anna.get(F + '/office/tools')
   if (!tools.sheet) {
-    log('Tabelle übersprungen: sheetconv fehlt (FERRUMCLOUD_SHEETCONV setzen)')
+    log('Tabelle übersprungen: Office-Editor fehlt (FERRUMCLOUD_EUROOFFICE setzen)')
     return
   }
-  const W = new URL('../../web/node_modules/@ironcalc/wasm/', import.meta.url)
-  const wasm = await import(new URL('wasm.js', W).href)
-  wasm.initSync({ module: fs.readFileSync(new URL('wasm_bg.wasm', W)) })
-  const m = new wasm.Model(S.title, 'en', 'Europe/Berlin', 'en')
-  const income = [3200, 3200, 3350, 3200, 3200, 3400]
-  const food = [540, 495, 610, 560, 520, 585]
-  const power = [92, 92, 92, 92, 92, 92]
-  S.head.forEach((h, c) => m.setUserInput(0, 1, c + 1, h))
-  S.months.forEach((mo, i) => {
-    const r = i + 2
-    m.setUserInput(0, r, 1, mo)
-    m.setUserInput(0, r, 2, String(income[i]))
-    m.setUserInput(0, r, 3, '1150')
-    m.setUserInput(0, r, 4, String(food[i]))
-    m.setUserInput(0, r, 5, String(power[i]))
-    m.setUserInput(0, r, 6, `=B${r}-C${r}-D${r}-E${r}`)
-  })
-  const last = S.months.length + 1
-  const tr = last + 1
-  m.setUserInput(0, tr, 1, S.total)
-  for (const col of ['B', 'C', 'D', 'E', 'F']) m.setUserInput(0, tr, col.charCodeAt(0) - 64, `=SUM(${col}2:${col}${last})`)
-  const area = (row, column, width, height = 1) => ({ sheet: 0, row, column, width, height })
-  m.updateRangeStyle(area(1, 1, 6), 'font.b', 'true')
-  m.updateRangeStyle(area(1, 1, 6), 'fill.color', '#F3E2CC')
-  m.updateRangeStyle(area(tr, 1, 6), 'font.b', 'true')
-  m.updateRangeStyle(area(2, 2, 5, tr - 1), 'num_fmt', '#,##0.00 €')
-  m.setColumnsWidth(0, 1, 1, 130)
-  m.setColumnsWidth(0, 2, 6, 110)
-  m.setFrozenRowsCount(0, 1)
-  m.renameSheet(0, S.sheet)
-  m.evaluate()
+  const file = path.join(work, 'haushalt.xlsx')
+  A.xlsx(file, S, work)
   const dir = path.posix.dirname(S.path)
-  const res = await anna.post(F + '/office/new', { area: family, dir, name: path.posix.basename(S.path) })
-  const info = await anna.get(F + '/office/info' + q({ area: family, path: res.path }))
-  await anna.putRaw(F + '/office/save' + q({ area: family, path: res.path, format: 'ironcalc', etag: info.etag }), m.toBytes())
-  state.ids.sheet = { area: family, path: res.path }
-  log('Tabelle', res.path)
+  await anna.putRaw(F + '/upload' + q({ area: family, path: dir, name: path.posix.basename(S.path) }), fs.readFileSync(file))
+  state.ids.sheet = { area: family, path: S.path }
+  log('Tabelle', S.path)
 }
 
 // Textdokument für den Office-Editor: als DOCX erzeugt (assets.mjs) und hochgeladen, so wie man

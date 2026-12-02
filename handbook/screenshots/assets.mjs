@@ -231,3 +231,51 @@ export function docx(file, { lang = 'de', title, intro, heading, bullets, tableH
   execFileSync('zip', ['-X9q', '-nw', abs, '[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/_rels/document.xml.rels', 'word/styles.xml', 'word/numbering.xml', 'word/settings.xml', 'word/footer1.xml', 'word/comments.xml'], { cwd: dir })
   fs.rmSync(dir, { recursive: true, force: true })
 }
+
+// xlsx schreibt eine kleine Tabelle (XLSX): Kopfzeile fett mit Fläche, Monate mit Zahlen, je
+// Zeile eine Formel für den Rest und eine Summenzeile; Zahlen mit zwei Stellen und Eurozeichen.
+export function xlsx(file, { title, sheet, head, months, total }, work) {
+  const dir = fs.mkdtempSync(path.join(work, 'xlsx-'))
+  const w = (p, s) => {
+    fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true })
+    fs.writeFileSync(path.join(dir, p), s)
+  }
+  const strings = []
+  const si = (t) => {
+    let i = strings.indexOf(t)
+    if (i < 0) i = strings.push(t) - 1
+    return i
+  }
+  const income = [3200, 3200, 3350, 3200, 3200, 3400]
+  const food = [540, 495, 610, 560, 520, 585]
+  const cols = 'ABCDEF'
+  const str = (r, c, t, s = 0) => `<c r="${cols[c]}${r}" t="s"${s ? ` s="${s}"` : ''}><v>${si(t)}</v></c>`
+  const num = (r, c, v, s = 2) => `<c r="${cols[c]}${r}" s="${s}"><v>${v}</v></c>`
+  const fml = (r, c, f, v, s = 2) => `<c r="${cols[c]}${r}" s="${s}"><f>${f}</f><v>${v}</v></c>`
+  let rows = `<row r="1">${head.map((h, c) => str(1, c, h, 1)).join('')}</row>`
+  const sums = [0, 0, 0, 0, 0]
+  months.forEach((m, i) => {
+    const r = i + 2
+    const vals = [income[i], 1150, food[i], 92]
+    const rest = vals[0] - vals[1] - vals[2] - vals[3]
+    vals.concat(rest).forEach((v, k) => (sums[k] += v))
+    rows += `<row r="${r}">${str(r, 0, m)}${vals.map((v, k) => num(r, k + 1, v)).join('')}${fml(r, 5, `B${r}-C${r}-D${r}-E${r}`, rest)}</row>`
+  })
+  const last = months.length + 1
+  const tr = last + 1
+  rows += `<row r="${tr}">${str(tr, 0, total, 1)}${sums.map((v, k) => fml(tr, k + 1, `SUM(${cols[k + 1]}2:${cols[k + 1]}${last})`, v, 3)).join('')}</row>`
+  const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  const head0 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  w('[Content_Types].xml', head0 + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>')
+  w('_rels/.rels', head0 + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`)
+  w('docProps/core.xml', head0 + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(title)}</dc:title></cp:coreProperties>`)
+  w('xl/workbook.xml', head0 + `<workbook xmlns="${NS}" xmlns:r="${R}"><sheets><sheet name="${esc(sheet)}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029"/></workbook>`)
+  w('xl/_rels/workbook.xml.rels', head0 + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId3" Type="${R}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`)
+  w('xl/styles.xml', head0 + `<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3E2CC"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>`)
+  w('xl/worksheets/sheet1.xml', head0 + `<worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="6" width="15" customWidth="1"/></cols><sheetData>${rows}</sheetData></worksheet>`)
+  w('xl/sharedStrings.xml', head0 + `<sst xmlns="${NS}" count="${strings.length}" uniqueCount="${strings.length}">${strings.map((t) => `<si><t>${esc(t)}</t></si>`).join('')}</sst>`)
+  const abs = path.resolve(file)
+  fs.rmSync(abs, { force: true })
+  execFileSync('zip', ['-X9q', '-nw', abs, '[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/sharedStrings.xml'], { cwd: dir })
+}

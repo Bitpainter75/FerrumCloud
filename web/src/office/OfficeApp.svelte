@@ -1,10 +1,9 @@
 <script>
-  // Rahmen des Office-Editors (/office/edit?area&path), allgemein für jede Art: Anmeldung,
-  // Sprache und Thema wie die App, Leiste mit Zurück, Namen, Zustand, Speichern (auch STRG+S),
-  // Versionen und Herunterladen, Hinweise (nur lesen, was beim Speichern verloren ginge),
-  // Konflikt (neu laden oder trotzdem speichern), Rückfrage beim Verlassen mit ungespeicherten
-  // Änderungen. Den eigentlichen Editor liefert je Art eine eigene Komponente (engines), die
-  // erst bei Bedarf geladen wird.
+  // Rahmen des Office-Editors (/office/edit?area&path): Anmeldung, Sprache und Thema wie die
+  // App, Leiste mit Namen, Zustand, Speichern (auch STRG+S), Versionen, Herunterladen und
+  // Schließen, Hinweise (nur lesen, altes Format), Konflikt (neu laden oder trotzdem speichern),
+  // Rückfrage beim Verlassen mit ungespeicherten Änderungen. Der Editor selbst ist der
+  // Euro-Office-Editor in einem abgeschotteten Rahmen (EoEngine.svelte), erst bei Bedarf geladen.
   import { onMount } from 'svelte'
   import { get, ApiError } from '../lib/api.js'
   import { t, errorText, setLanguage, currentLanguage } from '../lib/i18n.js'
@@ -14,15 +13,21 @@
   import { fileUrl, routeFor, parentPath } from '../lib/files.js'
   import { formatDateTime, formatBytes } from '../lib/format.js'
   import { listVersions, restoreVersion } from '../lib/wiki.js'
-  import { parseOfficeQuery, officeInfo, officePath, editState, saveOffice, copyName, sortReasons, officeIcon } from '../lib/office.js'
+  import { parseOfficeQuery, officeInfo, officePath, editState, saveOffice, copyName, officeIcon, officeSaveAs } from '../lib/office.js'
   import Icon from '../views/Icon.svelte'
   import AskHost from '../views/AskHost.svelte'
   import Dialog from '../views/files/Dialog.svelte'
 
-  // Editor je Art; eine weitere Art kommt hier dazu.
-  const engines = {
-    sheet: () => import('./SheetEngine.svelte'),
-    doc: () => import('./DocEngine.svelte'),
+  // Handy: der Editor zeigt dort nur an (schlanke Ansicht).
+  const phone = matchMedia('(max-width: 900px), (pointer: coarse)').matches
+
+  // forOffice: alte Formate (saveAs) werden als neue Datei daneben gespeichert: bearbeiten darf,
+  // wer dort anlegen darf; überschreiben (nur CSV) nur mit Schreibrecht auf die Datei
+  // (writeOriginal).
+  function forOffice(i) {
+    const o = { ...i, writeOriginal: i.canWrite }
+    if (i.saveAs) o.canWrite = i.canCopy
+    return o
   }
 
   const place = parseOfficeQuery(location.search)
@@ -42,13 +47,12 @@
   // nicht versteht); dann bleibt nur Herunterladen.
   let loadError = $state('')
   let copyMode = $state(false)
-  let lossesConfirmed = false
   let leaving = false
   let versions = $state(null)
   let me = $state(null)
 
   let mode = $derived(info ? editState(info) : 'unavailable')
-  let editable = $derived(mode === 'edit' || copyMode)
+  let editable = $derived((mode === 'edit' || copyMode) && !phone)
   let lang = $derived(currentLanguage())
 
   async function start() {
@@ -77,10 +81,9 @@
   async function openFile(area, path) {
     try {
       info = await officeInfo(area, path)
+      info = forOffice(info)
       document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
-      const load = engines[info.kind]
-      if (!load) throw new ApiError(415, 'not_office')
-      if (info.available) Engine = (await load()).default
+      if (info.available) Engine = (await import('./EoEngine.svelte')).default
       phase = 'ready'
     } catch (e) {
       phase = 'error'
@@ -107,34 +110,47 @@
     dirty = false
     engineReady = false
     message = ''
-    info = await officeInfo(info.area, info.path)
+    info = forOffice(await officeInfo(info.area, info.path))
     engineKey++
   }
 
   async function save() {
     if (!editable || saving || !engineReady || !engine) return
-    if (info.losses.length && !lossesConfirmed && !copyMode) {
-      const ok = await askConfirm(t('office.lossesConfirm'), {
-        title: t('office.lossesTitle'),
-        details: sortReasons(info.losses).map((k) => t('office.reason.' + k)).join('\n'),
-        okLabel: t('office.save'),
-      })
-      if (!ok) return
-      lossesConfirmed = true
+    // Altes Format: nie zurückschreiben, sondern als neue Datei im modernen Format daneben (bei CSV
+    // wahlweise als CSV überschreiben, nur das erste Blatt). Danach ist die neue Datei geöffnet.
+    let saveAs = ''
+    let asCsv = false
+    if (info.saveAs && !copyMode) {
+      saveAs = officeSaveAs(info.name, info.saveAs)
+      if (info.kind === 'csv' && info.writeOriginal) {
+        const choice = await askChoice(t('office.saveAsTitle'), t('office.saveAsHint', { name: saveAs }), [t('office.saveAsNew', { name: saveAs }), t('office.csvOverwrite')])
+        if (choice == null || choice < 0) return
+        if (choice === 1) {
+          if (!(await askConfirm(t('office.csvOverwriteConfirm'), { danger: true, okLabel: t('office.csvOverwrite') }))) return
+          asCsv = true
+          saveAs = ''
+        }
+      } else if (!(await askConfirm(t('office.saveAsHint', { name: saveAs }), { title: t('office.saveAsTitle'), okLabel: t('office.save') }))) return
     }
     saving = true
     message = ''
     try {
-      const { body, format } = await engine.content()
-      if (copyMode) {
+      const target = asCsv ? 'csv' : saveAs ? info.saveAs.slice(1) : info.name.split('.').pop().toLowerCase()
+      const { body, format } = await engine.content(target)
+      if (saveAs) {
+        const res = await saveOffice(info.area, info.path, { body, format, mode: 'copy', name: saveAs })
+        history.replaceState(null, '', officePath(info.area, res.path))
+        info = forOffice(await officeInfo(info.area, res.path))
+        document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
+        etag = res.etag
+      } else if (copyMode) {
         const res = await saveOffice(info.area, info.path, { body, format, mode: 'copy', name: copyName(info.name, t('office.copySuffix')) })
         // Ab jetzt ist die Kopie die geöffnete Datei.
         copyMode = false
         history.replaceState(null, '', officePath(info.area, res.path))
-        info = await officeInfo(info.area, res.path)
+        info = forOffice(await officeInfo(info.area, res.path))
         document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
         etag = res.etag
-        lossesConfirmed = true
       } else {
         const res = await saveOffice(info.area, info.path, { body, format, etag })
         etag = res.etag
@@ -202,12 +218,10 @@
     }
   }
 
-  // Ändert sich die Höhe über dem Editor (Hinweis weg, Werkzeugleiste dazu), soll er die neue
-  // Fläche nutzen; der Tabelleneditor misst bei einer Größenänderung des Fensters neu.
+  // Ändert sich die Höhe über dem Editor (Hinweis weg), soll er die neue Fläche nutzen.
   $effect(() => {
     copyMode
     mode
-    info?.losses?.length
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))
   })
 
@@ -278,15 +292,6 @@
 
     {#if mode === 'unavailable'}
       <div class="notice"><Icon name="info" /><div>{t('office.unavailable')}</div></div>
-    {:else if mode === 'protected' && !copyMode}
-      <div class="notice">
-        <Icon name="lock" />
-        <div>
-          <p>{t('office.protected')}</p>
-          <ul>{#each sortReasons(info.blockers) as k (k)}<li>{t('office.reason.' + k)}</li>{/each}</ul>
-          {#if info.canCopy && !loadError}<button class="btn" onclick={editCopy}><Icon name="copy" /><span>{t('office.editCopy')}</span></button>{/if}
-        </div>
-      </div>
     {:else if mode === 'readonly' && !copyMode}
       <div class="notice">
         <Icon name="lock" />
@@ -297,11 +302,8 @@
       </div>
     {:else if copyMode}
       <div class="notice"><Icon name="info" /><div>{t('office.copyHint', { name: copyName(info.name, t('office.copySuffix')) })}</div></div>
-    {:else if info.losses.length}
-      <details class="notice soft" ontoggle={() => window.dispatchEvent(new Event('resize'))}>
-        <summary><Icon name="info" /><span>{t('office.lossesHint')}</span></summary>
-        <ul>{#each sortReasons(info.losses) as k (k)}<li>{t('office.reason.' + k)}</li>{/each}</ul>
-      </details>
+    {:else if info.saveAs && mode === 'edit'}
+      <div class="notice soft-line"><Icon name="info" /><div>{t('office.saveAsHint', { name: officeSaveAs(info.name, info.saveAs) })}</div></div>
     {/if}
 
     {#if loadError}
@@ -313,7 +315,7 @@
       </div>
     {:else if Engine}
       {#key engineKey}
-        <Engine bind:this={engine} {info} {editable} {lang} user={me} {onready} {onerror} {ondirty} />
+        <Engine bind:this={engine} {info} {editable} {lang} user={me} {phone} {onready} {onerror} {ondirty} />
       {/key}
     {:else}
       <div class="center grow"><a class="btn" href={fileUrl(info.area, info.path, true)}><Icon name="download" /><span>{t('files.download')}</span></a></div>

@@ -76,11 +76,10 @@ und Symbol.
 - `playwright-core` (nur die Steuerung, ohne mitgelieferte Browser) steht in
   `handbook/screenshots/package.json` und wird beim ersten Lauf mit `npm install` in
   `handbook/screenshots/node_modules` geholt. Es ist bewusst keine Abhängigkeit von `web/`.
-- Für das Bild `office-sheet` (Tabelleneditor) das Umwandlungsprogramm `sheetconv`: entweder
-  `FERRUMCLOUD_SHEETCONV=/pfad/zu/sheetconv` setzen oder einmal in `docker/sheetconv` mit
-  `cargo build --release` bauen (dann findet `run.sh` es selbst). Ohne es fehlen die
-  Beispieltabelle und dieses Bild; die übrigen entstehen wie sonst. Die Tabelle füllt `seed.mjs`
-  mit der Engine aus `web/node_modules/@ironcalc/wasm`.
+- Für die Bilder `office-sheet` und `office-doc` die Dateien des Office-Editors: einmal mit
+  `docker/eurooffice/prepare.sh` zusammenstellen (oder aus dem Abbild kopieren,
+  `/usr/local/share/ferrumcloud/eurooffice`) und `FERRUMCLOUD_EUROOFFICE=/pfad` setzen. Ohne sie
+  fehlen Beispieltabelle, Textdokument und diese Bilder; die übrigen entstehen wie sonst.
 
 ## Einzelne Bilder
 

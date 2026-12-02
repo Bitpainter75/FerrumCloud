@@ -1368,7 +1368,7 @@
   let nameValue = $state('')
 
   function askName(kind, current = '', place = currentPlace()) {
-    nameValue = current || (kind === 'newfile' ? t('files.newNoteName') : kind === 'newsheet' ? t('office.newSheetName') : kind === 'newdoc' ? t('office.newDocName') : '')
+    nameValue = current || (kind === 'newfile' ? t('files.newNoteName') : kind === 'newsheet' ? t('office.newSheetName') : kind === 'newdoc' ? t('office.newDocName') : kind === 'newslide' ? t('office.newSlideName') : '')
     dialog = { kind, current, place }
   }
 
@@ -1384,9 +1384,11 @@
         const res = await uploadFile({ area: p.area, dir: p.dir, name, file: new Blob([''], { type: 'text/markdown' }) })
         // Neue Seite gleich zum Schreiben öffnen.
         editor = { area: p.area, path: res.path }
-      } else if (d.kind === 'newsheet') {
-        // Leere Tabelle auf dem Server anlegen und gleich im Editor öffnen.
-        const res = await newOffice(p.area, p.dir, withExt(nameValue, officeExt.sheet))
+      } else if (d.kind === 'newsheet' || d.kind === 'newslide') {
+        // Leere Tabelle bzw. Präsentation (Vorlage in der Sprache der Oberfläche) auf dem Server
+        // anlegen und gleich im Editor öffnen.
+        const ext = d.kind === 'newsheet' ? officeExt.sheet : officeExt.slide
+        const res = await newOffice(p.area, p.dir, withExt(nameValue, ext), currentLanguage() === 'de' ? 'de' : 'en')
         openOffice(p.area, res.path)
         return
       } else if (d.kind === 'newdoc') {
@@ -1624,6 +1626,7 @@
     { icon: 'file-plus', label: t('files.newNote'), action: () => askName('newfile') },
     ...(officeOk.doc ? [{ icon: 'file-text', label: t('office.newDoc'), action: () => askName('newdoc') }] : []),
     ...(officeOk.sheet ? [{ icon: 'table', label: t('office.newSheet'), action: () => askName('newsheet') }] : []),
+    ...(officeOk.slide ? [{ icon: 'presentation', label: t('office.newSlide'), action: () => askName('newslide') }] : []),
     // Den offenen Ordner (auch die Wurzel eines Bereichs) als Wiki markieren oder öffnen.
     ...(inFolder && loc.area && !dualShown
       ? (() => {
@@ -1979,7 +1982,7 @@
 {/if}
 
 {#if dialog?.kind === 'mkdir' || dialog?.kind === 'rename' || dialog?.kind === 'newfile' || dialog?.kind === 'newsheet' || dialog?.kind === 'newdoc'}
-  <Dialog title={dialog.kind === 'mkdir' ? t('files.newFolder') : dialog.kind === 'newfile' ? t('files.newNote') : dialog.kind === 'newsheet' ? t('office.newSheet') : dialog.kind === 'newdoc' ? t('office.newDoc') : t('files.rename')} onclose={() => (dialog = null)}>
+  <Dialog title={dialog.kind === 'mkdir' ? t('files.newFolder') : dialog.kind === 'newfile' ? t('files.newNote') : dialog.kind === 'newsheet' ? t('office.newSheet') : dialog.kind === 'newdoc' ? t('office.newDoc') : dialog.kind === 'newslide' ? t('office.newSlide') : t('files.rename')} onclose={() => (dialog = null)}>
     <form id="name-form" onsubmit={submitName}>
       <!-- svelte-ignore a11y_autofocus -->
       <input bind:value={nameValue} autofocus required maxlength="255" />

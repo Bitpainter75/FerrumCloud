@@ -35,8 +35,9 @@ Der Knopf **Neu** links in der Leiste oben bietet:
 | **Ordner hochladen** | Lädt einen ganzen Ordner samt Unterordnern hoch |
 | **Neuer Ordner** | Legt einen leeren Ordner an |
 | **Neue Markdown-Datei** | Legt eine Notiz an und öffnet sie im Editor |
-| **Neues Textdokument** | Legt ein leeres Textdokument (DOCX) an und öffnet es im Editor für Textdokumente |
-| **Neue Tabelle** | Legt eine leere Tabelle (XLSX) an und öffnet sie im Tabelleneditor |
+| **Neues Textdokument** | Legt ein leeres Textdokument (DOCX) an und öffnet es im Office-Editor |
+| **Neue Tabelle** | Legt eine leere Tabelle (XLSX) an und öffnet sie im Office-Editor |
+| **Neue Präsentation** | Legt eine leere Präsentation (PPTX) an und öffnet sie im Office-Editor |
 
 Am schnellsten lädst du hoch, indem du Dateien aus deinem Dateimanager in das Fenster ziehst. Über einem Ordner losgelassen, landen sie in diesem Ordner. Ein Fortschritt unten zeigt, wie weit es ist.
 
@@ -202,44 +203,31 @@ Mit <kbd>Strg</kbd>+<kbd>Z</kbd> machst du einen Schritt rückgängig, mit <kbd>
 
 Hast du mehrere PDF ausgewählt, fügt **Zusammenführen** sie zu einer Datei zusammen; die Reihenfolge änderst du im Dialog per Ziehen.
 
-## Tabellen bearbeiten
+## Office-Dateien bearbeiten
 
-Tabellen im Format XLSX (aus Excel, LibreOffice und ähnlichen Programmen) bearbeitest du direkt im Browser. Ein Doppelklick auf die Datei (auf dem Handy ein Tipp) öffnet sie gleich im Tabelleneditor; **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Tabelleneditor auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Tabelleneditor ansehen** und die Tabelle ist nur zum Lesen offen. Eine leere Tabelle legst du über **Neu** und **Neue Tabelle** an.
+Tabellen, Textdokumente und Präsentationen bearbeitest du direkt im Browser, ohne zusätzliches Programm: XLSX, DOCX und PPTX (aus Excel, Word, PowerPoint, LibreOffice und ähnlichen Programmen) und die OpenDocument-Formate ODS, ODT und ODP. Ein Doppelklick auf die Datei (auf dem Handy ein Tipp) öffnet sie im Office-Editor auf einer eigenen Seite; **Bearbeiten** im Betrachter oder im Kontextmenü tut dasselbe, ohne Schreibrecht heißt der Eintrag **Ansehen** und die Datei ist nur zum Lesen offen. Leere Dateien legst du über **Neu** mit **Neue Tabelle**, **Neues Textdokument** oder **Neue Präsentation** an; Sprache und Papierformat richten sich nach der Sprache der Oberfläche (Deutsch: A4).
 
-![Der Tabelleneditor mit einem Haushaltsbuch](images/office-sheet.png)
+![Der Office-Editor mit einem Haushaltsbuch](images/office-sheet.png)
 
-Der Editor kann, was man im Alltag braucht: Werte und Formeln (in deutscher Oberfläche mit deutschen Funktionsnamen wie `SUMME`), Zahlen- und Datumsformate, Schrift, Farben, Rahmen, Ausrichtung, verbundene Zellen, mehrere Blätter, fixierte Zeilen und Spalten, Spaltenbreiten und Zeilenhöhen, bedingte Formatierung und Namen für Bereiche.
+Der Editor bietet die gewohnten Werkzeuge eines Office-Programms in Reitern (Start, Einfügen, Zeichnen, Layout, Verweise, Formeln, Daten, Ansicht und so weiter): Formeln, Diagramme, Bilder, Formen, Tabellen, Filter, bedingte Formatierung, Kommentare, nachverfolgte Änderungen, Kopf- und Fußzeilen, Fußnoten, Inhaltsverzeichnisse, Folien mit Übergängen und vieles mehr. Die Rechtschreibprüfung kennt Deutsch und Englisch; neuer Text bekommt die Sprache der Oberfläche, wenn das Dokument selbst keine festlegt. **Drucken** im Editor erzeugt ein PDF und zeigt es in einem neuen Tab, wo du über den Browser druckst.
 
-- **Speichern** oder <kbd>Strg</kbd>+<kbd>S</kbd> schreibt die Datei zurück in die Ablage. Solange etwas nicht gespeichert ist, steht **Nicht gespeichert** neben dem Namen, und beim Verlassen der Seite fragt FerrumCloud nach.
+- **Speichern** oder <kbd>Strg</kbd>+<kbd>S</kbd> schreibt die Datei zurück in die Ablage, im selben Format. Solange etwas nicht gespeichert ist, steht **Nicht gespeichert** neben dem Namen, und beim Verlassen der Seite fragt FerrumCloud nach.
 - Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf, wie bei Textdateien. **Versionen** (Uhr-Symbol) zeigt die früheren Stände; **Wiederherstellen** holt einen zurück, der jetzige bleibt dabei als Version erhalten.
-- Hat jemand anderes die Tabelle gespeichert, während du sie offen hattest, fragt der Editor: **Neu laden** verwirft deine Änderungen, **Trotzdem speichern** überschreibt die anderen (sie bleiben als Version erhalten).
+- Hat jemand anderes die Datei gespeichert, während du sie offen hattest, fragt der Editor: **Neu laden** verwirft deine Änderungen, **Trotzdem speichern** überschreibt die anderen (sie bleiben als Version erhalten).
+- Ohne Schreibrecht, aber mit Schreibrecht im Ordner, schaltet **Als Kopie bearbeiten** das Bearbeiten frei; gespeichert wird in eine neue Datei daneben (etwa "Bericht (Kopie).xlsx").
 - Das Kreuz rechts oben schließt den Editor und führt zurück in den Ordner, wie im Betrachter.
 
-### Was der Editor nicht erhält
+Der Editor läuft ganz in deinem Browser und abgeschottet von FerrumCloud: er bekommt nur die geöffnete Datei und gibt beim Speichern nur sie zurück. Auf das Netz greift er nicht zu. Schriften bringt FerrumCloud mit (darunter Schriften mit den gleichen Breiten wie Arial, Times New Roman, Calibri und Cambria, damit Zeilen und Seiten wie im Original umbrechen); eigene Schriften legt der Administrator in den Ordner `fonts` des Datenverzeichnisses (siehe Kapitel 12).
 
-Manches, was Excel und andere Programme in eine Datei schreiben, kennt der Editor nicht: Diagramme, Bilder und Formen, Kommentare, Tabellenobjekte, Pivot-Tabellen, Datenüberprüfung (Auswahllisten), Filter, Blattschutz, Makros und einiges mehr. Damit dabei nichts verloren geht, prüft FerrumCloud jede Datei beim Öffnen. Enthält sie so etwas, öffnet sie **nur zum Lesen**, und ein Hinweis nennt, was drin ist. **Als Kopie bearbeiten** schaltet dann das Bearbeiten frei; gespeichert wird in eine neue Datei daneben (etwa "Bericht (Kopie).xlsx"), das Original bleibt unverändert.
+### Alte Formate
 
-Kleinere Dinge, die nur das Aussehen am Rand betreffen, etwa Druckeinstellungen (Papierformat, Ränder, Kopf- und Fußzeilen), Farben der Blattreiter oder unterschiedliche Formatierung innerhalb einer Zelle, hindern das Bearbeiten nicht. Ein aufklappbarer Hinweis nennt sie, und vor dem ersten Speichern fragt der Editor einmal nach.
+Auch ältere Dateien öffnet der Editor: DOC und RTF (Textdokumente), XLS und CSV (Tabellen) und PPT (Präsentationen). Zurück in das alte Format schreibt er nie: gespeichert wird eine neue Datei im modernen Format daneben, etwa "Brief.docx" zu "Brief.doc" (ist der Name belegt, "Brief (2).docx"). Das Original bleibt unverändert; ein Hinweis über dem Editor nennt den neuen Namen, und vor dem ersten Speichern fragt der Editor einmal nach. Danach ist die neue Datei geöffnet, weitere Speichervorgänge gehen in sie, mit Versionen wie sonst.
 
-> **Hinweis:** Die Tabelle selbst bleibt auch im dunklen Erscheinungsbild hell wie Papier: Tabellen tragen fast immer schwarze Schrift als feste Farbe. Auf dem Handy taugt der Editor zum Ansehen und für kleine Änderungen; für größere Arbeiten ist ein Rechner bequemer. Andere Formate (XLS, ODS, CSV) öffnet der Editor nicht, sie lassen sich wie bisher herunterladen.
+Bei **CSV** kannst du beim ersten Speichern statt der neuen XLSX-Datei **Als CSV überschreiben** wählen. Dann wird nur das erste Blatt gespeichert, als reiner Text in UTF-8 mit dem Trennzeichen der Datei; Formatierung, Formeln (es bleiben die Werte), weitere Blätter und Zahlenformate gehen dabei verloren, Dezimalzahlen stehen danach mit Punkt. Den bisherigen Stand behält FerrumCloud als Version. Zeichensatz (UTF-8 oder Windows-1252) und Trennzeichen (Semikolon, Komma, Tabulator) erkennt der Editor beim Öffnen selbst.
 
-## Textdokumente bearbeiten
+Beim Umwandeln alter Formate kann manches nicht exakt übernommen werden, etwa sehr alte Zeichnungsobjekte, eingebettete Objekte anderer Programme oder Makros; die neue Datei kann davon abweichen, das Original bleibt ja erhalten.
 
-Textdokumente im Format DOCX (aus Word, LibreOffice und ähnlichen Programmen) bearbeitest du ebenfalls im Browser. Ein Doppelklick auf die Datei (auf dem Handy ein Tipp) öffnet sie gleich im Editor für Textdokumente; **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Editor für Textdokumente auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Editor für Textdokumente ansehen**. Ein leeres Dokument legst du über **Neu** und **Neues Textdokument** an; Papierformat und Sprache richten sich nach der Sprache der Oberfläche (Deutsch: A4).
-
-![Der Editor für Textdokumente mit einer Einladung](images/office-doc.png)
-
-Das Dokument erscheint Seite für Seite wie im Textprogramm, mit Kopf- und Fußzeilen. Die Werkzeugleiste darüber bietet Schriftart und -größe, Fett, Kursiv, Unterstrichen und Durchgestrichen, Farben, Links, Bilder, Tabellen, Ausrichtung, Aufzählungen und Nummerierung, Einzüge, Zeilenabstand, Formatvorlagen, Format übertragen und Suchen. Kommentare und nachverfolgte Änderungen aus der Datei stehen rechts neben der Seite und bleiben beim Speichern erhalten. Funktionen für die Arbeit im Team (Vorschläge, Änderungen annehmen oder ablehnen) bietet der Editor nicht an.
-
-Speichern, Versionen, Konflikte und das Schließen funktionieren genau wie bei Tabellen (siehe oben). Gespeichert wird wieder als DOCX.
-
-### Was der Editor bei Textdokumenten nicht erhält
-
-Fast alles, was Word in eine Datei schreibt, bleibt beim Speichern erhalten: Formatvorlagen, Listen, Tabellen, Bilder, Kopf- und Fußzeilen mit Seitenzahlen, Fußnoten, Kommentare, nachverfolgte Änderungen, Seiteneinrichtung und Abschnitte, Inhaltsverzeichnis und andere Felder, Textfelder, Formen und Diagramme. Ein paar Dinge kann der Editor nicht sicher zurückschreiben: **Endnoten**, **eingebettete Objekte** (etwa eine Excel-Tabelle in einem Word-Dokument), eingebettete HTML- oder RTF-Abschnitte, Filialdokumente, Makros und **Dokumentschutz**. Solche Dateien öffnen **nur zum Lesen**; **Als Kopie bearbeiten** speichert in eine neue Datei daneben, das Original bleibt unverändert.
-
-Kleinigkeiten am Rand, nämlich die Ersatzdarstellung von Textfeldern und Formen für sehr alte Programme, Texteffekte wie Kontur, Schatten oder Leuchten und das Absatzformat um Formeln, hindern das Bearbeiten nicht; der Editor nennt sie und fragt vor dem ersten Speichern einmal nach.
-
-> **Hinweis:** Die Seiten bleiben auch im dunklen Erscheinungsbild weiß wie Papier, die Schriften des Dokuments bleiben, wie sie in der Datei stehen (fehlt eine Schrift auf deinem Gerät, nimmt der Browser eine ähnliche). Auf dem Handy passt sich die Seite der Breite an; zum Lesen und für kleine Änderungen reicht das, für größere Arbeiten ist ein Rechner bequemer. Ältere Formate (DOC, ODT, RTF) öffnet der Editor nicht, sie lassen sich wie bisher herunterladen.
+> **Hinweis:** Auf dem Handy zeigt FerrumCloud Office-Dateien in einer schlanken Ansicht nur zum Lesen, mit Blättern durch Seiten, Blätter und Folien. Zum Bearbeiten nimm einen Rechner oder ein Tablet mit Tastatur.
 
 ## Archive
 

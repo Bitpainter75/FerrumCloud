@@ -154,6 +154,7 @@ export const iconMap = {
   snowflake: 'snowflake',
   sun: 'sun',
   table: 'table',
+  presentation: 'presentation',
   tag: 'tag',
   thermometer: 'thermometer',
   trash: 'trash',
