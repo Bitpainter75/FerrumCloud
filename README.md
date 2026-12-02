@@ -46,7 +46,7 @@ It comes in English and German, in five themes with your choice of accent color.
 
 ## Manual
 
-A full manual in English and German, with a chapter for every part of FerrumCloud, is online at **[ferrumpix.app/cloud](https://ferrumpix.app/cloud/en/)** ([Deutsch](https://ferrumpix.app/cloud/de/)).
+A full manual in English and German, with a chapter for every part of FerrumCloud, is online at **[ferrumpix.app/cloud](https://ferrumpix.app/cloud)**
 
 ## Getting started
 
