@@ -98,6 +98,12 @@
   let searching = $state(false)
   let composer = $state(null) // { mode, folder, uid, to }
   let info = $state('')
+  // Hinweise wie "Entwurf gespeichert" verschwinden nach fünf Sekunden von selbst.
+  $effect(() => {
+    if (!info) return
+    const h = setTimeout(() => (info = ''), 5000)
+    return () => clearTimeout(h)
+  })
   let lang = $derived(currentLanguage())
   // Offline: Stand der gespeicherten Liste ({at, n}) bzw. "unavailable" für Ordner, die auf
   // diesem Gerät nicht offline gehalten werden.
@@ -353,7 +359,6 @@
     info = res?.warnings?.includes('sent_copy_failed') ? t('mailclient.compose.sentNoCopy') : t('mailclient.compose.sent')
     loadFolders(account)
     if (current && (current.special === 'sent' || current.special === 'drafts')) loadList()
-    setTimeout(() => (info = ''), 5000)
   }
 
   // Handy: die offene Mail ist eine Ebene im Verlauf (lib/backlayer.js). Zurück schließt sie und
@@ -854,7 +859,7 @@
 
 
   {#if error}<p class="error">{error} <button class="plain small" onclick={() => (error = '')}>{t('mailclient.close')}</button></p>{/if}
-  {#if info}<p class="info">{info} <button class="plain small" onclick={() => (info = '')}>{t('mailclient.close')}</button></p>{/if}
+  {#if info}<p class="info">{info}</p>{/if}
 
   {#if onAccounts}
     <!-- Postfächer verwalten als eigene Seite: derselbe Inhalt wie unter Dokumente, Verwalten. -->

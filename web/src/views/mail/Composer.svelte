@@ -62,6 +62,7 @@
   let savedAt = $state(0)
   let dirty = $state(false)
   let ready = false
+  let rev = 0 // zählt Änderungen; was während des Speicherns getippt wird, bleibt "geändert"
   let picking = $state(false)
   let pickingDocs = $state(false)
   let dragOver = $state(false)
@@ -87,7 +88,10 @@
   // Jede Änderung nach dem Aufbau macht den Entwurf "geändert".
   $effect(() => {
     void [to, cc, bcc, subject, html, text, attachments.length, acc]
-    if (ready) dirty = true
+    if (ready) {
+      dirty = true
+      rev++
+    }
   })
 
   function withSignature(prefillHtml, prefillText) {
@@ -177,15 +181,30 @@
     return okTo && okCc && okBcc
   }
 
+  // Speichervorgänge laufen nacheinander: sonst schicken automatisches Speichern und Schließen
+  // beide den alten Stand von draft mit, und im Entwürfe-Ordner bleiben zwei Fassungen.
+  let saving = null
   async function save(quiet = false) {
     if (loading) return
+    while (saving) await saving
+    const p = saveNow(quiet)
+    saving = p
+    try {
+      await p
+    } finally {
+      if (saving === p) saving = null
+    }
+  }
+
+  async function saveNow(quiet) {
     flushAddresses()
     busy = true
+    const at = rev
     try {
       const res = await saveDraft(acc, body())
       draft = res.draft
       savedAt = Date.now()
-      dirty = false
+      if (rev === at) dirty = false
       if (!quiet) error = ''
     } catch (err) {
       if (!quiet) error = errorText(err)
@@ -205,6 +224,7 @@
       return
     }
     if (!subject.trim() && !(await askConfirm(t('mailclient.compose.noSubjectAsk')))) return
+    while (saving) await saving
     busy = true
     error = ''
     try {
@@ -220,6 +240,7 @@
 
   async function discard() {
     if (!(await askConfirm(t('mailclient.compose.discardAsk'), { danger: true, okLabel: t('mailclient.compose.discard') }))) return
+    while (saving) await saving
     busy = true
     try {
       if (draft) await discardDraft(acc, draft.folder, draft.uid)
@@ -234,6 +255,7 @@
 
   // close speichert ungesicherte Änderungen als Entwurf, statt sie zu verwerfen.
   async function close() {
+    while (saving) await saving
     if (dirty && !loading) {
       await save(true)
       onclose?.({ saved: true })
