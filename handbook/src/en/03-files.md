@@ -225,7 +225,7 @@ Smaller things that only affect the look at the edges, such as print settings (p
 
 ## Editing text documents
 
-You can edit text documents in DOCX format (from Word, LibreOffice and similar programs) in the browser as well. **Edit** in the viewer or in the context menu opens the document editor on its own page; without write access the entry is called **View in document editor**. **New** and **New text document** create an empty document; paper size and language follow the language of the interface (English: Letter).
+You can edit text documents in DOCX format (from Word, LibreOffice and similar programs) in the browser as well. Double-clicking the file (a tap on the phone) opens it straight in the document editor; **Edit** in the viewer or in the context menu opens the document editor on its own page; without write access the entry is called **View in document editor**. **New** and **New text document** create an empty document; paper size and language follow the language of the interface (English: Letter).
 
 ![The document editor with an invitation](images/office-doc.png)
 

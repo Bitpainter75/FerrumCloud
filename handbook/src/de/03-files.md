@@ -225,7 +225,7 @@ Kleinere Dinge, die nur das Aussehen am Rand betreffen, etwa Druckeinstellungen 
 
 ## Textdokumente bearbeiten
 
-Textdokumente im Format DOCX (aus Word, LibreOffice und ähnlichen Programmen) bearbeitest du ebenfalls im Browser. **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Editor für Textdokumente auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Editor für Textdokumente ansehen**. Ein leeres Dokument legst du über **Neu** und **Neues Textdokument** an; Papierformat und Sprache richten sich nach der Sprache der Oberfläche (Deutsch: A4).
+Textdokumente im Format DOCX (aus Word, LibreOffice und ähnlichen Programmen) bearbeitest du ebenfalls im Browser. Ein Doppelklick auf die Datei (auf dem Handy ein Tipp) öffnet sie gleich im Editor für Textdokumente; **Bearbeiten** im Betrachter oder im Kontextmenü öffnet den Editor für Textdokumente auf einer eigenen Seite; ohne Schreibrecht heißt der Eintrag **Im Editor für Textdokumente ansehen**. Ein leeres Dokument legst du über **Neu** und **Neues Textdokument** an; Papierformat und Sprache richten sich nach der Sprache der Oberfläche (Deutsch: A4).
 
 ![Der Editor für Textdokumente mit einer Einladung](images/office-doc.png)
 
