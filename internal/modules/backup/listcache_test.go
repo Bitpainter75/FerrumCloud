@@ -1,10 +1,13 @@
 package backup
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -305,6 +308,43 @@ func waitUntil(t *testing.T, what string, cond func() bool) {
 			t.Fatalf("timeout: %s", what)
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// syncBuf sammelt Log-Ausgaben aus mehreren Goroutinen.
+type syncBuf struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuf) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuf) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
+
+// Scheitert das Vorausladen, nennt das Log die Kennung der Meldung von Borg, nie deren Text
+// (der Pfade tragen kann).
+func TestPrefetchFailureLogsMsgID(t *testing.T) {
+	var buf syncBuf
+	e := newEnvWith(t, func(m *Module) {
+		prefetchSetup(m)
+		m.log = slog.New(slog.NewTextHandler(&buf, nil))
+	})
+	e.fake.setRules(fakeRule{Cmd: "info", Contains: "--last", RC: 2, Stderr: []string{
+		`{"type":"log_message","levelname":"ERROR","msgid":"LockTimeout","message":"Failed to create/acquire the lock /srv/borg/geheim/lock.exclusive (timeout)."}`}})
+	e.localRepo("docs", "/srv/borg/docs", "pw")
+	e.m.kickPrefetch()
+	waitUntil(t, "failure logged", func() bool { return strings.Contains(buf.String(), "prefetch archive list failed") })
+	out := buf.String()
+	if !strings.Contains(out, "msgid=LockTimeout") || strings.Contains(out, "geheim") {
+		t.Fatalf("log %s", out)
 	}
 }
 

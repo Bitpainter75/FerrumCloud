@@ -88,7 +88,7 @@ func (s *Server) handleRecoveryCodes(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, "new recovery codes", err)
 		return
 	}
-	s.o.Log.Info("recovery codes renewed", "user", u.Username)
+	s.o.Log.Info("recovery codes renewed", "user", u.ID)
 	writeJSON(w, http.StatusOK, map[string]any{"codes": codes, "left": len(codes)})
 }
 
@@ -114,7 +114,7 @@ func (s *Server) secondFactor(r *http.Request, u auth.User, code string) (ok, us
 		if err != nil || !ok {
 			return false, false, err
 		}
-		s.o.Log.Info("recovery code used", "user", u.Username, "left", left)
+		s.o.Log.Info("recovery code used", "user", u.ID, "left", left)
 		if s.o.Notify != nil {
 			// Hinweis an das Konto selbst: wer es nicht war, merkt so, dass jemand einen Code hat.
 			if err := s.o.Notify.Create(r.Context(), u.ID, "recovery_code_used", "", fmt.Sprint(left), "/"); err != nil {
@@ -127,7 +127,7 @@ func (s *Server) secondFactor(r *http.Request, u auth.User, code string) (ok, us
 	if errors.Is(err, auth.ErrSecretUnavailable) {
 		// Geheimnis lässt sich nicht öffnen (secret.key fehlt oder ist ein anderer): wie ein
 		// falscher Code behandeln, im Protokoll aber deutlich sagen, was los ist.
-		s.o.Log.Error("totp secret cannot be opened, check secret.key", "user", u.Username)
+		s.o.Log.Error("totp secret cannot be opened, check secret.key", "user", u.ID)
 		return false, false, nil
 	}
 	return ok, false, err

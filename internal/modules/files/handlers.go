@@ -533,7 +533,7 @@ func (m *Module) reindex(a Area, p string) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 		if _, err := m.index.Scan(ctx, a, p); err != nil {
-			m.log.Warn("reindex", "area", a.ID, "path", p, "error", err)
+			m.log.Warn("reindex", "area", a.ID, "error", err)
 		}
 		m.wake()
 	}()
@@ -649,7 +649,7 @@ func (m *Module) relocate(ctx context.Context, v *Viewer, srcRoot *os.Root, src 
 	if src.ID == dst.ID {
 		var err error
 		if linkers, err = m.linkersOf(ctx, src.ID, srcPath); err != nil {
-			m.log.Warn("linkers", "path", srcPath, "error", err)
+			m.log.Warn("linkers", "error", err)
 		}
 	}
 	if err := moveTree(ctx, srcRoot, srcPath, dstRoot, dstPath, src.ID == dst.ID); err != nil {
@@ -662,7 +662,7 @@ func (m *Module) relocate(ctx context.Context, v *Viewer, srcRoot *os.Root, src 
 		// Datenbank und Platte dürfen nicht auseinanderlaufen: sonst zeigten Rechte und
 		// Freigaben weiter auf den alten Namen, und ein später dort angelegter Eintrag erbte sie.
 		if back := moveTree(ctx, dstRoot, dstPath, srcRoot, srcPath, src.ID == dst.ID); back != nil {
-			m.log.Error("move back after database error", "path", dstPath, "error", back)
+			m.log.Error("move back after database error", "error", back)
 		}
 		return err
 	}
@@ -862,7 +862,7 @@ func (m *Module) moveItems(ctx context.Context, v *Viewer, req moveReq, srcArea 
 			// Zurückgenommen, kein Fehler des Eintrags.
 		case err != nil:
 			if _, _, fsErr := fsErrorCode(err); fsErr || errorCode(err) == "internal" {
-				m.log.Error("move", "path", p, "error", err)
+				m.log.Error("move", "error", err)
 			}
 			res.addError(p, err)
 		default:
@@ -943,7 +943,7 @@ func (m *Module) handleDelete(w http.ResponseWriter, r *http.Request) {
 			}()
 			if err != nil {
 				if _, _, fsErr := fsErrorCode(err); fsErr || errorCode(err) == "internal" {
-					m.log.Error("delete", "path", p, "error", err)
+					m.log.Error("delete", "error", err)
 				}
 				res.addError(p, err)
 				o.itemDone()

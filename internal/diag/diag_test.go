@@ -3,6 +3,7 @@ package diag
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -55,14 +57,23 @@ func readLogs(t *testing.T, d *Diag) string {
 
 func TestLogPath(t *testing.T) {
 	cases := map[string]string{
-		"/api/m/files/list?area=1&path=Steuer/2026": "/api/m/files/list",
-		"/api/p/files/s/abcdef1234/file?path=x":     "/api/p/files/s/-/file",
-		"/api/p/files/site/reise/page":              "/api/p/files/site/-/page",
-		"/m/files/1/Privat/Arzt":                    "/m/-",
-		"/wiki/3/Docker/Compose.md":                 "/wiki/-",
-		"/assets/index-abc.js":                      "/assets/index-abc.js",
-		"/":                                         "/",
-		"/login":                                    "/login",
+		"/api/m/files/list?area=1&path=Steuer/2026":                         "/api/m/files/list",
+		"/api/p/files/s/abcdef1234/file?path=x":                             "/api/p/files/s/-/file",
+		"/api/p/files/site/reise/page":                                      "/api/p/files/site/-/page",
+		"/m/files/1/Privat/Arzt":                                            "/m/-",
+		"/wiki/3/Docker/Compose.md":                                         "/wiki/-",
+		"/assets/index-abc.js":                                              "/assets/index-abc.js",
+		"/api/m/backup/repositories/3/archives/Fotos-2026-12-01T03:00/list": "/api/m/backup/repositories/3/archives/-/list",
+		"/api/m/backup/repositories/3/archives/photos/list":                 "/api/m/backup/repositories/3/archives/-/list",
+		"/api/m/backup/repositories/3/archives":                             "/api/m/backup/repositories/3/archives",
+		"/api/p/calendar/birthdays/Xy7abQ9.ics":                             "/api/p/calendar/birthdays/-",
+		"/api/m/music/tagcover/9f8e7d6c5b4a3f2e1d0c":                        "/api/m/music/tagcover/-",
+		"/api/m/music/tagcover/track":                                       "/api/m/music/tagcover/track",
+		"/api/m/vault/items/AbC_dEf-123":                                    "/api/m/vault/items/-",
+		"/api/m/calendar/objects/42":                                        "/api/m/calendar/objects/42",
+		"/api/me/app-passwords/5":                                           "/api/me/app-passwords/5",
+		"/":                                                                 "/",
+		"/login":                                                            "/login",
 	}
 	for in, want := range cases {
 		if got := LogPath(in); got != want {
@@ -339,6 +350,76 @@ func TestRecorderLogsJobs(t *testing.T) {
 	}
 	if logs := readLogs(t, d); !strings.Contains(logs, `"job":"files-scan"`) || !strings.Contains(logs, "job failed") {
 		t.Fatalf("logs %s", logs)
+	}
+}
+
+func TestRecorderEmptyRunsOnlyDebug(t *testing.T) {
+	d := newDiag(t)
+	d.setSetting(t, keyEnabled, "true")
+	rec := d.Recorder(recFunc(func(string) {}))
+	now := time.Now()
+	rec.Record(context.Background(), "docs-intake", now, now, true, "0 documents processed")
+	rec.Record(context.Background(), "mail-fetch", now, now, true, "0 mails from 2 mailboxes")
+	rec.Record(context.Background(), "files-scan", now, now, true, "12 changes indexed")
+	logs := readLogs(t, d)
+	if strings.Contains(logs, "docs-intake") || strings.Contains(logs, "mail-fetch") || !strings.Contains(logs, "files-scan") {
+		t.Fatalf("logs %s", logs)
+	}
+	for _, c := range []struct {
+		msg   string
+		empty bool
+	}{{"", true}, {"0 changes indexed", true}, {"0 mails, 0 failed", true}, {"10 changes", false}, {"0 ok, 2 failed", false}} {
+		if emptyRun(c.msg) != c.empty {
+			t.Errorf("emptyRun(%q)", c.msg)
+		}
+	}
+}
+
+func TestHealthNotLogged(t *testing.T) {
+	d := newDiag(t)
+	d.setSetting(t, keyEnabled, "true")
+	h := d.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/api/health", nil))
+	if logs := readLogs(t, d); strings.Contains(logs, "/api/health") {
+		t.Fatalf("logs %s", logs)
+	}
+}
+
+func TestErrClass(t *testing.T) {
+	pathErr := &os.PathError{Op: "mkdirat", Path: "/data/files/users/1/Arzt", Err: syscall.EACCES}
+	cases := []struct {
+		err  error
+		want string
+	}{
+		{pathErr, "mkdirat: permission denied"},
+		{fmt.Errorf("create folder %q: %w", "Steuer 2026", pathErr), "mkdirat: permission denied"},
+		{context.Canceled, "canceled"},
+		{fmt.Errorf("lookup: %w", context.DeadlineExceeded), "deadline exceeded"},
+		{errors.New(`open "Geheim.pdf" in /data/x failed`), `open "-" in - failed`},
+		{syscall.ENOSPC, "no space left on device"},
+	}
+	for _, c := range cases {
+		if got := ErrClass(c.err); got != c.want {
+			t.Errorf("ErrClass(%v) = %q, want %q", c.err, got, c.want)
+		}
+	}
+}
+
+// Fehler im Log tragen keine Pfade, und ein abgebrochener Kontext ist kein ERROR.
+func TestHandlerSanitizesErrors(t *testing.T) {
+	d := newDiag(t)
+	d.setSetting(t, keyEnabled, "true")
+	log := slog.New(d.Handler())
+	log.Error("files", "error", &os.PathError{Op: "mkdirat", Path: "/data/files/Privat/Arzt", Err: syscall.EACCES})
+	log.Error("music", "error", fmt.Errorf("read: %w", context.Canceled))
+	logs := readLogs(t, d)
+	if strings.Contains(logs, "Arzt") || !strings.Contains(logs, "mkdirat: permission denied") {
+		t.Fatalf("logs %s", logs)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(logs), "\n") {
+		if strings.Contains(line, `"msg":"music"`) && !strings.Contains(line, `"level":"INFO"`) {
+			t.Fatalf("canceled logged as %s", line)
+		}
 	}
 }
 

@@ -356,7 +356,7 @@ func (fw *fileWatcher) process(ctx context.Context, batch map[watchKey]struct{},
 				return
 			}
 			if _, err := fw.m.index.Scan(ctx, a, p); err != nil && ctx.Err() == nil {
-				fw.m.log.Warn("file watcher scan", "area", id, "path", p, "error", err)
+				fw.m.log.Warn("file watcher scan", "area", id, "error", err)
 			}
 			fw.m.kickIfInbox(ctx, id, parentOf(p))
 		}

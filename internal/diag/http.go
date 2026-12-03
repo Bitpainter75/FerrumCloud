@@ -31,7 +31,9 @@ func SetUser(ctx context.Context, id int64) {
 
 // LogPath kürzt einen Pfad für das Log: nie die Abfrage; Schlüssel von Freigabelinks und Namen
 // veröffentlichter Seiten werden ersetzt; Adressen der Oberfläche (sie tragen Ordner- und
-// Dateinamen) nur mit dem ersten Teil.
+// Dateinamen) nur mit dem ersten Teil. Unter /api/ bleiben nur Teile, die nach einem festen
+// Wegnamen oder einer Nummer aussehen (logSegment); alles andere (Namen von Archiven, Schlüssel,
+// Kennungen, Dateinamen) wird "-". Der Teil nach "archives" ist immer ein Archivname.
 func LogPath(p string) string {
 	if i := strings.IndexAny(p, "?#"); i >= 0 {
 		p = p[:i]
@@ -40,16 +42,54 @@ func LogPath(p string) string {
 	switch {
 	case strings.HasPrefix(p, "/api/p/files/s/") && len(parts) > 5:
 		parts[5] = "-"
-		return strings.Join(parts, "/")
 	case strings.HasPrefix(p, "/api/p/files/site/") && len(parts) > 5:
 		parts[5] = "-"
-		return strings.Join(parts, "/")
-	case strings.HasPrefix(p, "/api/"), strings.HasPrefix(p, "/assets/"):
+	case strings.HasPrefix(p, "/assets/"):
 		return p
+	case strings.HasPrefix(p, "/api/"):
 	case len(parts) > 2 && parts[2] != "":
 		return "/" + parts[1] + "/-"
+	default:
+		return p
 	}
-	return p
+	for i := 2; i < len(parts); i++ {
+		if parts[i] == "-" {
+			continue
+		}
+		if parts[i-1] == "archives" || !logSegment(parts[i]) {
+			parts[i] = "-"
+		}
+	}
+	return strings.Join(parts, "/")
+}
+
+// logSegment: ein Teil eines API-Wegs, der ohne Gefahr ins Log darf. Nummern (Kennungen in der
+// Datenbank) und feste Wegnamen aus Kleinbuchstaben und Bindestrichen bis 24 Zeichen; Schlüssel
+// und Kennungen aus Zufall enthalten fast immer Ziffern oder Großbuchstaben, Dateinamen einen
+// Punkt.
+func logSegment(seg string) bool {
+	if seg == "" {
+		return true
+	}
+	digits := true
+	for _, c := range seg {
+		if c < '0' || c > '9' {
+			digits = false
+			break
+		}
+	}
+	if digits {
+		return len(seg) <= 12
+	}
+	if len(seg) > 24 || seg[0] == '-' {
+		return false
+	}
+	for _, c := range seg {
+		if (c < 'a' || c > 'z') && c != '-' {
+			return false
+		}
+	}
+	return true
 }
 
 // limitFor ist die Grenze des Wächters für einen Weg; 0 heißt die gewöhnliche. Öffentliche Wege
@@ -89,7 +129,8 @@ func (d *Diag) Middleware(next http.Handler) http.Handler {
 			d.mu.Lock()
 			delete(d.reqs, id)
 			d.mu.Unlock()
-			if !d.Config().Enabled {
+			// Gesundheitsprüfungen (Container alle paar Sekunden) sind Lärm.
+			if !d.Config().Enabled || r.URL.Path == "/api/health" {
 				return
 			}
 			dur := d.now().Sub(start)
@@ -160,11 +201,29 @@ func (r *jobRecorder) Record(ctx context.Context, job string, started, finished 
 	if len(message) > 300 {
 		message = message[:300]
 	}
-	attrs := []any{"job", job, "ms", finished.Sub(started).Milliseconds(), "ok", ok, "message", message}
-	if ok {
+	attrs := []any{"job", job, "ms", finished.Sub(started).Milliseconds(), "ok", ok, "message", scrubText(message)}
+	switch {
+	case ok && emptyRun(message):
+		// Läufe ohne Ergebnis ("0 documents processed") nur bei debug, wie Quiet-Jobs.
+		r.log.Debug("job", attrs...)
+	case ok:
 		r.log.Info("job", attrs...)
-	} else {
+	default:
 		r.log.Warn("job failed", attrs...)
 	}
 	return r.inner.Record(ctx, job, started, finished, ok, message)
+}
+
+// emptyRun: die Meldung eines Laufs sagt, dass nichts zu tun war (leer oder mit "0 " am Anfang
+// bzw. nur Nullen, etwa "0 mails, 0 failed").
+func emptyRun(message string) bool {
+	if message == "" {
+		return true
+	}
+	for _, part := range strings.Split(message, ",") {
+		if !strings.HasPrefix(strings.TrimSpace(part), "0 ") {
+			return false
+		}
+	}
+	return true
 }

@@ -313,6 +313,9 @@ type apiError struct {
 	status  int
 	code    string
 	message string
+	// msgid ist die letzte Kennung der Meldung von Borg (etwa LockTimeout), nur für das Log;
+	// sie enthält keine Daten.
+	msgid string
 }
 
 func (e apiError) Error() string {

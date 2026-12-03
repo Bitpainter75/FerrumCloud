@@ -241,7 +241,7 @@ func (m *Module) fetchArchives(ctx context.Context, acc access) ([]Archive, erro
 		return nil, apiError{status: 502, code: "borg_failed", message: errText(err)}
 	}
 	if res.rc >= 2 {
-		return nil, apiError{status: 502, code: "borg_failed", message: res.message()}
+		return nil, apiError{status: 502, code: "borg_failed", message: res.message(), msgid: res.lastMsgID()}
 	}
 	var info struct {
 		Archives []struct {

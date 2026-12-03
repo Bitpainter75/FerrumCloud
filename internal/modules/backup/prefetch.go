@@ -152,12 +152,17 @@ func (m *Module) prefetchRepo(ctx context.Context, repo Repository) bool {
 		if jctx.Err() != nil {
 			return true // abgebrochen: ein Lauf wollte das Repository
 		}
-		code := "borg_failed"
+		code, msgid := "borg_failed", ""
 		var ae apiError
 		if errors.As(err, &ae) {
-			code = ae.code
+			code, msgid = ae.code, ae.msgid
 		}
-		m.log.Warn("backup: prefetch archive list failed", "repo", repo.ID, "error", code)
+		attrs := []any{"repo", repo.ID, "error", code}
+		if msgid != "" {
+			// Kennung der Meldung von Borg (etwa LockTimeout, Repository.DoesNotExist).
+			attrs = append(attrs, "msgid", msgid)
+		}
+		m.log.Warn("backup: prefetch archive list failed", attrs...)
 		m.mu.Lock()
 		m.prefetchFailed[repo.ID] = m.now()
 		m.mu.Unlock()

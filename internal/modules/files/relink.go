@@ -93,15 +93,15 @@ func (m *Module) relinkFile(ctx context.Context, root *os.Root, a Area, p, oldDi
 		return
 	}
 	if err := m.saveVersion(ctx, a.ID, p, data, "links updated", author, false); err != nil {
-		m.log.Warn("relink version", "path", p, "error", err)
+		m.log.Warn("relink version", "error", err)
 		return
 	}
 	if err := writeAtomic(root, p, []byte(updated)); err != nil {
-		m.log.Warn("relink write", "path", p, "error", err)
+		m.log.Warn("relink write", "error", err)
 		return
 	}
 	if err := setLinks(ctx, m.db, a.ID, p, updated); err != nil {
-		m.log.Warn("relink links", "path", p, "error", err)
+		m.log.Warn("relink links", "error", err)
 	}
 	m.reindex(a, p)
 }

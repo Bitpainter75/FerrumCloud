@@ -25,7 +25,10 @@ func (h *teeHandler) Enabled(ctx context.Context, l slog.Level) bool {
 	return h.base.Enabled(ctx, l) || h.d.fileEnabled(l)
 }
 
+// Handle bereinigt jeden Eintrag vor dem Schreiben: Fehler nur als ErrClass (ohne Pfade und
+// Namen), abgebrochene Kontexte nie als Fehler.
 func (h *teeHandler) Handle(ctx context.Context, r slog.Record) error {
+	r = sanitizeRecord(r)
 	var err error
 	if h.base.Enabled(ctx, r.Level) {
 		err = h.base.Handle(ctx, r)
@@ -37,6 +40,11 @@ func (h *teeHandler) Handle(ctx context.Context, r slog.Record) error {
 }
 
 func (h *teeHandler) WithAttrs(as []slog.Attr) slog.Handler {
+	clean := make([]slog.Attr, len(as))
+	for i, a := range as {
+		clean[i] = sanitizeAttr(a, nil)
+	}
+	as = clean
 	return &teeHandler{d: h.d, base: h.base.WithAttrs(as), file: h.file.WithAttrs(as)}
 }
 

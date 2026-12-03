@@ -194,7 +194,7 @@ func (m *Module) writeText(ctx context.Context, a Area, p string, content []byte
 		return textResult{}, err
 	}
 	if err := setLinks(ctx, m.db, a.ID, p, string(content)); err != nil {
-		m.log.Warn("links", "path", p, "error", err)
+		m.log.Warn("links", "error", err)
 	}
 	st, err := root.Lstat(p)
 	if err != nil {

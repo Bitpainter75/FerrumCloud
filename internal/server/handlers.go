@@ -221,7 +221,8 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, token, int(ttl.Seconds()))
-	s.o.Log.Info("login", "user", u.Username, "ip", ip)
+	// Nur die Kontonummer: Name und Absenderadresse gehören nicht ins Log.
+	s.o.Log.Info("login", "user", u.ID)
 	resp := s.me(r.Context(), u)
 	resp.RecoveryUsed = usedRecovery
 	writeJSON(w, http.StatusOK, resp)

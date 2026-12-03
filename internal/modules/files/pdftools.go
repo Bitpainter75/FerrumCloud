@@ -155,7 +155,7 @@ func (m *Module) pdfPageCount(ctx context.Context, root *os.Root, p string) (int
 	defer cancel()
 	var out bytes.Buffer
 	if err := m.runQPDF(cctx, []string{"--show-npages", fdPath(0)}, []*os.File{f}, &out); err != nil {
-		m.log.Warn("pdf pages", "path", p, "error", err)
+		m.log.Warn("pdf pages", "error", err)
 		return 0, errPDFFailed
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(out.String()))

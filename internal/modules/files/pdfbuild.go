@@ -155,7 +155,7 @@ func (m *Module) pdfKitInfo(ctx context.Context, root *os.Root, p string) (pdfKi
 	var out limitedBuffer
 	out.max = 4 << 20
 	if err := m.runPDFKit(cctx, []byte(`{"op":"info"}`), []*os.File{f}, &out); err != nil {
-		m.log.Warn("pdf info", "path", p, "error", err)
+		m.log.Warn("pdf info", "error", err)
 		return pdfKitInfoResp{}, errPDFFailed
 	}
 	var info pdfKitInfoResp

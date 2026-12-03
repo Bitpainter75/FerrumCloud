@@ -53,6 +53,24 @@ func (r borgResult) hasMsgID(id string) bool {
 	return false
 }
 
+// lastMsgID ist die letzte Kennung einer Meldung von Borg (leer ohne). Nur Kennungen in der
+// üblichen Form (Buchstaben, Ziffern, Punkt, Unterstrich), damit nie Text ins Log gerät.
+func (r borgResult) lastMsgID() string {
+	if len(r.msgids) == 0 {
+		return ""
+	}
+	id := r.msgids[len(r.msgids)-1]
+	if len(id) > 64 {
+		return ""
+	}
+	for _, c := range id {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '_') {
+			return ""
+		}
+	}
+	return id
+}
+
 // message ist die beste kurze Meldung zu einem fehlgeschlagenen Aufruf.
 func (r borgResult) message() string {
 	// Borg meldet jeden Fehler von ssh nur als "Connection closed by remote host"; die

@@ -389,7 +389,7 @@ func (m *Module) ocrDoc(ctx context.Context, root *os.Root, a Area, d docRow) (s
 		return "", err
 	}
 	if err := m.moveToTrash(ctx, root, a, d.Path, 0); err != nil {
-		m.log.Warn("ocr: image to trash", "path", d.Path, "error", err)
+		m.log.Warn("ocr: image to trash", "error", err)
 	}
 	return dst, nil
 }
