@@ -2,18 +2,22 @@
   // Markdown-Editor über der ganzen Seite: links schreiben, rechts die Vorschau, auf dem Handy
   // umschaltbar. Speichern mit STRG+S oder dem Knopf; hat inzwischen jemand anderes gespeichert,
   // fragt der Editor nach, statt fremde Änderungen zu überschreiben. Bilder und Dateien per
-  // Einfügen oder Hineinziehen landen im Ordner "assets" neben der Seite.
+  // Einfügen oder Hineinziehen landen im Ordner "assets" neben der Seite. Bilder aus der Ablage
+  // werden verlinkt, wenn sie im Ordner der Seite oder darunter liegen, sonst nach "assets" kopiert.
   import { onMount, onDestroy, tick } from 'svelte'
   import Icon from '../Icon.svelte'
   import WidthMenu from '../WidthMenu.svelte'
   import { reading, readingPx } from '../../lib/reading.svelte.js'
   import Dialog from './Dialog.svelte'
+  import MoveDialog from './MoveDialog.svelte'
+  import Menu from '../Menu.svelte'
   import HistoryDialog from './HistoryDialog.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { renderMarkdown, isRelativeUrl, enhanceMarkdown } from '../../lib/markdown.js'
   import { fileUrl, joinPath, parentPath, baseName, fileKind, needsPreview } from '../../lib/files.js'
-  import { getText, putText, backlinks, resolveRelative, relativeLink, parseFileUrl, isMarkdown } from '../../lib/wiki.js'
+  import { getText, putText, backlinks, resolveRelative, relativeLink, parseFileUrl, isMarkdown, imagePlacement, imageAlt } from '../../lib/wiki.js'
+  import { get, ApiError } from '../../lib/api.js'
   import { uploadFile } from '../../lib/upload.js'
 
   // inline: in eine Seite eingebettet (Wiki-Ansicht) statt über der ganzen Seite.
@@ -36,6 +40,8 @@
   let html = $state('')
   let previewTimer
   let imageInput = $state()
+  let picking = $state(false)
+  let areas = $state([])
   let previewEl = $state()
 
   // Kopierknöpfe an Codeblöcken der Vorschau, nach jedem neuen Stand.
@@ -150,6 +156,48 @@
     }
   }
 
+  // Bilder, die die Vorschau selbst zeigt (keine RAW- oder HEIC-Dateien).
+  const isPickableImage = (n) => fileKind(n) === 'image' && !needsPreview(n)
+
+  async function openPicker() {
+    error = ''
+    if (!areas.length) {
+      try {
+        areas = await get('/m/files/areas')
+      } catch (err) {
+        error = errorText(err)
+        return
+      }
+    }
+    picking = true
+  }
+
+  // Bild aus der Ablage: im Ordner der Seite oder darunter nur verlinken, sonst eine Kopie über
+  // den gewöhnlichen Weg zum Hochladen nach "assets" legen (Leserecht auf die Quelle prüft das
+  // Lesen, Schreibrecht im Ziel das Hochladen; belegte Namen bekommen "Name (2)").
+  async function pickedImage(srcArea, srcPath, srcName) {
+    picking = false
+    if (!isPickableImage(srcName)) {
+      error = t('editor.notAnImage')
+      return
+    }
+    const plan = imagePlacement(area, path, srcArea, srcPath)
+    let link = plan.link
+    try {
+      if (plan.mode === 'copy') {
+        const res = await fetch(fileUrl(srcArea, srcPath), { credentials: 'same-origin' })
+        if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => null))?.error)
+        const blob = await res.blob()
+        const up = await uploadFile({ area, dir: plan.dir, name: srcName, file: blob })
+        link = relativeLink(path, up.path)
+      }
+      cm.insertText(view, `![${imageAlt(srcName)}](${link})\n`)
+      view?.focus()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
   function pickImage(e) {
     const files = [...(e.currentTarget.files || [])]
     e.currentTarget.value = ''
@@ -188,8 +236,13 @@
     { icon: 'quote', title: 'editor.quote', run: () => cm.prefixLines(view, '> ') },
     { icon: 'code', title: 'editor.code', run: () => cm.wrapSelection(view, '`') },
     { icon: 'link', title: 'editor.link', run: () => cm.insertLink(view) },
-    { icon: 'image', title: 'editor.image', run: () => imageInput?.click() },
+    { image: true },
   ]
+
+  let imageItems = $derived([
+    { icon: 'upload', label: t('editor.imageDevice'), action: () => imageInput?.click() },
+    { icon: 'folder', label: t('editor.imageFiles'), action: openPicker },
+  ])
 </script>
 
 <svelte:window {onbeforeunload} />
@@ -221,7 +274,11 @@
   {#if canWrite && mode !== 'preview'}
     <div class="toolbar">
       {#each tools as tool, i (i)}
-        {#if tool.sep}<span class="sep"></span>{:else}
+        {#if tool.sep}<span class="sep"></span>{:else if tool.image}
+          <Menu items={imageItems} header={t('editor.image')} label={t('editor.image')}>
+            {#snippet trigger()}<span class="img-trigger" title={t('editor.image')}><Icon name="image" size={18} /></span>{/snippet}
+          </Menu>
+        {:else}
           <button title={t(tool.title)} onclick={() => cm && tool.run()}><Icon name={tool.icon} size={18} /></button>
         {/if}
       {/each}
@@ -257,6 +314,18 @@
       <button class="accent" onclick={overwrite}>{t('editor.conflictOverwrite')}</button>
     {/snippet}
   </Dialog>
+{/if}
+
+{#if picking}
+  <MoveDialog
+    {areas}
+    startArea={area}
+    startPath={parentPath(path)}
+    title={t('editor.imagePickTitle')}
+    pick={isPickableImage}
+    onpick={pickedImage}
+    onclose={() => (picking = false)}
+  />
 {/if}
 
 {#if history}
@@ -378,6 +447,24 @@
   .toolbar button:hover {
     background: var(--surface-2);
     color: var(--text);
+  }
+
+  /* Der Knopf des Bildmenüs gehört zu Menu.svelte und bekommt hier dasselbe Aussehen. */
+  .toolbar :global(.menu-root > button.trigger) {
+    display: inline-flex;
+    padding: 7px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .toolbar :global(.menu-root > button.trigger:hover) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .img-trigger {
+    display: inline-flex;
   }
 
   .sep {

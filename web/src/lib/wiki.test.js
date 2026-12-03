@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveRelative, relativeLink, parseFileUrl, isMarkdown, expandTrail, loadOpenChapters, saveOpenChapters } from './wiki.js'
+import { resolveRelative, relativeLink, imagePlacement, imageAlt, parseFileUrl, isMarkdown, expandTrail, loadOpenChapters, saveOpenChapters } from './wiki.js'
 
 describe('resolveRelative', () => {
   it('resolves against the folder of the page', () => {
@@ -143,5 +143,29 @@ describe('open chapters storage', () => {
     } finally {
       delete globalThis.localStorage
     }
+  })
+})
+
+describe('imagePlacement', () => {
+  it('links images in the folder of the page or below', () => {
+    expect(imagePlacement(1, 'Server/Backup.md', 1, 'Server/bild.png')).toEqual({ mode: 'link', link: 'bild.png' })
+    expect(imagePlacement(1, 'Server/Backup.md', 1, 'Server/assets/a b.png')).toEqual({ mode: 'link', link: 'assets/a%20b.png' })
+    expect(imagePlacement(1, 'Start.md', 1, 'Fotos/x/y.jpg')).toEqual({ mode: 'link', link: 'Fotos/x/y.jpg' })
+  })
+
+  it('copies images from elsewhere next to the page', () => {
+    expect(imagePlacement(1, 'Server/Backup.md', 1, 'Fotos/bild.png')).toEqual({ mode: 'copy', dir: 'Server/assets' })
+    expect(imagePlacement(1, 'Server/Backup.md', 1, 'Serverx/bild.png')).toEqual({ mode: 'copy', dir: 'Server/assets' })
+    expect(imagePlacement(1, 'Server/Sub/Seite.md', 1, 'Server/bild.png')).toEqual({ mode: 'copy', dir: 'Server/Sub/assets' })
+    expect(imagePlacement(1, 'Start.md', 2, 'bild.png')).toEqual({ mode: 'copy', dir: 'assets' })
+    expect(imagePlacement('3', 'Start.md', 3, 'bild.png')).toEqual({ mode: 'link', link: 'bild.png' })
+  })
+})
+
+describe('imageAlt', () => {
+  it('uses the file name without extension', () => {
+    expect(imageAlt('Fotos/Urlaub 2026.jpg')).toBe('Urlaub 2026')
+    expect(imageAlt('.hidden')).toBe('.hidden')
+    expect(imageAlt('a[1].png')).toBe('a 1')
   })
 })

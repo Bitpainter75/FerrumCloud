@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Markdown editor and wiki: the picture button now offers "From this device" (as before) and "From your files". The second opens a picker in the folder of the page that shows only pictures, also from other folders and areas. A picture in the folder of the page or below is just linked; one from anywhere else is copied to "assets" next to the page (a taken name becomes "Name (2)") and the link points to the copy, so wikis and published pages show it. The alt text is the file name without extension.
+
 ## 0.8.6
 
 - Keyboard: Page Up and Page Down now move the selection by one page (as many rows as are visible, in tile views as many rows of tiles, staying in the same column), and Home and End jump to the first and last entry, instead of only scrolling the list. In Mail the mail opens like with the arrow keys; with Shift the selection grows like Shift+arrow, and End loads the next page of a longer folder. In the reading pane the keys still scroll the mail. The same now applies to files (grid and list, also both halves of the two-pane view, which used to jump a fixed 15 rows), documents (table and tiles), contacts, bookmarks, watch, books, music, the password manager, backup, the trash and every other list with arrow key navigation. Ctrl+Page Up/Down stay with the browser.

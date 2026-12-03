@@ -34,6 +34,27 @@ export function relativeLink(docPath, targetPath) {
   return [...up, ...to.slice(i)].map((s) => (s === '..' ? s : encodeURIComponent(s).replace(/%2F/g, '/'))).join('/')
 }
 
+// imagePlacement entscheidet, wie ein aus der Ablage gewähltes Bild in eine Seite kommt. Liegt
+// es im selben Bereich im Ordner der Seite oder darunter, genügt ein relativer Link
+// ({ mode: 'link', link }); veröffentlichte Seiten liefern nur Dateien innerhalb ihres Ordners
+// aus. Sonst kommt eine Kopie in den Ordner "assets" neben der Seite ({ mode: 'copy', dir }),
+// wie beim Einfügen per Ziehen.
+export function imagePlacement(pageArea, pagePath, srcArea, srcPath) {
+  const dir = parentPath(pagePath)
+  const src = srcPath.split('/').filter(Boolean).join('/')
+  const inside = Number(pageArea) === Number(srcArea) && (dir === '' || src.startsWith(dir + '/'))
+  if (inside && src) return { mode: 'link', link: relativeLink(pagePath, src) }
+  return { mode: 'copy', dir: joinPath(dir, 'assets') }
+}
+
+// imageAlt ist der Alternativtext eines Bildes: der Dateiname ohne Endung, ohne Zeichen, die
+// den Text in eckigen Klammern beenden würden.
+export function imageAlt(name) {
+  const base = name.split('/').pop()
+  const i = base.lastIndexOf('.')
+  return (i > 0 ? base.slice(0, i) : base).replace(/[[\]\n]/g, ' ').trim()
+}
+
 // parseFileUrl erkennt eine Dateiadresse der Ablage (/api/m/files/file?area=&path=) und gibt
 // Bereich und Pfad zurück, sonst null.
 export function parseFileUrl(href, base = 'http://x') {
