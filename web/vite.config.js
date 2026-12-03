@@ -59,23 +59,31 @@ function offlineShell() {
   }
 }
 
-// handbook kopiert das fertige Benutzerhandbuch (handbook/site, im Repository fertig gebaut) nach
-// dist/help; so steckt es mit dem übrigen Frontend in der Programmdatei und der Server liefert es
-// unter /help/ aus. Fehlt der Ordner (etwa in einem Bau ohne ihn), gibt es nur einen Hinweis.
+// handbook kopiert das fertige Benutzerhandbuch nach dist/help; so steckt es mit dem übrigen
+// Frontend in der Programmdatei und der Server liefert es unter /help/ aus. Das Handbuch liegt im
+// Repository FerrumDocs (Quellen unter FerrumNix/Doku, gebaut unter Homepage/cloud). Gesucht wird
+// es in FERRUMNIX_HELP, sonst in ../FerrumDocs/Homepage/cloud neben diesem Repository. Fehlt es,
+// bricht der Bau mit einer Meldung ab; FERRUMNIX_NO_HELP=1 baut bewusst ohne Hilfe.
 function handbook() {
   let outDir = 'dist'
-  let root = '.'
+  let from = ''
   return {
     name: 'ferrumnix-handbook',
     apply: 'build',
     configResolved(cfg) {
-      root = cfg.root
       outDir = resolve(cfg.root, cfg.build.outDir)
+      from = process.env.FERRUMNIX_HELP ? resolve(process.env.FERRUMNIX_HELP) : resolve(cfg.root, '../../FerrumDocs/Homepage/cloud')
+    },
+    buildStart() {
+      if (existsSync(resolve(from, 'de/index.html')) || process.env.FERRUMNIX_NO_HELP) return
+      this.error(
+        `Handbuch nicht gefunden unter ${from}. FerrumDocs neben FerrumNix auschecken, ` +
+          'FERRUMNIX_HELP auf den Ordner Homepage/cloud setzen oder mit FERRUMNIX_NO_HELP=1 ohne Hilfe bauen.',
+      )
     },
     closeBundle() {
-      const from = resolve(root, '../handbook/site')
       if (!existsSync(resolve(from, 'de/index.html'))) {
-        console.warn('handbook/site fehlt: die Hilfe unter /help/ bleibt leer')
+        if (process.env.FERRUMNIX_NO_HELP) console.warn('Ohne Handbuch gebaut (FERRUMNIX_NO_HELP): die Hilfe unter /help/ bleibt leer')
         return
       }
       cpSync(from, resolve(outDir, 'help'), { recursive: true })

@@ -18,6 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Das fertige Handbuch (Hilfe unter /help/) liegt im privaten Repository FerrumDocs unter
+      # Homepage/cloud. Gelesen wird es mit einem nur lesenden Deploy-Key (Secret
+      # FERRUMDOCS_DEPLOY_KEY), und nur dieser Ordner wird ausgecheckt.
+      - uses: actions/checkout@v4
+        with:
+          repository: Bitpainter75/FerrumDocs
+          ssh-key: ${{ secrets.FERRUMDOCS_DEPLOY_KEY }}
+          path: ferrumdocs
+          sparse-checkout: Homepage/cloud
+          persist-credentials: false
+
       - name: Version lesen
         id: ver
         run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
@@ -35,7 +46,10 @@ jobs:
           context: .
           platforms: linux/amd64
           push: true
-          build-args: VERSION=${{ steps.ver.outputs.version }}
+          build-args: |
+            VERSION=${{ steps.ver.outputs.version }}
+            HELP_REQUIRED=1
+          build-contexts: help=ferrumdocs/Homepage/cloud
           tags: |
             ghcr.io/bitpainter75/ferrumnix:${{ steps.ver.outputs.version }}
             ghcr.io/bitpainter75/ferrumnix:latest

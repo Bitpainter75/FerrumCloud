@@ -1,12 +1,22 @@
 # Vier Stufen: Frontend, Dateien des Office-Editors, Go-Programm mit eingebautem Frontend, schlankes Abbild.
+
+# Das fertige Handbuch liegt im Repository FerrumDocs (Homepage/cloud) und kommt als benannter
+# Kontext "help" dazu: --build-context help=../FerrumDocs/Homepage/cloud (make image, compose und
+# der Workflow image.yml tun das). Ohne ihn bleibt diese leere Stufe stehen und das Abbild entsteht
+# ohne Hilfe unter /help/; mit HELP_REQUIRED=1 bricht der Bau dann ab.
+FROM scratch AS help
+
 FROM docker.io/library/node:22-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-# Das fertige Handbuch (im Repository gebaut) kopiert der Bau nach dist/help, siehe vite.config.js.
-COPY handbook/site/ /src/handbook/site/
-RUN npm run build
+COPY --from=help . /src/help/
+ARG HELP_REQUIRED=0
+# Der Bau kopiert das Handbuch nach dist/help, siehe vite.config.js.
+RUN if [ -f /src/help/de/index.html ]; then FERRUMNIX_HELP=/src/help npm run build; \
+    elif [ "$HELP_REQUIRED" = "1" ]; then echo "Handbuch fehlt: --build-context help=<FerrumDocs>/Homepage/cloud angeben" >&2; exit 1; \
+    else FERRUMNIX_NO_HELP=1 npm run build; fi
 
 # Office-Editor (Euro-Office): Editoren, x2t als WebAssembly und Schriften als Ordner,
 # dazu das Werkzeug für eigene Schriften, zusammengestellt von docker/eurooffice/prepare.sh

@@ -1,11 +1,14 @@
 # FerrumNix im Heimnetz. Hinter einem Reverse Proxy mit HTTPS die beiden Schalter unten auf
 # true setzen und FERRUMNIX_PUBLIC_URL auf die Adresse von außen.
 # Update: "docker compose pull" und "docker compose up -d". Selbst bauen statt ziehen:
-# "docker compose build" (nimmt den Quelltext dieses Ordners).
+# "docker compose build" (nimmt den Quelltext dieses Ordners und das Handbuch aus FerrumDocs
+# daneben; fehlt es, entsteht das Abbild ohne Hilfe unter /help/).
 services:
   ferrumnix:
     build:
       context: .
+      additional_contexts:
+        help: ../FerrumDocs/Homepage/cloud
     image: ghcr.io/bitpainter75/ferrumnix:latest
     container_name: ferrumnix
     restart: unless-stopped

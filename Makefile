@@ -1,6 +1,10 @@
 # Bauen und Prüfen von FerrumNix. Die Versionsnummer steht nur in der Datei VERSION.
 VERSION := $(shell cat VERSION)
 LDFLAGS := -s -w -X main.version=$(VERSION)
+# Das Benutzerhandbuch liegt im Repository FerrumDocs (Quellen FerrumNix/Doku, gebaut Homepage/cloud),
+# neben diesem ausgecheckt; abweichend FERRUMDOCS=<pfad> angeben.
+FERRUMDOCS ?= $(abspath ../FerrumDocs)
+export FERRUMNIX_HELP ?= $(FERRUMDOCS)/Homepage/cloud
 
 .PHONY: all web build test test-go test-web run dev image backup clean handbook handbook-shots
 
@@ -37,15 +41,15 @@ dev: web/node_modules
 	cd web && npm run dev
 
 image:
-	podman build --build-arg VERSION=$(VERSION) -t ghcr.io/bitpainter75/ferrumnix:$(VERSION) -t ghcr.io/bitpainter75/ferrumnix:latest .
+	podman build --build-arg VERSION=$(VERSION) --build-arg HELP_REQUIRED=1 --build-context help=$(FERRUMNIX_HELP) -t ghcr.io/bitpainter75/ferrumnix:$(VERSION) -t ghcr.io/bitpainter75/ferrumnix:latest .
 
-# Benutzerhandbuch (Deutsch und Englisch) nach handbook/site bauen.
+# Benutzerhandbuch (Deutsch und Englisch) in FerrumDocs nach Homepage/cloud bauen.
 handbook: web/node_modules
-	node handbook/build.mjs
+	FERRUMNIX_REPO=$(CURDIR) node $(FERRUMDOCS)/FerrumNix/Doku/build.mjs
 
 # Screenshots des Handbuchs neu erzeugen: frischer Wegwerf-Server mit Demodaten, nie ./data.
 handbook-shots: build
-	NO_BUILD=1 handbook/screenshots/run.sh
+	NO_BUILD=1 FERRUMNIX_REPO=$(CURDIR) $(FERRUMDOCS)/FerrumNix/Doku/screenshots/run.sh
 
 # Repo sichern über ein lokales Skript (nicht im Repository), falls vorhanden.
 backup:

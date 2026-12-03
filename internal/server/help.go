@@ -11,7 +11,7 @@ import (
 var helpLanguages = []string{"en", "de"}
 
 // helpHandler liefert das Benutzerhandbuch aus, das der Bau des Frontends nach dist/help kopiert
-// (handbook/site). Öffentlich, ohne Anmeldung und ohne Cookies: derselbe Inhalt steht ohnehin im
+// (Homepage/cloud im Repository FerrumDocs, siehe web/vite.config.js). Öffentlich, ohne Anmeldung und ohne Cookies: derselbe Inhalt steht ohnehin im
 // Netz, und die Anmeldeseite verweist darauf. Anders als die App gibt es hier keinen Rückfall
 // auf index.html: was fehlt, ist 404. /help/ leitet nach der Sprache des Browsers weiter (die
 // App verweist direkt auf /help/<sprache>/ in der Sprache des Kontos).
