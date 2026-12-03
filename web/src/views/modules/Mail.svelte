@@ -94,6 +94,8 @@
   let shown = null
   const msgReq = latestRequest()
   const prefetchReq = latestRequest()
+  // Nach einer Liste mit syncing (Abgleich läuft noch) so bald noch einmal fragen.
+  const SYNC_RETRY_MS = 2500
   // Neue ungelesene Mails im Posteingang vorab (prefetchNew); getrennt, damit Öffnen sie nicht abbricht.
   const newReq = latestRequest()
   // Eben gelöschte oder verschobene Mails: eine vorher angefragte Liste zeigt sie nicht wieder.
@@ -224,6 +226,9 @@
         if (reset) syncMailFromPage(account, folder, res, pageSize).catch(() => {})
         // Neue ungelesene Mails des Posteingangs vorab holen (erstes Laden, Meldung über IDLE).
         if (reset && folder === 'INBOX') prefetchNew()
+        // Der Abgleich mit dem Server dauerte länger und läuft weiter (die Liste kam aus dem
+        // Zwischenspeicher): gleich noch einmal fragen, dann ist er meist fertig.
+        if (reset && res.syncing) setTimeout(() => n === run && loadList(), SYNC_RETRY_MS)
       }
       error = ''
     } catch (err) {
@@ -530,7 +535,7 @@
       const f = folderOf(n)
       if (isDraftFolder(f) || mailCache.get(acc, f, n.uid, validityOf(f))) continue
       try {
-        const m = await getMessage(acc, f, n.uid, { signal: tok.signal, priority: 'low' })
+        const m = await getMessage(acc, f, n.uid, { signal: tok.signal, priority: 'low', prefetch: true })
         // Inzwischen entfernt: nie in den Speicher.
         if (prefetchReq.current(tok) && acc === account && !removed.has(f + ':' + n.uid)) mailCache.put(acc, f, n.uid, validityOf(f), m)
       } catch {
@@ -555,7 +560,7 @@
     const tok = newReq.begin()
     prefetchMessages(list, mailCache, {
       signal: tok.signal,
-      fetchOne: (e, signal) => getMessage(e.account, e.folder, e.uid, { signal, priority: 'low' }),
+      fetchOne: (e, signal) => getMessage(e.account, e.folder, e.uid, { signal, priority: 'low', prefetch: true }),
       keep: (e) => newReq.current(tok) && acc === account && !removed.has(e.folder + ':' + e.uid),
     }).catch(() => {})
   }

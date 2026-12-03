@@ -250,6 +250,7 @@ func (m *Module) handleToInbox(w http.ResponseWriter, r *http.Request) {
 			_, err := pc.client.Move(imap.UIDSetNum(imap.UID(req.UID)), req.MoveTo).Wait()
 			return err
 		})
+		m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 		if err != nil {
 			out["warnings"] = []string{"move_failed"}
 		} else {

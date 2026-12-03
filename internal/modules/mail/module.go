@@ -85,6 +85,12 @@ type Module struct {
 	bodies  *bodyCache // zerlegte Mails im Arbeitsspeicher (bodycache.go)
 	// Neue Mails vorab in den Zwischenspeicher holen (prefetch.go).
 	prefetch *prefetcher
+	// Gemeinsame Abgleiche je Ordner (sync.go).
+	syncs *folderSyncs
+	// syncWait: so lange wartet eine Liste mit Zwischenspeicher auf den Abgleich (Tests kürzer).
+	syncWait time.Duration
+	// listFresh: so lange gilt ein fertiger Abgleich für die erste Seite noch (Tests 0).
+	listFresh time.Duration
 }
 
 type unreadEntry struct {
@@ -102,6 +108,9 @@ func New(db *sql.DB, log *slog.Logger) *Module {
 	m.pool = newConnPool(m.dialAccount)
 	m.bodies = newBodyCache(bodyCacheMax, bodyCacheTTL, func() time.Time { return m.now() })
 	m.prefetch = newPrefetcher()
+	m.syncs = newFolderSyncs()
+	m.syncWait = syncSoftWait
+	m.listFresh = listFreshFor
 	m.changes = changeLog{seq: time.Now().UnixMilli(), acc: map[int64]map[int64]int64{}}
 	return m
 }

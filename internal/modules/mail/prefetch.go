@@ -17,7 +17,8 @@ import (
 // Regeln: nur INBOX; nur Mails, deren UID nach dem letzten bekannten Stand (UIDNEXT) liegt;
 // höchstens prefetchMaxMails je Meldung, je Mail höchstens prefetchMaxSize laut Kopfliste, je
 // Lauf zusammen höchstens prefetchMaxBytes; immer mit BODY.PEEK (nie als gelesen markiert), über
-// die gewöhnlichen Verbindungen (pool.go), nie über die IDLE-Verbindung. Bilder aus dem Netz
+// die gewöhnlichen Verbindungen (pool.go), aber nur, solange keine andere in Gebrauch ist
+// (acquireBackground: die Oberfläche geht vor), nie über die IDLE-Verbindung. Bilder aus dem Netz
 // lädt erst das Öffnen. Je Konto und Postfach läuft höchstens ein Lauf; kommt währenddessen eine
 // weitere Meldung, folgt genau ein weiterer Lauf. Fehler landen ohne Inhalte, Adressen oder
 // Betreffe nur im Log.
@@ -52,6 +53,7 @@ func (m *Module) Wait() {
 	p.closed = true
 	p.mu.Unlock()
 	p.wg.Wait()
+	m.syncs.wg.Wait()
 }
 
 // schedulePrefetch stößt nach der Sammelpause einen Lauf für das Postfach an.
@@ -119,20 +121,15 @@ func (m *Module) prefetchRun(ctx context.Context, k prefetchKey) {
 	var oldValidity, oldNext uint32
 	known := m.db.QueryRowContext(ctx, "SELECT uidvalidity, uidnext FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
 		k.account, folder).Scan(&oldValidity, &oldNext) == nil
-	var validity uint32
-	err := m.withConn(ctx, key, func(pc *pconn) error {
-		if _, err := m.syncFolder(ctx, pc, k.account, folder); err != nil {
-			return err
-		}
-		if pc.sel != nil {
-			validity = pc.sel.UIDValidity
-		}
-		return nil
-	})
-	if err != nil {
+	// Abgleich gemeinsam mit einer gleichzeitigen Liste der Oberfläche (sync.go); die
+	// UIDVALIDITY steht danach im Stand des Ordners.
+	if _, _, err := m.syncShared(ctx, key, folder, m.listFresh, 0); err != nil {
 		m.logPrefetch(ctx, k.account, "sync", err)
 		return
 	}
+	var validity uint32
+	m.db.QueryRowContext(ctx, "SELECT uidvalidity FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
+		k.account, folder).Scan(&validity)
 	if validity == 0 {
 		return
 	}
@@ -158,7 +155,9 @@ func (m *Module) prefetchRun(ctx context.Context, k prefetchKey) {
 		}
 		var raw []byte
 		var got uint32
-		err := m.withConn(ctx, key, func(pc *pconn) (err error) {
+		// Nur mit freier Verbindung (pool.go): Anfragen der Oberfläche gehen vor. Ist keine frei,
+		// endet der Lauf; was fehlt, holt das Öffnen.
+		err := m.withBackgroundConn(ctx, key, func(pc *pconn) (err error) {
 			raw, _, err = fetchRaw(pc, folder, imap.UID(c.uid), prefetchMaxSize)
 			if pc.sel != nil {
 				got = pc.sel.UIDValidity
@@ -167,6 +166,9 @@ func (m *Module) prefetchRun(ctx context.Context, k prefetchKey) {
 		})
 		if errors.Is(err, errTooLarge) || errors.Is(err, errNotFound) {
 			continue
+		}
+		if errors.Is(err, errPoolBusy) {
+			return
 		}
 		if err != nil {
 			m.logPrefetch(ctx, k.account, "fetch", err)

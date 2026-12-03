@@ -70,16 +70,20 @@ export function mailOpenPath(account, folder, uid) {
 // Neueste Mails der Posteingänge aller Postfächer (Kachel der Übersicht).
 export const getLatestMails = (limit = 8) => get(`${base}/latest?limit=${limit}`)
 
-// messagePath: Adresse einer Mail. Ohne markSeen und images ist es genau die Adresse, unter der
-// "Offline lesen" die Mail speichert.
-export function messagePath(id, folder, uid, { markSeen = false, images = false } = {}) {
+// messagePath: Adresse einer Mail. Ohne markSeen, images und prefetch ist es genau die Adresse,
+// unter der "Offline lesen" die Mail speichert. prefetch: Vorausladen im Hintergrund; der Server
+// nimmt dafür nur eine freie Verbindung (sonst sofort 429) und nur Mails bis 5 MB, damit es Liste
+// und Öffnen nie aufhält.
+export function messagePath(id, folder, uid, { markSeen = false, images = false, prefetch = false } = {}) {
   const q = new URLSearchParams({ folder, uid: String(uid) })
   if (markSeen) q.set('markSeen', '1')
   if (images) q.set('images', '1')
+  if (prefetch) q.set('prefetch', '1')
   return `${base}/accounts/${id}/message?${q}`
 }
 
-// getMessage holt eine Mail; signal bricht ab, priority 'low' für Vorausladen im Hintergrund.
+// getMessage holt eine Mail; signal bricht ab, priority 'low' für Vorausladen im Hintergrund
+// (zusammen mit prefetch: true).
 export const getMessage = (id, folder, uid, opts = {}) => get(messagePath(id, folder, uid, opts), fetchWith(opts))
 
 function fetchWith({ signal, priority } = {}) {

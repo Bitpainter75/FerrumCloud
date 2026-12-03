@@ -46,7 +46,7 @@
     const tok = newReq.begin()
     prefetchMessages(list, mailCache, {
       signal: tok.signal,
-      fetchOne: (e, signal) => getMessage(e.account, e.folder, e.uid, { signal, priority: 'low' }),
+      fetchOne: (e, signal) => getMessage(e.account, e.folder, e.uid, { signal, priority: 'low', prefetch: true }),
       keep: () => newReq.current(tok),
     }).catch(() => {})
   }

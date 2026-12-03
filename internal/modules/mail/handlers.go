@@ -308,6 +308,7 @@ func (m *Module) handleFolderRename(w http.ResponseWriter, r *http.Request) {
 		pc.folder, pc.sel = "", nil
 		return pc.client.Rename(req.Path, path, nil).Wait()
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		m.fail(w, r, err)
 		return
@@ -338,6 +339,7 @@ func (m *Module) handleFolderDelete(w http.ResponseWriter, r *http.Request) {
 		pc.folder, pc.sel = "", nil
 		return pc.client.Delete(path).Wait()
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		m.fail(w, r, err)
 		return
@@ -392,6 +394,7 @@ func (m *Module) handleFolderEmpty(w http.ResponseWriter, r *http.Request) {
 		pc.folder, pc.sel = "", nil
 		return pc.client.Expunge().Close()
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		m.fail(w, r, err)
 		return
@@ -435,11 +438,15 @@ type listResult struct {
 	// verwirft dann etwa ihre offline gespeicherten Mails dieses Ordners).
 	UIDValidity uint32   `json:"uidValidity"`
 	Items       []Header `json:"items"`
+	// Syncing: der Abgleich dauerte länger als syncSoftWait und läuft weiter; die Liste kommt aus
+	// dem Zwischenspeicher. Ist er fertig, steigt der Stand von /changes.
+	Syncing bool `json:"syncing,omitempty"`
 }
 
 // handleMessages liefert eine Seite der Liste, neueste zuerst. Die erste Seite gleicht den
-// Zwischenspeicher immer mit dem Server ab; weitere Seiten tun das nur, wenn er älter als eine
-// Minute ist.
+// Zwischenspeicher mit dem Server ab (außer ein Abgleich ist eben erst fertig geworden, sync.go);
+// weitere Seiten tun das nur, wenn er älter als eine Minute ist. Gibt es schon einen
+// Zwischenspeicher, wartet die Anfrage höchstens syncSoftWait auf den Abgleich.
 func (m *Module) handleMessages(w http.ResponseWriter, r *http.Request) {
 	key, _, err := m.account(r)
 	if err != nil {
@@ -465,17 +472,29 @@ func (m *Module) handleMessages(w http.ResponseWriter, r *http.Request) {
 	var total, synced int64
 	err = m.db.QueryRowContext(r.Context(), "SELECT messages, synced_at FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
 		key.account, folder).Scan(&total, &synced)
-	if offset == 0 || err != nil || m.now().Unix()-synced > 60 {
-		var n int
-		err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
-			n, err = m.syncFolder(r.Context(), pc, key.account, folder)
-			return err
-		})
+	have := err == nil
+	syncing := false
+	if offset == 0 || !have || m.now().Unix()-synced > 60 {
+		maxAge, soft := m.listFresh, time.Duration(0)
+		if offset > 0 {
+			maxAge = time.Minute
+		}
+		if have {
+			soft = m.syncWait
+		}
+		n, done, err := m.syncShared(r.Context(), key, folder, maxAge, soft)
 		if err != nil {
 			m.fail(w, r, err)
 			return
 		}
-		total = int64(n)
+		syncing = !done
+		if n >= 0 {
+			total = int64(n)
+		} else if done {
+			// Ein eben fertiger Abgleich: die Zahl steht im Stand des Ordners.
+			m.db.QueryRowContext(r.Context(), "SELECT messages FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
+				key.account, folder).Scan(&total)
+		}
 	}
 	items, err := m.cachedPage(r.Context(), key.account, folder, offset, limit)
 	if err != nil {
@@ -485,7 +504,8 @@ func (m *Module) handleMessages(w http.ResponseWriter, r *http.Request) {
 	var validity uint32
 	m.db.QueryRowContext(r.Context(), "SELECT uidvalidity FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
 		key.account, folder).Scan(&validity)
-	writeJSON(w, http.StatusOK, listResult{Total: int(total), Cached: min(int(total), maxCachedHeaders), UIDValidity: validity, Items: items})
+	writeJSON(w, http.StatusOK, listResult{Total: int(total), Cached: min(int(total), maxCachedHeaders), UIDValidity: validity, Items: items,
+		Syncing: syncing})
 }
 
 func parseDay(s string) (time.Time, error) {
@@ -607,7 +627,10 @@ type messageOut struct {
 }
 
 // handleMessage liefert eine Mail zum Lesen. markSeen=1 markiert sie als gelesen, images=1 lädt
-// Bilder aus dem Netz (bei vertrauten Absendern ohnehin).
+// Bilder aus dem Netz (bei vertrauten Absendern ohnehin). prefetch=1 (Vorausladen im Browser)
+// nimmt eine Verbindung nur, wenn sie frei ist (sonst sofort 429 mail_busy), und holt nur Mails
+// bis prefetchMaxSize (sonst 413): so belegt Vorausladen nie beide Verbindungen und staut Liste
+// und Öffnen nicht.
 func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 	key, _, err := m.account(r)
 	if err != nil {
@@ -625,6 +648,11 @@ func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	markSeen := r.URL.Query().Get("markSeen") == "1"
+	prefetch := r.URL.Query().Get("prefetch") == "1"
+	if prefetch && (markSeen || r.URL.Query().Get("images") == "1") {
+		m.fail(w, r, badRequest("invalid_prefetch"))
+		return
+	}
 	// Schon einmal zerlegt (bodycache.go): ohne neuen Abruf des Inhalts; markSeen ist dann nur
 	// ein STORE.
 	p, seen, flagged, hit := m.cachedBody(r.Context(), key, folder, uid)
@@ -650,9 +678,13 @@ func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 		var flags []imap.Flag
 		var validity uint32
 		tooLarge := false
-		err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
-			raw, flags, err = fetchRaw(pc, folder, uid, maxMessageSize)
-			if errors.Is(err, errTooLarge) {
+		use, limit := m.withConn, int64(maxMessageSize)
+		if prefetch {
+			use, limit = m.withBackgroundConn, prefetchMaxSize
+		}
+		err = use(r.Context(), key, func(pc *pconn) (err error) {
+			raw, flags, err = fetchRaw(pc, folder, uid, limit)
+			if errors.Is(err, errTooLarge) && !prefetch {
 				tooLarge, err = true, nil
 			}
 			if err != nil {
@@ -916,6 +948,7 @@ func (m *Module) handleMove(w http.ResponseWriter, r *http.Request) {
 		_, err := pc.client.Move(set, req.To).Wait()
 		return err
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		m.fail(w, r, err)
 		return
@@ -957,6 +990,7 @@ func (m *Module) handleDelete(w http.ResponseWriter, r *http.Request) {
 		}
 		return pc.client.Expunge().Close()
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		m.fail(w, r, err)
 		return

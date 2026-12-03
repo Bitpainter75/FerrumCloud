@@ -2,6 +2,7 @@ package mail
 
 import (
 	"context"
+	"net/http"
 	"sync"
 	"time"
 
@@ -70,6 +71,32 @@ func (p *connPool) acquire(ctx context.Context, key poolKey) (*pconn, error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+	return p.take(ctx, key, kp)
+}
+
+// errPoolBusy: für Arbeit im Hintergrund ist gerade keine Verbindung frei.
+var errPoolBusy = apiError{status: http.StatusTooManyRequests, code: "mail_busy"}
+
+// acquireBackground ist acquire für Vorausladen: es wartet nie und nimmt eine Verbindung nur,
+// wenn keine andere des Schlüssels in Gebrauch ist. So bleibt immer eine für Anfragen der
+// Oberfläche frei (Liste, Öffnen), und Vorausladen staut sie nie (Hänger am 2026-12-03:
+// GET /messages wartete über 30 s).
+func (p *connPool) acquireBackground(ctx context.Context, key poolKey) (*pconn, error) {
+	kp := p.keyPool(key)
+	select {
+	case kp.sem <- struct{}{}:
+	default:
+		return nil, errPoolBusy
+	}
+	if len(kp.sem) > 1 {
+		<-kp.sem
+		return nil, errPoolBusy
+	}
+	return p.take(ctx, key, kp)
+}
+
+// take liefert nach belegtem Platz eine unbenutzte oder neue Verbindung.
+func (p *connPool) take(ctx context.Context, key poolKey, kp *keyPool) (*pconn, error) {
 	now := p.now()
 	p.mu.Lock()
 	for len(kp.idle) > 0 {
@@ -162,9 +189,25 @@ func (p *connPool) idleCount(key poolKey) int {
 // withConn führt fn mit einer Verbindung aus. Scheitert fn mit einem Fehler, der nicht vom
 // Server als Antwort kam (Leitung, Frist), wird die Verbindung verworfen.
 func (m *Module) withConn(ctx context.Context, key poolKey, fn func(pc *pconn) error) error {
+	return m.useConn(ctx, key, false, fn)
+}
+
+// withBackgroundConn ist withConn für Vorausladen: ohne freie Verbindung sofort errPoolBusy
+// (acquireBackground).
+func (m *Module) withBackgroundConn(ctx context.Context, key poolKey, fn func(pc *pconn) error) error {
+	return m.useConn(ctx, key, true, fn)
+}
+
+func (m *Module) useConn(ctx context.Context, key poolKey, background bool, fn func(pc *pconn) error) error {
 	ctx, cancel := context.WithTimeout(ctx, opTimeout)
 	defer cancel()
-	pc, err := m.pool.acquire(ctx, key)
+	var pc *pconn
+	var err error
+	if background {
+		pc, err = m.pool.acquireBackground(ctx, key)
+	} else {
+		pc, err = m.pool.acquire(ctx, key)
+	}
 	if err != nil {
 		return err
 	}

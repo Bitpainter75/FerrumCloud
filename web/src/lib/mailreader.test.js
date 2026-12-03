@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { pickAfterRemoval, vanishedFromList, latestRequest, createRemovedSet, getMessage } from './mailclient.js'
+import { pickAfterRemoval, vanishedFromList, latestRequest, createRemovedSet, getMessage, messagePath } from './mailclient.js'
 import { createMailCache, withListFlags, messageBytes, pickNewToPrefetch, prefetchAllowed, prefetchMessages } from './mailcache.js'
 
 const key = (it) => (it.folder || 'INBOX') + ':' + it.uid
@@ -89,6 +89,11 @@ describe('getMessage', () => {
     } finally {
       globalThis.fetch = orig
     }
+  })
+
+  it('marks background requests and keeps the offline address unchanged', () => {
+    expect(messagePath(1, 'INBOX', 5)).toBe('/m/mail/accounts/1/message?folder=INBOX&uid=5')
+    expect(messagePath(1, 'INBOX', 5, { prefetch: true })).toBe('/m/mail/accounts/1/message?folder=INBOX&uid=5&prefetch=1')
   })
 })
 

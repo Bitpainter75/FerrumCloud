@@ -46,6 +46,8 @@ type fakeAccounts struct {
 	sendErr error
 	// delay: künstliche Laufzeit je Befehl an den IMAP-Server (Messungen).
 	delay time.Duration
+	// rate: Bytes je Sekunde beim Lesen vom IMAP-Server, 0 unbegrenzt.
+	rate int
 }
 
 type sentMail struct {
@@ -154,6 +156,8 @@ func newEnv(t *testing.T) *env {
 	m.SetAccounts(acc)
 	m.SetUploadDir(filepath.Join(t.TempDir(), "uploads"))
 	m.images.policy = netguard.Policy{Loopback: true}
+	// Die Tests ändern Ordner von außen ohne IDLE: jede erste Seite gleicht ab.
+	m.listFresh = 0
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(func() { cancel(); m.Wait() })
 	m.Start(ctx)

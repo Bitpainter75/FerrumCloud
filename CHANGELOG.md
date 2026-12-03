@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix (mail): the message list no longer hangs for half a minute while mails are loaded in the background. Loading ahead (next and previous mail, new unread mails, in the browser and on the server) now only uses a free connection to the mail server and always leaves one for the list and for opening a mail; mails over 5 MB are no longer loaded ahead. Several requests for the same folder at once (list, overview tile, a report of new mail) share one check with the mail server instead of queueing one after the other. If that check takes longer than two seconds, the list shows the stored state right away and updates itself as soon as the check is done.
+
 ## 0.8.1
 
 - Mail: new messages arrive right away instead of at the next check. FerrumNix keeps a connection open to each mailbox (IMAP IDLE): mail fetched into an inbox is picked up a few seconds after it arrives, and the mail client, the unread counts and the overview tile update within about 15 seconds while the app is in use. Servers without IDLE keep the interval as before. New setting "Report new mail immediately" (on by default) under Documents and text recognition.

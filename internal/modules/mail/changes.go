@@ -68,6 +68,8 @@ func (m *Module) MailChanged(owner, account int64) {
 	// Die erste Seite gleicht ohnehin immer ab; synced_at 0 lässt auch die Kachel der Übersicht
 	// sofort neu abgleichen.
 	m.db.ExecContext(context.Background(), "UPDATE mail_folder_state SET synced_at = 0 WHERE mailbox_id = ? AND folder = 'INBOX'", account)
+	// Laufende und eben fertige Abgleiche gelten nicht mehr (sync.go).
+	m.syncs.invalidate(account)
 	m.changes.bump(owner, account)
 	// Neue Mails gleich vorab holen (prefetch.go), weil man sie vermutlich als erstes ansieht.
 	m.schedulePrefetch(owner, account)

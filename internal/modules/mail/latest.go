@@ -3,6 +3,7 @@ package mail
 import (
 	"net/http"
 	"sort"
+	"time"
 )
 
 // Neueste Mails für die Kachel der Übersicht: aus dem Posteingang jedes Postfachs mit
@@ -48,18 +49,19 @@ func (m *Module) handleLatest(w http.ResponseWriter, r *http.Request) {
 		var validity uint32
 		err := m.db.QueryRowContext(r.Context(), "SELECT synced_at, uidvalidity FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
 			a.ID, folder).Scan(&synced, &validity)
-		if err != nil || m.now().Unix()-synced > 60 {
-			err = m.withConn(r.Context(), key, func(pc *pconn) error {
-				_, err := m.syncFolder(r.Context(), pc, a.ID, folder)
-				if err == nil && pc.sel != nil {
-					validity = pc.sel.UIDValidity
-				}
-				return err
-			})
-			if err != nil {
+		if have := err == nil; !have || m.now().Unix()-synced > 60 {
+			// Gemeinsam mit der Liste (sync.go); mit Zwischenspeicher höchstens syncSoftWait,
+			// danach die gespeicherte Liste (fertig steigt der Stand von /changes).
+			soft := time.Duration(0)
+			if have {
+				soft = m.syncWait
+			}
+			if _, _, err := m.syncShared(r.Context(), key, folder, time.Minute, soft); err != nil {
 				out.Failed = append(out.Failed, a.ID)
 				continue
 			}
+			m.db.QueryRowContext(r.Context(), "SELECT uidvalidity FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
+				a.ID, folder).Scan(&validity)
 		}
 		items, err := m.cachedPage(r.Context(), a.ID, folder, 0, limit)
 		if err != nil {

@@ -181,10 +181,12 @@ func TestMeasureCachedMessage(t *testing.T) {
 
 func testingEnv(k string) string { return os.Getenv(k) }
 
-// slowConn verzögert jeden geschriebenen Befehl wie ein entfernter Server.
+// slowConn verzögert jeden geschriebenen Befehl wie ein entfernter Server; rate begrenzt
+// zusätzlich das Lesen auf so viele Bytes je Sekunde (langsame Leitung).
 type slowConn struct {
 	net.Conn
 	delay time.Duration
+	rate  int
 }
 
 func (c slowConn) Write(b []byte) (int, error) {
@@ -192,13 +194,27 @@ func (c slowConn) Write(b []byte) (int, error) {
 	return c.Conn.Write(b)
 }
 
+func (c slowConn) Read(b []byte) (int, error) {
+	if c.rate > 0 && len(b) > 16<<10 {
+		b = b[:16<<10]
+	}
+	n, err := c.Conn.Read(b)
+	if c.rate > 0 && n > 0 {
+		time.Sleep(time.Duration(n) * time.Second / time.Duration(c.rate))
+	}
+	return n, err
+}
+
 func (f *fakeAccounts) dial() (*imapclient.Client, error) {
-	if f.delay == 0 {
+	f.mu.Lock()
+	delay, rate := f.delay, f.rate
+	f.mu.Unlock()
+	if delay == 0 && rate == 0 {
 		return imapclient.DialInsecure(f.addr, nil)
 	}
 	conn, err := net.Dial("tcp", f.addr)
 	if err != nil {
 		return nil, err
 	}
-	return imapclient.New(slowConn{conn, f.delay}, nil), nil
+	return imapclient.New(slowConn{conn, delay, rate}, nil), nil
 }

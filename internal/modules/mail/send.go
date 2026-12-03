@@ -514,6 +514,7 @@ func (m *Module) handleSend(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		warnings = append(warnings, "sent_copy_failed")
 	}
@@ -581,6 +582,7 @@ func (m *Module) handleDraft(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		m.fail(w, r, err)
 		return
@@ -608,6 +610,7 @@ func (m *Module) handleDraftDelete(w http.ResponseWriter, r *http.Request) {
 	err = m.withConn(r.Context(), key, func(pc *pconn) error {
 		return expungeUID(pc, folder, uid)
 	})
+	m.forgetSync(key.account) // Liste neu abgleichen (sync.go)
 	if err != nil {
 		m.fail(w, r, err)
 		return
