@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Backup: a stale Borg lock left behind by an interrupted run (for example after restarting the container) no longer makes the next backup fail with "Failed to create/acquire the lock ... (timeout)"; FerrumNix breaks the lock and retries once. The same applies to loading the archive list.
+- Passwords: import of KeePass files (KDBX 3.1 and 4 from KeePass, KeePassXC, KeePassDX) with password, key file or both. Groups become tags ("Internet/Shops"), KeePass tags are added, custom and protected fields, one-time codes (otp, TimeOtp, TOTP Seed), password history, attachments and expiry dates come over; the recycle bin is skipped. The summary names skipped entries, attachments that do not fit and converted one-time code secrets. File, password and key file never leave the browser.
+- Passwords: export as a KeePass file (KDBX 4, Argon2id with 64 MB, AES-256) with a password of its own and optionally a generated key file; tags become groups, attachments and password history are included.
+- Security: Argon2 for KeePass files runs as WebAssembly only in a dedicated worker, the only file the server delivers with WebAssembly allowed; the pages of the app still do not allow it.
 
 ## 0.8.0
 
@@ -21,9 +24,6 @@
 - Office: the side bar on the left, the status bar and the player stay visible and usable while the editor is open; switching to another section closes the editor (asking first about unsaved changes).
 - Music: outside the music page the player disappears after 15 minutes without music (on computers too); on the music page it always stays.
 - Backup: the list of archives and the folders inside an archive are cached on the server (also across restarts). Coming back from a comparison or an archive shows the list at once without asking the repository again; a line shows how old the list is, and "Refresh" in the bar fetches it anew. FerrumNix drops the list after every backup, prune or archive deletion and at the latest after one day, and fetches it again in the background (about a minute after start and right after such a run, one repository at a time, never holding up a backup). While a run uses the repository, the saved list is shown instead of "repository busy".
-- Passwords: import of KeePass files (KDBX 3.1 and 4 from KeePass, KeePassXC, KeePassDX) with password, key file or both. Groups become tags ("Internet/Shops"), KeePass tags are added, custom and protected fields, one-time codes (otp, TimeOtp, TOTP Seed), password history, attachments and expiry dates come over; the recycle bin is skipped. The summary names skipped entries, attachments that do not fit and converted one-time code secrets. File, password and key file never leave the browser.
-- Passwords: export as a KeePass file (KDBX 4, Argon2id with 64 MB, AES-256) with a password of its own and optionally a generated key file; tags become groups, attachments and password history are included.
-- Security: Argon2 for KeePass files runs as WebAssembly only in a dedicated worker, the only file the server delivers with WebAssembly allowed; the pages of the app still do not allow it.
 
 ## 0.7.0
 
