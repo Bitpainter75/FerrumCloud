@@ -94,6 +94,8 @@ func run() error {
 	sessions := auth.NewSessions(db, auth.DefaultSessionTTL)
 
 	sched := jobs.New(diagnostics.Recorder(jobs.SQLRecorder{DB: db}), log)
+	// Der letzte erfolgreiche Lauf aus job_runs bestimmt die erste Wartezeit nach dem Start.
+	sched.SetHistory(jobs.SQLRecorder{DB: db})
 	diagnostics.SetJobs(sched.Status)
 	if err := sched.Add(jobs.Job{
 		Name:     "session-cleanup",
@@ -421,7 +423,12 @@ func run() error {
 	}
 	errCh := make(chan error, 1)
 	go func() { errCh <- httpSrv.ListenAndServe() }()
-	log.Info("FerrumNix started", "version", version, "listen", cfg.Listen, "data", cfg.DataDir)
+	// Datenverzeichnis absolut, damit die Meldung nicht nur "./data" sagt.
+	dataAbs := cfg.DataDir
+	if a, err := filepath.Abs(dataAbs); err == nil {
+		dataAbs = a
+	}
+	log.Info("FerrumNix started", "version", version, "listen", cfg.Listen, "data", dataAbs)
 
 	select {
 	case err := <-errCh:

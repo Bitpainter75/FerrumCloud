@@ -45,6 +45,12 @@ type Recorder interface {
 	Record(ctx context.Context, job string, started, finished time.Time, ok bool, message string) error
 }
 
+// History kennt den Beginn des letzten erfolgreichen Laufs eines Jobs, auch über einen Neustart
+// hinweg. Ohne History wartet der erste Lauf das volle Intervall bzw. die Startpause.
+type History interface {
+	LastSuccess(ctx context.Context, job string) (started time.Time, found bool, err error)
+}
+
 // Status ist der aktuelle Stand eines Jobs für die Oberfläche.
 type Status struct {
 	Name        string    `json:"name"`
@@ -77,13 +83,56 @@ type Scheduler struct {
 	log   *slog.Logger
 	ctx   context.Context
 	wg    sync.WaitGroup
+	hist  History
+	// StartDelay ist die kürzeste Pause nach dem Start vor dem ersten Lauf eines Jobs mit langem
+	// Intervall; StartStep staffelt die Jobs, damit nach dem Start nicht alles gleichzeitig
+	// läuft; StartMax begrenzt die Staffelung.
+	StartDelay time.Duration
+	StartStep  time.Duration
+	StartMax   time.Duration
+	now        func() time.Time
 }
+
+// Grenze, ab der ein Quiet-Job erfolgreiche Läufe trotzdem festhält: sonst kennt der Scheduler
+// nach einem Neustart den letzten Lauf nicht und ein täglicher Job liefe bei häufigen Neustarts
+// nie. Unter einer Stunde ist das unnötig (die Startpause reicht).
+const recordQuietFrom = time.Hour
 
 func New(rec Recorder, log *slog.Logger) *Scheduler {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	return &Scheduler{jobs: map[string]*jobState{}, rec: rec, log: log}
+	return &Scheduler{jobs: map[string]*jobState{}, rec: rec, log: log,
+		StartDelay: time.Minute, StartStep: 20 * time.Second, StartMax: 5 * time.Minute, now: time.Now}
+}
+
+// SetHistory setzt die Quelle für den letzten erfolgreichen Lauf. Nur vor Start.
+func (s *Scheduler) SetHistory(h History) {
+	s.mu.Lock()
+	s.hist = h
+	s.mu.Unlock()
+}
+
+// firstWait ist die Wartezeit vor dem ersten Lauf nach dem Start: das Intervall abzüglich der
+// seit dem letzten erfolgreichen Lauf vergangenen Zeit, mindestens die gestaffelte Startpause,
+// höchstens das Intervall. Ohne bekannten Lauf gilt die Startpause. So laufen tägliche Jobs
+// auch dann, wenn der Server öfter als einmal am Tag neu startet.
+func firstWait(interval, stagger, elapsed time.Duration, known bool) time.Duration {
+	if interval <= stagger {
+		return interval
+	}
+	if !known {
+		return stagger
+	}
+	d := interval - elapsed
+	if d < stagger {
+		d = stagger
+	}
+	if d > interval {
+		// Uhr zurückgestellt: nicht länger als ein Intervall warten.
+		d = interval
+	}
+	return d
 }
 
 // Add meldet einen Job an. Nur vor Start.
@@ -104,7 +153,8 @@ func (s *Scheduler) Add(j Job) error {
 	return nil
 }
 
-// Start startet die Takte aller Jobs. Der erste Lauf kommt nach dem ersten Intervall; wer
+// Start startet die Takte aller Jobs. Der erste Lauf kommt nach firstWait (Intervall abzüglich
+// der Zeit seit dem letzten erfolgreichen Lauf, mindestens die gestaffelte Startpause); wer
 // sofort will, ruft RunNow. Endet ctx, laufen keine neuen Durchgänge mehr an, und die
 // laufenden bekommen das Ende über ctx mit.
 func (s *Scheduler) Start(ctx context.Context) {
@@ -114,15 +164,42 @@ func (s *Scheduler) Start(ctx context.Context) {
 	for _, name := range s.order {
 		states = append(states, s.jobs[name])
 	}
+	hist := s.hist
 	s.mu.Unlock()
 
+	now := s.now()
+	slot := 0
 	for _, st := range states {
+		interval := st.job.currentInterval()
+		stagger := s.StartDelay + time.Duration(slot)*s.StartStep
+		if stagger > s.StartMax {
+			stagger = s.StartMax
+		}
+		var elapsed time.Duration
+		known := false
+		if interval > stagger {
+			slot++
+			if hist != nil {
+				hctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				last, found, err := hist.LastSuccess(hctx, st.job.Name)
+				cancel()
+				if err != nil {
+					s.log.Warn("reading last job run failed", "job", st.job.Name, "error", err)
+				} else if found {
+					known, elapsed = true, now.Sub(last)
+				}
+			}
+		}
+		first := firstWait(interval, stagger, elapsed, known)
 		s.wg.Add(1)
-		go func(st *jobState) {
+		go func(st *jobState, first time.Duration) {
 			defer s.wg.Done()
 			for {
 				// Vor jedem Warten neu: so wirkt ein geändertes Intervall ab dem nächsten Takt.
 				d := st.job.currentInterval()
+				if first > 0 {
+					d, first = first, 0
+				}
 				s.mu.Lock()
 				st.status.IntervalSec = int64(d / time.Second)
 				s.mu.Unlock()
@@ -135,7 +212,7 @@ func (s *Scheduler) Start(ctx context.Context) {
 					s.run(ctx, st)
 				}
 			}
-		}(st)
+		}(st, first)
 	}
 }
 
@@ -205,7 +282,7 @@ func (s *Scheduler) run(ctx context.Context, st *jobState) {
 	st.status.LastMessage = msg
 	s.mu.Unlock()
 
-	if s.rec != nil && !(st.job.Quiet && ok && msg == "") {
+	if s.rec != nil && !(st.job.Quiet && ok && msg == "" && st.job.currentInterval() < recordQuietFrom) {
 		// Eigener Kontext: auch ein Lauf, der am Programmende abgebrochen wurde, soll im
 		// Verlauf stehen.
 		recCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -233,4 +310,14 @@ func (r SQLRecorder) Record(ctx context.Context, job string, started, finished t
 	_, err := r.DB.ExecContext(ctx, "INSERT INTO job_runs(job, started_at, finished_at, ok, message) VALUES(?, ?, ?, ?, ?)",
 		job, started.Unix(), finished.Unix(), ok, message)
 	return err
+}
+
+// LastSuccess liefert den Beginn des letzten erfolgreichen Laufs aus job_runs.
+func (r SQLRecorder) LastSuccess(ctx context.Context, job string) (time.Time, bool, error) {
+	var started sql.NullInt64
+	err := r.DB.QueryRowContext(ctx, "SELECT max(started_at) FROM job_runs WHERE job = ? AND ok = 1", job).Scan(&started)
+	if err != nil || !started.Valid {
+		return time.Time{}, false, err
+	}
+	return time.Unix(started.Int64, 0), true, nil
 }

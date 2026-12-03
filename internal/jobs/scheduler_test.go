@@ -217,7 +217,7 @@ func TestQuietJobSkipsEmptySuccess(t *testing.T) {
 	msg.Store("")
 	var fail atomic.Bool
 	var calls atomic.Int32
-	s.Add(Job{Name: "q", Interval: time.Hour, Quiet: true, Run: func(context.Context) (string, error) {
+	s.Add(Job{Name: "q", Interval: 30 * time.Minute, Quiet: true, Run: func(context.Context) (string, error) {
 		calls.Add(1)
 		if fail.Load() {
 			return "", errors.New("kaputt")
@@ -243,5 +243,91 @@ func TestQuietJobSkipsEmptySuccess(t *testing.T) {
 	got := rec.snapshot()
 	if got[0].msg != "1 plan started" || got[1].ok {
 		t.Fatalf("recorded: %+v", got)
+	}
+}
+
+func TestFirstWait(t *testing.T) {
+	day, stagger := 24*time.Hour, time.Minute
+	cases := []struct {
+		name     string
+		interval time.Duration
+		elapsed  time.Duration
+		known    bool
+		want     time.Duration
+	}{
+		{"short interval unchanged", 30 * time.Second, 0, false, 30 * time.Second},
+		{"never ran", day, 0, false, stagger},
+		{"ran 2 hours ago", day, 2 * time.Hour, true, 22 * time.Hour},
+		{"overdue", day, 3 * day, true, stagger},
+		{"almost due", day, day - 10*time.Second, true, stagger},
+		{"clock went back", day, -time.Hour, true, day},
+	}
+	for _, c := range cases {
+		if got := firstWait(c.interval, stagger, c.elapsed, c.known); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+type fakeHistory map[string]time.Time
+
+func (h fakeHistory) LastSuccess(_ context.Context, job string) (time.Time, bool, error) {
+	t, ok := h[job]
+	return t, ok, nil
+}
+
+// Ein täglicher Job, der seit einem Tag nicht lief, läuft nach der Startpause, nicht erst nach
+// 24 Stunden; einer, der gerade lief, wartet weiter. So kommen tägliche Jobs auch bei häufigen
+// Neustarts dran.
+func TestDailyJobRunsAfterRestart(t *testing.T) {
+	var due, fresh atomic.Int32
+	s := New(nil, nil)
+	s.StartDelay, s.StartStep, s.StartMax = 20*time.Millisecond, 5*time.Millisecond, 50*time.Millisecond
+	now := time.Now()
+	s.SetHistory(fakeHistory{"due": now.Add(-25 * time.Hour), "fresh": now.Add(-time.Hour)})
+	s.Add(Job{Name: "due", Interval: 24 * time.Hour, Run: func(context.Context) (string, error) { due.Add(1); return "", nil }})
+	s.Add(Job{Name: "fresh", Interval: 24 * time.Hour, Run: func(context.Context) (string, error) { fresh.Add(1); return "", nil }})
+	s.Add(Job{Name: "never", Interval: 24 * time.Hour, Quiet: true, Run: func(context.Context) (string, error) { return "", nil }})
+	ctx, cancel := context.WithCancel(context.Background())
+	s.Start(ctx)
+	waitFor(t, func() bool { return due.Load() == 1 && !s.Status()[2].LastStart.IsZero() })
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+	s.Wait()
+	if fresh.Load() != 0 {
+		t.Fatal("fresh job ran too early")
+	}
+}
+
+// Quiet-Jobs mit langem Intervall halten erfolgreiche Läufe trotzdem fest, damit der nächste
+// Start den letzten Lauf kennt.
+func TestQuietLongJobIsRecorded(t *testing.T) {
+	rec := &memRecorder{}
+	s := New(rec, nil)
+	s.Add(Job{Name: "daily", Interval: 24 * time.Hour, Quiet: true, Run: func(context.Context) (string, error) { return "", nil }})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer func() { cancel(); s.Wait() }()
+	s.Start(ctx)
+	s.RunNow("daily")
+	waitFor(t, func() bool { return len(rec.snapshot()) == 1 })
+}
+
+func TestSQLRecorderLastSuccess(t *testing.T) {
+	db, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	r := SQLRecorder{DB: db}
+	ctx := context.Background()
+	if _, found, err := r.LastSuccess(ctx, "job"); err != nil || found {
+		t.Fatalf("empty: %v %v", found, err)
+	}
+	r.Record(ctx, "job", time.Unix(100, 0), time.Unix(101, 0), true, "")
+	r.Record(ctx, "job", time.Unix(200, 0), time.Unix(201, 0), false, "kaputt")
+	r.Record(ctx, "other", time.Unix(300, 0), time.Unix(301, 0), true, "")
+	got, found, err := r.LastSuccess(ctx, "job")
+	if err != nil || !found || got.Unix() != 100 {
+		t.Fatalf("last success: %v %v %v", got, found, err)
 	}
 }
