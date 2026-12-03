@@ -86,6 +86,28 @@ export function messagePath(id, folder, uid, { markSeen = false, images = false,
 // (zusammen mit prefetch: true).
 export const getMessage = (id, folder, uid, opts = {}) => get(messagePath(id, folder, uid, opts), fetchWith(opts))
 
+// pendingMessage: Kopf einer Mail aus ihrem Eintrag der Liste (Absender, Betreff, Datum), solange
+// der Inhalt noch geladen wird; der Lesebereich zeigt ihn sofort statt nur "Wird geladen".
+export function pendingMessage(item, folder) {
+  return {
+    uid: item.uid,
+    folder: item.folder || folder,
+    subject: item.subject || '',
+    from: item.fromAddr || item.fromName ? [{ name: item.fromName || '', addr: item.fromAddr || '' }] : [],
+    to: [],
+    cc: [],
+    replyTo: [],
+    date: item.date || 0,
+    seen: !!item.seen,
+    flagged: !!item.flagged,
+    text: '',
+    html: '',
+    attachments: [],
+    events: [],
+    pending: true,
+  }
+}
+
 function fetchWith({ signal, priority } = {}) {
   if (!signal && !priority) return undefined
   return (url, init) => globalThis.fetch(url, { ...init, ...(signal ? { signal } : {}), ...(priority ? { priority } : {}) })

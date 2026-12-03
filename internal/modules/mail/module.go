@@ -188,13 +188,18 @@ func (m *Module) Routes() http.Handler {
 }
 
 // withUser verlangt ein angemeldetes Konto (zweite Sicherung hinter dem Server).
+// Dazu die Zeiten je Anfrage für die Diagnose (trace.go).
 func (m *Module) withUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := auth.UserFrom(r.Context()); !ok {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}
+		t := &reqTrace{}
+		start := time.Now()
+		r = r.WithContext(withTrace(r.Context(), t))
 		next.ServeHTTP(w, r)
+		m.logRequest(r, t, start)
 	})
 }
 
@@ -245,11 +250,14 @@ func (m *Module) fail(w http.ResponseWriter, r *http.Request, err error) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
 		return
 	}
-	if errors.Is(err, context.Canceled) {
+	// Die Anfrage wurde abgebrochen (Seite verlassen, andere Mail gewählt): dann schließt useConn
+	// die Verbindung, und der Fehler lautet "use of closed network connection". Kein Fehler.
+	if errors.Is(err, context.Canceled) || r.Context().Err() != nil {
 		return
 	}
 	u := currentUser(r)
-	m.log.Warn("mail", "error", err)
+	// Nie den Text des Fehlers: er kann Adressen, Ordnernamen oder Pfade tragen.
+	m.log.Warn("mail request failed", "route", r.Pattern, "mailbox", r.PathValue("id"), "kind", errorKind(err))
 	writeJSON(w, http.StatusBadGateway, map[string]string{"error": "mail_error", "message": files.MailErrorFor(err, u.IsAdmin)})
 }
 

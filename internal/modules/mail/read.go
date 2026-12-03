@@ -67,6 +67,10 @@ func previewType(declared, name string, data []byte) string {
 // looksLikeText: gültiges UTF-8, keine NUL- oder sonstigen Steuerzeichen außer Tab und Umbruch,
 // und kein Anfang, den ein Browser als HTML deuten könnte.
 func looksLikeText(data []byte) bool {
+	// Ein nur angelesener Anhang (fetchmsg.go) kann mitten in einem Zeichen enden.
+	for i := 0; i < 3 && len(data) > 0 && !utf8.Valid(data); i++ {
+		data = data[:len(data)-1]
+	}
 	if len(data) == 0 || !utf8.Valid(data) {
 		return false
 	}
@@ -95,6 +99,8 @@ type parsedMail struct {
 	HTML      string
 	Atts      []Attachment
 	attData   [][]byte          // Inhalt der Anhänge, nur wenn verlangt
+	attLeaf   []int             // je Anhang die Nummer des Teils (Reihenfolge der Teile ohne Unterteile)
+	leaves    int               // gelesene Teile ohne Unterteile
 	cids      map[string]string // Content-ID (klein, ohne <>) auf data-Adresse
 	calendar  []byte            // erster Kalenderteil (text/calendar oder .ics), für Einladungen
 }
@@ -149,10 +155,13 @@ func parseMail(raw []byte, keepData bool) (*parsedMail, error) {
 	p.Date, _ = h.Date()
 	p.MessageID, _ = h.MessageID()
 	inlineTotal := 0
-	for n := 0; n < 500; n++ {
+	for n := 0; n < maxParts; n++ {
 		part, err := mr.NextPart()
 		if err == io.EOF {
 			break
+		}
+		if part != nil {
+			p.leaves = n + 1
 		}
 		if err != nil {
 			if message.IsUnknownCharset(err) || message.IsUnknownEncoding(err) {
@@ -189,7 +198,7 @@ func parseMail(raw []byte, keepData bool) (*parsedMail, error) {
 						name = "invite.ics"
 					}
 				}
-				p.addAttachment(decodeWords(name), ct, body, keepData)
+				p.addAttachment(n, decodeWords(name), ct, body, keepData)
 			}
 		case *mail.AttachmentHeader:
 			name, _ := ph.Filename()
@@ -208,13 +217,13 @@ func parseMail(raw []byte, keepData bool) (*parsedMail, error) {
 			if name == "" {
 				name = fmt.Sprintf("Anhang %d", len(p.Atts)+1)
 			}
-			p.addAttachment(decodeWords(name), ct, body, keepData)
+			p.addAttachment(n, decodeWords(name), ct, body, keepData)
 		}
 	}
 	return p, nil
 }
 
-func (p *parsedMail) addAttachment(name, ct string, body []byte, keep bool) {
+func (p *parsedMail) addAttachment(leaf int, name, ct string, body []byte, keep bool) {
 	if len(p.Atts) >= 200 {
 		return
 	}
@@ -228,6 +237,7 @@ func (p *parsedMail) addAttachment(name, ct string, body []byte, keep bool) {
 		name = name[:200]
 	}
 	p.Atts = append(p.Atts, Attachment{Index: len(p.Atts), Name: name, Type: ct, Size: len(body), Preview: previewType(ct, name, body)})
+	p.attLeaf = append(p.attLeaf, leaf)
 	if keep {
 		p.attData = append(p.attData, body)
 	} else {
@@ -412,6 +422,7 @@ func fetchRaw(pc *pconn, folder string, uid imap.UID, limit int64) ([]byte, []im
 		return nil, nil, err
 	}
 	set := imap.UIDSetNum(uid)
+	start := time.Now()
 	info, err := pc.client.Fetch(set, &imap.FetchOptions{UID: true, RFC822Size: true, Flags: true}).Collect()
 	if err != nil {
 		return nil, nil, err
@@ -423,6 +434,9 @@ func fetchRaw(pc *pconn, folder string, uid imap.UID, limit int64) ([]byte, []im
 		return nil, info[0].Flags, errTooLarge
 	}
 	msgs, err := pc.client.Fetch(set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{{Peek: true}}}).Collect()
+	if len(msgs) > 0 && len(msgs[0].BodySection) > 0 {
+		pc.tr.addFetch(time.Since(start), len(msgs[0].BodySection[0].Bytes))
+	}
 	if err != nil {
 		return nil, nil, err
 	}

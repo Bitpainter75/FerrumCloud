@@ -2,7 +2,6 @@ package mail
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"mime"
 	"net/http"
@@ -106,7 +105,7 @@ func (m *Module) handleUnread(w http.ResponseWriter, r *http.Request) {
 		for _, a := range list {
 			key := poolKey{user: u.ID, account: a.ID, admin: u.IsAdmin}
 			ua := unreadAccount{ID: a.ID}
-			err := m.withConn(r.Context(), key, func(pc *pconn) error {
+			err := m.withReadConn(r.Context(), key, func(pc *pconn) error {
 				st, err := pc.client.Status("INBOX", &imap.StatusOptions{NumUnseen: true}).Wait()
 				if err != nil {
 					return err
@@ -192,7 +191,7 @@ func (m *Module) handleFolders(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out []Folder
-	err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
+	err = m.withReadConn(r.Context(), key, func(pc *pconn) (err error) {
 		out, err = listFolders(pc)
 		return err
 	})
@@ -211,7 +210,7 @@ type folderReq struct {
 
 // folderDelim liest das Trennzeichen des Servers aus der Ordnerliste.
 func folderDelim(pc *pconn) (string, []Folder, error) {
-	fs, err := listFolders(pc)
+	fs, err := listFoldersOpt(pc, false)
 	if err != nil {
 		return "", nil, err
 	}
@@ -550,10 +549,10 @@ func (m *Module) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	all := q.Get("all") == "1"
 	var out []Header
-	err = m.withConn(r.Context(), key, func(pc *pconn) error {
+	err = m.withReadConn(r.Context(), key, func(pc *pconn) error {
 		folders := []string{folder}
 		if all {
-			fs, err := listFolders(pc)
+			fs, err := listFoldersOpt(pc, false)
 			if err != nil {
 				return err
 			}
@@ -657,8 +656,11 @@ func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 	// ein STORE.
 	p, seen, flagged, hit := m.cachedBody(r.Context(), key, folder, uid)
 	if hit {
+		if tr := traceFrom(r.Context()); tr != nil {
+			tr.cacheHit.Store(true)
+		}
 		if markSeen && !seen {
-			err = m.withConn(r.Context(), key, func(pc *pconn) error {
+			err = m.withReadConn(r.Context(), key, func(pc *pconn) error {
 				if _, err := selectFolder(pc, folder, false); err != nil {
 					return err
 				}
@@ -674,54 +676,37 @@ func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 			m.forgetUnread(key.user)
 		}
 	} else {
-		var raw []byte
-		var flags []imap.Flag
-		var validity uint32
-		tooLarge := false
-		use, limit := m.withConn, int64(maxMessageSize)
+		var res *readResult
+		use, limit := m.withReadConn, int64(maxMessageSize)
 		if prefetch {
 			use, limit = m.withBackgroundConn, prefetchMaxSize
 		}
+		known := m.knownSize(r.Context(), key.account, folder, uid)
 		err = use(r.Context(), key, func(pc *pconn) (err error) {
-			raw, flags, err = fetchRaw(pc, folder, uid, limit)
-			if errors.Is(err, errTooLarge) && !prefetch {
-				tooLarge, err = true, nil
-			}
-			if err != nil {
-				return err
-			}
-			if pc.sel != nil {
-				validity = pc.sel.UIDValidity
-			}
-			if markSeen && !hasFlag(flags, imap.FlagSeen) {
-				if err := pc.client.Store(imap.UIDSetNum(uid), &imap.StoreFlags{Op: imap.StoreFlagsAdd, Silent: true,
-					Flags: []imap.Flag{imap.FlagSeen}}, nil).Close(); err != nil {
-					return err
-				}
-				flags = append(flags, imap.FlagSeen)
-				m.updateCachedFlags(r.Context(), key.account, folder, []imap.UID{uid}, "seen", true)
-				m.forgetUnread(key.user)
-			}
-			return nil
+			res, err = readMessage(pc, readReq{folder: folder, uid: uid, mode: loadView, limit: limit, knownSize: known, markSeen: markSeen})
+			return err
 		})
+		if err == nil && prefetch && res.tooLarge {
+			err = errTooLarge
+		}
 		if err != nil {
 			m.fail(w, r, err)
 			return
 		}
-		seen, flagged = hasFlag(flags, imap.FlagSeen), hasFlag(flags, imap.FlagFlagged)
-		if tooLarge {
+		seen, flagged = hasFlag(res.flags, imap.FlagSeen), hasFlag(res.flags, imap.FlagFlagged)
+		if markSeen && seen && !res.tooLarge {
+			m.updateCachedFlags(r.Context(), key.account, folder, []imap.UID{uid}, "seen", true)
+			m.forgetUnread(key.user)
+		}
+		if res.tooLarge {
 			writeJSON(w, http.StatusOK, messageOut{UID: uint32(uid), Folder: folder, Seen: seen, Flagged: flagged,
 				From: []Address{}, To: []Address{}, Cc: []Address{}, ReplyTo: []Address{}, Attachments: []Attachment{},
 				Events: []calendar.MailEventRef{}, TooLarge: true})
 			return
 		}
-		p, err = parseMail(raw, false)
-		if err != nil {
-			m.fail(w, r, apiError{status: http.StatusUnprocessableEntity, code: "mail_unreadable"})
-			return
-		}
-		if validity != 0 {
-			m.bodies.put(bodyKey{user: key.user, account: key.account, folder: folder, validity: validity, uid: uint32(uid)}, p)
+		p = res.p
+		if res.validity != 0 {
+			m.bodies.put(bodyKey{user: key.user, account: key.account, folder: folder, validity: res.validity, uid: uint32(uid)}, p)
 		}
 	}
 	out := messageOut{UID: uint32(uid), Folder: folder, Seen: seen, Flagged: flagged,
@@ -787,17 +772,18 @@ func (m *Module) handleAttachment(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, r, badRequest("invalid_index"))
 		return
 	}
-	var raw []byte
-	err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
-		raw, _, err = fetchRaw(pc, folder, uid, maxMessageSize)
+	var res *readResult
+	known := m.knownSize(r.Context(), key.account, folder, uid)
+	err = m.withReadConn(r.Context(), key, func(pc *pconn) (err error) {
+		res, err = readMessage(pc, readReq{folder: folder, uid: uid, mode: loadIndex, index: index, knownSize: known})
 		return err
 	})
 	if err != nil {
 		m.fail(w, r, err)
 		return
 	}
-	p, err := parseMail(raw, true)
-	if err != nil || index >= len(p.Atts) {
+	p := res.p
+	if index >= len(p.Atts) || index >= len(p.attData) {
 		m.fail(w, r, errNotFound)
 		return
 	}
@@ -839,7 +825,7 @@ func (m *Module) handleSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var raw []byte
-	err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
+	err = m.withReadConn(r.Context(), key, func(pc *pconn) (err error) {
 		raw, _, err = fetchRaw(pc, folder, uid, 0)
 		return err
 	})
@@ -892,7 +878,7 @@ func (m *Module) handleFlags(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, r, errBadRequest)
 		return
 	}
-	err = m.withConn(r.Context(), key, func(pc *pconn) error {
+	err = m.withReadConn(r.Context(), key, func(pc *pconn) error {
 		if _, err := selectFolder(pc, req.Folder, false); err != nil {
 			return err
 		}

@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapclient"
 )
 
 func asIMAPError(err error, target **imap.Error) bool { return errors.As(err, target) }
@@ -67,13 +68,19 @@ func lastPart(path string, delim rune) string {
 }
 
 // listFolders liest alle Ordner samt Zahlen. Mit LIST-STATUS bzw. IMAP4rev2 in einem Zug,
-// sonst STATUS je Ordner (höchstens 200 Ordner).
-func listFolders(pc *pconn) ([]Folder, error) {
+// sonst STATUS je Ordner (höchstens 200 Ordner), alle auf einmal abgeschickt: dann kostet die
+// Liste etwa einen Rundlauf statt einen je Ordner (gemessen: 24 Ordner bei 100 ms Laufzeit 2,4 s,
+// danach 0,2 s).
+func listFolders(pc *pconn) ([]Folder, error) { return listFoldersOpt(pc, true) }
+
+// listFoldersOpt: counts false liest nur Namen und Sonderordner (für specialFolder und das
+// Trennzeichen), ohne Zahlen.
+func listFoldersOpt(pc *pconn, counts bool) ([]Folder, error) {
 	caps := pc.client.Caps()
 	statusOpts := &imap.StatusOptions{NumMessages: true, NumUnseen: true}
 	opts := &imap.ListOptions{}
 	withStatus := caps.Has(imap.CapListStatus) || caps.Has(imap.CapIMAP4rev2)
-	if withStatus {
+	if withStatus && counts {
 		opts.ReturnStatus = statusOpts
 	}
 	if caps.Has(imap.CapSpecialUse) {
@@ -127,13 +134,24 @@ func listFolders(pc *pconn) ([]Folder, error) {
 			seenSpecial[s] = true
 		}
 	}
-	if !withStatus {
+	if !withStatus && counts {
+		cmds := make([]*imapclient.StatusCommand, len(out))
 		for i := range out {
-			if out[i].NoSelect {
+			if !out[i].NoSelect {
+				cmds[i] = pc.client.Status(out[i].Path, statusOpts)
+			}
+		}
+		var lineErr error
+		for i, cmd := range cmds {
+			if cmd == nil {
 				continue
 			}
-			st, err := pc.client.Status(out[i].Path, statusOpts).Wait()
+			st, err := cmd.Wait()
 			if err != nil {
+				// Ein Ordner ohne Zahlen verdirbt nicht die Liste, eine tote Leitung schon.
+				if !isServerReply(err) && lineErr == nil {
+					lineErr = err
+				}
 				continue
 			}
 			if st.NumMessages != nil {
@@ -142,6 +160,9 @@ func listFolders(pc *pconn) ([]Folder, error) {
 			if st.NumUnseen != nil {
 				out[i].Unseen = int(*st.NumUnseen)
 			}
+		}
+		if lineErr != nil {
+			return nil, lineErr
 		}
 	}
 	sortFolders(out)
@@ -168,7 +189,7 @@ func sortFolders(fs []Folder) {
 
 // specialFolder sucht den Pfad eines Sonderordners (etwa "trash"); leer, wenn es keinen gibt.
 func specialFolder(pc *pconn, special string) (string, error) {
-	fs, err := listFolders(pc)
+	fs, err := listFoldersOpt(pc, false)
 	if err != nil {
 		return "", err
 	}

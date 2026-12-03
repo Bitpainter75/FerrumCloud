@@ -177,3 +177,19 @@ describe('mail links from the overview', () => {
     expect(parseMailQuery('account=10&folder=INBOX')).toBe(null)
   })
 })
+
+describe('pendingMessage', () => {
+  it('builds the header from the list entry while the content loads', () => {
+    const m = M.pendingMessage({ uid: 7, subject: 'Rechnung', fromName: 'Stadtwerke', fromAddr: 'info@sw.example', date: 1700000000, seen: false, flagged: true }, 'INBOX')
+    expect(m).toMatchObject({ uid: 7, folder: 'INBOX', subject: 'Rechnung', date: 1700000000, flagged: true, seen: false, pending: true })
+    expect(m.from).toEqual([{ name: 'Stadtwerke', addr: 'info@sw.example' }])
+    expect(m.attachments).toEqual([])
+    expect(m.html).toBe('')
+  })
+  it('keeps the folder of a search hit and copes without a sender', () => {
+    const m = M.pendingMessage({ uid: 3, folder: 'Archiv' }, 'INBOX')
+    expect(m.folder).toBe('Archiv')
+    expect(m.from).toEqual([])
+    expect(m.subject).toBe('')
+  })
+})

@@ -475,7 +475,7 @@ func (m *Module) handleSend(w http.ResponseWriter, r *http.Request) {
 			m.fail(w, r, badRequest("smtp_not_configured"))
 			return
 		}
-		m.log.Warn("mail send", "error", err)
+		m.log.Warn("mail send", "kind", errorKind(err))
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "send_failed", "message": files.MailErrorFor(err, key.admin)})
 		return
 	}
@@ -646,7 +646,7 @@ func (m *Module) handleCompose(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var raw []byte
-	err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
+	err = m.withReadConn(r.Context(), key, func(pc *pconn) (err error) {
 		raw, _, err = fetchRaw(pc, folder, uid, maxMessageSize)
 		return err
 	})
@@ -814,7 +814,7 @@ func (m *Module) senderSuggestions(ctx context.Context, userID int64, like strin
 		AND (lower(from_addr) LIKE ? ESCAPE '\' OR lower(from_name) LIKE ? ESCAPE '\')
 		GROUP BY a ORDER BY n DESC, last DESC LIMIT 30`, like, like)
 	if err != nil {
-		m.log.Warn("mail recipients", "error", err)
+		m.log.Warn("mail recipients", "kind", errorKind(err))
 		return nil
 	}
 	var list []Address

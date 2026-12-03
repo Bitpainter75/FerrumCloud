@@ -44,14 +44,15 @@ type folderSyncs struct {
 	mu      sync.Mutex
 	flights map[syncKey]*syncFlight
 	last    map[syncKey]syncMark
-	gen     map[int64]uint64 // je Postfach, steigt mit jeder Meldung über IDLE
+	gen     map[int64]uint64     // je Postfach, steigt mit jeder Meldung über IDLE
+	full    map[string]time.Time // letzter voller Abgleich je Postfach und Ordner (syncquick.go)
 	wg      sync.WaitGroup
 	// runs zählt die gestarteten Läufe (für Tests).
 	runs int
 }
 
 func newFolderSyncs() *folderSyncs {
-	return &folderSyncs{flights: map[syncKey]*syncFlight{}, last: map[syncKey]syncMark{}, gen: map[int64]uint64{}}
+	return &folderSyncs{flights: map[syncKey]*syncFlight{}, last: map[syncKey]syncMark{}, gen: map[int64]uint64{}, full: map[string]time.Time{}}
 }
 
 // invalidate: ein Postfach hat sich auf dem Server geändert (IDLE) oder durch eigene
@@ -112,13 +113,16 @@ func (m *Module) runSync(k syncKey, f *syncFlight, prev *syncFlight) {
 		}
 	}
 	start := m.now()
-	ctx, cancel := context.WithTimeout(base, opTimeout)
+	tr := &reqTrace{}
+	ctx, cancel := context.WithTimeout(withTrace(base, tr), opTimeout)
 	defer cancel()
 	var total int
-	err := m.withConn(ctx, k.key, func(pc *pconn) (err error) {
+	t0 := time.Now()
+	err := m.withReadConn(ctx, k.key, func(pc *pconn) (err error) {
 		total, err = m.syncFolder(ctx, pc, k.key.account, k.folder)
 		return err
 	})
+	m.logSync(k.key.account, tr, time.Since(t0), err)
 	s.mu.Lock()
 	f.total, f.err = total, err
 	if err == nil {

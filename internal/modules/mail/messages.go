@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-message/charset"
 )
 
@@ -120,23 +121,34 @@ type headerSource struct {
 	bs       imap.BodyStructure
 }
 
-// fetchHeaders holt die Kopfdaten zu UIDs in Portionen.
+// fetchHeaders holt die Kopfdaten zu UIDs in Portionen; alle Portionen gehen auf einmal hinaus
+// (ein Rundlauf statt einer je 200 Mails).
 func fetchHeaders(pc *pconn, uids []imap.UID) ([]Header, error) {
 	out := make([]Header, 0, len(uids))
+	var cmds []*imapclient.FetchCommand
 	for start := 0; start < len(uids); start += 200 {
 		end := min(start+200, len(uids))
-		set := imap.UIDSetNum(uids[start:end]...)
-		msgs, err := pc.client.Fetch(set, &imap.FetchOptions{
+		cmds = append(cmds, pc.client.Fetch(imap.UIDSetNum(uids[start:end]...), &imap.FetchOptions{
 			UID: true, Flags: true, Envelope: true, InternalDate: true, RFC822Size: true,
 			BodyStructure: &imap.FetchItemBodyStructure{},
-		}).Collect()
+		}))
+	}
+	var firstErr error
+	for _, cmd := range cmds {
+		msgs, err := cmd.Collect()
 		if err != nil {
-			return nil, err
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
 		}
 		for _, msg := range msgs {
 			out = append(out, headerFrom(headerSource{uid: msg.UID, flags: msg.Flags, env: msg.Envelope,
 				internal: msg.InternalDate, size: msg.RFC822Size, bs: msg.BodyStructure}))
 		}
+	}
+	if firstErr != nil {
+		return nil, firstErr
 	}
 	return out, nil
 }
@@ -149,12 +161,24 @@ func (m *Module) syncFolder(ctx context.Context, pc *pconn, accountID int64, fol
 	if err != nil {
 		return 0, err
 	}
-	var validity uint32
-	err = m.db.QueryRowContext(ctx, "SELECT uidvalidity FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
-		accountID, folder).Scan(&validity)
+	var st folderState
+	err = m.db.QueryRowContext(ctx, "SELECT uidvalidity, uidnext, messages FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
+		accountID, folder).Scan(&st.validity, &st.next, &st.messages)
 	if err != nil && err != sql.ErrNoRows {
 		return 0, err
 	}
+	validity := st.validity
+	if err == nil && m.recentFull(accountID, folder) {
+		done, err := m.syncQuick(ctx, pc, accountID, folder, sel, st)
+		if err != nil {
+			return 0, err
+		}
+		if done {
+			pc.tr.setMode("quick")
+			return int(sel.NumMessages), nil
+		}
+	}
+	pc.tr.setMode("full")
 	if validity != sel.UIDValidity {
 		// Andere UIDVALIDITY: alle UIDs gelten nicht mehr.
 		if _, err := m.db.ExecContext(ctx, "DELETE FROM mail_headers WHERE mailbox_id = ? AND folder = ?", accountID, folder); err != nil {
@@ -171,7 +195,9 @@ func (m *Module) syncFolder(ctx context.Context, pc *pconn, accountID int64, fol
 		}
 		var seq imap.SeqSet
 		seq.AddRange(first, sel.NumMessages)
+		t0 := time.Now()
 		msgs, err := pc.client.Fetch(seq, &imap.FetchOptions{UID: true, Flags: true}).Collect()
+		pc.tr.addFetch(time.Since(t0), 0)
 		if err != nil {
 			return 0, err
 		}
@@ -248,7 +274,11 @@ func (m *Module) syncFolder(ctx context.Context, pc *pconn, accountID int64, fol
 		accountID, folder, sel.UIDValidity, uint32(sel.UIDNext), total, m.now().Unix()); err != nil {
 		return 0, err
 	}
-	return total, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	m.noteFull(accountID, folder)
+	return total, nil
 }
 
 // cachedPage liest eine Seite aus dem Zwischenspeicher, neueste zuerst.
@@ -283,10 +313,16 @@ func (m *Module) updateCachedFlags(ctx context.Context, accountID int64, folder 
 	}
 }
 
+// dropCached nach eigenem Löschen oder Verschieben (auf dem Server schon geschehen): Einträge weg
+// und die Zahl im Stand des Ordners mitzählen, damit der schnelle Abgleich (syncquick.go) danach
+// passt. Stimmt die Zahl nicht (eine UID gab es schon nicht mehr), gleicht der nächste Abgleich
+// voll ab.
 func (m *Module) dropCached(ctx context.Context, accountID int64, folder string, uids []imap.UID) {
 	for _, uid := range uids {
 		m.db.ExecContext(ctx, "DELETE FROM mail_headers WHERE mailbox_id = ? AND folder = ? AND uid = ?", accountID, folder, uint32(uid))
 	}
+	m.db.ExecContext(ctx, "UPDATE mail_folder_state SET messages = max(0, messages - ?) WHERE mailbox_id = ? AND folder = ?",
+		len(uids), accountID, folder)
 	m.bodies.dropUIDs(accountID, folder, uids)
 }
 

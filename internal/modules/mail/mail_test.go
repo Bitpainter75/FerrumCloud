@@ -48,6 +48,8 @@ type fakeAccounts struct {
 	delay time.Duration
 	// rate: Bytes je Sekunde beim Lesen vom IMAP-Server, 0 unbegrenzt.
 	rate int
+	// stats: Befehle und gelesene Bytes über langsame Verbindungen (Messungen).
+	stats ioStats
 }
 
 type sentMail struct {
@@ -121,13 +123,20 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	return newEnvCaps(t, imap.CapSet{imap.CapIMAP4rev1: {}, imap.CapIMAP4rev2: {}})
+}
+
+// newEnvCaps: Testserver mit diesen Fähigkeiten (etwa nur IMAP4rev1 ohne LIST-STATUS, wie viele
+// Anbieter).
+func newEnvCaps(t *testing.T, caps imap.CapSet) *env {
+	t.Helper()
 	mem := imapmemserver.New()
 	mem.AddUser(imapmemserver.NewUser("anna@example.org", "geheim"))
 	srv := imapserver.New(&imapserver.Options{
 		NewSession: func(*imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
 			return mem.NewSession(), nil, nil
 		},
-		Caps:         imap.CapSet{imap.CapIMAP4rev1: {}, imap.CapIMAP4rev2: {}},
+		Caps:         caps,
 		InsecureAuth: true,
 		Logger:       nopLogger{},
 	})
