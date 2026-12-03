@@ -1,17 +1,35 @@
+# Editoren
 /.idea/
 /.vscode/
+*.DotSettings.user
+.claude/
+
+# Bauausgabe und Abhängigkeiten
 /bin/
-/data/
+/ferrumnix
+/ferrumcloud
 /web/node_modules/
 /web/dist/*
 !/web/dist/.gitkeep
-*.DotSettings.user
-/ferrumnix
-/ferrumcloud
 __pycache__/
-# Nur lokal, nicht im öffentlichen Repository: Arbeitsnotizen, Doku und Verträge der Schnittstellen.
+
+# Daten einer laufenden Installation: Datenbank, Geheimnisse, Ablage. Nie ins Repository.
+/data/
+secret.key
+*.db
+*.db-wal
+*.db-shm
+.env
+*.env
+
+# Privat im Repository FerrumBuild (../FerrumBuild/FerrumNix), hier nur als Symlinks:
+# Arbeitsnotizen, Verträge der Schnittstellen, alte Geschichte, Hilfsskripte. Symlinks sind für
+# git keine Ordner, deshalb ohne Schrägstrich am Ende.
 /CLAUDE.md
-/doku
 /docs
+/doku
 /scripts/backup-repo.sh
-.claude/
+
+# Eigene Dateien im Arbeitsordner, die nicht ins Repository gehören (Notizen, Messungen,
+# Sicherungen); solche Dinge gehören nach FerrumBuild.
+*.bundle
