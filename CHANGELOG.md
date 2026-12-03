@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.4
 
 - Fix (music): album covers on the Artists page (and every other view) show up right away instead of after a long wait. Covers from a picture in the album folder (cover.jpg, folder.jpg and similar) are now prepared in the background like covers embedded in the music files, in the three sizes the tiles and bars use; before, each one was only made when a tile first asked for it, at most two at a time and with the whole picture read over the network drive, so albums never shown before (such as the newest album of each artist) stayed empty for a long time. Covers embedded in music files are now also prepared in the size used on high resolution screens. When several tiles, the player bar or several requests ask for the same cover at once, it is made only once. Covers no longer wait for the library to be rebuilt every two minutes: a burst of tiles after that time used to rebuild the whole library once per tile.
 - Fix: daily tasks (database copy, emptying the trash, cleaning up thumbnails and the music cache, and the other tasks with long intervals) now also run when the server restarts more often than once a day. Before, each task waited its full interval after every start. Now each task continues from its last successful run (a task that is overdue runs a minute or two after the start, staggered so they do not all start at once).
