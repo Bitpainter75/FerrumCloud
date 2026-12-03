@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 func (m *Module) routes(mux *http.ServeMux) {

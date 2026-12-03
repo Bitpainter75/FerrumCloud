@@ -21,7 +21,7 @@ import (
 // gewöhnliche Markdown-Dateien in der Ablage und unterliegen deren Rechten.
 //
 // Reihenfolge je Ordner in der Datei .order.json, im Format von LeafWiki: "ordered_ids" nennt die
-// leafwiki_id der Kinder (bei Ordnern die von deren index.md). FerrumCloud schreibt zusätzlich
+// leafwiki_id der Kinder (bei Ordnern die von deren index.md). FerrumNix schreibt zusätzlich
 // "ferrumnix_order" mit den Dateinamen, weil Seiten, die hier entstehen, keine leafwiki_id haben.
 // LeafWiki überliest das fremde Feld; beide Programme können also weiter mit denselben Ordnern
 // arbeiten, und die Reihenfolge liegt bei den Dateien (damit auch in jeder Sicherung).
@@ -115,7 +115,7 @@ func readOrder(root *os.Root, dir string) orderFile {
 	return of
 }
 
-// rank gibt die Stelle eines Kindes in der Reihenfolge zurück: zuerst nach Namen (von FerrumCloud
+// rank gibt die Stelle eines Kindes in der Reihenfolge zurück: zuerst nach Namen (von FerrumNix
 // geschrieben), sonst nach leafwiki_id. ok ist false für Kinder, die nicht genannt sind.
 func (of orderFile) rank(name, id string) (int, bool) {
 	if len(of.Names) > 0 {

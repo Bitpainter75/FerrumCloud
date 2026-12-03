@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
 )
 
 // Jobs ist der Ausschnitt des Schedulers, den das Modul braucht.

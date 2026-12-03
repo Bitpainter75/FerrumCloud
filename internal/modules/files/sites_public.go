@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Öffentliche Wege einer veröffentlichten Seite unter /api/p/files/site/<slug>. Gezeigt wird

@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/accounts"
-	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/accounts"
+	"github.com/Bitpainter75/FerrumNix/internal/notify"
 )
 
 func attEnv(t *testing.T, maxMB int) (*env, string) {

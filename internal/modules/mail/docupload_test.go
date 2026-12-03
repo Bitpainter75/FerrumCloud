@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // fakeLibrary gibt Konto 1 das Dokument 5 frei; alles andere gibt es für niemanden.

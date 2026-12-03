@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // handleNotifications liefert die Hinweise des angemeldeten Kontos.

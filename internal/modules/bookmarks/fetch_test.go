@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 func tinyPNG(t *testing.T) []byte {

@@ -1,4 +1,4 @@
-import { swipeVelocity } from './swipe.js' // FerrumCloud
+import { swipeVelocity } from './swipe.js' // FerrumNix
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 const debounce = (f, wait, immediate) => {
@@ -827,7 +827,7 @@ export class Paginator extends HTMLElement {
             x: touch?.screenX, y: touch?.screenY,
             t: e.timeStamp,
             vx: 0, xy: 0,
-            // FerrumCloud: Anfang der Geste, damit beim Loslassen der Gesamtweg zählt
+            // FerrumNix: Anfang der Geste, damit beim Loslassen der Gesamtweg zählt
             sx: touch?.screenX, sy: touch?.screenY,
         }
     }

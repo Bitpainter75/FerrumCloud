@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 func newGroupsDB(t *testing.T) (*Users, *Sessions, *Groups) {

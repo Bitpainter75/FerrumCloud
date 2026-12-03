@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 // fakeMeteo ersetzt Vorhersage und Ortssuche von Open-Meteo (mit TLS, weil nur https zählt).
@@ -243,7 +243,7 @@ func TestWeatherFetchCacheAndRounding(t *testing.T) {
 			t.Fatalf("unexpected parameter %s", k)
 		}
 	}
-	if h.Get("User-Agent") != "FerrumCloud/1.2.3 ( https://github.com/Bitpainter75/FerrumCloud )" || h.Get("Cookie") != "" || h.Get("Authorization") != "" {
+	if h.Get("User-Agent") != "FerrumNix/1.2.3 ( https://github.com/Bitpainter75/FerrumNix )" || h.Get("Cookie") != "" || h.Get("Authorization") != "" {
 		t.Fatalf("headers: %v", h)
 	}
 	// Ein anderes Konto am selben gerundeten Ort teilt den Zwischenspeicher.

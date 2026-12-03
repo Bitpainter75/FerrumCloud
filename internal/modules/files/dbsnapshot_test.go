@@ -12,7 +12,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 func snapshotNames(t *testing.T, dir string) []string {

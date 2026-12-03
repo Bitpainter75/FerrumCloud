@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+	"github.com/Bitpainter75/FerrumNix/internal/notify"
 )
 
 func TestClassifyOCRError(t *testing.T) {

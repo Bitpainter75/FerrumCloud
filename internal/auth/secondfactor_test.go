@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
 )
 
 func testBox(t *testing.T) *secrets.Box {

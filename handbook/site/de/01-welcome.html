@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Willkommen: FerrumCloud Handbuch</title>
-<meta name="description" content="Was FerrumCloud ist, Installation, Ersteinrichtung, Anmeldung mit zweitem Faktor und die Oberfläche im Überblick">
+<title>Willkommen: FerrumNix Handbuch</title>
+<meta name="description" content="Was FerrumNix ist, Installation, Ersteinrichtung, Anmeldung mit zweitem Faktor und die Oberfläche im Überblick">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="stylesheet" href="../assets/docs.css">
@@ -13,12 +13,12 @@
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="Kapitel"><span></span><span></span><span></span></button>
   <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Handbuch</em></a>
-  <div class="links"><a class="appback" href="/" hidden>Zurück zu FerrumCloud</a><a class="repo" href="https://github.com/Bitpainter75/FerrumCloud">Quelltext auf GitHub</a></div>
+  <div class="links"><a class="appback" href="/" hidden>Zurück zu FerrumNix</a><a class="repo" href="https://github.com/Bitpainter75/FerrumNix">Quelltext auf GitHub</a></div>
   <div class="lang"><a class="on" href="../de/01-welcome.html" hreflang="de" lang="de">DE</a><a href="../en/01-welcome.html" hreflang="en" lang="en">EN</a></div>
 </div></nav>
 <div class="layout">
 <aside class="side"><div class="sidein">
-  <a class="appback" href="/" hidden>Zurück zu FerrumCloud</a>
+  <a class="appback" href="/" hidden>Zurück zu FerrumNix</a>
   <p class="kicker">Inhalt</p>
   <ol class="chap"><li><a href="index.html">Startseite</a></li><li><a class="on" href="01-welcome.html"><span class="num">01</span>Willkommen</a></li><li><a href="02-overview.html"><span class="num">02</span>Die Übersicht</a></li><li><a href="03-files.html"><span class="num">03</span>Die Ablage</a></li><li><a href="04-documents.html"><span class="num">04</span>Dokumente</a></li><li><a href="05-mail.html"><span class="num">05</span>Mail</a></li><li><a href="06-contacts-calendar.html"><span class="num">06</span>Kontakte und Kalender</a></li><li><a href="07-wiki.html"><span class="num">07</span>Wiki und Veröffentlichen</a></li><li><a href="08-books.html"><span class="num">08</span>Bücher</a></li><li><a href="09-music.html"><span class="num">09</span>Musik</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Lesezeichen und Beobachten</a></li><li><a href="11-passwords.html"><span class="num">11</span>Passwörter</a></li><li><a href="12-mobile.html"><span class="num">12</span>Unterwegs</a></li><li><a href="13-administration.html"><span class="num">13</span>Verwaltung</a></li><li><a href="14-shortcuts.html"><span class="num">14</span>Tastenkürzel</a></li></ol>
 </div></aside>
@@ -26,10 +26,10 @@
 <article>
 <p class="kicker chapnum">Kapitel 01</p>
 <h1 id="willkommen">Willkommen</h1>
-<p>Irgendwo auf einem NAS im Flur liegt ein Ordner &quot;Scans&quot;, daneben einer &quot;Scans neu&quot;, ein Wiki, das niemand mehr pflegt, ein Export der Lesezeichen von vor Jahren und ein Sicherungsskript, von dem du hoffst, dass es noch läuft. FerrumCloud holt all das wieder zusammen.</p>
-<p>Dieses Kapitel erklärt, was FerrumCloud kann, wie du es installierst und einrichtest und wie die Oberfläche aufgebaut ist. Wenn dir jemand ein Konto angelegt hat und du dich nur zurechtfinden willst, springst du direkt zu <a href="#die-anmeldung">Die Anmeldung</a>.</p>
-<h2 id="was-ferrumcloud-kann">Was FerrumCloud kann</h2>
-<p>FerrumCloud fasst Aufgaben zusammen, für die sonst einzelne Programme laufen müssten:</p>
+<p>Irgendwo auf einem NAS im Flur liegt ein Ordner &quot;Scans&quot;, daneben einer &quot;Scans neu&quot;, ein Wiki, das niemand mehr pflegt, ein Export der Lesezeichen von vor Jahren und ein Sicherungsskript, von dem du hoffst, dass es noch läuft. FerrumNix holt all das wieder zusammen.</p>
+<p>Dieses Kapitel erklärt, was FerrumNix kann, wie du es installierst und einrichtest und wie die Oberfläche aufgebaut ist. Wenn dir jemand ein Konto angelegt hat und du dich nur zurechtfinden willst, springst du direkt zu <a href="#die-anmeldung">Die Anmeldung</a>.</p>
+<h2 id="was-ferrumnix-kann">Was FerrumNix kann</h2>
+<p>FerrumNix fasst Aufgaben zusammen, für die sonst einzelne Programme laufen müssten:</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -80,9 +80,9 @@
 </tbody></table></div>
 <p>Dazu kommen die Dinge, die zwischen diesen Bereichen passieren: eine Anmeldung, eine Suche über alles, Hinweise in der Glocke und auf dem Handy, und Querverbindungen, etwa ein Mail-Anhang, der mit einem Klick in deiner Ablage landet.</p>
 <h2 id="installation">Installation</h2>
-<p>FerrumCloud läuft als ein einzelner Container. Das Abbild liegt öffentlich unter <code>ghcr.io/bitpainter75/ferrumcloud</code>; du brauchst kein Konto, um es zu laden.</p>
+<p>FerrumNix läuft als ein einzelner Container. Das Abbild liegt öffentlich unter <code>ghcr.io/bitpainter75/ferrumnix</code>; du brauchst kein Konto, um es zu laden.</p>
 <h3 id="mit-docker-compose">Mit Docker Compose</h3>
-<p>Im Repository liegt eine fertige Vorlage <code>docker-compose.yml</code>. Lege sie in einen Ordner auf deinem Server und starte FerrumCloud:</p>
+<p>Im Repository liegt eine fertige Vorlage <code>docker-compose.yml</code>. Lege sie in einen Ordner auf deinem Server und starte FerrumNix:</p>
 <pre><code>docker compose pull
 docker compose up -d
 </code></pre>
@@ -97,39 +97,39 @@ docker compose up -d
 </thead>
 <tbody><tr>
 <td><code>PUID</code> und <code>PGID</code></td>
-<td>Benutzer und Gruppe, unter denen FerrumCloud läuft, damit neue Dateien dem richtigen Konto gehören</td>
+<td>Benutzer und Gruppe, unter denen FerrumNix läuft, damit neue Dateien dem richtigen Konto gehören</td>
 </tr>
 <tr>
 <td><code>TZ</code></td>
 <td>Zeitzone, etwa <code>Europe/Berlin</code>; bestimmt Zeiten in Dateinamen und im Kalender</td>
 </tr>
 <tr>
-<td><code>FERRUMCLOUD_SECURE_COOKIES</code></td>
-<td>auf <code>true</code>, sobald FerrumCloud über HTTPS erreichbar ist</td>
+<td><code>FERRUMNIX_SECURE_COOKIES</code></td>
+<td>auf <code>true</code>, sobald FerrumNix über HTTPS erreichbar ist</td>
 </tr>
 <tr>
-<td><code>FERRUMCLOUD_TRUST_PROXY</code></td>
+<td><code>FERRUMNIX_TRUST_PROXY</code></td>
 <td>auf <code>true</code> hinter einem Reverse Proxy</td>
 </tr>
 <tr>
-<td><code>FERRUMCLOUD_PUBLIC_URL</code></td>
-<td>die Adresse, unter der man FerrumCloud von außen erreicht</td>
+<td><code>FERRUMNIX_PUBLIC_URL</code></td>
+<td>die Adresse, unter der man FerrumNix von außen erreicht</td>
 </tr>
 </tbody></table></div>
-<p>Für Benachrichtigungen auf dem Handy, den Abgleich mit dem Handy und die Installation als App brauchst du HTTPS. Am einfachsten setzt du dafür einen Reverse Proxy vor FerrumCloud.</p>
+<p>Für Benachrichtigungen auf dem Handy, den Abgleich mit dem Handy und die Installation als App brauchst du HTTPS. Am einfachsten setzt du dafür einen Reverse Proxy vor FerrumNix.</p>
 <h3 id="auf-einem-synology">Auf einem Synology</h3>
-<p>Die Vorlage <code>docker-compose.synology.yml</code> ist für den Container Manager gedacht: Daten unter <code>/volume1/docker/ferrumcloud/data</code>, deine Freigaben eingehängt, damit du sie in FerrumCloud als Bereiche hinzufügen kannst, und HTTPS über den Reverse Proxy des DSM.</p>
+<p>Die Vorlage <code>docker-compose.synology.yml</code> ist für den Container Manager gedacht: Daten unter <code>/volume1/docker/ferrumnix/data</code>, deine Freigaben eingehängt, damit du sie in FerrumNix als Bereiche hinzufügen kannst, und HTTPS über den Reverse Proxy des DSM.</p>
 <p>Setze <code>PUID</code> und <code>PGID</code> auf das Konto, dem deine Freigaben gehören. Welche Nummern das sind, zeigt dir <code>id &lt;konto&gt;</code> auf dem NAS.</p>
 <p>Trage unter <code>dns</code> die LAN-Adresse deines Routers oder DNS-Servers ein. Läuft der DNS-Server auf dem NAS selbst, erreicht der Container ihn sonst nicht: Sicherungen auf eine Storage Box, Postfächer und Beobachtungen scheitern dann mit einem Verbindungsfehler.</p>
 <blockquote>
-<p><strong>Tipp:</strong> Solange du FerrumCloud ausprobierst, binde Ordner deines NAS ein, statt deine einzige Kopie hineinzuschieben, und lass deine gewohnte Sicherung noch eine Weile laufen.</p>
+<p><strong>Tipp:</strong> Solange du FerrumNix ausprobierst, binde Ordner deines NAS ein, statt deine einzige Kopie hineinzuschieben, und lass deine gewohnte Sicherung noch eine Weile laufen.</p>
 </blockquote>
 <h3 id="updates">Updates</h3>
-<p>Ein Update ist dasselbe wie die Installation: <code>docker compose pull</code> und <code>docker compose up -d</code>. Braucht eine neue Fassung Änderungen an der Datenbank, legt FerrumCloud vorher eine vollständige Kopie unter <code>data/backup/pre-update/</code> an. Gelingt diese Kopie nicht, startet es gar nicht erst. Die letzten fünf Kopien bleiben liegen.</p>
+<p>Ein Update ist dasselbe wie die Installation: <code>docker compose pull</code> und <code>docker compose up -d</code>. Braucht eine neue Fassung Änderungen an der Datenbank, legt FerrumNix vorher eine vollständige Kopie unter <code>data/backup/pre-update/</code> an. Gelingt diese Kopie nicht, startet es gar nicht erst. Die letzten fünf Kopien bleiben liegen.</p>
 <h2 id="die-ersteinrichtung">Die Ersteinrichtung</h2>
 <img loading="lazy" decoding="async" width="1000" height="700" src="images/setup.png" alt="Die Ersteinrichtung: das Administratorkonto anlegen">
 
-<p>Beim allerersten Aufruf begrüßt dich <strong>Willkommen bei FerrumCloud</strong>. Hier legst du das Administratorkonto an: Benutzername, Kennwort und <strong>Kennwort wiederholen</strong>, dann <strong>Konto anlegen</strong>. Das Kennwort muss mindestens 8 Zeichen lang sein; ein Administrator kann die Grenze später höher setzen.</p>
+<p>Beim allerersten Aufruf begrüßt dich <strong>Willkommen bei FerrumNix</strong>. Hier legst du das Administratorkonto an: Benutzername, Kennwort und <strong>Kennwort wiederholen</strong>, dann <strong>Konto anlegen</strong>. Das Kennwort muss mindestens 8 Zeichen lang sein; ein Administrator kann die Grenze später höher setzen.</p>
 <p>Gleich nach der ersten Anmeldung richtest du den zweiten Faktor ein. Für Administratoren ist er Pflicht, ohne ihn geht es nicht weiter.</p>
 <h3 id="zweiten-faktor-einrichten">Zweiten Faktor einrichten</h3>
 <p>Der Dialog <strong>Zweiten Faktor einrichten</strong> zeigt einen QR-Code. Scanne ihn mit einer Authenticator-App auf deinem Handy, oder tippe den <strong>Geheimen Schlüssel</strong> darunter ab. Auf dem Handy selbst öffnet <strong>In der Authenticator-App öffnen</strong> die App direkt. Danach gibst du den sechsstelligen Code ein, den die App zeigt, und klickst auf <strong>Bestätigen</strong>.</p>
@@ -137,19 +137,19 @@ docker compose up -d
 <h2 id="die-anmeldung">Die Anmeldung</h2>
 <img loading="lazy" decoding="async" width="1000" height="700" src="images/login.png" alt="Die Anmeldeseite">
 
-<p>Zum <strong>Anmelden</strong> gibst du Benutzername und Kennwort ein. Hast du einen zweiten Faktor, fragt FerrumCloud danach den <strong>Code aus der Authenticator-App</strong> ab.</p>
+<p>Zum <strong>Anmelden</strong> gibst du Benutzername und Kennwort ein. Hast du einen zweiten Faktor, fragt FerrumNix danach den <strong>Code aus der Authenticator-App</strong> ab.</p>
 <p>Ist dein Handy nicht zur Hand, klickst du auf <strong>Telefon nicht zur Hand? Wiederherstellungscode verwenden</strong> und gibst einen deiner Wiederherstellungscodes ein. Bindestriche, Leerzeichen und Groß- oder Kleinschreibung spielen dabei keine Rolle. Nach so einer Anmeldung bekommst du einen Hinweis in der Glocke, damit es auffällt, falls es nicht du warst.</p>
 <p>Wie viele Codes noch offen sind, siehst du im Bereich <strong>Konto</strong> auf der Seite <strong>Wiederherstellungscodes</strong> (Kontomenü oben rechts). Dort erzeugst du mit <strong>Neue Codes erzeugen</strong> einen frischen Satz; alle bisherigen werden damit ungültig. Werden die Codes knapp, erinnert dich ein Hinweis oben auf jeder Seite daran.</p>
 <p>Unter dem Knopf <strong>Anmelden</strong> führt der Link <strong>Hilfe</strong> zu diesem Handbuch, auch ohne Anmeldung.</p>
 <blockquote>
-<p><strong>Tipp:</strong> Nach zehn falschen Versuchen sperrt FerrumCloud die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der <a href="13-administration.html#notfallzugang">Notfallzugang</a> auf dem Server.</p>
+<p><strong>Tipp:</strong> Nach zehn falschen Versuchen sperrt FerrumNix die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der <a href="13-administration.html#notfallzugang">Notfallzugang</a> auf dem Server.</p>
 </blockquote>
 <h2 id="die-oberfläche-im-überblick">Die Oberfläche im Überblick</h2>
-<p>FerrumCloud ist auf jeder Seite gleich aufgebaut. Wenn du dich einmal zurechtgefunden hast, findest du dich überall zurecht.</p>
+<p>FerrumNix ist auf jeder Seite gleich aufgebaut. Wenn du dich einmal zurechtgefunden hast, findest du dich überall zurecht.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/files.png" alt="Die Ablage mit Symbolleiste, Bereichsleiste, Inhalt und Statusleiste">
 
 <h3 id="die-symbolleiste">Die Symbolleiste</h3>
-<p>Ganz links steht eine schmale Leiste mit einem Symbol je Abschnitt: <strong>Übersicht</strong>, <strong>Meine Dateien</strong>, <strong>Dokumente</strong>, <strong>Mail</strong>, <strong>Kalender</strong>, <strong>Kontakte</strong>, <strong>Wikis</strong>, <strong>Bücher</strong>, <strong>Musik</strong>, <strong>Lesezeichen</strong> und <strong>Beobachten</strong>. Der aktive Abschnitt ist farbig hinterlegt. Kleine Zahlen an <strong>Dokumente</strong>, <strong>Mail</strong> und <strong>Beobachten</strong> zeigen dir, was seit deinem letzten Besuch dort neu ist: Dokumente, die in deinen Eingängen angekommen sind, neue ungelesene Mails im Posteingang und neue Releases oder Änderungen. Öffnest du den Abschnitt, verschwindet die Zahl. Was noch offen ist, siehst du im Abschnitt selbst: die Eingänge mit ihrer Zahl, ungelesene Mails fett, ungesehene Beobachtungen hervorgehoben. FerrumCloud merkt sich den letzten Besuch je Konto, er gilt also auf jedem Gerät. Hinter <strong>Wikis</strong> steckt eine Liste aller Wikis, die du lesen darfst.</p>
+<p>Ganz links steht eine schmale Leiste mit einem Symbol je Abschnitt: <strong>Übersicht</strong>, <strong>Meine Dateien</strong>, <strong>Dokumente</strong>, <strong>Mail</strong>, <strong>Kalender</strong>, <strong>Kontakte</strong>, <strong>Wikis</strong>, <strong>Bücher</strong>, <strong>Musik</strong>, <strong>Lesezeichen</strong> und <strong>Beobachten</strong>. Der aktive Abschnitt ist farbig hinterlegt. Kleine Zahlen an <strong>Dokumente</strong>, <strong>Mail</strong> und <strong>Beobachten</strong> zeigen dir, was seit deinem letzten Besuch dort neu ist: Dokumente, die in deinen Eingängen angekommen sind, neue ungelesene Mails im Posteingang und neue Releases oder Änderungen. Öffnest du den Abschnitt, verschwindet die Zahl. Was noch offen ist, siehst du im Abschnitt selbst: die Eingänge mit ihrer Zahl, ungelesene Mails fett, ungesehene Beobachtungen hervorgehoben. FerrumNix merkt sich den letzten Besuch je Konto, er gilt also auf jedem Gerät. Hinter <strong>Wikis</strong> steckt eine Liste aller Wikis, die du lesen darfst.</p>
 <p>Administratoren finden als letzten Eintrag <strong>Einstellungen</strong>. Dahinter liegen die Einstellungen der Installation, die Konten, die Bereiche, das System und das Backup.</p>
 <h3 id="die-bereichsleiste">Die Bereichsleiste</h3>
 <p>Rechts daneben steht die Leiste des aktuellen Abschnitts. Ganz oben ist das eine Suchfeld der App. Es sucht immer dort, wo du gerade bist: in Mail heißt es &quot;In Mail suchen&quot;, in der Musik sucht es in der Musik. Auf Seiten ohne eigene Liste sucht es in der Ablage. Darunter folgen Ordner, Filter oder Listen des Abschnitts.</p>
@@ -163,13 +163,13 @@ docker compose up -d
 <li><strong>Wiederherstellungscodes</strong> (nur mit zweitem Faktor)</li>
 <li><strong>Geräte und App-Kennwörter</strong>: für Handy, Thunderbird und Floccus</li>
 <li><strong>Hilfe</strong>: dieses Handbuch, siehe <a href="#die-hilfe">Die Hilfe</a></li>
-<li><strong>Über FerrumCloud</strong>: Version, Lizenz und alle verwendeten Projekte</li>
+<li><strong>Über FerrumNix</strong>: Version, Lizenz und alle verwendeten Projekte</li>
 <li><strong>Sprache</strong>: Deutsch, Englisch oder <strong>Wie der Browser</strong></li>
 <li><strong>Abmelden</strong></li>
 </ul>
 <p>Sprache und Erscheinungsbild gehören zu deinem Konto und gelten auf jedem Gerät, an dem du dich anmeldest.</p>
 <h3 id="der-bereich-konto">Der Bereich Konto</h3>
-<p>Erscheinungsbild, Kennwort ändern, Benachrichtigungen, Offline verfügbar, Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumCloud sind eigene Seiten im Bereich <strong>Konto</strong>. Ein Klick im Kontomenü öffnet die passende Seite; links in der Leiste stehen alle Seiten des Kontos, die offene ist hervorgehoben. Jede Seite hat eine eigene Adresse, die Zurück-Taste des Browsers und des Handys führt wieder dorthin, wo du vorher warst. Auf dem Handy erreichst du den Bereich auch über <strong>Mehr</strong> und <strong>Konto</strong>.</p>
+<p>Erscheinungsbild, Kennwort ändern, Benachrichtigungen, Offline verfügbar, Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumNix sind eigene Seiten im Bereich <strong>Konto</strong>. Ein Klick im Kontomenü öffnet die passende Seite; links in der Leiste stehen alle Seiten des Kontos, die offene ist hervorgehoben. Jede Seite hat eine eigene Adresse, die Zurück-Taste des Browsers und des Handys führt wieder dorthin, wo du vorher warst. Auf dem Handy erreichst du den Bereich auch über <strong>Mehr</strong> und <strong>Konto</strong>.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/account.png" alt="Der Bereich Konto mit der Seite Erscheinungsbild">
 
 <h4 id="kennwort-ändern">Kennwort ändern</h4>
@@ -187,15 +187,15 @@ docker compose up -d
 <p>Die Kopfleiste ist auf dem Handy aufgeräumt: Menü, Name des Abschnitts, Glocke und Konto. Filter, Sortierung und Aktionen stehen in einer eigenen Reihe darunter, die du seitlich wischen kannst. Mehr dazu im Kapitel <a href="12-mobile.html">Unterwegs</a>.</p>
 <h3 id="kontextmenüs-und-auswahl">Kontextmenüs und Auswahl</h3>
 <p>Fast überall gilt: ein Klick wählt aus, ein Doppelklick öffnet. Mit <kbd>Strg</kbd> ergänzt du die Auswahl, mit <kbd>Umschalt</kbd> wählst du einen ganzen Bereich. Ein Rechtsklick öffnet das Kontextmenü. Auf dem Handy öffnet ein Tipp, und ein langes Drücken bringt das Kontextmenü.</p>
-<p>Rückfragen erscheinen als Dialog in FerrumCloud selbst. Mit <kbd>Esc</kbd> schließt du den obersten Dialog; liegen mehrere übereinander, bleibt der darunter offen.</p>
+<p>Rückfragen erscheinen als Dialog in FerrumNix selbst. Mit <kbd>Esc</kbd> schließt du den obersten Dialog; liegen mehrere übereinander, bleibt der darunter offen.</p>
 <h3 id="die-hilfe">Die Hilfe</h3>
-<p>Dieses Handbuch steckt auch in FerrumCloud selbst. <strong>Hilfe</strong> im Kontomenü öffnet es in einem neuen Tab, und zwar gleich beim Kapitel zur Seite, auf der du gerade bist: aus der Ablage das Kapitel <a href="03-files.html">Die Ablage</a>, aus Mail das Kapitel <a href="05-mail.html">Mail</a> und so weiter. Am Rechner geht das am schnellsten mit <kbd>F1</kbd>, auf dem Handy über <strong>Mehr</strong> und <strong>Hilfe</strong>.</p>
-<p>Das Handbuch erscheint in der Sprache, die du für FerrumCloud gewählt hast. Oben im Handbuch führt <strong>Zurück zu FerrumCloud</strong> wieder in die App.</p>
+<p>Dieses Handbuch steckt auch in FerrumNix selbst. <strong>Hilfe</strong> im Kontomenü öffnet es in einem neuen Tab, und zwar gleich beim Kapitel zur Seite, auf der du gerade bist: aus der Ablage das Kapitel <a href="03-files.html">Die Ablage</a>, aus Mail das Kapitel <a href="05-mail.html">Mail</a> und so weiter. Am Rechner geht das am schnellsten mit <kbd>F1</kbd>, auf dem Handy über <strong>Mehr</strong> und <strong>Hilfe</strong>.</p>
+<p>Das Handbuch erscheint in der Sprache, die du für FerrumNix gewählt hast. Oben im Handbuch führt <strong>Zurück zu FerrumNix</strong> wieder in die App.</p>
 </article>
 <div class="pager"><a class="pn prev" href="index.html"><span>Zurück</span><b>Startseite</b></a><a class="pn next" href="02-overview.html"><span>Weiter</span><b>Die Übersicht</b></a></div>
-<footer><span>FerrumCloud ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
+<footer><span>FerrumNix ist freie Software unter AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumNix">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#was-ferrumcloud-kann">Was FerrumCloud kann</a></li><li><a href="#installation">Installation</a></li><li class="sub"><a href="#mit-docker-compose">Mit Docker Compose</a></li><li class="sub"><a href="#auf-einem-synology">Auf einem Synology</a></li><li class="sub"><a href="#updates">Updates</a></li><li><a href="#die-ersteinrichtung">Die Ersteinrichtung</a></li><li class="sub"><a href="#zweiten-faktor-einrichten">Zweiten Faktor einrichten</a></li><li><a href="#die-anmeldung">Die Anmeldung</a></li><li><a href="#die-oberfläche-im-überblick">Die Oberfläche im Überblick</a></li><li class="sub"><a href="#die-symbolleiste">Die Symbolleiste</a></li><li class="sub"><a href="#die-bereichsleiste">Die Bereichsleiste</a></li><li class="sub"><a href="#kopfleiste-und-leiste-über-dem-inhalt">Kopfleiste und Leiste über dem Inhalt</a></li><li class="sub"><a href="#der-bereich-konto">Der Bereich Konto</a></li><li class="sub"><a href="#die-statusleiste">Die Statusleiste</a></li><li class="sub"><a href="#auf-dem-handy">Auf dem Handy</a></li><li class="sub"><a href="#kontextmenüs-und-auswahl">Kontextmenüs und Auswahl</a></li><li class="sub"><a href="#die-hilfe">Die Hilfe</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">Auf dieser Seite</p><ul><li><a href="#was-ferrumnix-kann">Was FerrumNix kann</a></li><li><a href="#installation">Installation</a></li><li class="sub"><a href="#mit-docker-compose">Mit Docker Compose</a></li><li class="sub"><a href="#auf-einem-synology">Auf einem Synology</a></li><li class="sub"><a href="#updates">Updates</a></li><li><a href="#die-ersteinrichtung">Die Ersteinrichtung</a></li><li class="sub"><a href="#zweiten-faktor-einrichten">Zweiten Faktor einrichten</a></li><li><a href="#die-anmeldung">Die Anmeldung</a></li><li><a href="#die-oberfläche-im-überblick">Die Oberfläche im Überblick</a></li><li class="sub"><a href="#die-symbolleiste">Die Symbolleiste</a></li><li class="sub"><a href="#die-bereichsleiste">Die Bereichsleiste</a></li><li class="sub"><a href="#kopfleiste-und-leiste-über-dem-inhalt">Kopfleiste und Leiste über dem Inhalt</a></li><li class="sub"><a href="#der-bereich-konto">Der Bereich Konto</a></li><li class="sub"><a href="#die-statusleiste">Die Statusleiste</a></li><li class="sub"><a href="#auf-dem-handy">Auf dem Handy</a></li><li class="sub"><a href="#kontextmenüs-und-auswahl">Kontextmenüs und Auswahl</a></li><li class="sub"><a href="#die-hilfe">Die Hilfe</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script src="../assets/docs.js"></script>

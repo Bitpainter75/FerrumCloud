@@ -7,7 +7,7 @@ import (
 )
 
 // Vorausladen der Archivlisten (Patrick, 2026-12-03): etwa eine Minute nach dem Start und nach
-// jedem Aufruf, der eine Liste ungültig gemacht hat, holt FerrumCloud fehlende oder zu alte
+// jedem Aufruf, der eine Liste ungültig gemacht hat, holt FerrumNix fehlende oder zu alte
 // Listen, damit die Seite Archive sofort steht. Nur ein Repository zur Zeit (Storage Boxen
 // erlauben wenige SSH-Verbindungen zugleich), mit Pause dazwischen; Repositorys mit laufendem
 // Aufruf werden übersprungen. Will ein Lauf das Repository, bricht das Vorausladen ab und gibt

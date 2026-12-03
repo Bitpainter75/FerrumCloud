@@ -11,7 +11,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // startWatcher startet den Wächter mit kurzen Zeiten und wartet, bis der Bereich angemeldet ist.

@@ -1,4 +1,4 @@
-// Package backup ist der Abschnitt "Backup" von FerrumCloud: Sicherungen mit BorgBackup auf eine
+// Package backup ist der Abschnitt "Backup" von FerrumNix: Sicherungen mit BorgBackup auf eine
 // Hetzner Storage Box, andere SSH-Server oder ein lokales Ziel, mit Zeitplan, Ausdünnen und
 // Wiederherstellen in die Ablage. Übernimmt den Ablauf des Skripts
 // borg-hetzner (Sperre je Repository, hängende Sperren aufräumen, Wiederholung von borg create,
@@ -19,10 +19,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
 )
 
 // Notifier ist der Ausschnitt der Hinweise (internal/notify), den das Modul braucht.
@@ -109,7 +109,7 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 		borgPath = p
 	}
 	// Absolut, weil Borg die Pfade der Quellen so ins Archiv schreibt und die Ausschlüsse beim
-	// Sichern von FerrumCloud selbst genau diese Pfade treffen müssen.
+	// Sichern von FerrumNix selbst genau diese Pfade treffen müssen.
 	if abs, err := filepath.Abs(dataDir); err == nil {
 		dataDir = abs
 	}
@@ -281,7 +281,7 @@ func (m *Module) tempKnownHosts() (string, func(), error) {
 // --- Sperren ---
 
 // lockRepo wartet, bis das Repository frei ist. Nie zwei Borg-Aufrufe auf dasselbe
-// Repository gleichzeitig aus FerrumCloud.
+// Repository gleichzeitig aus FerrumNix.
 // Ein Vorausladen der Archivliste auf diesem Repository bricht ab und gibt die Sperre frei.
 func (m *Module) lockRepo(ctx context.Context, url string) (func(), error) {
 	ch := m.repoChan(url)

@@ -5,7 +5,7 @@ description: Musikordner, Alben, Interpreten, der Player, Bewertungen, Wiedergab
 
 # Musik
 
-Deine Musikordner werden in FerrumCloud zu einer Bibliothek mit Alben, Interpreten und Titeln, und ein Player spielt weiter, während du durch die App wanderst. Es gibt keine Bibliothek zu pflegen: jeder Ordner mit Musik ist ein Album, die Angaben kommen aus den Tags der Dateien und das Cover aus der Datei oder einem Bild im Ordner.
+Deine Musikordner werden in FerrumNix zu einer Bibliothek mit Alben, Interpreten und Titeln, und ein Player spielt weiter, während du durch die App wanderst. Es gibt keine Bibliothek zu pflegen: jeder Ordner mit Musik ist ein Album, die Angaben kommen aus den Tags der Dateien und das Cover aus der Datei oder einem Bild im Ordner.
 
 Abgespielt wird immer im Browser auf deinem Gerät. Der Server liefert nur die Dateien.
 
@@ -60,11 +60,11 @@ Mit <kbd>Strg</kbd> und Klick wählst du mehrere Titel, mit <kbd>Umschalt</kbd> 
 
 ![Kontextmenü an zwei gewählten Titeln](images/music-menu.png)
 
-Alben mit mehreren CDs erkennt FerrumCloud an Unterordnern wie "CD1", "CD 2" oder "Disc 3": sie gehören zum Album darüber, und die Titelliste zeigt Zwischenüberschriften je CD.
+Alben mit mehreren CDs erkennt FerrumNix an Unterordnern wie "CD1", "CD 2" oder "Disc 3": sie gehören zum Album darüber, und die Titelliste zeigt Zwischenüberschriften je CD.
 
 ## Der Player
 
-Sobald Musik läuft, steht unten auf jeder Seite die Player-Leiste. Sie spielt weiter, während du in FerrumCloud zu Dateien, Mail oder Kalender wechselst. Medientasten deiner Tastatur, der Sperrbildschirm des Handys und die Bedienung im Betriebssystem funktionieren ebenfalls.
+Sobald Musik läuft, steht unten auf jeder Seite die Player-Leiste. Sie spielt weiter, während du in FerrumNix zu Dateien, Mail oder Kalender wechselst. Medientasten deiner Tastatur, der Sperrbildschirm des Handys und die Bedienung im Betriebssystem funktionieren ebenfalls.
 
 ![Der Player in der Volldarstellung mit Warteschlange](images/music-player.png)
 
@@ -82,7 +82,7 @@ In der **Warteschlange** ziehst du Titel an einen anderen Platz, entfernst sie o
 
 Titel gehen lückenlos ineinander über. Bricht ein Titel mittendrin ab, etwa weil das WLAN kurz weg war, lädt der Player ihn an derselben Stelle neu, statt zum nächsten zu springen.
 
-Deine Warteschlange und die Stelle im Titel merkt sich FerrumCloud für dein Konto. Beim nächsten Besuch, auch auf einem anderen Gerät, bietet die Leiste **Weiterhören** an; von selbst losspielen tut sie nie. Auf der Musik-Seite ist die Leiste immer da. Auf den übrigen Seiten erscheint sie, sobald Musik läuft, und verschwindet wieder, wenn 15 Minuten lang nichts mehr lief; ein nur gemerkter Stand füllt sie dort also nicht.
+Deine Warteschlange und die Stelle im Titel merkt sich FerrumNix für dein Konto. Beim nächsten Besuch, auch auf einem anderen Gerät, bietet die Leiste **Weiterhören** an; von selbst losspielen tut sie nie. Auf der Musik-Seite ist die Leiste immer da. Auf den übrigen Seiten erscheint sie, sobald Musik läuft, und verschwindet wieder, wenn 15 Minuten lang nichts mehr lief; ein nur gemerkter Stand füllt sie dort also nicht.
 
 ### Formate
 
@@ -92,7 +92,7 @@ Was dein Browser selbst abspielen kann, etwa MP3, FLAC, Ogg, Opus und AAC, bekom
 
 Titel und Alben kannst du mit einem bis fünf Sternen bewerten und mit einem Herz als Favorit markieren, in Titellisten, im Kopf eines Albums, in der Player-Leiste und in der Volldarstellung. In der Volldarstellung bewertest du den laufenden Titel auch mit den Tasten <kbd>1</kbd> bis <kbd>5</kbd>; <kbd>0</kbd> nimmt die Bewertung weg.
 
-FerrumCloud zählt außerdem, wie oft du einen Titel gehört hast. Als gehört zählt ein Titel, wenn du mindestens die Hälfte oder vier Minuten davon gehört hast; Vorspulen zählt nicht. Daraus entstehen **Meist gespielt** und **Zuletzt gespielt**. Bewertungen und Zähler sind privat.
+FerrumNix zählt außerdem, wie oft du einen Titel gehört hast. Als gehört zählt ein Titel, wenn du mindestens die Hälfte oder vier Minuten davon gehört hast; Vorspulen zählt nicht. Daraus entstehen **Meist gespielt** und **Zuletzt gespielt**. Bewertungen und Zähler sind privat.
 
 ## Wiedergabelisten
 
@@ -121,7 +121,7 @@ Links steht **Cover für das Taggen** mit dem Bild des ersten Titels, darunter A
 
 - **Cover wählen ...** nimmt ein Bild von deinem Rechner.
 - Ziehe ein Bild auf die Spalte: vom Rechner, aus der Ablage oder aus einem anderen Browser-Tab (dieses Bild holt der Server, nur von öffentlichen Adressen und nur echte Bilder). Beim Ziehen lädt die Spalte mit **Bild hier ablegen** dazu ein.
-- **Cover online suchen ...** sucht bei MusicBrainz nach Album Artist (sonst Artist) und Album aus dem Formular. Passen mehrere Alben, fragt FerrumCloud **Welches Album ist es?**.
+- **Cover online suchen ...** sucht bei MusicBrainz nach Album Artist (sonst Artist) und Album aus dem Formular. Passen mehrere Alben, fragt FerrumNix **Welches Album ist es?**.
 - Ein Rechtsklick auf das Bild bietet **Cover wählen ...**, **Cover online suchen ...** und **Cover speichern unter ...**.
 
 Ein neues Cover schreibt erst **Änderungen übernehmen**: auf die eingestellte Kantenlänge gebracht (Vorgabe 800 Punkte, nie vergrößert) und als JPEG; es ersetzt alle Bilder der Datei.
@@ -160,7 +160,7 @@ Platzhalter für Dateinamen sind `%artist%`, `%albumartist%`, `%album%`, `%title
 
 ![Die Seite Audio konvertieren](images/music-convert.png)
 
-**Konvertierung starten** wandelt die Titel nacheinander um, sortiert nach Disc und Nummer; die Statuszeile unten zeigt, woran gerade gearbeitet wird, und **Abbrechen** hält an. Die Namen kommen aus dem Muster **Dateiname beim Konvertieren**. Tags wandern mit, das Cover nicht. Gibt es Zieldateien schon, fragt FerrumCloud einmal **Vorhandene Dateien überschreiben?**; **Alle überschreiben** ersetzt sie in der Datei selbst, sonst entsteht nichts. Dasselbe Format im Ordner einer Quelle geht nicht. Der erste Fehler beendet den Lauf. Was fertig ist, kommt gleich in die Warteschlange.
+**Konvertierung starten** wandelt die Titel nacheinander um, sortiert nach Disc und Nummer; die Statuszeile unten zeigt, woran gerade gearbeitet wird, und **Abbrechen** hält an. Die Namen kommen aus dem Muster **Dateiname beim Konvertieren**. Tags wandern mit, das Cover nicht. Gibt es Zieldateien schon, fragt FerrumNix einmal **Vorhandene Dateien überschreiben?**; **Alle überschreiben** ersetzt sie in der Datei selbst, sonst entsteht nichts. Dasselbe Format im Ordner einer Quelle geht nicht. Der erste Fehler beendet den Lauf. Was fertig ist, kommt gleich in die Warteschlange.
 
 Anders als in FerrumKix läuft eine Konvertierung auf dem Server weiter, wenn du die Seite verlässt. Die Glocke meldet das Ende, und unter **Werkzeuge** und **Konvertierungen** findest du alle Läufe der letzten 24 Stunden; ein Klick öffnet einen wieder im Konverter.
 
@@ -172,8 +172,8 @@ Danach erscheint der Server als eigener Eintrag. Du durchsuchst seine Alben, fil
 
 ### Wiedergabe auf einem Lyrion-Gerät
 
-Unter **Wiedergabe auf** wählst du statt **Dieser Browser** ein Gerät des Lyrion-Servers. Der Player in FerrumCloud wird dann zur Fernbedienung: Abspielen, Pause, Titelwahl, Lautstärke, Zufall und Wiederholen steuern das Gerät, und ein Album des Servers startet direkt dort.
+Unter **Wiedergabe auf** wählst du statt **Dieser Browser** ein Gerät des Lyrion-Servers. Der Player in FerrumNix wird dann zur Fernbedienung: Abspielen, Pause, Titelwahl, Lautstärke, Zufall und Wiederholen steuern das Gerät, und ein Album des Servers startet direkt dort.
 
 ### Favoriten spiegeln
 
-**Favoriten spiegeln** kopiert alle Titel deiner Favoriten-Alben in einen Ordner der Ablage, etwa für das Handy oder unterwegs. Vorher zeigt FerrumCloud, was zu laden ist und was aus einer früheren Spiegelung weg kann, weil es kein Favorit mehr ist. Entfernt werden nur Dateien, die eine frühere Spiegelung selbst angelegt hat; andere Dateien im Ordner bleiben immer.
+**Favoriten spiegeln** kopiert alle Titel deiner Favoriten-Alben in einen Ordner der Ablage, etwa für das Handy oder unterwegs. Vorher zeigt FerrumNix, was zu laden ist und was aus einer früheren Spiegelung weg kann, weil es kein Favorit mehr ist. Entfernt werden nur Dateien, die eine frühere Spiegelung selbst angelegt hat; andere Dateien im Ordner bleiben immer.

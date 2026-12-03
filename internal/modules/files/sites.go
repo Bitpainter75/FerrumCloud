@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Veröffentlichte Seiten: ein Ordner mit Markdown-Dateien (in der Oberfläche immer ein Wiki) wird

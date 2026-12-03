@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Bereiche je Konto (auth.Sections) werden hier vor den Modulen durchgesetzt: jeder Weg unter

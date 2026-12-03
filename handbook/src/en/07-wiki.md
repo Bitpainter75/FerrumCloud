@@ -18,7 +18,7 @@ The wiki then appears on the rail under **Wikis** for everyone who can read the 
 
 The pages stay ordinary `.md` files with the permissions of their folder. What you change in your files you see in the wiki and the other way round. **Remove wiki mark** turns the wiki back into a plain folder; the pages stay where they are.
 
-> **Tip:** Wikis created with LeafWiki can simply be added: FerrumCloud reads its file format, order and attachments without rewriting any files.
+> **Tip:** Wikis created with LeafWiki can simply be added: FerrumNix reads its file format, order and attachments without rewriting any files.
 
 ## How the wiki view is laid out
 
@@ -42,7 +42,7 @@ To edit, press <kbd>E</kbd> or click **Edit**. The page turns into the editor ri
 
 ![A wiki page in the editor with preview](images/wiki-edit.png)
 
-As soon as you type `[` for a link, the editor suggests matching pages of the wiki. If you later rename or move a page, FerrumCloud updates the links in every page that points to it.
+As soon as you type `[` for a link, the editor suggests matching pages of the wiki. If you later rename or move a page, FerrumNix updates the links in every page that points to it.
 
 Every saved state stays in the **Version history**, see [Editing and versions](03-files.html#editing-and-versions).
 
@@ -76,11 +76,11 @@ A few clicks turn a wiki into a website of its own, for a travel diary, a how-to
 | **Who may read it** | **Public**, **With password** or **Accounts only** |
 | **Custom CSS** | Expandable: your own styles for the website, see below |
 
-**Public** means anyone who knows the address. **With password** asks for a password but no account. **Accounts only** lets in only people signed in to FerrumCloud who may also read the folder there.
+**Public** means anyone who knows the address. **With password** asks for a password but no account. **Accounts only** lets in only people signed in to FerrumNix who may also read the folder there.
 
 ![A published wiki in the reading layout](images/site.png)
 
-The published website looks like the reading view of the wiki: page tree on the left in the same order, page in the middle, table of contents on the right, plus a search and **Previous** and **Next** at the end of every page. It reads well on a phone too. Anyone who is signed in and may write also sees **Edit** there, which takes them straight to the same page in FerrumCloud.
+The published website looks like the reading view of the wiki: page tree on the left in the same order, page in the middle, table of contents on the right, plus a search and **Previous** and **Next** at the end of every page. It reads well on a phone too. Anyone who is signed in and may write also sees **Edit** there, which takes them straight to the same page in FerrumNix.
 
 Published wikis carry a small globe in the list of wikis. The **More** menu then offers **Open published site**, **Copy public link**, **Edit publication** and **Take offline**. Only the person who published it can change or end the publication.
 
@@ -117,4 +117,4 @@ Start every selector with `html.site` so your styles win over the built-in ones.
 | `.site-content` | Middle column, containing `.site-crumbs` (breadcrumbs), `.site-article` or `.md-content` (the page text) and `.site-pager` (Previous and Next) |
 | `.site-toc` | Table of contents on the right |
 
-Because strangers read the website, the CSS may not load anything from elsewhere or run anything. FerrumCloud rejects it on saving, with a note, if it contains `@import`, `@font-face`, `image-set()`, the character `<` or a `url()` with an address. `url()` is allowed only with embedded images (`data:image/png`, `jpeg`, `gif` or `webp`, no SVG). Fonts installed on the reader's device are chosen with `font-family`. At most 64 KB.
+Because strangers read the website, the CSS may not load anything from elsewhere or run anything. FerrumNix rejects it on saving, with a note, if it contains `@import`, `@font-face`, `image-set()`, the character `<` or a `url()` with an address. `url()` is allowed only with embedded images (`data:image/png`, `jpeg`, `gif` or `webp`, no SVG). Fonts installed on the reader's device are chosen with `font-family`. At most 64 KB.

@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
 )
 
 // Postfächer für den Mailabruf. Jedes Konto richtet seine eigenen ein; die Mails landen im

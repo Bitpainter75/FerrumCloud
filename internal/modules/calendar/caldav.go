@@ -12,13 +12,13 @@ import (
 	"github.com/emersion/go-webdav"
 	"github.com/emersion/go-webdav/caldav"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/dav"
+	"github.com/Bitpainter75/FerrumNix/internal/dav"
 )
 
 // CalDAV ist das Backend für internal/dav. Pfade: /dav/calendars/<benutzer>/<id>/ für einen
 // Kalender, darunter <name> (meist <uid>.ics) für ein Objekt; dazu birthdays/ als nur lesbarer
 // Geburtstagskalender. Geteilte Kalender erscheinen unter dem eigenen Benutzernamen. Neue
-// Kalender legt man in FerrumCloud an, nicht per MKCALENDAR: die Nummern vergibt FerrumCloud.
+// Kalender legt man in FerrumNix an, nicht per MKCALENDAR: die Nummern vergibt FerrumNix.
 type CalDAV struct {
 	m *Module
 }
@@ -201,9 +201,9 @@ func (b *CalDAV) GetCalendar(ctx context.Context, p string) (*caldav.Calendar, e
 	return &c, nil
 }
 
-// CreateCalendar ist nicht vorgesehen: Kalender entstehen in FerrumCloud.
+// CreateCalendar ist nicht vorgesehen: Kalender entstehen in FerrumNix.
 func (b *CalDAV) CreateCalendar(ctx context.Context, c *caldav.Calendar) error {
-	return davErr(http.StatusForbidden, "create calendars in FerrumCloud")
+	return davErr(http.StatusForbidden, "create calendars in FerrumNix")
 }
 
 func (b *CalDAV) toObject(d davPath, o objectRow) (caldav.CalendarObject, error) {

@@ -1,7 +1,7 @@
 <script>
   import { imgready } from '../../lib/imgready.js'
   // Cover eines Albums (Ordner) über /api/m/music/cover, mit track auch eines Lyrion-Titels (über
-  // den Server von FerrumCloud weitergereicht); ohne Cover ein Platzhalter.
+  // den Server von FerrumNix weitergereicht); ohne Cover ein Platzhalter.
   // size ist die Kante für die Anzeige (128 klein in Leisten, 256 Raster, 512 groß); geladen wird
   // per srcset die Kante, die zur gemessenen Breite und Pixeldichte passt (lib/srcset.js).
   // sizes: Schätzung der Breite für Browser ohne sizes="auto".

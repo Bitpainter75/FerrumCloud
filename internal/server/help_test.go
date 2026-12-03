@@ -73,7 +73,7 @@ func TestHelpServed(t *testing.T) {
 	// Fehlendes ist 404, nie die App.
 	for _, p := range []string{"/help/de/99-nope.html", "/help/fr/", "/help/de/images/", "/help/x", "/help/assets/"} {
 		resp, body := get(p, "")
-		if resp.StatusCode != http.StatusNotFound || strings.Contains(body, "<title>FerrumCloud") {
+		if resp.StatusCode != http.StatusNotFound || strings.Contains(body, "<title>FerrumNix") {
 			t.Fatalf("%s: %d %q", p, resp.StatusCode, body)
 		}
 	}

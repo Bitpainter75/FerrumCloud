@@ -1,13 +1,13 @@
 <script>
   // Import in den Tresor: Datei (JSON-Export von Bitwarden bzw. Vaultwarden ohne Verschlüsselung,
-  // CSV aus Bitwarden, Chrome, Firefox, KeePassXC, verschlüsselter Export von FerrumCloud) oder
+  // CSV aus Bitwarden, Chrome, Firefox, KeePassXC, verschlüsselter Export von FerrumNix) oder
   // Konten aus der Authenticator-App (otpauth-migration als QR-Code oder Link). Alles wird im
   // Browser gelesen und verschlüsselt; die Datei geht nie an den Server.
   import Icon from '../Icon.svelte'
   import QrScanDialog from './QrScanDialog.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { parseImport } from '../../lib/vaultimport.js'
-  import { decryptExport, EXPORT_FORMAT } from '../../lib/vaultcrypto.js'
+  import { decryptExport, isExportFormat } from '../../lib/vaultcrypto.js'
   import { parseMigration, parseOtpauth } from '../../lib/totp.js'
   import { decodeImage, cameraAvailable, imageFromTransfer } from '../../lib/qrscan.js'
   import { normalizeEntry } from '../../lib/vault.js'
@@ -32,7 +32,7 @@
     chrome: 'Chrome (CSV)',
     firefox: 'Firefox (CSV)',
     keepassxc: 'KeePassXC (CSV)',
-    ferrumcloud: 'FerrumCloud',
+    ferrumnix: 'FerrumNix',
     authenticator: 'Authenticator'
   }
 
@@ -52,7 +52,7 @@
       const text = await f.text()
       if (text.trim().startsWith('{')) {
         const data = JSON.parse(text)
-        if (data?.format === EXPORT_FORMAT) {
+        if (isExportFormat(data?.format)) {
           encrypted = data
           return
         }
@@ -69,7 +69,7 @@
     error = ''
     try {
       const data = await decryptExport(exportPw, encrypted)
-      parsed = { format: 'ferrumcloud', items: (data.items || []).map((x) => ({ type: x.type === 'note' ? 'note' : 'login', entry: normalizeEntry(x.entry, x.type === 'note' ? 'note' : 'login'), attachments: Array.isArray(x.attachments) ? x.attachments.filter((a) => a && typeof a.data === 'string') : [] })) }
+      parsed = { format: 'ferrumnix', items: (data.items || []).map((x) => ({ type: x.type === 'note' ? 'note' : 'login', entry: normalizeEntry(x.entry, x.type === 'note' ? 'note' : 'login'), attachments: Array.isArray(x.attachments) ? x.attachments.filter((a) => a && typeof a.data === 'string') : [] })) }
       encrypted = null
       exportPw = ''
     } catch {

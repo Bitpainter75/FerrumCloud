@@ -44,7 +44,7 @@
         items.push({ type: x.type, entry: x.entry, ...(attachments.length ? { attachments } : {}) })
       }
       const file = await encryptExport(pw, { exportedAt: new Date().toISOString(), items })
-      save(JSON.stringify(file, null, 2), `ferrumcloud-vault-${stamp()}.json`)
+      save(JSON.stringify(file, null, 2), `ferrumnix-vault-${stamp()}.json`)
       pw = ''
       pw2 = ''
     } catch (err) {
@@ -56,7 +56,7 @@
 
   async function plain() {
     if (!(await askConfirm(t('vault.exportPlainConfirm'), { danger: true, okLabel: t('vault.exportPlainOk'), title: t('vault.exportPlain') }))) return
-    save(toBitwardenJson(entries.map(({ type, entry }) => ({ type, entry }))), `ferrumcloud-vault-unencrypted-${stamp()}.json`)
+    save(toBitwardenJson(entries.map(({ type, entry }) => ({ type, entry }))), `ferrumnix-vault-unencrypted-${stamp()}.json`)
     plainOk = false
   }
 </script>

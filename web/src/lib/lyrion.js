@@ -1,6 +1,6 @@
 // Lyrion Media Server: Aufrufe des Moduls lyrion (docs/musik-api.md, Abschnitt Lyrion) und reine
 // Hilfen. Lyrion-Titel stehen in der Warteschlange des Players als {source: 'lyrion', server,
-// trackId}; die Dateien reicht der Server von FerrumCloud weiter.
+// trackId}; die Dateien reicht der Server von FerrumNix weiter.
 import { get, api } from './api.js'
 
 const base = '/m/lyrion'

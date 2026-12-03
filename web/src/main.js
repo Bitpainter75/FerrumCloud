@@ -17,7 +17,7 @@ mount(App, { target: document.getElementById('app') })
 registerServiceWorker()
 
 // Klick auf eine Mitteilung bei offener App: der Service Worker holt das Fenster nach vorn und
-// sagt, wohin; gewechselt wird ohne Neuladen. Nur Ziele innerhalb von FerrumCloud.
+// sagt, wohin; gewechselt wird ohne Neuladen. Nur Ziele innerhalb von FerrumNix.
 onWorkerMessage('fnx-navigate', ({ link }) => {
   if (typeof link === 'string' && link.startsWith('/') && !link.startsWith('//')) navigate(link)
 })

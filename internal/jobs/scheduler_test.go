@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 type memRecorder struct {

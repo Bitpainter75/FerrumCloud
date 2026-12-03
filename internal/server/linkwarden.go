@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/diag"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/diag"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
 )
 
 // LinkwardenPrefix ist das Präfix der Linkwarden-Schnittstelle für Floccus. In Floccus trägt
-// man die Adresse von FerrumCloud samt diesem Pfad ein (etwa https://host/linkwarden); Floccus
+// man die Adresse von FerrumNix samt diesem Pfad ein (etwa https://host/linkwarden); Floccus
 // hängt seine Wege /api/v1/... daran. Der Pfad liegt bewusst außerhalb von /api/: dort gelten
 // Sitzung und CSRF-Kopfzeile der App, hier allein das App-Kennwort als Bearer-Token.
 const LinkwardenPrefix = "/linkwarden"
@@ -83,7 +83,7 @@ func (s *Server) bearerAuth(next http.Handler) http.Handler {
 }
 
 func bearerChallenge(w http.ResponseWriter) {
-	w.Header().Set("WWW-Authenticate", `Bearer realm="FerrumCloud"`)
+	w.Header().Set("WWW-Authenticate", `Bearer realm="FerrumNix"`)
 	linkwardenError(w, http.StatusUnauthorized, "unauthorized")
 }
 

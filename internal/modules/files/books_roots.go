@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Bücherordner je Konto (wie die Musikordner): welche Ordner der Ablage die Bibliothek zeigt,

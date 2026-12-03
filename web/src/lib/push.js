@@ -25,7 +25,7 @@ export function toBase64Url(buffer) {
 // support beschreibt, was auf diesem Gerät geht:
 //   "insecure"    kein HTTPS, Push gibt es nicht
 //   "unsupported" der Browser kann kein Push (etwa iOS ohne zum Homescreen hinzugefügte App)
-//   "denied"      der Mensch hat Benachrichtigungen für FerrumCloud verboten
+//   "denied"      der Mensch hat Benachrichtigungen für FerrumNix verboten
 //   "ready"       geht, ein- oder ausschaltbar
 export function support(env = globalThis) {
   if (!env.isSecureContext) return 'insecure'

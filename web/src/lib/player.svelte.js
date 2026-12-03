@@ -710,7 +710,7 @@ export function goBar() {
 
 // --- Zustand je Konto ---
 
-// Lyrion-Titel kennt der Server von FerrumCloud nicht; sie bleiben aus dem gemerkten Stand
+// Lyrion-Titel kennt der Server von FerrumNix nicht; sie bleiben aus dem gemerkten Stand
 // draußen, der laufende Titel zählt dann auf den nächsten Titel aus der Ablage.
 export function stateBody() {
   const queue = []

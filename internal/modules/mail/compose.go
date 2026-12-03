@@ -113,7 +113,7 @@ func validAddress(addr string) bool {
 
 // newMessageID erzeugt eine Message-ID mit der Domain des Absenders.
 func newMessageID(from string) string {
-	domain := "ferrumcloud.localdomain"
+	domain := "ferrumnix.localdomain"
 	if i := strings.LastIndex(from, "@"); i >= 0 && i < len(from)-1 {
 		domain = strings.ToLower(from[i+1:])
 	}
@@ -198,7 +198,7 @@ func buildMessage(o *outgoing) ([]byte, error) {
 		h.Set("X-FerrumNix-Ref", o.DraftRef)
 	}
 	h.Set("MIME-Version", "1.0")
-	h.Set("User-Agent", "FerrumCloud")
+	h.Set("User-Agent", "FerrumNix")
 
 	var inline, files []outAttachment
 	for _, a := range o.Attachments {

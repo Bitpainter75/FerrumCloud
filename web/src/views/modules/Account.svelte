@@ -1,6 +1,6 @@
 <script>
   // Bereich "Konto" (/account/<seite>): Erscheinungsbild, Benachrichtigungen, Offline verfügbar,
-  // Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumCloud als eigene Seiten
+  // Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumNix als eigene Seiten
   // statt Dialogen. Erreichbar über das Kontomenü oben rechts und auf dem Handy über "Mehr"; die
   // Leiste links nennt alle Seiten, die gerade offene ist hervorgehoben.
   import AppFrame from '../AppFrame.svelte'

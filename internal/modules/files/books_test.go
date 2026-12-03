@@ -13,7 +13,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // makeEPUB baut ein kleines EPUB mit OPF-Angaben und optionalem Cover.

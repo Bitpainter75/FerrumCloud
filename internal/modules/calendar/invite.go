@@ -9,7 +9,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Einladungen per Mail nach iTIP (RFC 5546), Etappe 3 des Mail-Clients.
@@ -154,7 +154,7 @@ func attendeeEmails(cal *ical.Calendar) []string {
 }
 
 // inviteICS baut die Fassung zum Versand: METHOD gesetzt, ohne eigene Erinnerungen und ohne
-// Angaben von FerrumCloud (Postfach, Verweis auf Dokumente). Bei CANCEL ist der Termin abgesagt.
+// Angaben von FerrumNix (Postfach, Verweis auf Dokumente). Bei CANCEL ist der Termin abgesagt.
 func inviteICS(cal *ical.Calendar, method string, now time.Time) ([]byte, error) {
 	cp, err := copyCalendar(cal)
 	if err != nil {
@@ -483,7 +483,7 @@ func (m *Module) RespondInvite(ctx context.Context, u auth.User, calendarID int6
 	if me == "" {
 		return InviteInfo{}, nil, "", errInviteMailbox
 	}
-	// Fassung zum Speichern: ohne METHOD, ohne Angaben von FerrumCloud aus fremder Hand, mit
+	// Fassung zum Speichern: ohne METHOD, ohne Angaben von FerrumNix aus fremder Hand, mit
 	// dem eigenen PARTSTAT.
 	store, err := copyCalendar(cal)
 	if err != nil {

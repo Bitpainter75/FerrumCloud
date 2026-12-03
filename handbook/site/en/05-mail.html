@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mail: FerrumCloud Manual</title>
+<title>Mail: FerrumNix Manual</title>
 <meta name="description" content="Setting up mailboxes, reading, writing, drafts, attachments to your files, mail to your inbox, invitations, events from mail and reading offline">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
@@ -13,12 +13,12 @@
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="Chapters"><span></span><span></span><span></span></button>
   <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Manual</em></a>
-  <div class="links"><a class="appback" href="/" hidden>Back to FerrumCloud</a><a class="repo" href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
+  <div class="links"><a class="appback" href="/" hidden>Back to FerrumNix</a><a class="repo" href="https://github.com/Bitpainter75/FerrumNix">Source code on GitHub</a></div>
   <div class="lang"><a href="../de/05-mail.html" hreflang="de" lang="de">DE</a><a class="on" href="../en/05-mail.html" hreflang="en" lang="en">EN</a></div>
 </div></nav>
 <div class="layout">
 <aside class="side"><div class="sidein">
-  <a class="appback" href="/" hidden>Back to FerrumCloud</a>
+  <a class="appback" href="/" hidden>Back to FerrumNix</a>
   <p class="kicker">Contents</p>
   <ol class="chap"><li><a href="index.html">Start page</a></li><li><a href="01-welcome.html"><span class="num">01</span>Welcome</a></li><li><a href="02-overview.html"><span class="num">02</span>The overview</a></li><li><a href="03-files.html"><span class="num">03</span>Files</a></li><li><a href="04-documents.html"><span class="num">04</span>Documents</a></li><li><a class="on" href="05-mail.html"><span class="num">05</span>Mail</a></li><li><a href="06-contacts-calendar.html"><span class="num">06</span>Contacts and calendar</a></li><li><a href="07-wiki.html"><span class="num">07</span>Wiki and publishing</a></li><li><a href="08-books.html"><span class="num">08</span>Books</a></li><li><a href="09-music.html"><span class="num">09</span>Music</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Bookmarks and watch</a></li><li><a href="11-passwords.html"><span class="num">11</span>Passwords</a></li><li><a href="12-mobile.html"><span class="num">12</span>On the go</a></li><li><a href="13-administration.html"><span class="num">13</span>Administration</a></li><li><a href="14-shortcuts.html"><span class="num">14</span>Keyboard shortcuts</a></li></ol>
 </div></aside>
@@ -26,11 +26,11 @@
 <article>
 <p class="kicker chapnum">Chapter 05</p>
 <h1 id="mail">Mail</h1>
-<p>FerrumCloud reads and writes mail directly on your mail server, just like a mail program. It doesn&#39;t mirror your mailbox but asks the server every time; only the list is cached briefly so it appears quickly. On top of that it does what an ordinary mail program can&#39;t: put attachments into your files with one click, send a mail as a PDF to your inbox or turn it into an event.</p>
+<p>FerrumNix reads and writes mail directly on your mail server, just like a mail program. It doesn&#39;t mirror your mailbox but asks the server every time; only the list is cached briefly so it appears quickly. On top of that it does what an ordinary mail program can&#39;t: put attachments into your files with one click, send a mail as a PDF to your inbox or turn it into an event.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/mail.png" alt="Mail with folders, list and an open message">
 
 <h2 id="setting-up-a-mailbox">Setting up a mailbox</h2>
-<p>The first time you open <strong>Mail</strong>, FerrumCloud offers <strong>Set up a mailbox</strong>. Later you reach all mailboxes through <strong>Manage mailboxes</strong> at the bottom of the Mail sidebar. It&#39;s a page of its own with the same content as <strong>Mailboxes</strong> for fetching mail in the documents view; <strong>Add mailbox</strong> in the bar above adds another one: you set up a mailbox once, and it then serves the mail client and, if you like, automatic fetching into your inbox.</p>
+<p>The first time you open <strong>Mail</strong>, FerrumNix offers <strong>Set up a mailbox</strong>. Later you reach all mailboxes through <strong>Manage mailboxes</strong> at the bottom of the Mail sidebar. It&#39;s a page of its own with the same content as <strong>Mailboxes</strong> for fetching mail in the documents view; <strong>Add mailbox</strong> in the bar above adds another one: you set up a mailbox once, and it then serves the mail client and, if you like, automatic fetching into your inbox.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/mail-accounts.png" alt="The Manage mailboxes page in Mail">
 
 <div class="tbl"><table>
@@ -42,7 +42,7 @@
 </thead>
 <tbody><tr>
 <td><strong>Name</strong></td>
-<td>What the mailbox is called in FerrumCloud, such as &quot;Private mail&quot;</td>
+<td>What the mailbox is called in FerrumNix, such as &quot;Private mail&quot;</td>
 </tr>
 <tr>
 <td><strong>IMAP server</strong>, <strong>Port</strong>, <strong>Encryption</strong></td>
@@ -73,7 +73,7 @@
 <td>As text and, if you like, with formatting</td>
 </tr>
 </tbody></table></div>
-<p><strong>Test connection</strong> and <strong>Test SMTP</strong> check both directions. FerrumCloud only ever connects encrypted, with TLS or STARTTLS.</p>
+<p><strong>Test connection</strong> and <strong>Test SMTP</strong> check both directions. FerrumNix only ever connects encrypted, with TLS or STARTTLS.</p>
 <p>Under <strong>Available offline</strong> you also choose which folders this device keeps for reading without a connection, see <a href="#mail-offline">Mail offline</a>.</p>
 <h2 id="reading">Reading</h2>
 <p>On the left are your mailboxes with their folders, the list is in the middle and the open message on the right. Drag the edge of the list to change its width. The list refreshes every minute on its own as long as the page is visible.</p>
@@ -122,7 +122,7 @@
 <p><strong>Delete</strong> moves to the trash of your mail server. In <strong>Trash</strong> and <strong>Junk</strong> there is a button at the top, <strong>Empty trash</strong> or <strong>Empty spam</strong>, which deletes every message there for good.</p>
 <p>Right-click a folder to create a <strong>New subfolder</strong>, rename it or delete it.</p>
 <h3 id="shown-safely">Shown safely</h3>
-<p>FerrumCloud shows HTML mail in a sealed-off frame where no scripts run. It doesn&#39;t load pictures from the web at first, because they tell the sender when you opened the mail. Instead a notice at the top offers <strong>Show images</strong>. <strong>Always show</strong> remembers a sender, or everyone at a domain.</p>
+<p>FerrumNix shows HTML mail in a sealed-off frame where no scripts run. It doesn&#39;t load pictures from the web at first, because they tell the sender when you opened the mail. Instead a notice at the top offers <strong>Show images</strong>. <strong>Always show</strong> remembers a sender, or everyone at a domain.</p>
 <p>Even then it isn&#39;t your browser that loads the pictures but the server, which embeds them in the mail. So the sender only ever sees your server, never your device.</p>
 <h3 id="searching">Searching</h3>
 <p>When you&#39;re in Mail, the search field at the top searches your mail. <strong>Filters</strong> narrow it to <strong>Unread only</strong> or <strong>Flagged only</strong>, and <strong>Search all folders</strong> searches every folder of the mailbox. The search runs on the mail server, so you also find older messages that aren&#39;t in the list.</p>
@@ -131,15 +131,15 @@
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/mail-compose.png" alt="The compose window">
 
 <ul>
-<li><strong>To</strong> takes addresses as chips, and after a click on <strong>Cc, Bcc</strong> so do the fields for copies; separate addresses with a comma, a semicolon or <kbd>Enter</kbd>. As you type, FerrumCloud suggests addresses as &quot;Name &lt;address&gt;&quot;: from your contacts, from people you wrote to recently and from people who wrote to you. Pick one with the arrow keys and <kbd>Enter</kbd>. Senders such as &quot;noreply&quot; are left out. Pick a group of your contacts and all its members go in.</li>
+<li><strong>To</strong> takes addresses as chips, and after a click on <strong>Cc, Bcc</strong> so do the fields for copies; separate addresses with a comma, a semicolon or <kbd>Enter</kbd>. As you type, FerrumNix suggests addresses as &quot;Name &lt;address&gt;&quot;: from your contacts, from people you wrote to recently and from people who wrote to you. Pick one with the arrow keys and <kbd>Enter</kbd>. Senders such as &quot;noreply&quot; are left out. Pick a group of your contacts and all its members go in.</li>
 <li>Format the text with the small toolbar: <strong>Bold</strong>, <strong>Italic</strong>, <strong>List</strong>, <strong>Link</strong>, <strong>Quote</strong> and <strong>Remove formatting</strong>.</li>
-<li><strong>Attach</strong> adds files from your device, <strong>From your files</strong> adds files from FerrumCloud, <strong>From documents</strong> adds documents from Documents (search by title, several at once; being allowed to read the document is enough). From Documents, <strong>Send by mail</strong> opens a new message with the documents already attached. You can also drop or paste files into the window.</li>
+<li><strong>Attach</strong> adds files from your device, <strong>From your files</strong> adds files from FerrumNix, <strong>From documents</strong> adds documents from Documents (search by title, several at once; being allowed to read the document is enough). From Documents, <strong>Send by mail</strong> opens a new message with the documents already attached. You can also drop or paste files into the window.</li>
 <li>Your signature is added below the message automatically.</li>
 </ul>
 <p><kbd>Ctrl</kbd>+<kbd>Enter</kbd> sends, <kbd>Ctrl</kbd>+<kbd>S</kbd> saves a draft. After sending, a copy goes to the <strong>Sent</strong> folder.</p>
 <h3 id="drafts">Drafts</h3>
-<p>FerrumCloud saves your draft every 30 seconds and when you close the window, on the mail server in the <strong>Drafts</strong> folder. So you&#39;ll find it in any other mail program too. A message in the Drafts folder opens straight in the compose window. <strong>Discard</strong> asks first and then also deletes the saved draft.</p>
-<h2 id="mail-and-the-rest-of-ferrumcloud">Mail and the rest of FerrumCloud</h2>
+<p>FerrumNix saves your draft every 30 seconds and when you close the window, on the mail server in the <strong>Drafts</strong> folder. So you&#39;ll find it in any other mail program too. A message in the Drafts folder opens straight in the compose window. <strong>Discard</strong> asks first and then also deletes the saved draft.</p>
+<h2 id="mail-and-the-rest-of-ferrumnix">Mail and the rest of FerrumNix</h2>
 <h3 id="attachments-to-your-files">Attachments to your files</h3>
 <p>Every attachment has <strong>Save to files</strong>, and above them is <strong>Save all attachments to files</strong>. You pick a folder, and if a file with the same name is already there, the familiar conflict dialog from <a href="03-files.html#when-a-name-is-already-taken">Files</a> helps out.</p>
 <h3 id="mail-to-your-inbox">Mail to your inbox</h3>
@@ -149,18 +149,18 @@
 <h3 id="invitations">Invitations</h3>
 <p>If a message contains an invitation to an event, a card with <strong>When</strong>, <strong>Where</strong>, <strong>Organizer</strong> and <strong>Attendees</strong> appears above the text. <strong>Accept</strong>, <strong>Maybe</strong> or <strong>Decline</strong> puts the event into a calendar of your choice and sends your answer to the organizer. Replies to your own invitations are applied with <strong>Update the event</strong>, cancellations with <strong>Remove from calendar</strong>.</p>
 <h3 id="events-from-mail">Events from mail</h3>
-<p><strong>Create event</strong> (the calendar icon in the open message) turns a message into an event. FerrumCloud looks for a date and time in the subject and text, such as &quot;December 3, 2026 at 2:30 PM&quot;, and for a place in lines like &quot;Location:&quot;, and fills in the event. If it finds no date, it suggests tomorrow at 9 and tells you so. The event stays linked to the message.</p>
+<p><strong>Create event</strong> (the calendar icon in the open message) turns a message into an event. FerrumNix looks for a date and time in the subject and text, such as &quot;December 3, 2026 at 2:30 PM&quot;, and for a place in lines like &quot;Location:&quot;, and fills in the event. If it finds no date, it suggests tomorrow at 9 and tells you so. The event stays linked to the message.</p>
 <p><strong>Link to event</strong> attaches the message to an existing event. Linked events are listed above the message under <strong>Linked to event</strong>, and in the event, <strong>Open mail</strong> takes you back to the message.</p>
 <h2 id="mail-offline">Mail offline</h2>
-<p>Unlike elsewhere in FerrumCloud, you don&#39;t need to mark anything for mail: on every device that can read offline, FerrumCloud keeps the chosen folders of each mailbox ready, by default only the inbox. For each folder that is the newest 200 messages with attachments up to 5 MB.</p>
+<p>Unlike elsewhere in FerrumNix, you don&#39;t need to mark anything for mail: on every device that can read offline, FerrumNix keeps the chosen folders of each mailbox ready, by default only the inbox. For each folder that is the newest 200 messages with attachments up to 5 MB.</p>
 <p>Choose the folders in <strong>Manage mailboxes</strong> under <strong>Available offline</strong>; the choice applies to this device only. Without a connection, Mail shows the stored folders with a quiet notice. Writing, moving, deleting and searching don&#39;t work then, and opening a message offline doesn&#39;t mark it as read. There&#39;s more in the chapter <a href="12-mobile.html#offline-reading">On the go</a>.</p>
 <h2 id="on-the-phone">On the phone</h2>
 <p>On the phone, the list and the message take turns. Write with the round button at the bottom right. Your phone&#39;s back button closes an open message or the compose window and returns you to the list of the same folder; anything you started writing is kept as a draft.</p>
 </article>
 <div class="pager"><a class="pn prev" href="04-documents.html"><span>Previous</span><b>Documents</b></a><a class="pn next" href="06-contacts-calendar.html"><span>Next</span><b>Contacts and calendar</b></a></div>
-<footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
+<footer><span>FerrumNix is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumNix">GitHub</a></footer>
 </main>
-<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#setting-up-a-mailbox">Setting up a mailbox</a></li><li><a href="#reading">Reading</a></li><li class="sub"><a href="#shown-safely">Shown safely</a></li><li class="sub"><a href="#searching">Searching</a></li><li><a href="#writing">Writing</a></li><li class="sub"><a href="#drafts">Drafts</a></li><li><a href="#mail-and-the-rest-of-ferrumcloud">Mail and the rest of FerrumCloud</a></li><li class="sub"><a href="#attachments-to-your-files">Attachments to your files</a></li><li class="sub"><a href="#mail-to-your-inbox">Mail to your inbox</a></li><li class="sub"><a href="#contacts">Contacts</a></li><li class="sub"><a href="#invitations">Invitations</a></li><li class="sub"><a href="#events-from-mail">Events from mail</a></li><li><a href="#mail-offline">Mail offline</a></li><li><a href="#on-the-phone">On the phone</a></li></ul></div></aside>
+<aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#setting-up-a-mailbox">Setting up a mailbox</a></li><li><a href="#reading">Reading</a></li><li class="sub"><a href="#shown-safely">Shown safely</a></li><li class="sub"><a href="#searching">Searching</a></li><li><a href="#writing">Writing</a></li><li class="sub"><a href="#drafts">Drafts</a></li><li><a href="#mail-and-the-rest-of-ferrumnix">Mail and the rest of FerrumNix</a></li><li class="sub"><a href="#attachments-to-your-files">Attachments to your files</a></li><li class="sub"><a href="#mail-to-your-inbox">Mail to your inbox</a></li><li class="sub"><a href="#contacts">Contacts</a></li><li class="sub"><a href="#invitations">Invitations</a></li><li class="sub"><a href="#events-from-mail">Events from mail</a></li><li><a href="#mail-offline">Mail offline</a></li><li><a href="#on-the-phone">On the phone</a></li></ul></div></aside>
 </div>
 <div class="lightbox" role="dialog" aria-label="Close"><img alt=""></div>
 <script src="../assets/docs.js"></script>

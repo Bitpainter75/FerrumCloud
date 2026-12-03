@@ -1,4 +1,4 @@
-// Rückfragen im Stil von FerrumCloud statt der Fenster des Browsers. Aufruf wie gewohnt, nur mit
+// Rückfragen im Stil von FerrumNix statt der Fenster des Browsers. Aufruf wie gewohnt, nur mit
 // await:
 //   if (!(await askConfirm(t('...')))) return
 //   const name = await askText(t('...'), 'Vorgabe')   // null bei Abbruch

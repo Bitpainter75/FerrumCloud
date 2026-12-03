@@ -17,9 +17,9 @@ import (
 	"github.com/emersion/go-webdav"
 	"github.com/emersion/go-webdav/carddav"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/dav"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/dav"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 type env struct {
@@ -502,7 +502,7 @@ func TestCardDAVRights(t *testing.T) {
 	if r := e.davReq("anna", pwA, "PUT", fmt.Sprintf("/dav/addressbooks/anna/%d/%s", annaBook.ID, href), vc, map[string]string{"Content-Type": "text/vcard", "If-None-Match": "*"}); r.StatusCode != http.StatusPreconditionFailed {
 		t.Fatalf("if-none-match: %d", r.StatusCode)
 	}
-	// MKCOL ist nicht erlaubt (Adressbücher entstehen in FerrumCloud).
+	// MKCOL ist nicht erlaubt (Adressbücher entstehen in FerrumNix).
 	if r := e.davReq("anna", pwA, "MKCOL", "/dav/addressbooks/anna/neu/", "", nil); r.StatusCode/100 == 2 {
 		t.Fatalf("mkcol: %d", r.StatusCode)
 	}

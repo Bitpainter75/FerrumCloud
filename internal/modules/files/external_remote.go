@@ -6,7 +6,7 @@ import (
 	"os"
 	"path"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Hilfen für das Modul deploy (Verbindungen in der Zwei-Fenster-Ansicht): Dateien zwischen der

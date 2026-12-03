@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // fresh in /summary zählt nur ungesehene Beobachtungen mit einer Neuigkeit nach since.

@@ -1,6 +1,6 @@
-// Package secrets verschlüsselt Geheimnisse, die FerrumCloud speichern muss (etwa Kennwörter von
+// Package secrets verschlüsselt Geheimnisse, die FerrumNix speichern muss (etwa Kennwörter von
 // Postfächern), mit AES-256-GCM. Der Schlüssel liegt nie in der Datenbank: er kommt aus der
-// Umgebungsvariable FERRUMCLOUD_SECRET_KEY (Base64, 32 Byte) oder aus der Datei secret.key im
+// Umgebungsvariable FERRUMNIX_SECRET_KEY (Base64, 32 Byte) oder aus der Datei secret.key im
 // Datenverzeichnis, die beim ersten Start angelegt wird. Wer die Datenbank (oder einen
 // Schnappschuss davon) hat, aber nicht den Schlüssel, kann die Geheimnisse nicht lesen. Geht der
 // Schlüssel verloren, sind sie verloren: secret.key muss deshalb mitgesichert werden.
@@ -23,7 +23,7 @@ import (
 )
 
 // EnvKey ist die Umgebungsvariable mit dem Schlüssel; sie geht vor der Datei.
-const EnvKey = "FERRUMCLOUD_SECRET_KEY"
+const EnvKey = "FERRUMNIX_SECRET_KEY"
 
 // KeyFile ist der Name der Schlüsseldatei im Datenverzeichnis.
 const KeyFile = "secret.key"

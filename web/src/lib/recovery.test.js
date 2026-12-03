@@ -35,6 +35,6 @@ describe('recovery codes', () => {
     const date = new Date('2026-11-29T12:00:00Z')
     const text = recoveryFileText(['abcde-fghjk', 'mnpqr-stuvw'], { username: 'patrick', instance: 'Heim', date, heading: 'Codes', note: 'Gut aufbewahren.' })
     expect(text).toBe('Codes\nHeim / patrick / 2026-11-29\n\nabcde-fghjk\nmnpqr-stuvw\n\nGut aufbewahren.\n')
-    expect(recoveryFileName('pa trick', date)).toBe('ferrumcloud-recovery-codes-pa_trick-2026-11-29.txt')
+    expect(recoveryFileName('pa trick', date)).toBe('ferrumnix-recovery-codes-pa_trick-2026-11-29.txt')
   })
 })

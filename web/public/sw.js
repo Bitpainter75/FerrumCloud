@@ -1,4 +1,4 @@
-// Service Worker von FerrumCloud: Web-Push und "Offline lesen".
+// Service Worker von FerrumNix: Web-Push und "Offline lesen".
 //
 // Offline: Nichts wird allgemein zwischengespeichert. Der Service Worker beantwortet ohne Netz
 // nur, was ein Konto ausdrücklich offline verfügbar gemacht hat oder was als Mail-Ordner
@@ -227,9 +227,9 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {}
   } catch {
-    data = { title: 'FerrumCloud', body: event.data ? event.data.text() : '' }
+    data = { title: 'FerrumNix', body: event.data ? event.data.text() : '' }
   }
-  const title = data.title || 'FerrumCloud'
+  const title = data.title || 'FerrumNix'
   const link = typeof data.link === 'string' && data.link.startsWith('/') && !data.link.startsWith('//') ? data.link : '/'
   // Die Mitteilung erscheint immer, auch bei offener App (der Browser verlangt das bei
   // userVisibleOnly). Offene Fenster frischen zusätzlich sofort ihre Glocke auf.
@@ -258,7 +258,7 @@ function appWindow(w) {
   return u.origin === self.location.origin && !/^\/(p|s)\//.test(u.pathname)
 }
 
-// Klick auf eine Nachricht: ein offenes FerrumCloud nach vorn holen und dorthin führen, sonst eins
+// Klick auf eine Nachricht: ein offenes FerrumNix nach vorn holen und dorthin führen, sonst eins
 // öffnen. Die App wechselt die Seite selbst (fnx-navigate, ohne Neuladen, Musik spielt weiter);
 // nur andere Fenster derselben Herkunft werden neu geladen.
 self.addEventListener('notificationclick', (event) => {

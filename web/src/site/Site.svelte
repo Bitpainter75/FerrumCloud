@@ -145,7 +145,7 @@
   }
 
   function setTitle(p) {
-    document.title = p && info ? `${p} - ${info.title}` : info?.title || 'FerrumCloud'
+    document.title = p && info ? `${p} - ${info.title}` : info?.title || 'FerrumNix'
   }
 
   // Logo der Installation als Rückfall, wenn die Seite kein eigenes hat.

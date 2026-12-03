@@ -16,9 +16,9 @@ The side bar shows **All bookmarks**, **No folder**, your **Folders** as a tree 
 
 ### Adding a bookmark
 
-**New** opens the dialog. Enter the **Address**, and FerrumCloud fetches the **Title**, **Description** and icon of the page itself, even from devices in your home network like your NAS or router. You can also give it a **Folder**, **Tags** and a **Note** that only you see, such as why you saved the page.
+**New** opens the dialog. Enter the **Address**, and FerrumNix fetches the **Title**, **Description** and icon of the page itself, even from devices in your home network like your NAS or router. You can also give it a **Folder**, **Tags** and a **Note** that only you see, such as why you saved the page.
 
-If you've saved the address before, FerrumCloud asks: **Discard the new one, open the existing** or **Keep both**. **Reload** in the context menu fetches title, description and icon fresh later on; anything you changed yourself stays as it is.
+If you've saved the address before, FerrumNix asks: **Discard the new one, open the existing** or **Keep both**. **Reload** in the context menu fetches title, description and icon fresh later on; anything you changed yourself stays as it is.
 
 A click selects a bookmark, also on its title. Open it with a double click, <kbd>Enter</kbd> or **Open** in the bar at the top; a middle click opens it in a new tab right away. Select several bookmarks the same way as files to move them together, tag them or delete them. Right-click folders to rename, nest or delete them. On the computer, every row and tile shows small icons for **Open**, **Copy address** and **Edit bookmark** in front of **...**; the name appears as a tooltip. All commands with their labels remain under **...** and in the context menu (on the phone: long press).
 
@@ -28,7 +28,7 @@ The gear of the bookmarks is called **Import, export and more**. **Import**, **F
 
 ### Syncing with browsers (Floccus)
 
-With the Floccus extension your bookmarks sync both ways with Firefox, Chrome, Edge and other browsers, and with the Floccus app with your phone too. For this FerrumCloud speaks the language of a Linkwarden server. The whole account is always synced, with all folders and tags.
+With the Floccus extension your bookmarks sync both ways with Firefox, Chrome, Edge and other browsers, and with the Floccus app with your phone too. For this FerrumNix speaks the language of a Linkwarden server. The whole account is always synced, with all folders and tags.
 
 Under **Tools** (or under the gear), **Sync with browsers (Floccus)** opens a page with a guide in three steps:
 
@@ -48,14 +48,14 @@ Under **Tools** (or under the gear), **Sync with browsers (Floccus)** opens a pa
 
 In the browser, choose the folder to sync, such as all bookmarks, save the profile and start the first sync. Floccus merges existing bookmarks on both sides.
 
-> **Tip:** The order of bookmarks isn't synced; every browser keeps its own. And since the app password would otherwise travel unencrypted, FerrumCloud should run over HTTPS for this.
+> **Tip:** The order of bookmarks isn't synced; every browser keeps its own. And since the app password would otherwise travel unencrypted, FerrumNix should run over HTTPS for this.
 
 ### Bookmarklet and sharing from your phone
 
 It works without an extension too. The entry **From the browser and the phone** under the gear explains both:
 
-- **On the desktop: bookmarklet.** Show the bookmarks bar of your browser and drag the **Keep in FerrumCloud** button from the **From the browser and the phone** page into it. On a page you want to keep, click it, and a small window for saving opens.
-- **On the phone: share.** Install FerrumCloud on your home screen (see [On the go](12-mobile.html#installing-as-an-app)). FerrumCloud then appears in the share menu of every app, and a shared page opens the dialog for adding it right away.
+- **On the desktop: bookmarklet.** Show the bookmarks bar of your browser and drag the **Keep in FerrumNix** button from the **From the browser and the phone** page into it. On a page you want to keep, click it, and a small window for saving opens.
+- **On the phone: share.** Install FerrumNix on your home screen (see [On the go](12-mobile.html#installing-as-an-app)). FerrumNix then appears in the share menu of every app, and a shared page opens the dialog for adding it right away.
 
 ## Watch
 
@@ -76,26 +76,26 @@ New releases and changes appear in the bell, as a notification on your phone, as
 - **Load matching files into my files**: under **Files by pattern** write one pattern per line, such as `*linux-amd64.tar.gz`. `*` stands for any number of characters, `?` for one. The preview shows how many files match. Then choose the target folder, which you must be able to write to, and optionally **One subfolder per version**.
 - **Load the latest release right now** fetches the files as soon as you create the watch.
 
-With every new release FerrumCloud lets you know, and the matching files are already in your folder by the time you look.
+With every new release FerrumNix lets you know, and the matching files are already in your folder by the time you look.
 
 #### When no file matches any more
 
-If a project renames its files, your patterns suddenly stop matching and nothing would be downloaded without a word. So in this case FerrumCloud reports **No matching files** instead of the new release, with the version and the names of the files that are there, in the bell and as a notification, once per release. In the history the release clearly says **No file matches the patterns, nothing was downloaded.**, and the top of the detail shows a note as long as this applies to the latest release.
+If a project renames its files, your patterns suddenly stop matching and nothing would be downloaded without a word. So in this case FerrumNix reports **No matching files** instead of the new release, with the version and the names of the files that are there, in the bell and as a notification, once per release. In the history the release clearly says **No file matches the patterns, nothing was downloaded.**, and the top of the detail shows a note as long as this applies to the latest release.
 
 - **Adjust patterns** opens the dialog straight away with the preview of the latest release.
 - Clicking a file name in the history uses it as a template for a new pattern: the version and version numbers become `*`, so `app-1.4.0-linux-amd64.tar.gz` turns into `app-*-linux-amd64.tar.gz`. In the dialog's preview you can click any file that does not match yet in the same way. Check the pattern and save.
 
-If you have several patterns and only one finds nothing, FerrumCloud downloads the rest as usual; the history then lists that pattern under **No match**. A release without any files doesn't count as this case.
+If you have several patterns and only one finds nothing, FerrumNix downloads the rest as usual; the history then lists that pattern under **No match**. A release without any files doesn't count as this case.
 
 ### Comparing pages
 
-For the kind **Page**, enter the **Address**. Under **Part of the page (CSS selector)** you can limit the comparison to part of the page, such as `#version` or `main .price`. That keeps ads and changing bits out of it. Leave it empty to compare the whole page. The **Preview** shows the text FerrumCloud will compare.
+For the kind **Page**, enter the **Address**. Under **Part of the page (CSS selector)** you can limit the comparison to part of the page, such as `#version` or `main .price`. That keeps ads and changing bits out of it. Leave it empty to compare the whole page. The **Preview** shows the text FerrumNix will compare.
 
 A **Keyword** makes it more targeted. Under **When to report** choose **On every change**, **When it appears** or **When it disappears**, for example when an item says "in stock".
 
 Every new version is saved. In an open watch, **Versions** lets you compare any two; what disappeared and what's new is highlighted in color.
 
-Pages that are only built in the browser with JavaScript can't be compared; FerrumCloud only sees what the page's server delivers.
+Pages that are only built in the browser with JavaScript can't be compared; FerrumNix only sees what the page's server delivers.
 
 ### Interval and managing watches
 

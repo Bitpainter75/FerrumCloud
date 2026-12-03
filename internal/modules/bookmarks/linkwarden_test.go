@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Die Tests spielen die Aufrufe des Linkwarden-Adapters von Floccus nach (Linkwarden.ts,
@@ -170,7 +170,7 @@ func TestLinkwardenFloccusFlow(t *testing.T) {
 	if *sub.ParentID != bar.ID {
 		t.Fatalf("sub: %+v", sub)
 	}
-	// Gleicher Name unter demselben Elternordner: Linkwarden erlaubt das, FerrumCloud nicht.
+	// Gleicher Name unter demselben Elternordner: Linkwarden erlaubt das, FerrumNix nicht.
 	dup := e.lwCreateCollection(e.anna, "Leiste", 1)
 	if dup.Name != "Leiste (2)" || dup.ID == bar.ID {
 		t.Fatalf("dup: %+v", dup)

@@ -3,7 +3,7 @@
 // eine Änderung im Einstellungsdialog sofort überall ankommt.
 
 export const instance = $state({
-  name: 'FerrumCloud',
+  name: 'FerrumNix',
   publicUrl: '',
   defaultLanguage: '',
   defaultTheme: 'dark',
@@ -16,12 +16,12 @@ export const instance = $state({
   trashDays: 30,
   // Mindestlänge neuer Kennwörter.
   minPasswordLength: 8,
-  // Version des eigenen Logos; leer heißt FerrumCloud-Logo.
+  // Version des eigenen Logos; leer heißt FerrumNix-Logo.
   logo: '',
 })
 
 // logoUrl ist die Adresse des Logos: das eigene der Installation mit Version (darf der Browser
-// dauerhaft behalten, eine neue Version ändert die Adresse), sonst das FerrumCloud-Logo.
+// dauerhaft behalten, eine neue Version ändert die Adresse), sonst das FerrumNix-Logo.
 export function logoUrl(version = instance.logo, fallback = '/icon.svg') {
   return version ? `/api/instance/logo?v=${encodeURIComponent(version)}` : fallback
 }
@@ -46,7 +46,7 @@ function applyFavicon() {
 export function applyInstance(data) {
   if (!data) return
   for (const k of Object.keys(instance)) if (data[k] !== undefined) instance[k] = data[k]
-  if (typeof document !== 'undefined') document.title = instance.name || 'FerrumCloud'
+  if (typeof document !== 'undefined') document.title = instance.name || 'FerrumNix'
   applyFavicon()
 }
 

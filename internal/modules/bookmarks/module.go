@@ -1,4 +1,4 @@
-// Package bookmarks sind die Lesezeichen von FerrumCloud: private Lesezeichen je Konto mit
+// Package bookmarks sind die Lesezeichen von FerrumNix: private Lesezeichen je Konto mit
 // Ordnern, Schlagworten und Notiz, Titel, Beschreibung und Symbol holt der Server selbst. Import
 // und Export im HTML-Format der Browser. Abgleich mit Browsern und Handy über Floccus mit der
 // Linkwarden-Schnittstelle (linkwarden.go).
@@ -14,9 +14,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Grenzen.

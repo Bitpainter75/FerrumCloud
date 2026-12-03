@@ -6,7 +6,7 @@ description: Adressbücher und Kalender, Teilen, Geburtstage, Wiederholungen, Er
 
 # Kontakte und Kalender
 
-Kontakte und Kalender leben in FerrumCloud und gleichen sich mit deinem Handy, deinem Tablet und Thunderbird ab. Du kannst Adressbücher und Kalender mit anderen Konten teilen, etwa einen Familienkalender oder ein Adressbuch mit Ärzten und Handwerkern.
+Kontakte und Kalender leben in FerrumNix und gleichen sich mit deinem Handy, deinem Tablet und Thunderbird ab. Du kannst Adressbücher und Kalender mit anderen Konten teilen, etwa einen Familienkalender oder ein Adressbuch mit Ärzten und Handwerkern.
 
 ## Kontakte
 
@@ -24,9 +24,9 @@ Unter **Kontakte** siehst du links die Liste mit einer Buchstabenleiste zum schn
 - **Geburtstag** und **Jahrestag**, auch **ohne Jahr**
 - **Notiz**, **Gruppen** (mehrere mit Komma getrennt) und ein Foto
 
-Ein Kontakt braucht mindestens einen Namen, eine Firma, eine Mailadresse oder eine Telefonnummer. Felder, die FerrumCloud selbst nicht anzeigt, etwa besondere Angaben deines Handys, bleiben beim Speichern unangetastet.
+Ein Kontakt braucht mindestens einen Namen, eine Firma, eine Mailadresse oder eine Telefonnummer. Felder, die FerrumNix selbst nicht anzeigt, etwa besondere Angaben deines Handys, bleiben beim Speichern unangetastet.
 
-Wurde ein Kontakt inzwischen anderswo geändert, etwa auf dem Handy, sagt dir FerrumCloud das beim Speichern, statt die andere Änderung zu überschreiben.
+Wurde ein Kontakt inzwischen anderswo geändert, etwa auf dem Handy, sagt dir FerrumNix das beim Speichern, statt die andere Änderung zu überschreiben.
 
 ### Adressbücher
 
@@ -52,13 +52,13 @@ In der Woche und am Tag verschiebst du Termine mit der Maus und änderst ihre Da
 
 ### Wiederholungen
 
-Unter **Wiederholen** wählst du **Täglich**, **Wöchentlich** (an bestimmten Wochentagen) oder **Jährlich**, mit einem Abstand wie "alle 2 Wochen" und einem Ende: **Endet nie**, **Nach Anzahl** oder **Am Datum**. Regeln, die ein anderes Programm angelegt hat und die FerrumCloud nicht abbildet, bleiben als **Eigene Regel** unverändert.
+Unter **Wiederholen** wählst du **Täglich**, **Wöchentlich** (an bestimmten Wochentagen) oder **Jährlich**, mit einem Abstand wie "alle 2 Wochen" und einem Ende: **Endet nie**, **Nach Anzahl** oder **Am Datum**. Regeln, die ein anderes Programm angelegt hat und die FerrumNix nicht abbildet, bleiben als **Eigene Regel** unverändert.
 
-Änderst oder löschst du einen wiederkehrenden Termin, fragt FerrumCloud: **Nur diesen**, **Diesen und alle folgenden** oder **Alle**. Ziehst du ein einzelnes Vorkommen mit der Maus, ändert sich nur dieses.
+Änderst oder löschst du einen wiederkehrenden Termin, fragt FerrumNix: **Nur diesen**, **Diesen und alle folgenden** oder **Alle**. Ziehst du ein einzelnes Vorkommen mit der Maus, ändert sich nur dieses.
 
 ### Erinnerungen
 
-Eine Erinnerung kommt **Zum Beginn** oder einige Minuten, Stunden oder Tage vorher, als Hinweis in der Glocke und, wenn eingeschaltet, als Benachrichtigung auf dem Handy. An Geburtstage und Jahrestage aus deinen Kontakten erinnert FerrumCloud am Vortag ab 9 Uhr.
+Eine Erinnerung kommt **Zum Beginn** oder einige Minuten, Stunden oder Tage vorher, als Hinweis in der Glocke und, wenn eingeschaltet, als Benachrichtigung auf dem Handy. An Geburtstage und Jahrestage aus deinen Kontakten erinnert FerrumNix am Vortag ab 9 Uhr.
 
 ### Aufgaben
 
@@ -66,7 +66,7 @@ In der Ansicht **Aufgaben** tippst du eine neue Aufgabe ein und drückst <kbd>En
 
 ### Einladungen
 
-Hast du ein Postfach mit SMTP eingerichtet, kann FerrumCloud Einladungen per Mail verschicken. Trage **Teilnehmer** ein und schalte **Einladungen senden** ein. Beim Speichern bekommen alle eine Einladung; Änderungen und Absagen gehen ebenso hinaus, und wer zu- oder absagt, siehst du am Termin. Eingehende Einladungen beantwortest du direkt in [Mail](05-mail.html#einladungen).
+Hast du ein Postfach mit SMTP eingerichtet, kann FerrumNix Einladungen per Mail verschicken. Trage **Teilnehmer** ein und schalte **Einladungen senden** ein. Beim Speichern bekommen alle eine Einladung; Änderungen und Absagen gehen ebenso hinaus, und wer zu- oder absagt, siehst du am Termin. Eingehende Einladungen beantwortest du direkt in [Mail](05-mail.html#einladungen).
 
 ### Termine zu Dokumenten und Mails
 
@@ -102,7 +102,7 @@ Die Seite nennt die **Adresse**, deinen **Benutzernamen** und hat eine kurze Anl
 2. Benutzername und Adresse eintragen, dann das App-Kennwort, wenn Thunderbird danach fragt.
 3. Die gefundenen Adressbücher bzw. Kalender auswählen.
 
-> **Tipp:** Der Abgleich braucht HTTPS. Läuft FerrumCloud ohne, weist dich die Seite darauf hin, denn dann ginge das App-Kennwort unverschlüsselt durchs Netz, und viele Handys verweigern den Abgleich ohnehin.
+> **Tipp:** Der Abgleich braucht HTTPS. Läuft FerrumNix ohne, weist dich die Seite darauf hin, denn dann ginge das App-Kennwort unverschlüsselt durchs Netz, und viele Handys verweigern den Abgleich ohnehin.
 
 ### Geburtstage abonnieren
 

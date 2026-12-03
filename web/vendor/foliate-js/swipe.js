@@ -1,4 +1,4 @@
-// FerrumCloud: Wischen blättert, sobald der Finger insgesamt deutlich in eine Richtung gezogen
+// FerrumNix: Wischen blättert, sobald der Finger insgesamt deutlich in eine Richtung gezogen
 // wurde (mindestens 30 px bzw. 6 Prozent der Seite und mehr quer als längs). Sonst zählte nur
 // die Geschwindigkeit der letzten Bewegung; hielt der Finger vor dem Loslassen kurz an, sprang
 // die Seite zurück, solange nicht mehr als die halbe Seite gezogen war.

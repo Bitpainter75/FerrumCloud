@@ -11,12 +11,12 @@ import (
 	"time"
 )
 
-// SourceURL ist der Ort des Quelltexts. Die AGPL verlangt, dass jeder, der FerrumCloud über das Netz
+// SourceURL ist der Ort des Quelltexts. Die AGPL verlangt, dass jeder, der FerrumNix über das Netz
 // benutzt, an den Quelltext der laufenden Fassung kommt; wer eine veränderte Fassung betreibt,
 // trägt hier seinen eigenen Ort ein.
-const SourceURL = "https://github.com/Bitpainter75/FerrumCloud"
+const SourceURL = "https://github.com/Bitpainter75/FerrumNix"
 
-// License ist die Lizenz von FerrumCloud selbst.
+// License ist die Lizenz von FerrumNix selbst.
 const License = "AGPL-3.0-or-later"
 
 type aboutModule struct {
@@ -29,7 +29,7 @@ type aboutTool struct {
 	Found bool   `json:"found"`
 }
 
-// Externe Programme, die FerrumCloud aufruft, wenn sie installiert sind.
+// Externe Programme, die FerrumNix aufruft, wenn sie installiert sind.
 var aboutTools = []string{"pdftotext", "pdftoppm", "ocrmypdf", "tesseract", "gs", "weasyprint", "borg", "ssh", "qpdf", "pikepdf", "ffmpeg", "ffprobe", "rclone", "jpegtran", "heif-thumbnailer"}
 
 // Python-Bibliotheken unter den Programmen: vorhanden heißt, python3 kann sie laden. Einmal je
@@ -56,7 +56,7 @@ func pythonLibAvailable(name string) bool {
 	return pythonLibFound[name]
 }
 
-// handleAbout liefert die Angaben für die Seite "Über FerrumCloud": Version, Lizenz, Ort des
+// handleAbout liefert die Angaben für die Seite "Über FerrumNix": Version, Lizenz, Ort des
 // Quelltexts und die tatsächlich eingebauten Go-Module samt Version (aus dem Programm selbst
 // gelesen, damit die Liste nie veraltet), dazu welche externen Programme vorhanden sind.
 func (s *Server) handleAbout(w http.ResponseWriter, r *http.Request) {

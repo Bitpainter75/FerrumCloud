@@ -30,7 +30,7 @@ type conn struct {
 	knownHosts string
 }
 
-// alwaysExcluded fehlt nie: der interne Ordner von FerrumCloud (Papierkorb, Zwischendateien).
+// alwaysExcluded fehlt nie: der interne Ordner von FerrumNix (Papierkorb, Zwischendateien).
 var alwaysExcluded = []string{".ferrumnix/**"}
 
 // sftpArgs sind die Argumente für das Remote ":sftp:". shell-type none: rclone führt auf dem

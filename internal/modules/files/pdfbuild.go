@@ -33,9 +33,9 @@ import (
 // Ergebnis kommt über stdout in den internen Ordner und gilt nur, wenn es mit "%PDF-" beginnt.
 
 // EnvPDFKit nennt einen anderen Ort für das Hilfsprogramm (sonst pdfkitDefault).
-const EnvPDFKit = "FERRUMCLOUD_PDFKIT"
+const EnvPDFKit = "FERRUMNIX_PDFKIT"
 
-const pdfkitDefault = "/usr/local/lib/ferrumcloud/pdfkit.py"
+const pdfkitDefault = "/usr/local/lib/ferrumnix/pdfkit.py"
 
 // Grenzen für den Editor.
 const (
@@ -58,7 +58,7 @@ func pdfkitScript() string {
 }
 
 // PDFKitAvailable sagt, ob Python mit pikepdf und das Hilfsprogramm vorhanden sind (für die
-// Seite "Über FerrumCloud"). Prüft einmal beim Aufruf, deshalb nicht in heißen Wegen benutzen.
+// Seite "Über FerrumNix"). Prüft einmal beim Aufruf, deshalb nicht in heißen Wegen benutzen.
 func PDFKitAvailable() bool {
 	python, err := exec.LookPath("python3")
 	if err != nil || !toolsSupported() {

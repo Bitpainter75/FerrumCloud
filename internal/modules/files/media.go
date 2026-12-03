@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Hilfen für das Modul music: Dateien der Ablage nach Endung aus dem Index finden, öffnen und

@@ -1,4 +1,4 @@
-// FerrumCloud: eine Browser-Anwendung für den eigenen Homeserver.
+// FerrumNix: eine Browser-Anwendung für den eigenen Homeserver.
 package main
 
 import (
@@ -11,38 +11,39 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/config"
-	"github.com/Bitpainter75/FerrumCloud/internal/dav"
-	"github.com/Bitpainter75/FerrumCloud/internal/diag"
-	"github.com/Bitpainter75/FerrumCloud/internal/eurooffice"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/accounts"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/backup"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/bookmarks"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/calendar"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/contacts"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/deploy"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/lyrion"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/mail"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/music"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/settingspage"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/system"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/vault"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/watch"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/widgets"
-	"github.com/Bitpainter75/FerrumCloud/internal/notify"
-	"github.com/Bitpainter75/FerrumCloud/internal/push"
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
-	"github.com/Bitpainter75/FerrumCloud/internal/server"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
-	"github.com/Bitpainter75/FerrumCloud/web"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/config"
+	"github.com/Bitpainter75/FerrumNix/internal/dav"
+	"github.com/Bitpainter75/FerrumNix/internal/diag"
+	"github.com/Bitpainter75/FerrumNix/internal/eurooffice"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/accounts"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/backup"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/bookmarks"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/calendar"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/contacts"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/deploy"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/lyrion"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/mail"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/music"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/settingspage"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/system"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/vault"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/watch"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/widgets"
+	"github.com/Bitpainter75/FerrumNix/internal/notify"
+	"github.com/Bitpainter75/FerrumNix/internal/push"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/server"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
+	"github.com/Bitpainter75/FerrumNix/web"
 )
 
 // version wird beim Bauen aus der Datei VERSION gesetzt (-ldflags "-X main.version=...").
@@ -50,12 +51,14 @@ var version = "dev"
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "ferrumcloud:", err)
+		fmt.Fprintln(os.Stderr, "ferrumnix:", err)
 		os.Exit(1)
 	}
 }
 
 func run() error {
+	// Frühere Namen der Umgebungsvariablen (FERRUMCLOUD_*) gelten weiter, der neue Name geht vor.
+	legacyEnv := config.ApplyLegacyEnv()
 	if len(os.Args) > 1 && os.Args[1] == recoverCommand {
 		return runRecover(os.Args[2:], os.Getenv, os.Stdout)
 	}
@@ -65,6 +68,9 @@ func run() error {
 	}
 	baseHandler := slog.NewTextHandler(os.Stderr, nil)
 	log := slog.New(baseHandler)
+	if len(legacyEnv) > 0 {
+		log.Warn("old environment variable names in use, please rename them to FERRUMNIX_*", "names", strings.Join(legacyEnv, ","))
+	}
 
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return err
@@ -411,7 +417,7 @@ func run() error {
 	}
 	errCh := make(chan error, 1)
 	go func() { errCh <- httpSrv.ListenAndServe() }()
-	log.Info("FerrumCloud started", "version", version, "listen", cfg.Listen, "data", cfg.DataDir)
+	log.Info("FerrumNix started", "version", version, "listen", cfg.Listen, "data", cfg.DataDir)
 
 	select {
 	case err := <-errCh:

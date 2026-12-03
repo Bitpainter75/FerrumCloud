@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // apiError ist ein Fehler mit HTTP-Status und Code für das Frontend.
@@ -199,7 +199,7 @@ func (m *Module) handleList(w http.ResponseWriter, r *http.Request) {
 }
 
 // Dateien, die der Browser selbst anzeigen darf. Alles andere kommt als Download, damit eine
-// hochgeladene HTML-Datei nie als Seite von FerrumCloud ausgeführt wird.
+// hochgeladene HTML-Datei nie als Seite von FerrumNix ausgeführt wird.
 var inlineTypes = map[string]string{
 	".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif",
 	".webp": "image/webp", ".avif": "image/avif", ".bmp": "image/bmp", ".ico": "image/x-icon",
@@ -274,7 +274,7 @@ func setFileHeaders(h http.Header, name string, download bool) {
 		h.Set("Content-Type", "application/octet-stream")
 	}
 	// Eigene Inhaltsrichtlinie für Dateien: keine Skripte. Eingebettet werden dürfen sie nur von
-	// FerrumCloud selbst (Betrachter für PDF und Bilder). SVG zusätzlich in der Sandbox; beim PDF
+	// FerrumNix selbst (Betrachter für PDF und Bilder). SVG zusätzlich in der Sandbox; beim PDF
 	// würde die Sandbox den Betrachter des Browsers abschalten.
 	csp := "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"
 	if ext == ".svg" {

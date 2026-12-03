@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/server"
+	"github.com/Bitpainter75/FerrumNix/internal/server"
 )
 
 func TestBuildMeta(t *testing.T) {
@@ -524,7 +524,7 @@ func TestMusicBrainz(t *testing.T) {
 		t.Errorf("rate limit: %v", times)
 	}
 	for _, ua := range agents {
-		if !strings.Contains(ua, server.SourceURL) || !strings.HasPrefix(ua, "FerrumCloud/1.2.3") {
+		if !strings.Contains(ua, server.SourceURL) || !strings.HasPrefix(ua, "FerrumNix/1.2.3") {
 			t.Errorf("user agent %q", ua)
 		}
 	}

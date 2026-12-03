@@ -318,7 +318,7 @@ export async function defineMain(env) {
     await page.getByRole('button', { name: T('backup.diff.toPrevious') }).first().click()
     await page.locator('.sums').waitFor({ timeout: 60000 })
     await page.locator('.entry').first().waitFor({ timeout: 10000 })
-    // Auf die Dateien der Ablage eingrenzen (ohne die Datenbank von FerrumCloud selbst).
+    // Auf die Dateien der Ablage eingrenzen (ohne die Datenbank von FerrumNix selbst).
     await page.locator('.folder', { hasText: 'files' }).first().click()
     await page.locator('.crumb.current', { hasText: 'files' }).waitFor({ timeout: 10000 })
     await sleep(800)

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/eurooffice"
+	"github.com/Bitpainter75/FerrumNix/internal/eurooffice"
 )
 
 // zipWith baut ein kleines ZIP-Paket aus Name zu Inhalt.
@@ -78,13 +78,13 @@ func useEditor(t *testing.T, sheet []byte) {
 	os.WriteFile(filepath.Join(d, "VERSION"), []byte("test\n"), 0o644)
 	os.MkdirAll(filepath.Join(d, "templates", "default"), 0o755)
 	os.WriteFile(filepath.Join(d, "templates", "default", "new.xlsx"), sheet, 0o644)
-	t.Setenv("FERRUMCLOUD_EUROOFFICE", d)
+	t.Setenv("FERRUMNIX_EUROOFFICE", d)
 	eurooffice.Reset()
 	t.Cleanup(eurooffice.Reset)
 }
 
 func TestOfficeWithoutEditor(t *testing.T) {
-	t.Setenv("FERRUMCLOUD_EUROOFFICE", t.TempDir())
+	t.Setenv("FERRUMNIX_EUROOFFICE", t.TempDir())
 	eurooffice.Reset()
 	t.Cleanup(eurooffice.Reset)
 	e := newEnv(t)

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 func TestRecoverResetsPasswordAndTOTP(t *testing.T) {
@@ -65,7 +65,7 @@ func TestRecoverErrors(t *testing.T) {
 	if err := runRecover(nil, env, &out); err == nil {
 		t.Fatal("missing user accepted")
 	}
-	if err := runRecover([]string{"admin", "-data", t.TempDir()}, env, &out); err == nil || !strings.Contains(err.Error(), "no FerrumCloud database") {
+	if err := runRecover([]string{"admin", "-data", t.TempDir()}, env, &out); err == nil || !strings.Contains(err.Error(), "no FerrumNix database") {
 		t.Fatalf("missing database: %v", err)
 	}
 	dir := t.TempDir()

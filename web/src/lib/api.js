@@ -52,7 +52,7 @@ export async function api(method, path, body, fetchImpl = globalThis.fetch) {
     }
   }
   if (!res.ok) {
-    // Ohne Fehlercode bei 502, 503, 504 antwortet nicht FerrumCloud, sondern ein Reverse Proxy
+    // Ohne Fehlercode bei 502, 503, 504 antwortet nicht FerrumNix, sondern ein Reverse Proxy
     // davor (etwa der des NAS, wenn der Container nicht läuft).
     const code = (data && data.error) || ([502, 503, 504].includes(res.status) ? 'server_unreachable' : '')
     const err = new ApiError(res.status, code)

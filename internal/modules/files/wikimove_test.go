@@ -84,7 +84,7 @@ func TestWikiDragMove(t *testing.T) {
 	if got := tree(); got != "K2(B),Seite,K1(A)" {
 		t.Fatalf("tree %s", got)
 	}
-	// LeafWiki behält seine Kennungen, FerrumCloud schreibt zusätzlich die Namen.
+	// LeafWiki behält seine Kennungen, FerrumNix schreibt zusätzlich die Namen.
 	data, _ := os.ReadFile(filepath.Join(root, "W", ".order.json"))
 	var of orderFile
 	json.Unmarshal(data, &of)
@@ -102,7 +102,7 @@ func TestWikiDragMove(t *testing.T) {
 		t.Fatalf("into self %s", r.body)
 	}
 
-	// Darf FerrumCloud auf der Platte nicht schreiben (etwa ein Ordner, den ein anderes Programm
+	// Darf FerrumNix auf der Platte nicht schreiben (etwa ein Ordner, den ein anderes Programm
 	// als root angelegt hat), heißt der Fehler fs_denied statt internal.
 	if os.Geteuid() == 0 {
 		t.Skip("root darf überall schreiben")

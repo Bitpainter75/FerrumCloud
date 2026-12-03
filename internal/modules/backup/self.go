@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// FerrumCloud selbst sichern: das Datenverzeichnis mit Ablage, secret.key und einem frischen
+// FerrumNix selbst sichern: das Datenverzeichnis mit Ablage, secret.key und einem frischen
 // Schnappschuss der Datenbank. Die laufende Datenbank (ferrumnix.db samt -wal und -shm) bleibt
 // draußen, weil sie während des Laufs in einem halben Zustand sein kann; der Schnappschuss
 // entsteht unmittelbar vor borg create mit VACUUM INTO und ist in sich stimmig.
@@ -17,7 +17,7 @@ import (
 // selfSnapshotName ist der Ort des Schnappschusses relativ zum Datenverzeichnis.
 const selfSnapshotName = "backup/self/ferrumnix.db"
 
-// dataDir ist das Datenverzeichnis von FerrumCloud (m.dir ist <data>/backup).
+// dataDir ist das Datenverzeichnis von FerrumNix (m.dir ist <data>/backup).
 func (m *Module) dataDir() string { return filepath.Dir(m.dir) }
 
 // selfExcludes sind die Ausschlüsse beim Sichern des Datenverzeichnisses. "pp:" ist in Borg ein
@@ -85,17 +85,17 @@ func (m *Module) snapshotSelf(ctx context.Context) (string, error) {
 }
 
 // secretKeyFile sagt, ob der Schlüssel für Geheimnisse als Datei im Datenverzeichnis liegt.
-// Kommt er aus FERRUMCLOUD_SECRET_KEY, steckt er in keiner Sicherung und muss getrennt
+// Kommt er aus FERRUMNIX_SECRET_KEY, steckt er in keiner Sicherung und muss getrennt
 // aufbewahrt werden.
 func (m *Module) secretKeyFile() bool {
 	st, err := os.Lstat(filepath.Join(m.dataDir(), "secret.key"))
 	return err == nil && st.Mode().IsRegular()
 }
 
-// selfProtected sagt, ob ein eingeschalteter Plan FerrumCloud selbst sichert.
+// selfProtected sagt, ob ein eingeschalteter Plan FerrumNix selbst sichert.
 func (m *Module) selfProtected(plans []Plan) bool {
 	for _, p := range plans {
-		if p.Enabled && p.Selection.FerrumCloud {
+		if p.Enabled && p.Selection.FerrumNix {
 			return true
 		}
 	}
@@ -115,7 +115,7 @@ func (m *Module) prepareSelf(ctx context.Context, lr *liveRun) error {
 	}
 	m.logLine(lr, "info", "database snapshot "+dst)
 	if !m.secretKeyFile() {
-		m.logLine(lr, "warning", "secret.key is not a file in the data directory (key from FERRUMCLOUD_SECRET_KEY): keep the key separately, it is not in this backup")
+		m.logLine(lr, "warning", "secret.key is not a file in the data directory (key from FERRUMNIX_SECRET_KEY): keep the key separately, it is not in this backup")
 	}
 	return nil
 }

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 func (m *Module) routes(mux *http.ServeMux) {
@@ -122,7 +122,7 @@ func (m *Module) handleOverview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	version, found := m.borgVersion(r.Context())
-	// selfProtected: ein eingeschalteter Plan sichert FerrumCloud selbst (samt secret.key);
+	// selfProtected: ein eingeschalteter Plan sichert FerrumNix selbst (samt secret.key);
 	// secretKeyFile: der Schlüssel liegt als Datei im Datenverzeichnis und kommt damit in die
 	// Sicherung; dataDir: das Datenverzeichnis, wie es Borg sieht.
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -155,7 +155,7 @@ func (m *Module) handleKeyCreate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, badRequest("invalid_name"))
 		return
 	}
-	priv, pub, fp, err := generateKey("ferrumcloud-" + req.Name)
+	priv, pub, fp, err := generateKey("ferrumnix-" + req.Name)
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -182,7 +182,7 @@ func (m *Module) handleKeyImport(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, badRequest("invalid_name"))
 		return
 	}
-	priv, pub, fp, err := importKey(req.PrivateKey, "ferrumcloud-"+req.Name)
+	priv, pub, fp, err := importKey(req.PrivateKey, "ferrumnix-"+req.Name)
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -860,7 +860,7 @@ func (m *Module) preview(r *http.Request, p Plan) (map[string]any, error) {
 		return nil, apiError{status: 400, code: "invalid_source", message: err.Error()}
 	}
 	out := []previewFolder{}
-	if p.Selection.FerrumCloud && !m.hasSelf(folders) {
+	if p.Selection.FerrumNix && !m.hasSelf(folders) {
 		folders = append(folders, m.dataDir())
 	}
 	if p.Mode == "single" {

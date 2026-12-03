@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 // --- Ersatz für Hinweise und Ablage ---

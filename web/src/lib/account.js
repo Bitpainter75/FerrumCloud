@@ -1,6 +1,6 @@
 // Bereich "Konto": die Seiten, die früher als Dialoge aus dem Kontomenü kamen (Erscheinungsbild,
 // Benachrichtigungen, Offline, Geräte und App-Kennwörter, Wiederherstellungscodes, Über
-// FerrumCloud). Ohne Svelte, damit testbar.
+// FerrumNix). Ohne Svelte, damit testbar.
 
 // Alle Seiten in der Reihenfolge der Leiste; totp: nur mit eingerichtetem zweiten Faktor.
 export const accountPages = [

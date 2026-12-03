@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
+- Renamed to FerrumNix (the name FerrumCloud was already taken). The image is now `ghcr.io/bitpainter75/ferrumnix` and the program `ferrumnix`; change the image name in your compose file. Environment variables are now called `FERRUMNIX_*`; the old `FERRUMCLOUD_*` names keep working as a fallback (the new name wins) and the log mentions them once at start. Data, database, sign-ins, devices and backups stay as they are; the data folder can stay where it is. Encrypted password exports made before 0.8.0 can still be imported.
 - Office: spreadsheets, text documents and presentations open in an office editor in the browser (Euro-Office): XLSX, DOCX, PPTX and ODS, ODT, ODP, with the full toolbar (formulas, charts, pictures, comments, tracked changes, slides and more), versions, conflict check, Ctrl+S and printing as PDF. Double-click opens the editor; "New" offers new spreadsheets, text documents and presentations.
-- Office: the editor runs sealed off in a frame without access to cookies, browser storage or the FerrumCloud API; files go in and out only through the office page. Nothing is loaded from the network.
+- Office: the editor runs sealed off in a frame without access to cookies, browser storage or the FerrumNix API; files go in and out only through the office page. Nothing is loaded from the network.
 - Office: old formats (DOC, RTF, XLS, CSV, PPT) open as well and are saved as a new file in the modern format next to the original ("Name.docx", "Name (2).docx"); the original stays unchanged. CSV can optionally be overwritten as CSV (first sheet only); character set and separator are detected.
 - Office: on a phone office files open in a slim read-only view.
 - Office: free fonts as in FerrumPix (DejaVu, Liberation, Carlito, Caladea, Noto, Roboto, Open Sans, Lato, Montserrat, Source Sans 3, Source Serif 4, Oswald, Nunito, Inter); own fonts in the folder fonts of the data directory appear in the editor after a restart or when the folder changed. Spell check for German and English.
@@ -12,11 +13,11 @@
 - Watch: "Open in browser" opens the watched page or the repository releases in a new tab, in the detail panel and the list context menu.
 - Accounts: administrators choose per account (their own included) which sections it can use: overview, files, documents, wiki, books, music, bookmarks, watch, mail, contacts, calendar and passwords ("Account sections" in the account list). Disabled sections disappear from the navigation, overview, search and menus and are blocked on the server too, including CardDAV, CalDAV and the bookmark sync. Documents, wiki and books need files; music without files shows only Lyrion. Background work for a disabled section rests (watches, mail fetching into inboxes, calendar reminders). Share links and published sites of an account without files or wiki stop working. Data is never deleted; switching a section on brings everything back.
 - Settings: new section "New accounts" with the sections a new account gets.
-- Backup: backing up FerrumCloud itself leaves out Borg's own state folder and cached archive differences, so the run no longer ends with the warning "file changed while we backed it up".
+- Backup: backing up FerrumNix itself leaves out Borg's own state folder and cached archive differences, so the run no longer ends with the warning "file changed while we backed it up".
 - Office: the editor opens as a layer above the app instead of a page of its own, so music keeps playing; closing returns to the folder and refreshes it.
 - Office: the side bar on the left, the status bar and the player stay visible and usable while the editor is open; switching to another section closes the editor (asking first about unsaved changes).
 - Music: outside the music page the player disappears after 15 minutes without music (on computers too); on the music page it always stays.
-- Backup: the list of archives and the folders inside an archive are cached on the server (also across restarts). Coming back from a comparison or an archive shows the list at once without asking the repository again; a line shows how old the list is, and "Refresh" in the bar fetches it anew. FerrumCloud drops the list after every backup, prune or archive deletion and at the latest after one day, and fetches it again in the background (about a minute after start and right after such a run, one repository at a time, never holding up a backup). While a run uses the repository, the saved list is shown instead of "repository busy".
+- Backup: the list of archives and the folders inside an archive are cached on the server (also across restarts). Coming back from a comparison or an archive shows the list at once without asking the repository again; a line shows how old the list is, and "Refresh" in the bar fetches it anew. FerrumNix drops the list after every backup, prune or archive deletion and at the latest after one day, and fetches it again in the background (about a minute after start and right after such a run, one repository at a time, never holding up a backup). While a run uses the repository, the saved list is shown instead of "repository busy".
 
 ## 0.7.0
 

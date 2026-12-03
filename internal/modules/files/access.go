@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Level ist die Stufe eines Rechts. Jede Stufe schließt die darunter ein.
@@ -37,7 +37,7 @@ type grant struct {
 
 // Access berechnet Rechte. Die Regeln, in dieser Reihenfolge:
 //   - Der Besitzer eines persönlichen Bereichs darf darin alles.
-//   - Ein Administrator von FerrumCloud darf in gemeinsamen und eingebundenen Bereichen alles,
+//   - Ein Administrator von FerrumNix darf in gemeinsamen und eingebundenen Bereichen alles,
 //     in persönlichen Bereichen anderer aber nur, was ihm dort ausdrücklich gegeben wurde.
 //   - Sonst gilt die höchste Stufe aller Einträge für das Konto oder eine seiner Gruppen auf
 //     dem Pfad selbst oder einem seiner Elternordner.
@@ -203,8 +203,8 @@ func (a *Access) Set(ctx context.Context, areaID int64, p, principalType string,
 	return err
 }
 
-// movePaths zieht Rechte und Index mit, wenn FerrumCloud selbst einen Eintrag verschiebt oder
-// umbenennt. Änderungen von außen erfährt FerrumCloud nicht; dort gehen besondere Rechte
+// movePaths zieht Rechte und Index mit, wenn FerrumNix selbst einen Eintrag verschiebt oder
+// umbenennt. Änderungen von außen erfährt FerrumNix nicht; dort gehen besondere Rechte
 // verloren und der Index holt den neuen Stand beim nächsten Abgleich.
 func movePaths(ctx context.Context, tx *sql.Tx, fromArea int64, from string, toArea int64, to string) error {
 	// substr statt LIKE: Namen dürfen % und _ enthalten.

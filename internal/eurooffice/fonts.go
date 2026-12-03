@@ -35,7 +35,7 @@ import (
 // fontExts: Endungen eigener Schriften.
 var fontExts = map[string]bool{".ttf": true, ".otf": true, ".ttc": true, ".otc": true}
 
-const defaultFontTool = "/usr/local/lib/ferrumcloud/eo-fonttool"
+const defaultFontTool = "/usr/local/lib/ferrumnix/eo-fonttool"
 
 // FontStatus beschreibt den Stand der eigenen Schriften.
 type FontStatus struct {
@@ -135,7 +135,7 @@ func loadKey(p string) (string, error) {
 }
 
 func fontTool() string {
-	if t := os.Getenv("FERRUMCLOUD_EUROOFFICE_FONTTOOL"); t != "" {
+	if t := os.Getenv("FERRUMNIX_EUROOFFICE_FONTTOOL"); t != "" {
 		return t
 	}
 	return defaultFontTool

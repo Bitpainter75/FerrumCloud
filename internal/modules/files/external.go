@@ -7,7 +7,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Hilfen für andere Module, die Dateien in die Ablage schreiben (heute: Release-Dateien aus

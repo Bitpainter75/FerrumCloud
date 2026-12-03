@@ -1,6 +1,6 @@
 <script>
   // Einstellungen der Installation, nur für Administratoren. Die Felder entstehen aus dem Schema
-  // des Servers; Einstellungen aus der Umgebung (FERRUMCLOUD_*) sind gesperrt und zeigen, woher
+  // des Servers; Einstellungen aus der Umgebung (FERRUMNIX_*) sind gesperrt und zeigen, woher
   // sie kommen. Gespeichert wird alles auf einmal, und nur was sich geändert hat.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'

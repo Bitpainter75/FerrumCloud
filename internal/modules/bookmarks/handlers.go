@@ -969,7 +969,7 @@ func (m *Module) handleExport(w http.ResponseWriter, r *http.Request) {
 	}
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Content-Disposition", `attachment; filename="ferrumcloud-lesezeichen-`+m.now().Format("20060102")+`.html"`)
+	h.Set("Content-Disposition", `attachment; filename="ferrumnix-lesezeichen-`+m.now().Format("20060102")+`.html"`)
 	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Cache-Control", "no-store")

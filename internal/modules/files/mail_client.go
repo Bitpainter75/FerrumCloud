@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Querverbindungen des Mail-Clients zur Ablage (Etappe 3): eine Mail als PDF samt Anhängen in

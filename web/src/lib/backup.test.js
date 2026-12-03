@@ -265,7 +265,7 @@ describe('source paths', () => {
 })
 
 describe('backup safety helpers', () => {
-  it('allows a plan with only FerrumCloud itself and checks within', async () => {
+  it('allows a plan with only FerrumNix itself and checks within', async () => {
     const { emptyPlan, planErrors, planBody, pruneErrors } = await import('./backup.js')
     const f = emptyPlan()
     f.name = 'FerrumNix'

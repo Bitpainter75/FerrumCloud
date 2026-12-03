@@ -13,10 +13,10 @@ import (
 	"github.com/emersion/go-message"
 	"github.com/emersion/go-message/mail"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/calendar"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/contacts"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/calendar"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/contacts"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // Querverbindungen (Etappe 3): Anhänge in die Ablage, Mail in den Eingang, Kontakte als
@@ -439,7 +439,7 @@ func buildCalendarMail(from Address, to []Address, subject, text, method string,
 	h.SetSubject(subject)
 	h.SetMessageID(newMessageID(from.Addr))
 	h.Set("MIME-Version", "1.0")
-	h.Set("User-Agent", "FerrumCloud")
+	h.Set("User-Agent", "FerrumNix")
 	top := h.Header
 	top.SetContentType("multipart/mixed", nil)
 	var buf bytes.Buffer

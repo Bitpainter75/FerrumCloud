@@ -11,7 +11,7 @@ describe('instance', () => {
     expect(publicOrigin()).toBe('https://nix.example.de')
     expect(shareLink('abcdefgh1234')).toBe('https://nix.example.de/s/abcdefgh1234')
     expect(instance.name).toBe('Zuhause')
-    applyInstance({ publicUrl: '', name: 'FerrumCloud' })
+    applyInstance({ publicUrl: '', name: 'FerrumNix' })
   })
 
   it('keeps defaults when the server does not answer', async () => {
@@ -23,7 +23,7 @@ describe('instance', () => {
 })
 
 describe('logo', () => {
-  it('builds the address with the version, else the FerrumCloud logo', () => {
+  it('builds the address with the version, else the FerrumNix logo', () => {
     applyInstance({ logo: '' })
     expect(logoUrl()).toBe('/icon.svg')
     expect(logoUrl('', '/icon-192.png')).toBe('/icon-192.png')

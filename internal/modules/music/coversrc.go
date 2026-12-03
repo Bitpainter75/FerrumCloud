@@ -25,9 +25,9 @@ import (
 	_ "golang.org/x/image/bmp"
 	_ "golang.org/x/image/webp"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
-	"github.com/Bitpainter75/FerrumCloud/internal/server"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/netguard"
+	"github.com/Bitpainter75/FerrumNix/internal/server"
 )
 
 // Neue Cover für den Tag-Editor: hochgeladen, aus der Ablage oder vom Cover Art Archive
@@ -234,7 +234,7 @@ func (m *Module) userAgent() string {
 	if v == "" {
 		v = "dev"
 	}
-	return "FerrumCloud/" + v + " ( " + server.SourceURL + " )"
+	return "FerrumNix/" + v + " ( " + server.SourceURL + " )"
 }
 
 // netContext legt die Regel für ausgehende Verbindungen fest: nur öffentliche Adressen.

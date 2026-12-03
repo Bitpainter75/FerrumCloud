@@ -14,7 +14,7 @@ import (
 
 	"github.com/dhowden/tag"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // Cover vorab erzeugen: Der Job music-meta legt für jedes Album, dessen Cover aus einer

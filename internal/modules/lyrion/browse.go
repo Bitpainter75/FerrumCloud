@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Bibliothek: Die Albenliste wird vollständig geholt und kurz je Konto und Server

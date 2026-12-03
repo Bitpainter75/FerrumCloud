@@ -1,17 +1,17 @@
 ---
 title: Willkommen
-description: Was FerrumCloud ist, Installation, Ersteinrichtung, Anmeldung mit zweitem Faktor und die Oberfläche im Überblick
+description: Was FerrumNix ist, Installation, Ersteinrichtung, Anmeldung mit zweitem Faktor und die Oberfläche im Überblick
 ---
 
 # Willkommen
 
-Irgendwo auf einem NAS im Flur liegt ein Ordner "Scans", daneben einer "Scans neu", ein Wiki, das niemand mehr pflegt, ein Export der Lesezeichen von vor Jahren und ein Sicherungsskript, von dem du hoffst, dass es noch läuft. FerrumCloud holt all das wieder zusammen.
+Irgendwo auf einem NAS im Flur liegt ein Ordner "Scans", daneben einer "Scans neu", ein Wiki, das niemand mehr pflegt, ein Export der Lesezeichen von vor Jahren und ein Sicherungsskript, von dem du hoffst, dass es noch läuft. FerrumNix holt all das wieder zusammen.
 
-Dieses Kapitel erklärt, was FerrumCloud kann, wie du es installierst und einrichtest und wie die Oberfläche aufgebaut ist. Wenn dir jemand ein Konto angelegt hat und du dich nur zurechtfinden willst, springst du direkt zu [Die Anmeldung](#die-anmeldung).
+Dieses Kapitel erklärt, was FerrumNix kann, wie du es installierst und einrichtest und wie die Oberfläche aufgebaut ist. Wenn dir jemand ein Konto angelegt hat und du dich nur zurechtfinden willst, springst du direkt zu [Die Anmeldung](#die-anmeldung).
 
-## Was FerrumCloud kann
+## Was FerrumNix kann
 
-FerrumCloud fasst Aufgaben zusammen, für die sonst einzelne Programme laufen müssten:
+FerrumNix fasst Aufgaben zusammen, für die sonst einzelne Programme laufen müssten:
 
 | Bereich | Was du damit machst |
 |---|---|
@@ -30,11 +30,11 @@ Dazu kommen die Dinge, die zwischen diesen Bereichen passieren: eine Anmeldung, 
 
 ## Installation
 
-FerrumCloud läuft als ein einzelner Container. Das Abbild liegt öffentlich unter `ghcr.io/bitpainter75/ferrumcloud`; du brauchst kein Konto, um es zu laden.
+FerrumNix läuft als ein einzelner Container. Das Abbild liegt öffentlich unter `ghcr.io/bitpainter75/ferrumnix`; du brauchst kein Konto, um es zu laden.
 
 ### Mit Docker Compose
 
-Im Repository liegt eine fertige Vorlage `docker-compose.yml`. Lege sie in einen Ordner auf deinem Server und starte FerrumCloud:
+Im Repository liegt eine fertige Vorlage `docker-compose.yml`. Lege sie in einen Ordner auf deinem Server und starte FerrumNix:
 
 ```
 docker compose pull
@@ -47,33 +47,33 @@ Ein paar Einstellungen in der Vorlage lohnen einen Blick:
 
 | Einstellung | Wozu |
 |---|---|
-| `PUID` und `PGID` | Benutzer und Gruppe, unter denen FerrumCloud läuft, damit neue Dateien dem richtigen Konto gehören |
+| `PUID` und `PGID` | Benutzer und Gruppe, unter denen FerrumNix läuft, damit neue Dateien dem richtigen Konto gehören |
 | `TZ` | Zeitzone, etwa `Europe/Berlin`; bestimmt Zeiten in Dateinamen und im Kalender |
-| `FERRUMCLOUD_SECURE_COOKIES` | auf `true`, sobald FerrumCloud über HTTPS erreichbar ist |
-| `FERRUMCLOUD_TRUST_PROXY` | auf `true` hinter einem Reverse Proxy |
-| `FERRUMCLOUD_PUBLIC_URL` | die Adresse, unter der man FerrumCloud von außen erreicht |
+| `FERRUMNIX_SECURE_COOKIES` | auf `true`, sobald FerrumNix über HTTPS erreichbar ist |
+| `FERRUMNIX_TRUST_PROXY` | auf `true` hinter einem Reverse Proxy |
+| `FERRUMNIX_PUBLIC_URL` | die Adresse, unter der man FerrumNix von außen erreicht |
 
-Für Benachrichtigungen auf dem Handy, den Abgleich mit dem Handy und die Installation als App brauchst du HTTPS. Am einfachsten setzt du dafür einen Reverse Proxy vor FerrumCloud.
+Für Benachrichtigungen auf dem Handy, den Abgleich mit dem Handy und die Installation als App brauchst du HTTPS. Am einfachsten setzt du dafür einen Reverse Proxy vor FerrumNix.
 
 ### Auf einem Synology
 
-Die Vorlage `docker-compose.synology.yml` ist für den Container Manager gedacht: Daten unter `/volume1/docker/ferrumcloud/data`, deine Freigaben eingehängt, damit du sie in FerrumCloud als Bereiche hinzufügen kannst, und HTTPS über den Reverse Proxy des DSM.
+Die Vorlage `docker-compose.synology.yml` ist für den Container Manager gedacht: Daten unter `/volume1/docker/ferrumnix/data`, deine Freigaben eingehängt, damit du sie in FerrumNix als Bereiche hinzufügen kannst, und HTTPS über den Reverse Proxy des DSM.
 
 Setze `PUID` und `PGID` auf das Konto, dem deine Freigaben gehören. Welche Nummern das sind, zeigt dir `id <konto>` auf dem NAS.
 
 Trage unter `dns` die LAN-Adresse deines Routers oder DNS-Servers ein. Läuft der DNS-Server auf dem NAS selbst, erreicht der Container ihn sonst nicht: Sicherungen auf eine Storage Box, Postfächer und Beobachtungen scheitern dann mit einem Verbindungsfehler.
 
-> **Tipp:** Solange du FerrumCloud ausprobierst, binde Ordner deines NAS ein, statt deine einzige Kopie hineinzuschieben, und lass deine gewohnte Sicherung noch eine Weile laufen.
+> **Tipp:** Solange du FerrumNix ausprobierst, binde Ordner deines NAS ein, statt deine einzige Kopie hineinzuschieben, und lass deine gewohnte Sicherung noch eine Weile laufen.
 
 ### Updates
 
-Ein Update ist dasselbe wie die Installation: `docker compose pull` und `docker compose up -d`. Braucht eine neue Fassung Änderungen an der Datenbank, legt FerrumCloud vorher eine vollständige Kopie unter `data/backup/pre-update/` an. Gelingt diese Kopie nicht, startet es gar nicht erst. Die letzten fünf Kopien bleiben liegen.
+Ein Update ist dasselbe wie die Installation: `docker compose pull` und `docker compose up -d`. Braucht eine neue Fassung Änderungen an der Datenbank, legt FerrumNix vorher eine vollständige Kopie unter `data/backup/pre-update/` an. Gelingt diese Kopie nicht, startet es gar nicht erst. Die letzten fünf Kopien bleiben liegen.
 
 ## Die Ersteinrichtung
 
 ![Die Ersteinrichtung: das Administratorkonto anlegen](images/setup.png)
 
-Beim allerersten Aufruf begrüßt dich **Willkommen bei FerrumCloud**. Hier legst du das Administratorkonto an: Benutzername, Kennwort und **Kennwort wiederholen**, dann **Konto anlegen**. Das Kennwort muss mindestens 8 Zeichen lang sein; ein Administrator kann die Grenze später höher setzen.
+Beim allerersten Aufruf begrüßt dich **Willkommen bei FerrumNix**. Hier legst du das Administratorkonto an: Benutzername, Kennwort und **Kennwort wiederholen**, dann **Konto anlegen**. Das Kennwort muss mindestens 8 Zeichen lang sein; ein Administrator kann die Grenze später höher setzen.
 
 Gleich nach der ersten Anmeldung richtest du den zweiten Faktor ein. Für Administratoren ist er Pflicht, ohne ihn geht es nicht weiter.
 
@@ -87,7 +87,7 @@ Jetzt bekommst du zehn **Wiederherstellungscodes**. Diese Codes gibt es nur in d
 
 ![Die Anmeldeseite](images/login.png)
 
-Zum **Anmelden** gibst du Benutzername und Kennwort ein. Hast du einen zweiten Faktor, fragt FerrumCloud danach den **Code aus der Authenticator-App** ab.
+Zum **Anmelden** gibst du Benutzername und Kennwort ein. Hast du einen zweiten Faktor, fragt FerrumNix danach den **Code aus der Authenticator-App** ab.
 
 Ist dein Handy nicht zur Hand, klickst du auf **Telefon nicht zur Hand? Wiederherstellungscode verwenden** und gibst einen deiner Wiederherstellungscodes ein. Bindestriche, Leerzeichen und Groß- oder Kleinschreibung spielen dabei keine Rolle. Nach so einer Anmeldung bekommst du einen Hinweis in der Glocke, damit es auffällt, falls es nicht du warst.
 
@@ -95,17 +95,17 @@ Wie viele Codes noch offen sind, siehst du im Bereich **Konto** auf der Seite **
 
 Unter dem Knopf **Anmelden** führt der Link **Hilfe** zu diesem Handbuch, auch ohne Anmeldung.
 
-> **Tipp:** Nach zehn falschen Versuchen sperrt FerrumCloud die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der [Notfallzugang](13-administration.html#notfallzugang) auf dem Server.
+> **Tipp:** Nach zehn falschen Versuchen sperrt FerrumNix die Anmeldung für ein paar Minuten. Hast du dich ausgesperrt und keinen Code mehr, hilft der [Notfallzugang](13-administration.html#notfallzugang) auf dem Server.
 
 ## Die Oberfläche im Überblick
 
-FerrumCloud ist auf jeder Seite gleich aufgebaut. Wenn du dich einmal zurechtgefunden hast, findest du dich überall zurecht.
+FerrumNix ist auf jeder Seite gleich aufgebaut. Wenn du dich einmal zurechtgefunden hast, findest du dich überall zurecht.
 
 ![Die Ablage mit Symbolleiste, Bereichsleiste, Inhalt und Statusleiste](images/files.png)
 
 ### Die Symbolleiste
 
-Ganz links steht eine schmale Leiste mit einem Symbol je Abschnitt: **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail**, **Kalender**, **Kontakte**, **Wikis**, **Bücher**, **Musik**, **Lesezeichen** und **Beobachten**. Der aktive Abschnitt ist farbig hinterlegt. Kleine Zahlen an **Dokumente**, **Mail** und **Beobachten** zeigen dir, was seit deinem letzten Besuch dort neu ist: Dokumente, die in deinen Eingängen angekommen sind, neue ungelesene Mails im Posteingang und neue Releases oder Änderungen. Öffnest du den Abschnitt, verschwindet die Zahl. Was noch offen ist, siehst du im Abschnitt selbst: die Eingänge mit ihrer Zahl, ungelesene Mails fett, ungesehene Beobachtungen hervorgehoben. FerrumCloud merkt sich den letzten Besuch je Konto, er gilt also auf jedem Gerät. Hinter **Wikis** steckt eine Liste aller Wikis, die du lesen darfst.
+Ganz links steht eine schmale Leiste mit einem Symbol je Abschnitt: **Übersicht**, **Meine Dateien**, **Dokumente**, **Mail**, **Kalender**, **Kontakte**, **Wikis**, **Bücher**, **Musik**, **Lesezeichen** und **Beobachten**. Der aktive Abschnitt ist farbig hinterlegt. Kleine Zahlen an **Dokumente**, **Mail** und **Beobachten** zeigen dir, was seit deinem letzten Besuch dort neu ist: Dokumente, die in deinen Eingängen angekommen sind, neue ungelesene Mails im Posteingang und neue Releases oder Änderungen. Öffnest du den Abschnitt, verschwindet die Zahl. Was noch offen ist, siehst du im Abschnitt selbst: die Eingänge mit ihrer Zahl, ungelesene Mails fett, ungesehene Beobachtungen hervorgehoben. FerrumNix merkt sich den letzten Besuch je Konto, er gilt also auf jedem Gerät. Hinter **Wikis** steckt eine Liste aller Wikis, die du lesen darfst.
 
 Administratoren finden als letzten Eintrag **Einstellungen**. Dahinter liegen die Einstellungen der Installation, die Konten, die Bereiche, das System und das Backup.
 
@@ -125,7 +125,7 @@ Oben rechts sitzen die **Glocke** mit deinen Hinweisen und das **Kontomenü** mi
 - **Wiederherstellungscodes** (nur mit zweitem Faktor)
 - **Geräte und App-Kennwörter**: für Handy, Thunderbird und Floccus
 - **Hilfe**: dieses Handbuch, siehe [Die Hilfe](#die-hilfe)
-- **Über FerrumCloud**: Version, Lizenz und alle verwendeten Projekte
+- **Über FerrumNix**: Version, Lizenz und alle verwendeten Projekte
 - **Sprache**: Deutsch, Englisch oder **Wie der Browser**
 - **Abmelden**
 
@@ -133,7 +133,7 @@ Sprache und Erscheinungsbild gehören zu deinem Konto und gelten auf jedem Gerä
 
 ### Der Bereich Konto
 
-Erscheinungsbild, Kennwort ändern, Benachrichtigungen, Offline verfügbar, Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumCloud sind eigene Seiten im Bereich **Konto**. Ein Klick im Kontomenü öffnet die passende Seite; links in der Leiste stehen alle Seiten des Kontos, die offene ist hervorgehoben. Jede Seite hat eine eigene Adresse, die Zurück-Taste des Browsers und des Handys führt wieder dorthin, wo du vorher warst. Auf dem Handy erreichst du den Bereich auch über **Mehr** und **Konto**.
+Erscheinungsbild, Kennwort ändern, Benachrichtigungen, Offline verfügbar, Geräte und App-Kennwörter, Wiederherstellungscodes und Über FerrumNix sind eigene Seiten im Bereich **Konto**. Ein Klick im Kontomenü öffnet die passende Seite; links in der Leiste stehen alle Seiten des Kontos, die offene ist hervorgehoben. Jede Seite hat eine eigene Adresse, die Zurück-Taste des Browsers und des Handys führt wieder dorthin, wo du vorher warst. Auf dem Handy erreichst du den Bereich auch über **Mehr** und **Konto**.
 
 ![Der Bereich Konto mit der Seite Erscheinungsbild](images/account.png)
 
@@ -165,10 +165,10 @@ Die Kopfleiste ist auf dem Handy aufgeräumt: Menü, Name des Abschnitts, Glocke
 
 Fast überall gilt: ein Klick wählt aus, ein Doppelklick öffnet. Mit <kbd>Strg</kbd> ergänzt du die Auswahl, mit <kbd>Umschalt</kbd> wählst du einen ganzen Bereich. Ein Rechtsklick öffnet das Kontextmenü. Auf dem Handy öffnet ein Tipp, und ein langes Drücken bringt das Kontextmenü.
 
-Rückfragen erscheinen als Dialog in FerrumCloud selbst. Mit <kbd>Esc</kbd> schließt du den obersten Dialog; liegen mehrere übereinander, bleibt der darunter offen.
+Rückfragen erscheinen als Dialog in FerrumNix selbst. Mit <kbd>Esc</kbd> schließt du den obersten Dialog; liegen mehrere übereinander, bleibt der darunter offen.
 
 ### Die Hilfe
 
-Dieses Handbuch steckt auch in FerrumCloud selbst. **Hilfe** im Kontomenü öffnet es in einem neuen Tab, und zwar gleich beim Kapitel zur Seite, auf der du gerade bist: aus der Ablage das Kapitel [Die Ablage](03-files.html), aus Mail das Kapitel [Mail](05-mail.html) und so weiter. Am Rechner geht das am schnellsten mit <kbd>F1</kbd>, auf dem Handy über **Mehr** und **Hilfe**.
+Dieses Handbuch steckt auch in FerrumNix selbst. **Hilfe** im Kontomenü öffnet es in einem neuen Tab, und zwar gleich beim Kapitel zur Seite, auf der du gerade bist: aus der Ablage das Kapitel [Die Ablage](03-files.html), aus Mail das Kapitel [Mail](05-mail.html) und so weiter. Am Rechner geht das am schnellsten mit <kbd>F1</kbd>, auf dem Handy über **Mehr** und **Hilfe**.
 
-Das Handbuch erscheint in der Sprache, die du für FerrumCloud gewählt hast. Oben im Handbuch führt **Zurück zu FerrumCloud** wieder in die App.
+Das Handbuch erscheint in der Sprache, die du für FerrumNix gewählt hast. Oben im Handbuch führt **Zurück zu FerrumNix** wieder in die App.

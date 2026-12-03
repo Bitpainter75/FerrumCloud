@@ -1,8 +1,8 @@
 <script>
-  // Wiederherstellen ohne FerrumCloud: Schritt für Schritt mit Borg auf einem beliebigen Rechner,
+  // Wiederherstellen ohne FerrumNix: Schritt für Schritt mit Borg auf einem beliebigen Rechner,
   // mit den Werten des gewählten Repositorys (Adresse, Rechner, Port). Die Passphrase erscheint
-  // nie; sie steht verschlüsselt in FerrumCloud und muss getrennt aufbewahrt werden. Ausführlich
-  // in docs/wiederherstellen-ohne-ferrumcloud.md.
+  // nie; sie steht verschlüsselt in FerrumNix und muss getrennt aufbewahrt werden. Ausführlich
+  // in docs/wiederherstellen-ohne-ferrumnix.md.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
   import BackupBar from './BackupBar.svelte'
@@ -16,7 +16,7 @@
   onMount(async () => {
     try {
       data = await getOverview()
-      // Vorauswahl: ein Repository eines Plans, der FerrumCloud selbst sichert.
+      // Vorauswahl: ein Repository eines Plans, der FerrumNix selbst sichert.
       const self = data.plans.find((p) => p.enabled && p.selection?.ferrumnix)
       const pick = self ? data.repositories.find((r) => r.id === self.repositoryId || r.planId === self.id) : null
       repoId = (pick || data.repositories[0])?.id || 0

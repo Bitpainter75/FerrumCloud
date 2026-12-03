@@ -341,7 +341,15 @@ export async function decryptGroupName(groupKey, owner, id, blob) {
 
 // --- Export als Datei mit Kennwort ---
 
-export const EXPORT_FORMAT = 'ferrumcloud-vault-export'
+export const EXPORT_FORMAT = 'ferrumnix-vault-export'
+// Exporte aus der Zeit, als das Produkt FerrumCloud hieß (bis 0.7.0), tragen diesen Namen; sie
+// sind sonst gleich aufgebaut und lassen sich weiter einlesen.
+export const LEGACY_EXPORT_FORMAT = 'ferrumcloud-vault-export'
+
+// isExportFormat sagt, ob ein Feld format zu einem verschlüsselten Export gehört.
+export function isExportFormat(format) {
+	return format === EXPORT_FORMAT || format === LEGACY_EXPORT_FORMAT
+}
 
 // encryptExport schützt einen Export mit eigenem Kennwort: PBKDF2-SHA256 (Salz, Runden in der
 // Datei) und AES-256-GCM über das JSON der Einträge.
@@ -354,7 +362,7 @@ export async function encryptExport(password, value, iterations = KDF_ITERATIONS
 }
 
 export async function decryptExport(password, file) {
-	if (file?.format !== EXPORT_FORMAT || file.version !== 1) throw new Error('bad_format')
+	if (!isExportFormat(file?.format) || file.version !== 1) throw new Error('bad_format')
 	const key = await passwordKek(password, file.kdf)
 	return openJSON(key, `v1:${file.iv}:${file.data}`, aad.export())
 }

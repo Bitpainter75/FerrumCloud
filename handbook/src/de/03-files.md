@@ -6,7 +6,7 @@ description: Bereiche, Ordner, Hochladen, Ansichten, Reiter, zwei Fenster, Betra
 
 # Die Ablage
 
-Die Ablage ist das Herz von FerrumCloud und die Startseite nach der Anmeldung. Hier liegen deine Dateien in gewöhnlichen Ordnern, genau so, wie sie auch auf der Platte liegen. Dokumente und Wiki-Seiten sind nichts anderes als Dateien in diesen Ordnern; die Sichten **Dokumente** und **Wikis** zeigen sie dir nur auf ihre eigene Weise.
+Die Ablage ist das Herz von FerrumNix und die Startseite nach der Anmeldung. Hier liegen deine Dateien in gewöhnlichen Ordnern, genau so, wie sie auch auf der Platte liegen. Dokumente und Wiki-Seiten sind nichts anderes als Dateien in diesen Ordnern; die Sichten **Dokumente** und **Wikis** zeigen sie dir nur auf ihre eigene Weise.
 
 ![Die Ablage mit Ordnerbaum, Liste und Detailleiste](images/files.png)
 
@@ -43,7 +43,7 @@ Am schnellsten lädst du hoch, indem du Dateien aus deinem Dateimanager in das F
 
 ### Wenn ein Name schon vergeben ist
 
-Gibt es im Ziel schon eine Datei gleichen Namens, fragt FerrumCloud nach, beim Hochladen genauso wie beim Kopieren und Verschieben. Der Dialog zeigt beide Fassungen nebeneinander, mit Vorschau, Größe und Änderungszeit; Unterschiede sind farbig hervorgehoben. Du wählst:
+Gibt es im Ziel schon eine Datei gleichen Namens, fragt FerrumNix nach, beim Hochladen genauso wie beim Kopieren und Verschieben. Der Dialog zeigt beide Fassungen nebeneinander, mit Vorschau, Größe und Änderungszeit; Unterschiede sind farbig hervorgehoben. Du wählst:
 
 | Wahl | Ergebnis |
 |---|---|
@@ -59,7 +59,7 @@ Mit **Für die weiteren Konflikte genauso** gilt deine Wahl für alle folgenden.
 
 Dauert etwas länger, erscheint unten rechts eine Statusanzeige: beim Hochladen, beim Kopieren, Verschieben und Löschen vieler Dateien (auch zwischen Bereichen und im Papierkorb) und bei allem, was mit einem Server passiert. Sie nennt, was gerade läuft, etwa "Kopieren 1.234 von 5.000 Dateien", zeigt einen Balken, den Namen der aktuellen Datei und beim Kopieren die übertragene Menge. Was schnell fertig ist, erscheint gar nicht erst.
 
-Die Anzeige bleibt stehen, während du in der Ablage weiterarbeitest, in andere Ordner wechselst oder die Zwei-Fenster-Ansicht nutzt; die Aktion läuft auf dem Server weiter, auch wenn du die Seite verlässt. Mit dem Knopf rechts brichst du ab: FerrumCloud hört nach der aktuellen Datei auf. Was schon fertig ist, bleibt am neuen Ort; ein Eintrag, der gerade kopiert oder verschoben wurde, wird zurückgenommen, die Quelle bleibt also vollständig. Am Ende nennt die Anzeige, wie viel erledigt ist, was übersprungen wurde und was nicht ging; ohne Fehler verschwindet sie nach ein paar Sekunden, sonst schließt du sie mit dem Kreuz. Je Konto laufen höchstens drei solche Aktionen gleichzeitig.
+Die Anzeige bleibt stehen, während du in der Ablage weiterarbeitest, in andere Ordner wechselst oder die Zwei-Fenster-Ansicht nutzt; die Aktion läuft auf dem Server weiter, auch wenn du die Seite verlässt. Mit dem Knopf rechts brichst du ab: FerrumNix hört nach der aktuellen Datei auf. Was schon fertig ist, bleibt am neuen Ort; ein Eintrag, der gerade kopiert oder verschoben wurde, wird zurückgenommen, die Quelle bleibt also vollständig. Am Ende nennt die Anzeige, wie viel erledigt ist, was übersprungen wurde und was nicht ging; ohne Fehler verschwindet sie nach ein paar Sekunden, sonst schließt du sie mit dem Kreuz. Je Konto laufen höchstens drei solche Aktionen gleichzeitig.
 
 ### Auswählen, Kontextmenü und Ziehen
 
@@ -75,7 +75,7 @@ Du kannst Einträge auch mit der Maus ziehen: auf einen Ordner in der Liste, im 
 
 Rechts in der Leiste wechselst du zwischen **Raster** mit Vorschaubildern und einer dichten **Liste**. Unter **Sortieren** wählst du Name, Geändert oder Größe; ein zweiter Klick auf dasselbe Feld kehrt die Richtung um.
 
-Ansicht und Sortierung merkt sich FerrumCloud für jeden Ordner einzeln, auf jedem Gerät. Ein Ordner ohne eigene Wahl erbt sie vom nächsten Elternordner. Im Menü **Sortieren** findest du dazu **Ansicht für Unterordner übernehmen** und **Ansicht auf Vorgabe zurücksetzen**.
+Ansicht und Sortierung merkt sich FerrumNix für jeden Ordner einzeln, auf jedem Gerät. Ein Ordner ohne eigene Wahl erbt sie vom nächsten Elternordner. Im Menü **Sortieren** findest du dazu **Ansicht für Unterordner übernehmen** und **Ansicht auf Vorgabe zurücksetzen**.
 
 ### Details
 
@@ -106,7 +106,7 @@ Ein Klick setzt den Zeiger auf einen Eintrag. Mit <kbd>Strg</kbd> markierst du e
 | <kbd>Rücktaste</kbd> | Eine Ebene höher |
 | <kbd>Esc</kbd> | Markierungen aufheben |
 
-Bei <kbd>F5</kbd> und <kbd>F6</kbd> fragt FerrumCloud kurz nach; der Zielordner der anderen Hälfte steht schon im Feld und lässt sich noch ändern. Die Tastenleiste am unteren Rand zeigt dieselben Tasten zum Anklicken. Ziehen zwischen den Hälften geht natürlich auch, und Dateien aus deinem Dateimanager landen in der Hälfte, über der du sie loslässt.
+Bei <kbd>F5</kbd> und <kbd>F6</kbd> fragt FerrumNix kurz nach; der Zielordner der anderen Hälfte steht schon im Feld und lässt sich noch ändern. Die Tastenleiste am unteren Rand zeigt dieselben Tasten zum Anklicken. Ziehen zwischen den Hälften geht natürlich auch, und Dateien aus deinem Dateimanager landen in der Hälfte, über der du sie loslässt.
 
 ### Mit einem Server arbeiten
 
@@ -134,10 +134,10 @@ Ein Doppelklick öffnet eine Datei im Betrachter. Mit <kbd>Pfeil links</kbd> und
 
 | Art | Wie sie gezeigt wird |
 |---|---|
-| Bilder | Groß, nach der Kamera richtig gedreht; mit **Bild bearbeiten** drehen, zuschneiden, Größe ändern. RAW-Dateien von Kameras, HEIC vom Handy und TIFF zeigt FerrumCloud über eine große Vorschau; heruntergeladen wird immer das Original |
+| Bilder | Groß, nach der Kamera richtig gedreht; mit **Bild bearbeiten** drehen, zuschneiden, Größe ändern. RAW-Dateien von Kameras, HEIC vom Handy und TIFF zeigt FerrumNix über eine große Vorschau; heruntergeladen wird immer das Original |
 | PDF | Im Rahmen des Browsers; auf dem Handy als Seitenbilder mit **Im PDF-Programm öffnen** |
 | Text und Markdown | Lesbar gesetzt, Markdown mit Inhaltsverzeichnis am rechten Rand |
-| Video und Ton | Mit den Bedienelementen des Browsers; Musik spielt im Player von FerrumCloud |
+| Video und Ton | Mit den Bedienelementen des Browsers; Musik spielt im Player von FerrumNix |
 | E-Books | Im eingebauten Leser, siehe [Bücher](08-books.html) |
 | ZIP und TAR | Als Baum ihres Inhalts, ohne sie zu entpacken |
 
@@ -161,7 +161,7 @@ Text- und Markdown-Dateien öffnest du mit **Bearbeiten** im Editor. Für Markdo
 
 Hat jemand anderes die Datei gespeichert, während du sie bearbeitet hast, fragt der Editor nach: **Andere Fassung laden** oder **Meine speichern**.
 
-Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf. Den **Versionsverlauf** öffnest du im Editor. Er zeigt alle früheren Fassungen mit Zeit und Konto und hebt hervor, was sich zur jetzigen geändert hat. **Diese Fassung zurückholen** stellt einen alten Stand wieder her; der aktuelle bleibt dabei selbst im Verlauf erhalten.
+Vor jedem Überschreiben hebt FerrumNix den alten Stand auf. Den **Versionsverlauf** öffnest du im Editor. Er zeigt alle früheren Fassungen mit Zeit und Konto und hebt hervor, was sich zur jetzigen geändert hat. **Diese Fassung zurückholen** stellt einen alten Stand wieder her; der aktuelle bleibt dabei selbst im Verlauf erhalten.
 
 ![Der Versionsverlauf mit dem Vergleich zweier Fassungen](images/files-versions.png)
 
@@ -179,9 +179,9 @@ Im Betrachter öffnet der Knopf **Bild bearbeiten** (Zuschneide-Symbol) einen ei
 
 Die Schritte lassen sich kombinieren; mit <kbd>Strg</kbd>+<kbd>Z</kbd> und <kbd>Strg</kbd>+<kbd>Y</kbd> nimmst du sie zurück oder wiederholst sie. Unter der Vorschau steht, wie groß das Ergebnis wird. Gespeichert wird erst mit **Speichern**: **Als neue Datei** (etwa "Sonnenuntergang (bearbeitet).jpg") oder **Original ersetzen (alte Fassung in den Papierkorb)**. Beim Ersetzen behält die Datei ihren Platz, ihre Rechte, Freigaben und Schlagworte.
 
-Fotos (JPEG) dreht und spiegelt FerrumCloud wenn möglich **verlustfrei**, ohne die Bildqualität anzutasten; die Zeile unter der Vorschau sagt dir, ob das Ergebnis **verlustfrei** bleibt oder **wird neu kodiert**. Verlustfrei geht es, wenn die Bildkanten in ganze Blöcke der Datei aufgehen, beim Zuschneiden zusätzlich, wenn der Zuschnitt links und oben an diesen Blöcken beginnt: Dafür gibt es beim Zuschneiden das Kästchen **Verlustfrei**, das den Rahmen um wenige Pixel nach links oben erweitert. Sobald du die Größe änderst, wird neu kodiert; die **JPEG-Qualität** stellst du dann ein (Vorgabe 90). Aufnahmedaten und Farbprofil bleiben in beiden Fällen erhalten, und die Ausrichtung aus der Kamera wird so übernommen, wie du das Bild gesehen hast.
+Fotos (JPEG) dreht und spiegelt FerrumNix wenn möglich **verlustfrei**, ohne die Bildqualität anzutasten; die Zeile unter der Vorschau sagt dir, ob das Ergebnis **verlustfrei** bleibt oder **wird neu kodiert**. Verlustfrei geht es, wenn die Bildkanten in ganze Blöcke der Datei aufgehen, beim Zuschneiden zusätzlich, wenn der Zuschnitt links und oben an diesen Blöcken beginnt: Dafür gibt es beim Zuschneiden das Kästchen **Verlustfrei**, das den Rahmen um wenige Pixel nach links oben erweitert. Sobald du die Größe änderst, wird neu kodiert; die **JPEG-Qualität** stellst du dann ein (Vorgabe 90). Aufnahmedaten und Farbprofil bleiben in beiden Fällen erhalten, und die Ausrichtung aus der Kamera wird so übernommen, wie du das Bild gesehen hast.
 
-PNG und BMP bleiben im selben Format, PNG ohne jeden Verlust. GIF und WebP kann FerrumCloud nicht schreiben; sie werden als PNG unter neuem Namen gespeichert. Animierte GIF lassen sich nicht bearbeiten.
+PNG und BMP bleiben im selben Format, PNG ohne jeden Verlust. GIF und WebP kann FerrumNix nicht schreiben; sie werden als PNG unter neuem Namen gespeichert. Animierte GIF lassen sich nicht bearbeiten.
 
 ## PDF bearbeiten
 
@@ -211,29 +211,29 @@ Tabellen, Textdokumente und Präsentationen bearbeitest du direkt im Browser, oh
 
 Der Editor bietet die gewohnten Werkzeuge eines Office-Programms in Reitern (Start, Einfügen, Zeichnen, Layout, Verweise, Formeln, Daten, Ansicht und so weiter): Formeln, Diagramme, Bilder, Formen, Tabellen, Filter, bedingte Formatierung, Kommentare, nachverfolgte Änderungen, Kopf- und Fußzeilen, Fußnoten, Inhaltsverzeichnisse, Folien mit Übergängen und vieles mehr. Die Rechtschreibprüfung kennt Deutsch und Englisch; neuer Text bekommt die Sprache der Oberfläche, wenn das Dokument selbst keine festlegt. **Drucken** im Editor erzeugt ein PDF und zeigt es in einem neuen Tab, wo du über den Browser druckst.
 
-- **Speichern** oder <kbd>Strg</kbd>+<kbd>S</kbd> schreibt die Datei zurück in die Ablage, im selben Format. Solange etwas nicht gespeichert ist, steht **Nicht gespeichert** neben dem Namen, und beim Verlassen der Seite fragt FerrumCloud nach.
-- Vor jedem Überschreiben hebt FerrumCloud den alten Stand auf, wie bei Textdateien. **Versionen** (Uhr-Symbol) zeigt die früheren Stände; **Wiederherstellen** holt einen zurück, der jetzige bleibt dabei als Version erhalten.
+- **Speichern** oder <kbd>Strg</kbd>+<kbd>S</kbd> schreibt die Datei zurück in die Ablage, im selben Format. Solange etwas nicht gespeichert ist, steht **Nicht gespeichert** neben dem Namen, und beim Verlassen der Seite fragt FerrumNix nach.
+- Vor jedem Überschreiben hebt FerrumNix den alten Stand auf, wie bei Textdateien. **Versionen** (Uhr-Symbol) zeigt die früheren Stände; **Wiederherstellen** holt einen zurück, der jetzige bleibt dabei als Version erhalten.
 - Hat jemand anderes die Datei gespeichert, während du sie offen hattest, fragt der Editor: **Neu laden** verwirft deine Änderungen, **Trotzdem speichern** überschreibt die anderen (sie bleiben als Version erhalten).
 - Ohne Schreibrecht, aber mit Schreibrecht im Ordner, schaltet **Als Kopie bearbeiten** das Bearbeiten frei; gespeichert wird in eine neue Datei daneben (etwa "Bericht (Kopie).xlsx").
 - Das Kreuz rechts oben schließt den Editor und führt zurück in den Ordner, wie im Betrachter.
 
-Der Editor läuft ganz in deinem Browser und abgeschottet von FerrumCloud: er bekommt nur die geöffnete Datei und gibt beim Speichern nur sie zurück. Auf das Netz greift er nicht zu. Schriften bringt FerrumCloud mit (darunter Schriften mit den gleichen Breiten wie Arial, Times New Roman, Calibri und Cambria, damit Zeilen und Seiten wie im Original umbrechen); eigene Schriften legt der Administrator in den Ordner `fonts` des Datenverzeichnisses (siehe Kapitel 12).
+Der Editor läuft ganz in deinem Browser und abgeschottet von FerrumNix: er bekommt nur die geöffnete Datei und gibt beim Speichern nur sie zurück. Auf das Netz greift er nicht zu. Schriften bringt FerrumNix mit (darunter Schriften mit den gleichen Breiten wie Arial, Times New Roman, Calibri und Cambria, damit Zeilen und Seiten wie im Original umbrechen); eigene Schriften legt der Administrator in den Ordner `fonts` des Datenverzeichnisses (siehe Kapitel 12).
 
 ### Alte Formate
 
 Auch ältere Dateien öffnet der Editor: DOC und RTF (Textdokumente), XLS und CSV (Tabellen) und PPT (Präsentationen). Zurück in das alte Format schreibt er nie: gespeichert wird eine neue Datei im modernen Format daneben, etwa "Brief.docx" zu "Brief.doc" (ist der Name belegt, "Brief (2).docx"). Das Original bleibt unverändert; ein Hinweis über dem Editor nennt den neuen Namen, und vor dem ersten Speichern fragt der Editor einmal nach. Danach ist die neue Datei geöffnet, weitere Speichervorgänge gehen in sie, mit Versionen wie sonst.
 
-Bei **CSV** kannst du beim ersten Speichern statt der neuen XLSX-Datei **Als CSV überschreiben** wählen. Dann wird nur das erste Blatt gespeichert, als reiner Text in UTF-8 mit dem Trennzeichen der Datei; Formatierung, Formeln (es bleiben die Werte), weitere Blätter und Zahlenformate gehen dabei verloren, Dezimalzahlen stehen danach mit Punkt. Den bisherigen Stand behält FerrumCloud als Version. Zeichensatz (UTF-8 oder Windows-1252) und Trennzeichen (Semikolon, Komma, Tabulator) erkennt der Editor beim Öffnen selbst.
+Bei **CSV** kannst du beim ersten Speichern statt der neuen XLSX-Datei **Als CSV überschreiben** wählen. Dann wird nur das erste Blatt gespeichert, als reiner Text in UTF-8 mit dem Trennzeichen der Datei; Formatierung, Formeln (es bleiben die Werte), weitere Blätter und Zahlenformate gehen dabei verloren, Dezimalzahlen stehen danach mit Punkt. Den bisherigen Stand behält FerrumNix als Version. Zeichensatz (UTF-8 oder Windows-1252) und Trennzeichen (Semikolon, Komma, Tabulator) erkennt der Editor beim Öffnen selbst.
 
 Beim Umwandeln alter Formate kann manches nicht exakt übernommen werden, etwa sehr alte Zeichnungsobjekte, eingebettete Objekte anderer Programme oder Makros; die neue Datei kann davon abweichen, das Original bleibt ja erhalten.
 
-> **Hinweis:** Auf dem Handy zeigt FerrumCloud Office-Dateien in einer schlanken Ansicht nur zum Lesen, mit Blättern durch Seiten, Blätter und Folien. Zum Bearbeiten nimm einen Rechner oder ein Tablet mit Tastatur.
+> **Hinweis:** Auf dem Handy zeigt FerrumNix Office-Dateien in einer schlanken Ansicht nur zum Lesen, mit Blättern durch Seiten, Blätter und Folien. Zum Bearbeiten nimm einen Rechner oder ein Tablet mit Tastatur.
 
 ## Archive
 
 ZIP- und TAR-Dateien öffnest du wie jede andere Datei: der Betrachter zeigt ihren Inhalt als Baum, und einzelne Dateien daraus kannst du ansehen, ohne alles zu entpacken. **Hier entpacken** im Kontextmenü legt den Inhalt in einen neuen Ordner neben dem Archiv. Umgekehrt packt **Als ZIP speichern** deine Auswahl in eine ZIP-Datei in der Ablage.
 
-FerrumCloud entpackt nur, was sicher ist: Einträge mit verdächtigen Pfaden oder Verknüpfungen überspringt es und sagt dir, wie viele es waren.
+FerrumNix entpackt nur, was sicher ist: Einträge mit verdächtigen Pfaden oder Verknüpfungen überspringt es und sagt dir, wie viele es waren.
 
 ## Teilen
 
@@ -265,17 +265,17 @@ Rechte gelten für den Ordner und alles darunter. Der Dialog zeigt getrennt, was
 
 ## Der Papierkorb
 
-Gelöschtes landet zuerst im **Papierkorb**. In der Vorgabe bleibt es dort 30 Tage, dann räumt FerrumCloud es endgültig weg. Der Papierkorb ist eine eigene Seite der Ablage, du öffnest ihn in der linken Leiste. Er zeigt den Papierkorb des Bereichs, in dem du gerade warst; gibt es mehrere Bereiche, wechselst du oben in der Leiste zu einem anderen.
+Gelöschtes landet zuerst im **Papierkorb**. In der Vorgabe bleibt es dort 30 Tage, dann räumt FerrumNix es endgültig weg. Der Papierkorb ist eine eigene Seite der Ablage, du öffnest ihn in der linken Leiste. Er zeigt den Papierkorb des Bereichs, in dem du gerade warst; gibt es mehrere Bereiche, wechselst du oben in der Leiste zu einem anderen.
 
 Die Liste nennt je Eintrag Name, **Ursprünglicher Ort**, wann und von wem er gelöscht wurde und die **Größe**. Ein Klick auf den Ort öffnet den Ordner. Je Zeile gibt es **Wiederherstellen** und **Endgültig löschen**. Wählst du mehrere Einträge mit den Kästchen aus, stehen dieselben Aktionen oben für alle zusammen bereit. **Papierkorb leeren** löscht nach einer Rückfrage alles im Papierkorb dieses Bereichs endgültig.
 
 ![Der Papierkorb](images/files-trash.png)
 
-Ist der Name am alten Ort inzwischen belegt, kommt der Eintrag als "Name (2)" zurück. Beim Wiederherstellen kommt alles zurück, was an dem Eintrag hing: Rechte, Freigabelinks mit ihrem alten Link, Versionen und Angaben von Dokumenten. Eine veröffentlichte Seite kommt nur zurück, wenn ihre Adresse inzwischen nicht anderweitig vergeben ist; sonst sagt dir FerrumCloud das.
+Ist der Name am alten Ort inzwischen belegt, kommt der Eintrag als "Name (2)" zurück. Beim Wiederherstellen kommt alles zurück, was an dem Eintrag hing: Rechte, Freigabelinks mit ihrem alten Link, Versionen und Angaben von Dokumenten. Eine veröffentlichte Seite kommt nur zurück, wenn ihre Adresse inzwischen nicht anderweitig vergeben ist; sonst sagt dir FerrumNix das.
 
 ## Suchen
 
-Das Suchfeld oben in der Leiste sucht in der Ablage, sobald du tippst. <kbd>/</kbd> springt hinein. Gesucht wird in Namen und im Text der Dateien, über alle Bereiche, die du lesen darfst. Text liest FerrumCloud aus Textdateien (etwa TXT, Markdown, CSV), aus PDF mit Textebene und aus Office-Dokumenten: Word (DOCX) samt Kopf- und Fußzeilen und Fußnoten, Excel (XLSX) mit dem Text und den Zahlen der Zellen, PowerPoint (PPTX) mit Folien und Notizen, OpenDocument-Text, -Tabellen und -Präsentationen (ODT, ODS, ODP) sowie RTF. Bilder und Scans werden erst durchsuchbar, wenn sie durch einen Eingang der Dokumente gegangen sind.
+Das Suchfeld oben in der Leiste sucht in der Ablage, sobald du tippst. <kbd>/</kbd> springt hinein. Gesucht wird in Namen und im Text der Dateien, über alle Bereiche, die du lesen darfst. Text liest FerrumNix aus Textdateien (etwa TXT, Markdown, CSV), aus PDF mit Textebene und aus Office-Dokumenten: Word (DOCX) samt Kopf- und Fußzeilen und Fußnoten, Excel (XLSX) mit dem Text und den Zahlen der Zellen, PowerPoint (PPTX) mit Folien und Notizen, OpenDocument-Text, -Tabellen und -Präsentationen (ODT, ODS, ODP) sowie RTF. Bilder und Scans werden erst durchsuchbar, wenn sie durch einen Eingang der Dokumente gegangen sind.
 
 Über den Treffern stehen Chips für die Art: **Bilder**, **Videos**, **Audio** und **Dokumente**. Ein Klick grenzt die Suche darauf ein. Zwei kleine Kürzel helfen bei Dokumenten:
 
@@ -284,4 +284,4 @@ Das Suchfeld oben in der Leiste sucht in der Ablage, sobald du tippst. <kbd>/</k
 
 Namen mit Leerzeichen setzt du in Anführungszeichen, etwa `von:"Stadtwerke Musterstadt"`. Beide erscheinen dann als Chips über den Treffern und lassen sich mit einem Klick wieder entfernen.
 
-> **Tipp:** Änderungen, die du außerhalb von FerrumCloud machst, etwa direkt auf dem NAS, erkennt FerrumCloud von selbst. Auf Netzlaufwerken kann das bis zum nächsten regelmäßigen Abgleich dauern, in der Vorgabe 15 Minuten.
+> **Tipp:** Änderungen, die du außerhalb von FerrumNix machst, etwa direkt auf dem NAS, erkennt FerrumNix von selbst. Auf Netzlaufwerken kann das bis zum nächsten regelmäßigen Abgleich dauern, in der Vorgabe 15 Minuten.

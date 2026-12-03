@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // maxCoverBytes begrenzt ein eingebettetes Bild.

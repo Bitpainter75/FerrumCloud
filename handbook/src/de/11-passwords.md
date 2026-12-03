@@ -16,15 +16,15 @@ Der Tresor wird nur in deinem Browser ver- und entschlüsselt. Auf dem Server, i
 
 ## Den Tresor einrichten
 
-Beim ersten Öffnen von **Passwörter** fragt FerrumCloud nach deinem **Anmeldekennwort**. Ein eigenes Tresor-Kennwort gibt es nicht: der Tresor öffnet sich mit demselben Kennwort, mit dem du dich anmeldest. Der Server prüft es einmal, damit der Tresor wirklich an dein Anmeldekennwort gebunden ist.
+Beim ersten Öffnen von **Passwörter** fragt FerrumNix nach deinem **Anmeldekennwort**. Ein eigenes Tresor-Kennwort gibt es nicht: der Tresor öffnet sich mit demselben Kennwort, mit dem du dich anmeldest. Der Server prüft es einmal, damit der Tresor wirklich an dein Anmeldekennwort gebunden ist.
 
 ![Den Tresor einrichten](images/vault-setup.png)
 
-Gleich danach zeigt FerrumCloud deinen **Wiederherstellungsschlüssel**: 32 Zeichen in Gruppen zu vier. Er wird nur dieses eine Mal angezeigt. Kopiere ihn, speichere ihn mit **Als Datei speichern** oder **Drucke** ihn aus und bewahre ihn getrennt von deinen Geräten auf, etwa ausgedruckt bei deinen Unterlagen. Erst wenn du ihn auf einem dieser Wege gesichert und das Häkchen gesetzt hast, geht es weiter zum Tresor.
+Gleich danach zeigt FerrumNix deinen **Wiederherstellungsschlüssel**: 32 Zeichen in Gruppen zu vier. Er wird nur dieses eine Mal angezeigt. Kopiere ihn, speichere ihn mit **Als Datei speichern** oder **Drucke** ihn aus und bewahre ihn getrennt von deinen Geräten auf, etwa ausgedruckt bei deinen Unterlagen. Erst wenn du ihn auf einem dieser Wege gesichert und das Häkchen gesetzt hast, geht es weiter zum Tresor.
 
 ![Der Wiederherstellungsschlüssel nach dem Einrichten](images/vault-recovery.png)
 
-Wozu der Schlüssel gut ist: setzt ein Administrator dein Kennwort zurück, etwa weil du es vergessen hast, öffnet sich der Tresor nicht mehr mit dem neuen Kennwort, sondern nur noch mit dem Wiederherstellungsschlüssel. Danach bindet FerrumCloud ihn wieder an dein aktuelles Kennwort. Einen neuen Schlüssel erzeugst du jederzeit unter **Werkzeuge**, **Einstellungen**; der alte gilt dann nicht mehr.
+Wozu der Schlüssel gut ist: setzt ein Administrator dein Kennwort zurück, etwa weil du es vergessen hast, öffnet sich der Tresor nicht mehr mit dem neuen Kennwort, sondern nur noch mit dem Wiederherstellungsschlüssel. Danach bindet FerrumNix ihn wieder an dein aktuelles Kennwort. Einen neuen Schlüssel erzeugst du jederzeit unter **Werkzeuge**, **Einstellungen**; der alte gilt dann nicht mehr.
 
 ## Entsperren und sperren
 
@@ -54,13 +54,13 @@ So funktioniert es: das Gerät erzeugt beim Bestätigen einen geheimen Wert, der
 
 ![Einen Eintrag bearbeiten](images/vault-edit.png)
 
-In der Liste steht je Eintrag Titel und Benutzername, bei Einträgen mit Einmalcode der aktuelle Code mit einem kleinen Ring, der die verbleibende Zeit zeigt. Rechts siehst du den gewählten Eintrag mit Knöpfen zum **Kopieren** von Benutzername, Kennwort, Code und Adresse. Kennwörter sind verborgen, bis du auf das Auge klickst. Was du kopierst, löscht FerrumCloud nach 30 Sekunden wieder aus der Zwischenablage, sofern die Seite dann noch im Vordergrund ist. Ändert sich ein Kennwort, bleiben die letzten fünf als **Frühere Kennwörter** erhalten.
+In der Liste steht je Eintrag Titel und Benutzername, bei Einträgen mit Einmalcode der aktuelle Code mit einem kleinen Ring, der die verbleibende Zeit zeigt. Rechts siehst du den gewählten Eintrag mit Knöpfen zum **Kopieren** von Benutzername, Kennwort, Code und Adresse. Kennwörter sind verborgen, bis du auf das Auge klickst. Was du kopierst, löscht FerrumNix nach 30 Sekunden wieder aus der Zwischenablage, sofern die Seite dann noch im Vordergrund ist. Ändert sich ein Kennwort, bleiben die letzten fünf als **Frühere Kennwörter** erhalten.
 
 Links findest du **Alle**, **Favoriten**, **Mit TOTP** und **Notizen**, darunter deine **Gruppen**, was **Mit mir geteilt** ist, und deine **Schlagworte**. Das Suchfeld oben sucht in Titeln, Benutzernamen, Adressen und Schlagworten, nie in Kennwörtern. Mit den Pfeiltasten gehst du durch die Liste.
 
 ### Schnell kopieren
 
-Benutzername, Kennwort und Einmalcode kopierst du auch direkt aus der Liste, ohne den Eintrag zu öffnen. Am Rechner erscheinen dafür drei kleine Knöpfe, sobald die Maus über einer Zeile steht oder die Zeile gewählt ist; auf dem Handy stehen sie immer rechts in der Zeile. Mit der Tastatur geht es noch schneller: in der Liste kopiert <kbd>U</kbd> den Benutzernamen, <kbd>P</kbd> das Kennwort und <kbd>C</kbd> den Einmalcode des gewählten Eintrags. Ein Rechtsklick, auf dem Handy langes Drücken, öffnet ein Menü mit denselben Befehlen. Auch hier leert FerrumCloud die Zwischenablage nach 30 Sekunden. Bei geteilten Einträgen geht das genauso, Kopieren ist ja nur Lesen.
+Benutzername, Kennwort und Einmalcode kopierst du auch direkt aus der Liste, ohne den Eintrag zu öffnen. Am Rechner erscheinen dafür drei kleine Knöpfe, sobald die Maus über einer Zeile steht oder die Zeile gewählt ist; auf dem Handy stehen sie immer rechts in der Zeile. Mit der Tastatur geht es noch schneller: in der Liste kopiert <kbd>U</kbd> den Benutzernamen, <kbd>P</kbd> das Kennwort und <kbd>C</kbd> den Einmalcode des gewählten Eintrags. Ein Rechtsklick, auf dem Handy langes Drücken, öffnet ein Menü mit denselben Befehlen. Auch hier leert FerrumNix die Zwischenablage nach 30 Sekunden. Bei geteilten Einträgen geht das genauso, Kopieren ist ja nur Lesen.
 
 ![Schnell kopieren in der Liste](images/vault-quickcopy.png)
 
@@ -68,7 +68,7 @@ Benutzername, Kennwort und Einmalcode kopierst du auch direkt aus der Liste, ohn
 
 An einen Eintrag kannst du Dateien hängen, etwa den Scan eines Ausweises, eine Wiederherstellungsdatei oder ein Foto des Routers mit dem WLAN-Kennwort. In der rechten Leiste und im Dialog **Bearbeiten** gibt es dafür **Datei anhängen**; am Rechner ziehst du Dateien auch auf die Fläche oder fügst sie dort mit <kbd>Strg</kbd>+<kbd>V</kbd> ein, auf dem Handy nimmst du mit **Foto aufnehmen** gleich ein Bild auf. Bilder und PDF öffnet **Ansehen** im Betrachter, alles andere lädst du herunter.
 
-Anhänge werden wie die Einträge in deinem Browser verschlüsselt, jeder mit einem eigenen Schlüssel. Auf dem Server liegen sie nur als verschlüsselte Dateien im Datenordner; Name, Art und Größe sind ebenfalls verschlüsselt. Sie gehören zur Sicherung von FerrumCloud selbst dazu. Je Datei sind höchstens 25 MB erlaubt (weniger, wenn die Installation das Hochladen kleiner begrenzt), je Eintrag 20 Anhänge und je Konto zusammen 1 GB. Wer einen Eintrag geteilt bekommt, kann seine Anhänge ansehen und herunterladen, aber keine hinzufügen oder löschen.
+Anhänge werden wie die Einträge in deinem Browser verschlüsselt, jeder mit einem eigenen Schlüssel. Auf dem Server liegen sie nur als verschlüsselte Dateien im Datenordner; Name, Art und Größe sind ebenfalls verschlüsselt. Sie gehören zur Sicherung von FerrumNix selbst dazu. Je Datei sind höchstens 25 MB erlaubt (weniger, wenn die Installation das Hochladen kleiner begrenzt), je Eintrag 20 Anhänge und je Konto zusammen 1 GB. Wer einen Eintrag geteilt bekommt, kann seine Anhänge ansehen und herunterladen, aber keine hinzufügen oder löschen.
 
 ### Einträge kopieren
 
@@ -83,7 +83,7 @@ Viele Dienste bieten einen zweiten Faktor mit Einmalcodes an. Den geheimen Schl�
 - am Rechner ein Bildschirmfoto mit <kbd>Strg</kbd>+<kbd>V</kbd> in das Feld einfügen oder ein Bild darauf ziehen,
 - auf dem Handy **Kamera** und den QR-Code einfach ins Bild halten.
 
-Steht im QR-Code auch der Name des Dienstes und dein Konto, füllt FerrumCloud Titel und Benutzername gleich mit aus. Die Codes rechnet dein Browser selbst, der Server sieht sie nie. Meist ist der geheime Schlüssel in Base32 angegeben (Buchstaben und Ziffern 2 bis 7). Manche Dienste nennen ihn aber als Hex oder als einfache Zeichenkette: dann bietet das Feld **Format des Schlüssels** mit **Base32 (Standard)**, **Hex** und **Text** an und schlägt passend zum Inhalt eines vor. Die Vorschau daneben zeigt den Code schon vor dem Übernehmen, vergleiche ihn mit dem Dienst. Auch beim Import werden solche Schlüssel umgewandelt, die Vorschau nennt, wie viele es waren. Unter **Einstellungen** im Feld lassen sich Verfahren, Stellen und Sekunden anpassen, falls ein Dienst etwas anderes als die üblichen sechs Stellen alle 30 Sekunden verwendet.
+Steht im QR-Code auch der Name des Dienstes und dein Konto, füllt FerrumNix Titel und Benutzername gleich mit aus. Die Codes rechnet dein Browser selbst, der Server sieht sie nie. Meist ist der geheime Schlüssel in Base32 angegeben (Buchstaben und Ziffern 2 bis 7). Manche Dienste nennen ihn aber als Hex oder als einfache Zeichenkette: dann bietet das Feld **Format des Schlüssels** mit **Base32 (Standard)**, **Hex** und **Text** an und schlägt passend zum Inhalt eines vor. Die Vorschau daneben zeigt den Code schon vor dem Übernehmen, vergleiche ihn mit dem Dienst. Auch beim Import werden solche Schlüssel umgewandelt, die Vorschau nennt, wie viele es waren. Unter **Einstellungen** im Feld lassen sich Verfahren, Stellen und Sekunden anpassen, falls ein Dienst etwas anderes als die üblichen sechs Stellen alle 30 Sekunden verwendet.
 
 ## Generator
 
@@ -120,7 +120,7 @@ Unter **Werkzeuge**, **Import** übernimmst du Passwörter aus einer Datei:
 
 - JSON-Export von Bitwarden oder Vaultwarden (ohne Verschlüsselung exportieren), mit Ordnern als Schlagworten, Notizen, eigenen Feldern und Einmalcodes,
 - CSV aus Bitwarden, Chrome, Firefox oder KeePassXC,
-- ein verschlüsselter Export aus FerrumCloud (mit seinem Kennwort).
+- ein verschlüsselter Export aus FerrumNix (mit seinem Kennwort).
 
 Die Datei wird nur in deinem Browser gelesen und verschlüsselt, bevor etwas zum Server geht. Vorher siehst du, wie viele Einträge erkannt wurden, und kannst eine Gruppe als Ziel wählen. Lösche eine unverschlüsselte Exportdatei danach.
 
@@ -129,13 +129,13 @@ Aus einer Authenticator-App übernimmst du viele Konten auf einmal: exportiere s
 **Export** schreibt deine eigenen Einträge in eine Datei; mit dir geteilte Einträge anderer gehören nicht dazu.
 
 - **Verschlüsselt** ist der empfohlene Weg: die Datei ist mit einem eigenen Kennwort geschützt, enthält auch die Anhänge und lässt sich hier wieder importieren.
-- **Ohne Verschlüsselung (Bitwarden-JSON)** ist für den Umzug in ein anderes Programm gedacht. Darin stehen alle Kennwörter im Klartext; FerrumCloud fragt deshalb zweimal nach. Anhänge kann dieses Format nicht tragen, sie fehlen darin (die Seite weist darauf hin). Auch beim Import aus Bitwarden kommen keine Anhänge mit, dort sind es eigene Dateien.
+- **Ohne Verschlüsselung (Bitwarden-JSON)** ist für den Umzug in ein anderes Programm gedacht. Darin stehen alle Kennwörter im Klartext; FerrumNix fragt deshalb zweimal nach. Anhänge kann dieses Format nicht tragen, sie fehlen darin (die Seite weist darauf hin). Auch beim Import aus Bitwarden kommen keine Anhänge mit, dort sind es eigene Dateien.
 
-Für Neugierige das Format der verschlüsselten Datei: ein JSON-Objekt mit `format` (`ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 mit SHA-256, `iterations` und `salt` in Base64url), `cipher` (AES-256-GCM), `aad`, `iv` und `data` (beide Base64url). Entschlüsselt ergibt `data` ein JSON mit `items`, je Eintrag `type`, `entry` und gegebenenfalls `attachments` (je Anhang `name`, `type` und der Inhalt in `data` als Base64).
+Für Neugierige das Format der verschlüsselten Datei: ein JSON-Objekt mit `format` (`ferrumnix-vault-export`, in Exporten vor Version 0.8.0 `ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 mit SHA-256, `iterations` und `salt` in Base64url), `cipher` (AES-256-GCM), `aad`, `iv` und `data` (beide Base64url). Entschlüsselt ergibt `data` ein JSON mit `items`, je Eintrag `type`, `entry` und gegebenenfalls `attachments` (je Anhang `name`, `type` und der Inhalt in `data` als Base64).
 
 ## Umzug auf einen neuen Server
 
-Der Tresor hängt nur an deinem Kennwort und deinem Wiederherstellungsschlüssel, nicht am Server und nicht an der Datei `secret.key`. Ziehst du FerrumCloud mit seiner Datenbank auf einen anderen Rechner um, öffnet sich dein Tresor dort wie gewohnt, auch wenn `secret.key` fehlen sollte (anders als etwa gespeicherte Mail-Kennwörter).
+Der Tresor hängt nur an deinem Kennwort und deinem Wiederherstellungsschlüssel, nicht am Server und nicht an der Datei `secret.key`. Ziehst du FerrumNix mit seiner Datenbank auf einen anderen Rechner um, öffnet sich dein Tresor dort wie gewohnt, auch wenn `secret.key` fehlen sollte (anders als etwa gespeicherte Mail-Kennwörter).
 
 Wird eine ältere Sicherung der Datenbank eingespielt, gilt der Stand dieser Sicherung: der Tresor öffnet sich dann mit dem Kennwort, das du damals hattest, oder mit dem Wiederherstellungsschlüssel, der damals galt.
 
@@ -147,6 +147,6 @@ Hast du Kennwort und Wiederherstellungsschlüssel verloren, kommt niemand mehr a
 
 Auf dem Handy wechseln Liste und Eintrag wie in Mail und Kontakten: ein Tipp öffnet den Eintrag, das Kreuz führt zurück zur Liste. Die Knöpfe zum schnellen Kopieren stehen rechts in jeder Zeile. Neue Einmalcodes nimmst du am bequemsten mit **Kamera** auf, Anhänge mit **Foto aufnehmen**.
 
-Hast du FerrumCloud als App installiert, öffnet langes Drücken auf das App-Symbol den Eintrag **Passwörter**, der direkt in den Tresor führt. Mit Fingerabdruck entsperrt ist er dann in Sekunden offen.
+Hast du FerrumNix als App installiert, öffnet langes Drücken auf das App-Symbol den Eintrag **Passwörter**, der direkt in den Tresor führt. Mit Fingerabdruck entsperrt ist er dann in Sekunden offen.
 
 ![Der Tresor auf dem Handy](images/phone-vault.png)

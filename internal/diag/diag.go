@@ -1,9 +1,9 @@
-// Package diag ist die Diagnose von FerrumCloud: ein Log in Dateien, das Administratoren
+// Package diag ist die Diagnose von FerrumNix: ein Log in Dateien, das Administratoren
 // einschalten, und ein Hänger-Wächter, der immer läuft.
 //
 // Der Wächter prüft alle fünf Sekunden, ob die Datenbank antwortet, ob eine Anfrage oder ein Job
 // ungewöhnlich lange läuft, und schreibt dann einmal alle Goroutine-Stapel in data/logs. Weil
-// SQLite in FerrumCloud nur eine Verbindung hat, ist "die Datenbank antwortet nicht" das typische
+// SQLite in FerrumNix nur eine Verbindung hat, ist "die Datenbank antwortet nicht" das typische
 // Bild eines Hängers; der Stapelabzug zeigt, wer die Verbindung hält.
 //
 // Was nie in ein Log kommt: Kennwörter, Sitzungen, Cookies, Codes des zweiten Faktors,
@@ -28,7 +28,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
 )
 
 // Grenzen und Abstände des Wächters.
@@ -363,7 +363,7 @@ func (d *Diag) DumpStacks(reason string) (string, error) {
 func (d *Diag) Stacks(reason string) []byte {
 	var b bytes.Buffer
 	now := d.now()
-	fmt.Fprintf(&b, "FerrumCloud stack dump %s\nreason: %s\n\n", now.Format(time.RFC3339), reason)
+	fmt.Fprintf(&b, "FerrumNix stack dump %s\nreason: %s\n\n", now.Format(time.RFC3339), reason)
 	d.mu.Lock()
 	var lines []string
 	for _, r := range d.reqs {

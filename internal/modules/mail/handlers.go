@@ -13,9 +13,9 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/calendar"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/contacts"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/calendar"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/contacts"
 )
 
 // --- Postfächer ---
@@ -746,7 +746,7 @@ func (m *Module) handleAttachment(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.Set("Content-Type", ct)
-	// Wie bei Dateien der Ablage: keine Skripte, einbetten nur durch FerrumCloud selbst.
+	// Wie bei Dateien der Ablage: keine Skripte, einbetten nur durch FerrumNix selbst.
 	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'self'")
 	h.Set("X-Frame-Options", "SAMEORIGIN")
 	h.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": att.Name}))

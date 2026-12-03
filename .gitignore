@@ -6,7 +6,7 @@
 /web/dist/*
 !/web/dist/.gitkeep
 *.DotSettings.user
-/ferrumcloud
+/ferrumnix
 /ferrumnix
 __pycache__/
 # Nur lokal, nicht im öffentlichen Repository: Arbeitsnotizen, Doku und Verträge der Schnittstellen.

@@ -12,7 +12,7 @@
   function text() {
     return recoveryFileText(codes, {
       username,
-      instance: instance.name || 'FerrumCloud',
+      instance: instance.name || 'FerrumNix',
       heading: t('recovery.fileHeading'),
       note: t('recovery.fileNote'),
     })

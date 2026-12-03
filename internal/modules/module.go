@@ -1,4 +1,4 @@
-// Package modules ist der Rahmen für die Module von FerrumCloud (Container, Sicherung,
+// Package modules ist der Rahmen für die Module von FerrumNix (Container, Sicherung,
 // Webseiten, Dokumente, Dateien, Wiki). Ein Modul bringt seine eigenen API-Routen mit; der
 // Server hängt sie unter /api/m/<id>/ ein und stellt Anmeldung und Rechte davor.
 package modules
@@ -19,7 +19,7 @@ type Info struct {
 	AdminOnly bool   `json:"adminOnly"`
 }
 
-// Module ist ein Baustein von FerrumCloud.
+// Module ist ein Baustein von FerrumNix.
 type Module interface {
 	Info() Info
 	// Routes gibt die API des Moduls zurück. Die Pfade sind relativ zu /api/m/<id>, also etwa

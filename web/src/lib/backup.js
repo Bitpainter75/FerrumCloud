@@ -452,7 +452,7 @@ export function planErrors(f, isNew) {
   }
   const s = f.selection
   if (s.mode === 'list') {
-    // Ohne eigene Pfade geht es nur, wenn FerrumCloud selbst gesichert wird.
+    // Ohne eigene Pfade geht es nur, wenn FerrumNix selbst gesichert wird.
     const ps = lines(s.paths)
     if ((!ps.length && !f.ferrumnix) || !ps.every(absolute)) bad.push('paths')
   } else {
@@ -510,7 +510,7 @@ export function minimalSelection(paths) {
 }
 
 // sshParts zerlegt eine Repository-Adresse ssh://user@host:port/pfad für die Anleitung zum
-// Wiederherstellen ohne FerrumCloud. Ohne Port gilt 22. Bei "local" ist path der Pfad selbst.
+// Wiederherstellen ohne FerrumNix. Ohne Port gilt 22. Bei "local" ist path der Pfad selbst.
 export function sshParts(kind, url) {
   const u = String(url || '').trim()
   if (kind === 'local') return { user: '', host: '', port: 0, path: u }
@@ -525,7 +525,7 @@ export const isStorageBox = (host) => /\.your-storagebox\.de$/i.test(String(host
 // shq setzt einen Wert für die Shell in einfache Anführungszeichen.
 const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'"
 
-// guideCommands baut die Befehle der Anleitung "Wiederherstellen ohne FerrumCloud" für ein
+// guideCommands baut die Befehle der Anleitung "Wiederherstellen ohne FerrumNix" für ein
 // Repository. dataDir ist das Datenverzeichnis, wie es Borg beim Sichern sah (im Container
 // /data); im Archiv steht es ohne den Schrägstrich am Anfang. Die Passphrase kommt nie hinein,
 // sie wird beim Ausführen eingegeben.
@@ -543,8 +543,8 @@ export function guideCommands(repo, dataDir = '/data') {
     extract: ['mkdir -p ~/restore && cd ~/restore', 'borg extract --list "$BORG_REPO::ARCHIVE"'].join('\n'),
     ferrumnix: [
       'docker compose down',
-      `cp -a ~/restore/${inArchive}/. /volume1/docker/ferrumcloud/data/`,
-      'cd /volume1/docker/ferrumcloud/data',
+      `cp -a ~/restore/${inArchive}/. /volume1/docker/ferrumnix/data/`,
+      'cd /volume1/docker/ferrumnix/data',
       'cp backup/self/ferrumnix.db ferrumnix.db',
       'rm -f ferrumnix.db-wal ferrumnix.db-shm',
       'ls -l secret.key',

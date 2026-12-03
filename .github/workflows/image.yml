@@ -1,5 +1,5 @@
 # Baut das Container-Abbild und legt es in der GitHub Container Registry ab
-# (ghcr.io/bitpainter75/ferrumcloud). Ausgelöst durch einen Tag v* oder von Hand.
+# (ghcr.io/bitpainter75/ferrumnix). Ausgelöst durch einen Tag v* oder von Hand.
 # Die Versionsnummer kommt aus der Datei VERSION; Tags: <Version> und latest.
 name: image
 
@@ -37,10 +37,10 @@ jobs:
           push: true
           build-args: VERSION=${{ steps.ver.outputs.version }}
           tags: |
-            ghcr.io/bitpainter75/ferrumcloud:${{ steps.ver.outputs.version }}
-            ghcr.io/bitpainter75/ferrumcloud:latest
+            ghcr.io/bitpainter75/ferrumnix:${{ steps.ver.outputs.version }}
+            ghcr.io/bitpainter75/ferrumnix:latest
           labels: |
-            org.opencontainers.image.title=FerrumCloud
+            org.opencontainers.image.title=FerrumNix
             org.opencontainers.image.version=${{ steps.ver.outputs.version }}
             org.opencontainers.image.licenses=AGPL-3.0-or-later
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

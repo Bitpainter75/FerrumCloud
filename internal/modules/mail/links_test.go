@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/calendar"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/contacts"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/calendar"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/contacts"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // fakeFiling ersetzt die Ablage: belegte Namen in taken, geschriebene Dateien in written.

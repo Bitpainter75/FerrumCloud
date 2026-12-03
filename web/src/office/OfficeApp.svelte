@@ -86,7 +86,7 @@
     try {
       info = await officeInfo(area, path)
       info = forOffice(info)
-      document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
+      document.title = `${info.name} - ${instance.name || 'FerrumNix'}`
       if (info.available) Engine = (await import('./EoEngine.svelte')).default
       phase = 'ready'
     } catch (e) {
@@ -145,7 +145,7 @@
         const res = await saveOffice(info.area, info.path, { body, format, mode: 'copy', name: saveAs })
         history.replaceState(null, '', officePath(info.area, res.path))
         info = forOffice(await officeInfo(info.area, res.path))
-        document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
+        document.title = `${info.name} - ${instance.name || 'FerrumNix'}`
         etag = res.etag
       } else if (copyMode) {
         const res = await saveOffice(info.area, info.path, { body, format, mode: 'copy', name: copyName(info.name, t('office.copySuffix')) })
@@ -153,7 +153,7 @@
         copyMode = false
         history.replaceState(null, '', officePath(info.area, res.path))
         info = forOffice(await officeInfo(info.area, res.path))
-        document.title = `${info.name} - ${instance.name || 'FerrumCloud'}`
+        document.title = `${info.name} - ${instance.name || 'FerrumNix'}`
         etag = res.etag
       } else {
         const res = await saveOffice(info.area, info.path, { body, format, etag })

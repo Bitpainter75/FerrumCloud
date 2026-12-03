@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# pdfkit.py: Seiten-Werkzeuge für den PDF-Editor von FerrumCloud (pikepdf, MPL-2.0).
+# pdfkit.py: Seiten-Werkzeuge für den PDF-Editor von FerrumNix (pikepdf, MPL-2.0).
 #
-# FerrumCloud ruft das Programm ohne Shell auf (python3 -I pdfkit.py), übergibt die Quelldateien
+# FerrumNix ruft das Programm ohne Shell auf (python3 -I pdfkit.py), übergibt die Quelldateien
 # als schon geöffnete Dateideskriptoren (Quelle i ist /proc/self/fd/<3+i>) und die Anweisung als
 # JSON auf stdin. Das Programm öffnet nie einen Pfad aus der Anweisung und lädt nichts aus dem Netz.
 #

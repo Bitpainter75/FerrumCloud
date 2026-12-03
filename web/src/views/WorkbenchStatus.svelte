@@ -44,7 +44,7 @@
   {#if unseen > 0}
     <button class="item link" onclick={() => navigate(mailPath)}>{t('status.unseenMail', { n: unseen })}</button>
   {/if}
-  <span class="item">{instance.name || 'FerrumCloud'}{version ? ' ' + version : ''}</span>
+  <span class="item">{instance.name || 'FerrumNix'}{version ? ' ' + version : ''}</span>
 </footer>
 
 <style>

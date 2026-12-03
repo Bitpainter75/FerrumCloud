@@ -15,7 +15,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // --- Erinnerungen ---

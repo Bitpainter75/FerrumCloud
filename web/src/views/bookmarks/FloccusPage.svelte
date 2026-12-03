@@ -1,6 +1,6 @@
 <script>
   // Seite "Mit Browsern abgleichen" (/m/bookmarks/floccus): Floccus (Erweiterung für Firefox, Chrome, Edge und App
-  // für Android und iOS) spricht mit FerrumCloud über die Linkwarden-Schnittstelle unter
+  // für Android und iOS) spricht mit FerrumNix über die Linkwarden-Schnittstelle unter
   // /linkwarden. Angemeldet wird mit einem App-Kennwort als Zugriffstoken; abgeglichen werden
   // alle Lesezeichen des Kontos. Vertrag in docs/lesezeichen-api.md.
   import Icon from '../Icon.svelte'

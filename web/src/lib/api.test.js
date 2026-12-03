@@ -84,7 +84,7 @@ describe('api behind a reverse proxy', () => {
     const f = fakeFetch(502, '<html>Bad Gateway</html>')
     await expect(get('/me', f)).rejects.toMatchObject({ status: 502, code: 'server_unreachable' })
   })
-  it('keeps the code of FerrumCloud itself', async () => {
+  it('keeps the code of FerrumNix itself', async () => {
     const f = fakeFetch(503, { error: 'repository_busy' })
     await expect(get('/me', f)).rejects.toMatchObject({ code: 'repository_busy' })
   })
