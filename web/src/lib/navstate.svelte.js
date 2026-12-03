@@ -10,6 +10,7 @@ import { getSummary } from './watch.js'
 import { sectionVisits, sinceQuery } from './navseen.js'
 import { refreshWikis, wikiData } from './wikistore.svelte.js'
 import { sectionOn } from './sections.js'
+import { CHANGES_POLL_MS, changesPath, readChanges } from './mailchanges.js'
 
 // sections: die für das Konto eingeschalteten Bereiche aus GET /api/me (lib/sections.js); null,
 // solange unbekannt (dann gilt alles als an).
@@ -108,6 +109,43 @@ export function ensureNav(force = false) {
   return pending
 }
 
+// refreshMailCounts lädt nur die Zahlen der Mail neu (nach einer Meldung über neue Mails).
+export async function refreshMailCounts() {
+  if (!hasSection('mail')) return
+  const gen = visitGen
+  try {
+    const u = await unreadCounts((nav.seen || {}).mail)
+    nav.mail = { unseen: u?.total || 0, accounts: u?.accounts?.length || 0, fresh: u?.fresh || 0 }
+    if (gen === visitGen) nav.fresh = { ...nav.fresh, mail: u?.fresh || 0 }
+  } catch {
+    // Beim nächsten Auffrischen erneut.
+  }
+}
+
+// mailLive: Stand der Änderungen im Posteingang und je Postfach, ob der Server sie sofort meldet
+// (IDLE). Ohne IDLE für ein Postfach fragt der Mail-Client weiter jede Minute selbst.
+export const mailLive = $state({ version: 0, idle: {} })
+
+let changesBusy = false
+async function pollMailChanges() {
+  if (changesBusy || document.visibilityState !== 'visible') return
+  if (!hasSection('mail') || !nav.mail || !nav.mail.accounts) return
+  changesBusy = true
+  try {
+    const r = readChanges(mailLive.version, await get(changesPath(mailLive.version)))
+    mailLive.version = r.version
+    mailLive.idle = r.idle
+    if (r.reload) {
+      await refreshMailCounts()
+      window.dispatchEvent(new CustomEvent('fnx-mail-changed', { detail: { changed: r.changed, reset: r.reset } }))
+    }
+  } catch {
+    // Offline oder Fehler: nächster Versuch beim nächsten Takt.
+  } finally {
+    changesBusy = false
+  }
+}
+
 // Auffrischen, solange die Seite sichtbar ist; einmal je Sitzung eingerichtet.
 let timer = null
 export function startNavRefresh() {
@@ -115,4 +153,8 @@ export function startNavRefresh() {
   timer = setInterval(() => {
     if (document.visibilityState === 'visible') ensureNav()
   }, REFRESH_MS)
+  setInterval(pollMailChanges, CHANGES_POLL_MS)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') pollMailChanges()
+  })
 }

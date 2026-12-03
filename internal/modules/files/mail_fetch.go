@@ -40,6 +40,9 @@ type mailConn struct {
 	host, tls, username, password string
 	port                          int
 	admin                         bool
+	// handler nimmt Meldungen des Servers außerhalb einer Antwort an (neue Mails während IDLE,
+	// mail_idle.go); nil für gewöhnliche Verbindungen.
+	handler *imapclient.UnilateralDataHandler
 }
 
 // imapPorts sind die Ports, die im Heimnetz für alle erlaubt sind (IMAP mit STARTTLS und mit TLS).
@@ -101,7 +104,8 @@ func dialMail(ctx context.Context, c mailConn) (*mailClient, error) {
 	// Eine Verbindung darf nie länger als ein ganzer Lauf offen bleiben, auch wenn der Server
 	// mitten in einer Antwort stehen bleibt.
 	raw.SetDeadline(time.Now().Add(mailRunTimeout))
-	opts := &imapclient.Options{TLSConfig: &tls.Config{ServerName: c.host, MinVersion: tls.VersionTLS12}}
+	opts := &imapclient.Options{TLSConfig: &tls.Config{ServerName: c.host, MinVersion: tls.VersionTLS12},
+		UnilateralDataHandler: c.handler}
 	var client *imapclient.Client
 	if c.tls == "starttls" {
 		client, err = imapclient.NewStartTLS(raw, opts)
@@ -120,6 +124,11 @@ func dialMail(ctx context.Context, c mailConn) (*mailClient, error) {
 	if err := client.Login(c.username, c.password).Wait(); err != nil {
 		client.Close()
 		return nil, fmt.Errorf("login: %w", err)
+	}
+	if c.handler != nil {
+		// IDLE-Verbindung (mail_idle.go): sie bleibt bis zu zwei Stunden offen und wacht selbst
+		// über ihre Fristen; Abbrüche bemerkt TCP-Keepalive bzw. das Neustarten von IDLE.
+		raw.SetDeadline(time.Time{})
 	}
 	return client, nil
 }

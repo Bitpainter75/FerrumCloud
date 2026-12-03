@@ -222,7 +222,7 @@ Manage mailboxes under **Manage**, **Mailboxes** (or in Mail under **Manage mail
 | **Store in inbox** | **My inbox** or a shared inbox |
 | **Load images from the internet** | Makes the PDF look like the original mail; the sender may notice that it was opened |
 
-**Test connection** checks access, **Fetch now** fetches right away. Otherwise FerrumNix checks every 10 minutes. If fetching fails, you get a notification at most once an hour.
+**Test connection** checks access, **Fetch now** fetches right away. If the mail server can report new mail (IMAP IDLE, which most do), FerrumNix fetches it as soon as it arrives in the folder; otherwise it checks every 10 minutes. If fetching fails, you get a notification at most once an hour.
 
 > **Tip:** Set up a filter with your mail provider that moves invoices from certain senders straight into the `Consume` folder. They then land in your inbox without you lifting a finger, and with the condition **Sender is** in a rule they get the right correspondent too.
 

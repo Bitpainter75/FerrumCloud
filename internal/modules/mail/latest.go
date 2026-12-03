@@ -25,6 +25,7 @@ func (m *Module) handleLatest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := currentUser(r)
+	m.noteActivity(r)
 	out := struct {
 		Items  []latestItem `json:"items"`
 		Failed []int64      `json:"failed"`

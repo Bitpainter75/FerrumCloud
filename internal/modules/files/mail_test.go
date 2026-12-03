@@ -113,7 +113,7 @@ func newMailEnv(t *testing.T) *mailEnv {
 	e.m.SetNotifier(e.notes)
 	e.imap = startTestIMAP(t, "anna@example.org", "imap-geheim")
 	e.m.mailDial = func(ctx context.Context, c mailConn) (*mailClient, error) {
-		cl, err := imapclient.DialInsecure(e.imap.addr, nil)
+		cl, err := imapclient.DialInsecure(e.imap.addr, &imapclient.Options{UnilateralDataHandler: c.handler})
 		if err != nil {
 			return nil, err
 		}

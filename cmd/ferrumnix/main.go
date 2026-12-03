@@ -254,6 +254,10 @@ func run() error {
 	// Zugangsdaten bleiben im Modul files, gemeinsam mit dem Abruf in den Eingang.
 	mailModule := mail.New(db, log)
 	mailModule.SetAccounts(filesModule)
+	// Neue Mails sofort: IDLE-Verbindungen hält die Ablage (Kennwörter bleiben dort), Änderungen
+	// im Posteingang gehen an den Mail-Client.
+	mailModule.SetIdle(filesModule)
+	filesModule.SetMailChangeHook(mailModule.MailChanged)
 	// Schreiben (Etappe 2): Anhänge aus der Ablage über deren Rechte, hochgeladene Anhänge in
 	// einem eigenen Zwischenordner, den ein Job nach 24 Stunden leert.
 	mailModule.SetLibrary(filesModule)
@@ -425,6 +429,7 @@ func run() error {
 			stop()
 			sched.Wait()
 			filesModule.WaitOps()
+			filesModule.WaitMailIdle()
 			backupModule.Wait()
 			deployModule.Wait()
 			watchModule.Wait()
@@ -444,6 +449,8 @@ func run() error {
 	// Kopieren, Verschieben und Löschen im Hintergrund brechen ab; ein halb kopierter Eintrag
 	// wird zurückgenommen.
 	filesModule.WaitOps()
+	// IDLE-Verbindungen zu den Postfächern schließen, angestoßene Abrufe brechen ab.
+	filesModule.WaitMailIdle()
 	// Laufende Sicherungen haben mit stop() ein SIGINT bekommen; warten, bis Borg beendet ist
 	// (höchstens 30 Sekunden je Aufruf, dann hart).
 	backupModule.Wait()

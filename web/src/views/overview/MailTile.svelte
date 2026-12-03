@@ -33,6 +33,13 @@
     load()
   })
 
+  // Neue Mails sofort: meldet der Server eine Änderung im Posteingang, lädt die Kachel nach.
+  $effect(() => {
+    const on = () => load()
+    window.addEventListener('fnx-mail-changed', on)
+    return () => window.removeEventListener('fnx-mail-changed', on)
+  })
+
   function when(sec) {
     if (!sec) return ''
     const d = new Date(sec * 1000)

@@ -86,6 +86,8 @@ type Module struct {
 	smtpTLS     *tls.Config
 	mailMu      sync.Mutex
 	mailBusy    map[int64]bool
+	// Neue Mails sofort über IMAP IDLE (mail_idle.go).
+	mailIdle *mailIdle
 
 	// Dateiwächter: Änderungen von außen sofort abgleichen (watcher.go).
 	watcher *fileWatcher
@@ -148,6 +150,7 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 	m.initPDF()
 	m.initImage()
 	m.watcher = newFileWatcher(m)
+	m.mailIdle = newMailIdle(m)
 	return m
 }
 
@@ -234,6 +237,8 @@ func (m *Module) Start(ctx context.Context) {
 	}()
 	// Dateiwächter: endet mit ctx und schließt dann alle Anmeldungen.
 	go m.watcher.run(ctx)
+	// IMAP IDLE für Abruf und Mail-Client: endet mit ctx, WaitMailIdle wartet darauf.
+	m.mailIdle.start(ctx)
 	// Eingangslauf auf Anstoß, getrennt vom Textleser: eine lange Texterkennung soll das
 	// Einlesen neuer Dateien nicht aufhalten.
 	go func() {

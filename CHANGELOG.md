@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Mail: new messages arrive right away instead of at the next check. FerrumNix keeps a connection open to each mailbox (IMAP IDLE): mail fetched into an inbox is picked up a few seconds after it arrives, and the mail client, the unread counts and the overview tile update within about 15 seconds while the app is in use. Servers without IDLE keep the interval as before. New setting "Report new mail immediately" (on by default) under Documents and text recognition.
 - Backup: a stale Borg lock left behind by an interrupted run (for example after restarting the container) no longer makes the next backup fail with "Failed to create/acquire the lock ... (timeout)"; FerrumNix breaks the lock and retries once. The same applies to loading the archive list.
 - Passwords: import of KeePass files (KDBX 3.1 and 4 from KeePass, KeePassXC, KeePassDX) with password, key file or both. Groups become tags ("Internet/Shops"), KeePass tags are added, custom and protected fields, one-time codes (otp, TimeOtp, TOTP Seed), password history, attachments and expiry dates come over; the recycle bin is skipped. The summary names skipped entries, attachments that do not fit and converted one-time code secrets. File, password and key file never leave the browser.
 - Passwords: export as a KeePass file (KDBX 4, Argon2id with 64 MB, AES-256) with a password of its own and optionally a generated key file; tags become groups, attachments and password history are included.
