@@ -7,7 +7,7 @@
 !/web/dist/.gitkeep
 *.DotSettings.user
 /ferrumnix
-/ferrumnix
+/ferrumcloud
 __pycache__/
 # Nur lokal, nicht im öffentlichen Repository: Arbeitsnotizen, Doku und Verträge der Schnittstellen.
 /CLAUDE.md
