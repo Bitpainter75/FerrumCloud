@@ -41,6 +41,12 @@ type Module struct {
 	// Vorschaubilder: Zwischenspeicher, Grenze für gleichzeitiges Dekodieren, pdftoppm.
 	cacheDir string
 	thumbSem chan struct{}
+	// warmSem begrenzt das Vorab-Erzeugen im Hintergrund (WarmThumbs) getrennt von thumbSem,
+	// damit der Job die Vorschaubilder einer offenen Ordneransicht nicht aufhält.
+	warmSem chan struct{}
+	// Gleichzeitige Anfragen nach demselben Vorschaubild warten auf eine Erzeugung (thumbOnce).
+	flightMu sync.Mutex
+	flights  map[string]*thumbFlight
 	pdfToPPM string
 	// Hilfsprogramme für Vorschaubilder von Videos und HEIF (thumbformats.go), mit eigener Grenze.
 	toolSem   chan struct{}
@@ -135,6 +141,8 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 		kick:     make(chan struct{}, 1),
 		cacheDir: filepath.Join(dataDir, "cache", "thumbs"),
 		thumbSem: make(chan struct{}, 2),
+		warmSem:  make(chan struct{}, 2),
+		flights:  map[string]*thumbFlight{},
 
 		shareLimiter:      auth.NewLimiter(10, 15*time.Minute),
 		shareTokenLimiter: auth.NewLimiter(50, 15*time.Minute),

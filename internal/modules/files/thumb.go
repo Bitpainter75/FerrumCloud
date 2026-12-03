@@ -129,17 +129,27 @@ func (m *Module) serveThumbEdge(w http.ResponseWriter, r *http.Request, t target
 	}
 	data, err := os.ReadFile(cached)
 	if err != nil {
-		data, err = m.makeThumb(r.Context(), root, t, src, edge)
+		data, err = m.thumbOnce(r.Context(), key, func(ctx context.Context) ([]byte, error) {
+			// Inzwischen von einer anderen Anfrage oder vom Job angelegt?
+			if data, err := os.ReadFile(cached); err == nil {
+				return data, nil
+			}
+			data, err := m.makeThumb(ctx, root, t, src, edge)
+			if err != nil {
+				if (errors.Is(err, errNoThumb) || errors.Is(err, errTooLarge)) && ctx.Err() == nil {
+					m.storeThumb(failed, nil)
+				}
+				return nil, err
+			}
+			m.storeThumb(cached, data)
+			return data, nil
+		})
 		if err != nil {
 			h.Del("ETag")
 			h.Set("Cache-Control", "no-store")
-			if (errors.Is(err, errNoThumb) || errors.Is(err, errTooLarge)) && r.Context().Err() == nil {
-				m.storeThumb(failed, nil)
-			}
 			m.fail(w, err)
 			return
 		}
-		m.storeThumb(cached, data)
 	} else {
 		// Lesen frischt die Zeit auf; der Aufräumjob löscht nach der Zeit des letzten Lesens.
 		now := time.Now()
@@ -150,6 +160,131 @@ func (m *Module) serveThumbEdge(w http.ResponseWriter, r *http.Request, t target
 	h.Set("Content-Length", strconv.Itoa(len(data)))
 	w.Write(data)
 }
+
+// thumbFlight ist eine laufende Erzeugung eines Vorschaubilds.
+type thumbFlight struct {
+	done chan struct{}
+	data []byte
+	err  error
+}
+
+// thumbOnce lässt gleichzeitige Anfragen nach demselben Vorschaubild (gleicher Schlüssel) auf
+// eine Erzeugung warten, statt das Bild mehrfach zu dekodieren: etwa dasselbe Cover in mehreren
+// Kacheln (Interpreten eines Samplers) und in der Player-Leiste. Bricht die erzeugende Anfrage
+// ab, versucht es eine wartende selbst.
+func (m *Module) thumbOnce(ctx context.Context, key string, build func(context.Context) ([]byte, error)) ([]byte, error) {
+	for {
+		m.flightMu.Lock()
+		if f := m.flights[key]; f != nil {
+			m.flightMu.Unlock()
+			select {
+			case <-f.done:
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+			if f.err != nil && (errors.Is(f.err, context.Canceled) || errors.Is(f.err, context.DeadlineExceeded)) && ctx.Err() == nil {
+				continue
+			}
+			return f.data, f.err
+		}
+		f := &thumbFlight{done: make(chan struct{})}
+		m.flights[key] = f
+		m.flightMu.Unlock()
+		f.data, f.err = build(ctx)
+		m.flightMu.Lock()
+		delete(m.flights, key)
+		m.flightMu.Unlock()
+		close(f.done)
+		return f.data, f.err
+	}
+}
+
+// WarmThumbs legt fehlende Vorschaubilder einer Bilddatei (JPEG, PNG, GIF, WebP, BMP) in den
+// Kanten edges an, ohne Konto: für den Hintergrund-Job der Musik, der Cover wie cover.jpg vorab
+// erzeugt, damit Kacheln sie nicht erst beim Abruf (höchstens zwei zugleich, große Bilder über
+// das Netzlaufwerk) bekommen. Das Bild wird höchstens einmal gelesen und dekodiert. Rückgabe ist
+// die Zahl neu angelegter Größen; ErrNoThumb, wenn die Datei kein Vorschaubild ergibt.
+func (m *Module) WarmThumbs(ctx context.Context, areaID int64, p string, edges []int) (int, error) {
+	a, err := m.areas.Get(ctx, areaID)
+	if err != nil {
+		return 0, errNotFound
+	}
+	clean, err := cleanRel(p)
+	if err != nil || clean == "" || isInternalPath(clean) {
+		return 0, errNotFound
+	}
+	if thumbSourceOf(clean) != srcImage {
+		return 0, ErrNoThumb
+	}
+	root, err := m.areas.Open(a)
+	if err != nil {
+		return 0, err
+	}
+	defer root.Close()
+	f, err := openForTool(root, clean)
+	if err != nil {
+		return 0, errNotFound
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return 0, errNotFound
+	}
+	type want struct {
+		edge           int
+		cached, failed string
+	}
+	var missing []want
+	for _, e := range edges {
+		if !thumbSizes[e] {
+			continue
+		}
+		key := thumbKey(a.ID, clean, st.ModTime(), st.Size(), e)
+		w := want{e, filepath.Join(m.cacheDir, key+".jpg"), filepath.Join(m.cacheDir, key+".none")}
+		if _, err := os.Stat(w.failed); err == nil {
+			return 0, ErrNoThumb
+		}
+		if _, err := os.Stat(w.cached); err == nil {
+			continue
+		}
+		missing = append(missing, w)
+	}
+	if len(missing) == 0 {
+		return 0, nil
+	}
+	select {
+	case m.warmSem <- struct{}{}:
+		defer func() { <-m.warmSem }()
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
+	img, err := decodeOriented(f, strings.ToLower(path.Ext(clean)))
+	if err != nil {
+		if errors.Is(err, errNoThumb) || errors.Is(err, errTooLarge) {
+			for _, w := range missing {
+				m.storeThumb(w.failed, nil)
+			}
+			return 0, ErrNoThumb
+		}
+		return 0, err
+	}
+	made := 0
+	for _, w := range missing {
+		if ctx.Err() != nil {
+			return made, ctx.Err()
+		}
+		data, err := encodeThumb(img, w.edge)
+		if err != nil {
+			return made, err
+		}
+		m.storeThumb(w.cached, data)
+		made++
+	}
+	return made, nil
+}
+
+// ErrNoThumb meldet anderen Modulen, dass eine Datei kein Vorschaubild ergibt.
+var ErrNoThumb = errors.New("no thumbnail")
 
 // makeThumb erzeugt ein Vorschaubild. Höchstens zwei laufen gleichzeitig: Dekodieren großer
 // Fotos kostet viel Speicher und Rechenzeit, und eine Ordneransicht fragt Dutzende auf einmal an.

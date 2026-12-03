@@ -58,13 +58,66 @@ var coverExts = []string{".jpg", ".jpeg", ".png", ".webp"}
 // libraryFor baut die Bibliothek des Kontos aus seinen Musikordnern (roots.go), kurz
 // zwischengespeichert. complete ist false, wenn noch Angaben fehlen (der Hintergrund-Job füllt
 // sie auf). Ohne Musikordner ist sie leer.
+//
+// Gleichzeitige Anfragen desselben Kontos warten auf einen gemeinsamen Aufbau: eine Seite mit
+// vielen Kacheln fragt nach Ablauf des Zwischenspeichers Dutzende Cover zugleich an, und jede
+// baute sonst die Bibliothek selbst (bei 77 000 Titeln je gut 3 s, alle auf derselben Datenbank).
 func (m *Module) libraryFor(ctx context.Context, u auth.User) (*library, bool, error) {
 	m.mu.Lock()
 	if c, ok := m.cache[u.ID]; ok && m.now().Sub(c.at) < libCacheTTL {
 		m.mu.Unlock()
 		return c.lib, c.complete, nil
 	}
+	if b := m.building[u.ID]; b != nil {
+		m.mu.Unlock()
+		select {
+		case <-b.done:
+			return b.lib, b.complete, b.err
+		case <-ctx.Done():
+			return nil, false, ctx.Err()
+		}
+	}
+	b := &libBuild{done: make(chan struct{})}
+	m.building[u.ID] = b
+	gen := m.libGen
 	m.mu.Unlock()
+	// Der Aufbau gehört allen Wartenden; bricht die erste Anfrage ab, läuft er trotzdem zu Ende.
+	b.lib, b.complete, b.err = m.buildLibrary(context.WithoutCancel(ctx), u)
+	m.mu.Lock()
+	delete(m.building, u.ID)
+	// Wurde der Zwischenspeicher inzwischen verworfen, ist das Ergebnis womöglich veraltet und
+	// wird nicht gemerkt (die Wartenden bekommen es trotzdem).
+	if b.err == nil && gen == m.libGen {
+		m.cache[u.ID] = libCache{at: m.now(), lib: b.lib, complete: b.complete}
+	}
+	m.mu.Unlock()
+	close(b.done)
+	return b.lib, b.complete, b.err
+}
+
+// libBuild ist ein laufender Aufbau der Bibliothek eines Kontos.
+type libBuild struct {
+	done     chan struct{}
+	lib      *library
+	complete bool
+	err      error
+}
+
+// cachedLibrary liefert die gemerkte Bibliothek des Kontos auch nach Ablauf von libCacheTTL,
+// höchstens libStaleForCover alt. Für /cover genügt sie: wo das Cover eines Albums liegt, ändert
+// sich selten, und eine Kachel soll nicht auf den Neuaufbau warten. Verworfene Stände
+// (dropLibCache) gibt es hier nicht mehr.
+func (m *Module) cachedLibrary(u auth.User) *library {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if c, ok := m.cache[u.ID]; ok && m.now().Sub(c.at) < libStaleForCover {
+		return c.lib
+	}
+	return nil
+}
+
+// buildLibrary baut die Bibliothek des Kontos ohne Zwischenspeicher.
+func (m *Module) buildLibrary(ctx context.Context, u auth.User) (*library, bool, error) {
 	roots, err := m.activeRoots(ctx, u)
 	if err != nil {
 		return nil, false, err
@@ -77,14 +130,7 @@ func (m *Module) libraryFor(ctx context.Context, u auth.User) (*library, bool, e
 		}
 		list = filterRoots(all, roots)
 	}
-	lib, complete, err := m.assemble(ctx, u, list)
-	if err != nil {
-		return nil, false, err
-	}
-	m.mu.Lock()
-	m.cache[u.ID] = libCache{at: m.now(), lib: lib, complete: complete}
-	m.mu.Unlock()
-	return lib, complete, nil
+	return m.assemble(ctx, u, list)
 }
 
 // folderAlbum baut das Album eines lesbaren Ordners unabhängig von den Musikordnern: der Player
@@ -120,6 +166,23 @@ func (m *Module) folderAlbum(ctx context.Context, u auth.User, area int64, dir s
 // albumAt liefert das Album eines Ordners: aus der Bibliothek, sonst über folderAlbum.
 func (m *Module) albumAt(ctx context.Context, u auth.User, area int64, dir string) (*album, bool, error) {
 	dir = albumDirFor(dir)
+	return m.albumIn(ctx, u, area, dir)
+}
+
+// coverAlbumAt ist albumAt für /cover: erst die gemerkte Bibliothek, auch wenn sie schon
+// abgelaufen ist (cachedLibrary), sonst wie albumAt.
+func (m *Module) coverAlbumAt(ctx context.Context, u auth.User, area int64, dir string) (*album, error) {
+	dir = albumDirFor(dir)
+	if lib := m.cachedLibrary(u); lib != nil {
+		if a := lib.byID[albumID(area, dir)]; a != nil {
+			return a, nil
+		}
+	}
+	a, _, err := m.albumIn(ctx, u, area, dir)
+	return a, err
+}
+
+func (m *Module) albumIn(ctx context.Context, u auth.User, area int64, dir string) (*album, bool, error) {
 	lib, complete, err := m.libraryFor(ctx, u)
 	if err != nil {
 		return nil, false, err
@@ -183,6 +246,7 @@ func (m *Module) assemble(ctx context.Context, u auth.User, list []files.MediaFi
 func (m *Module) dropLibCache() {
 	m.mu.Lock()
 	m.cache = map[int64]libCache{}
+	m.libGen++
 	m.mu.Unlock()
 }
 
@@ -285,15 +349,7 @@ func (m *Module) namedCovers(ctx context.Context, u auth.User) map[string]string
 	rank := map[string]int{}
 	out := map[string]string{}
 	for _, f := range list {
-		lower := strings.ToLower(f.Name)
-		r := -1
-		for i, n := range coverNames {
-			for _, e := range coverExts {
-				if lower == n+e {
-					r = i
-				}
-			}
-		}
+		r := coverNameRank(f.Name)
 		if r < 0 {
 			continue
 		}

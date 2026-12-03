@@ -39,6 +39,8 @@ type Library interface {
 	DirFiles(ctx context.Context, u auth.User, areaID int64, dir string) ([]files.MediaFile, error)
 	ChildDirs(ctx context.Context, u auth.User, areaID int64, dir string) ([]string, error)
 	ServeThumbAs(w http.ResponseWriter, r *http.Request, u auth.User, areaID int64, p, size string)
+	// Vorschaubilder eines Bildes (cover.jpg) vorab anlegen, ohne Konto (Job music-meta).
+	WarmThumbs(ctx context.Context, areaID int64, p string, edges []int) (int, error)
 	// Für Tags bearbeiten und Umwandeln (Etappe 2).
 	CheckWritable(ctx context.Context, u auth.User, areaID int64, dir string) error
 	ReadFileAs(ctx context.Context, u auth.User, areaID int64, p string, max int64) (string, []byte, error)
@@ -89,8 +91,17 @@ type Module struct {
 	transcodeSem chan struct{}
 
 	// Zusammengefasste Bibliothek je Konto, kurz zwischengespeichert.
-	mu    sync.Mutex
-	cache map[int64]libCache
+	mu       sync.Mutex
+	cache    map[int64]libCache
+	building map[int64]*libBuild
+	libGen   int // zählt dropLibCache, damit ein laufender Aufbau keinen verworfenen Stand merkt
+
+	// Vorab erzeugte Cover aus Bildern im Ordner (covercache.go): erledigte Bilder mit Zeitpunkt,
+	// damit der Job sie nicht bei jedem Lauf über das Netzlaufwerk neu prüft.
+	warmMu     sync.Mutex
+	warmedPics map[string]time.Time
+	// Gleichzeitige Anfragen nach demselben eingebetteten Cover warten auf eine Erzeugung.
+	coverFlights flightGroup
 
 	// Tags bearbeiten: neue Cover als Marken, Abrufe bei MusicBrainz und Cover Art Archive.
 	coverMu      sync.Mutex
@@ -132,6 +143,8 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 		probeSem:     make(chan struct{}, probeWorkers),
 		transcodeSem: make(chan struct{}, maxTranscodes),
 		cache:        map[int64]libCache{},
+		building:     map[int64]*libBuild{},
+		warmedPics:   map[string]time.Time{},
 		covers:       map[string]coverToken{},
 		httpc:        newNetClient(),
 		mbBase:       "https://musicbrainz.org/ws/2",

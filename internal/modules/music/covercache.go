@@ -17,17 +17,26 @@ import (
 	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
-// Cover vorab erzeugen: Der Job music-meta legt für jedes Album, dessen Cover aus einer
-// Musikdatei stammt, die Vorschau in den Größen der Oberfläche in den Zwischenspeicher, wie sie
-// /cover sonst beim ersten Aufruf erzeugt. Je Ordner nur einmal (vom ersten Titel mit Bild, wie
-// groupAlbums ihn wählt), nicht je Datei. Alben mit cover.jpg und ähnlichen Bildern nutzen die
-// Vorschaubilder der Ablage und bleiben hier außen vor.
+// Cover vorab erzeugen: Der Job music-meta legt für jedes Album die Vorschau in den Größen der
+// Oberfläche in den Zwischenspeicher, wie /cover sie sonst beim ersten Aufruf erzeugt. Stammt das
+// Cover aus einer Musikdatei, unter cache/music/covers (je Ordner nur einmal, vom ersten Titel
+// mit Bild, wie groupAlbums ihn wählt); ist es ein Bild wie cover.jpg im Ordner, als Vorschaubild
+// der Ablage (files.WarmThumbs), denn /cover liefert es über ServeThumbAs. Ohne das entstanden
+// solche Cover erst beim Abruf, höchstens zwei zugleich und mit dem ganzen Bild über das
+// Netzlaufwerk: Kacheln von Alben, die noch nie angezeigt wurden (etwa das neueste Album jedes
+// Interpreten), blieben lange leer.
 
-// warmSizes sind die Größen, die Raster und Listen anfordern.
-var warmSizes = []string{"256", "128"}
+// warmSizes sind die Größen, die Raster und Listen anfordern: 128 in Leisten, 256 in Kacheln,
+// 512 in Kacheln auf Bildschirmen mit hoher Pixeldichte (srcset, lib/srcset.js).
+var warmSizes = []string{"128", "256", "512"}
 
 // warmBudget begrenzt die Zeit je Lauf; der Rest folgt im nächsten.
 const warmBudget = 2 * time.Minute
+
+// warmRecheck: so lange gilt ein vorab erzeugtes Bild im Ordner als erledigt, ohne dass der Job
+// es erneut über das Netzlaufwerk prüft (nach dem Aufräumen des Zwischenspeichers entsteht es
+// spätestens dann wieder).
+const warmRecheck = 24 * time.Hour
 
 // nativeCover liest das eingebettete Bild mit dhowden/tag (ohne ffmpeg).
 func nativeCover(f *os.File) ([]byte, string, error) {
@@ -67,12 +76,13 @@ func (m *Module) coverCachePath(area int64, p string, mtime, size int64, sizeStr
 }
 
 // warmCovers erzeugt fehlende Cover der Alben in den Musikordnern. all sind die Musikdateien,
-// known ihre gelesenen Angaben.
+// known ihre gelesenen Angaben. Rückgabe ist die Zahl der Alben mit neu angelegten Größen.
 func (m *Module) warmCovers(ctx context.Context, all []files.MediaFile, known map[string]track) int {
 	type ref struct {
 		area        int64
 		path        string
 		mtime, size int64
+		picture     bool // Bild im Ordner statt eingebettetes Cover
 	}
 	byDir := map[string][]track{}
 	for _, f := range all {
@@ -92,9 +102,13 @@ func (m *Module) warmCovers(ctx context.Context, all []files.MediaFile, known ma
 	if err != nil {
 		return 0
 	}
+	now := m.now()
 	var todo []ref
 	for key, ts := range byDir {
-		if named[key] {
+		if pic, ok := named[key]; ok {
+			if !m.pictureWarmed(pic, now) {
+				todo = append(todo, ref{pic.AreaID, pic.Path, pic.Mtime, pic.Size, true})
+			}
 			continue
 		}
 		sortTracks(ts)
@@ -109,13 +123,17 @@ func (m *Module) warmCovers(ctx context.Context, all []files.MediaFile, known ma
 				}
 			}
 			if missing {
-				todo = append(todo, ref{t.AreaID, t.Path, t.Mtime, t.Size})
+				todo = append(todo, ref{t.AreaID, t.Path, t.Mtime, t.Size, false})
 			}
 			break
 		}
 	}
 	if len(todo) == 0 {
 		return 0
+	}
+	edges := make([]int, 0, len(warmSizes))
+	for _, s := range warmSizes {
+		edges = append(edges, coverSizes[s])
 	}
 	ctx, cancel := context.WithTimeout(ctx, warmBudget)
 	defer cancel()
@@ -128,7 +146,19 @@ func (m *Module) warmCovers(ctx context.Context, all []files.MediaFile, known ma
 		go func() {
 			defer wg.Done()
 			for r := range jobs {
-				if m.warmOne(ctx, r.area, r.path, r.mtime, r.size) {
+				ok := false
+				if r.picture {
+					n, err := m.lib.WarmThumbs(ctx, r.area, r.path, edges)
+					ok = n > 0
+					// Erledigt ist auch ein Bild, das kein Vorschaubild ergibt; nur Abbruch und
+					// vorübergehende Fehler kommen im nächsten Lauf wieder.
+					if err == nil || errors.Is(err, files.ErrNoThumb) {
+						m.markPictureWarmed(r.area, r.path, r.mtime, r.size)
+					}
+				} else {
+					ok = m.warmOne(ctx, r.area, r.path, r.mtime, r.size)
+				}
+				if ok {
 					mu.Lock()
 					made++
 					mu.Unlock()
@@ -148,6 +178,33 @@ func (m *Module) warmCovers(ctx context.Context, all []files.MediaFile, known ma
 	close(jobs)
 	wg.Wait()
 	return made
+}
+
+func pictureKey(area int64, p string, mtime, size int64) string {
+	return strconv.FormatInt(area, 10) + "\x00" + p + "\x00" + strconv.FormatInt(mtime, 10) + "\x00" + strconv.FormatInt(size, 10)
+}
+
+// pictureWarmed meldet, ob das Bild in dieser Fassung vor kurzem vorab erzeugt wurde.
+func (m *Module) pictureWarmed(f files.MediaFile, now time.Time) bool {
+	m.warmMu.Lock()
+	defer m.warmMu.Unlock()
+	at, ok := m.warmedPics[pictureKey(f.AreaID, f.Path, f.Mtime, f.Size)]
+	return ok && now.Sub(at) < warmRecheck
+}
+
+func (m *Module) markPictureWarmed(area int64, p string, mtime, size int64) {
+	m.warmMu.Lock()
+	defer m.warmMu.Unlock()
+	now := m.now()
+	// Alte Einträge (auch früherer Fassungen) fallen weg, damit die Liste nicht wächst.
+	if len(m.warmedPics) > 200000 {
+		for k, at := range m.warmedPics {
+			if now.Sub(at) >= warmRecheck {
+				delete(m.warmedPics, k)
+			}
+		}
+	}
+	m.warmedPics[pictureKey(area, p, mtime, size)] = now
 }
 
 // warmOne zieht das Bild einmal heraus und schreibt alle fehlenden Größen.
@@ -183,18 +240,19 @@ func (m *Module) warmOne(ctx context.Context, area int64, p string, mtime, size 
 	return ok
 }
 
-// namedCoverDirs nennt die Ordner mit einem Bild wie cover.jpg (Schlüssel wie in byDir).
-func (m *Module) namedCoverDirs(ctx context.Context, all []files.MediaFile) (map[string]bool, error) {
+// namedCoverDirs nennt je Ordner das Bild wie cover.jpg, das /cover zeigt (Rangfolge wie
+// namedCovers; Schlüssel wie in byDir).
+func (m *Module) namedCoverDirs(ctx context.Context, all []files.MediaFile) (map[string]files.MediaFile, error) {
 	var suffixes []string
 	for _, n := range coverNames {
 		for _, e := range coverExts {
 			suffixes = append(suffixes, n+e)
 		}
 	}
-	dirs := map[string]files.MediaPlace{}
+	dirs := map[string]bool{}
 	for _, f := range all {
 		d, _ := albumDirOf(f.Path)
-		dirs[strconv.FormatInt(f.AreaID, 10)+"\x00"+d] = files.MediaPlace{AreaID: f.AreaID, Path: d}
+		dirs[strconv.FormatInt(f.AreaID, 10)+"\x00"+d] = true
 	}
 	// Die Musikordner als Grenze genügen; die Bilder werden danach dem Ordner zugeordnet.
 	roots, err := m.allRoots(ctx)
@@ -205,21 +263,41 @@ func (m *Module) namedCoverDirs(ctx context.Context, all []files.MediaFile) (map
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]bool{}
+	rank := map[string]int{}
+	out := map[string]files.MediaFile{}
 	for _, f := range list {
-		lower := strings.ToLower(f.Name)
-		match := false
-		for _, n := range coverNames {
-			for _, e := range coverExts {
-				if lower == n+e {
-					match = true
-				}
-			}
+		r := coverNameRank(f.Name)
+		if r < 0 {
+			continue
 		}
-		key := strconv.FormatInt(f.AreaID, 10) + "\x00" + albumDirFor(parentDir(f.Path))
-		if _, ok := dirs[key]; match && ok {
-			out[key] = true
+		dir := parentDir(f.Path)
+		ad := albumDirFor(dir)
+		r *= 2
+		if ad != dir {
+			r++
+		}
+		key := strconv.FormatInt(f.AreaID, 10) + "\x00" + ad
+		if !dirs[key] {
+			continue
+		}
+		if old, ok := rank[key]; !ok || r < old {
+			rank[key] = r
+			out[key] = f
 		}
 	}
 	return out, nil
+}
+
+// coverNameRank ist der Rang eines Dateinamens nach coverNames, -1 für andere Namen.
+func coverNameRank(name string) int {
+	lower := strings.ToLower(name)
+	r := -1
+	for i, n := range coverNames {
+		for _, e := range coverExts {
+			if lower == n+e {
+				r = i
+			}
+		}
+	}
+	return r
 }

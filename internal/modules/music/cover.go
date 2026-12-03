@@ -43,7 +43,7 @@ func (m *Module) handleCover(w http.ResponseWriter, r *http.Request) {
 	}
 	u := userOf(r)
 	// Auch für Ordner außerhalb der Musikordner (Player, Abspielen aus der Ablage).
-	a, _, err := m.albumAt(r.Context(), u, area, dir)
+	a, err := m.coverAlbumAt(r.Context(), u, area, dir)
 	if err != nil {
 		m.fail(w, err)
 		return
@@ -115,18 +115,41 @@ func (m *Module) handleCover(w http.ResponseWriter, r *http.Request) {
 		w.Write(data)
 		return
 	}
-	raw, ext, err := m.cover(r.Context(), f)
+	mtime, size := st.ModTime().Unix(), st.Size()
+	data, err := m.coverFlights.do(r.Context(), cached, func(ctx context.Context) ([]byte, error) {
+		// Inzwischen von einer anderen Anfrage oder vom Job angelegt?
+		if data, err := os.ReadFile(cached); err == nil {
+			return data, nil
+		}
+		raw, ext, err := m.cover(ctx, f)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err() // eine wartende Anfrage versucht es selbst
+			}
+			return nil, errNotFound
+		}
+		data, err := files.ThumbFromImage(raw, ext, edge)
+		if err != nil {
+			return nil, errNotFound
+		}
+		if err := writeAtomic(cached, data); err != nil {
+			m.log.Warn("music cover cache", "error", err)
+		}
+		// Das Bild ist schon gelesen: die übrigen Größen der Kacheln gleich mit anlegen.
+		for _, s := range warmSizes {
+			dst := m.coverCachePath(ref.area, ref.path, mtime, size, s)
+			if _, err := os.Stat(dst); err == nil || dst == cached {
+				continue
+			}
+			if d, err := files.ThumbFromImage(raw, ext, coverSizes[s]); err == nil {
+				writeAtomic(dst, d)
+			}
+		}
+		return data, nil
+	})
 	if err != nil {
-		m.fail(w, errNotFound)
+		m.fail(w, err)
 		return
-	}
-	data, err := files.ThumbFromImage(raw, ext, edge)
-	if err != nil {
-		m.fail(w, errNotFound)
-		return
-	}
-	if err := writeAtomic(cached, data); err != nil {
-		m.log.Warn("music cover cache", "error", err)
 	}
 	w.Write(data)
 }

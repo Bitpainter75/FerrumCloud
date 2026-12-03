@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix (music): album covers on the Artists page (and every other view) show up right away instead of after a long wait. Covers from a picture in the album folder (cover.jpg, folder.jpg and similar) are now prepared in the background like covers embedded in the music files, in the three sizes the tiles and bars use; before, each one was only made when a tile first asked for it, at most two at a time and with the whole picture read over the network drive, so albums never shown before (such as the newest album of each artist) stayed empty for a long time. Covers embedded in music files are now also prepared in the size used on high resolution screens. When several tiles, the player bar or several requests ask for the same cover at once, it is made only once. Covers no longer wait for the library to be rebuilt every two minutes: a burst of tiles after that time used to rebuild the whole library once per tile.
+
 ## 0.8.3
 
 - Security: a session now remembers whether its sign-in was confirmed with the second factor. Setting up the authenticator app keeps only the session it was set up in and ends all other sessions of the account; resetting the second factor ends all sessions of the account. Sessions that were not confirmed with the second factor no longer count for accounts that have one. After the update, accounts with a second factor sign in once more.

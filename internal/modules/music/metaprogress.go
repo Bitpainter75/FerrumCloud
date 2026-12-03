@@ -23,6 +23,8 @@ const (
 	// großen Sammlungen Sekunden (77 000 Titel: gut 3 s); neu gelesene Angaben verwerfen sie
 	// ohnehin (dropLibCache), neue Dateien erscheinen spätestens nach dieser Zeit.
 	libCacheTTL = 2 * time.Minute
+	// libStaleForCover: so alt darf die gemerkte Bibliothek für /cover sein (cachedLibrary).
+	libStaleForCover = 15 * time.Minute
 )
 
 // probeWorkers: gleichzeitige ffprobe-Aufrufe, je nach Prozessor 2 bis 6 (die Hälfte der Kerne).
