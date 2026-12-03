@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // Bewertungen, Wiedergaben und Kategorien. Alles ist privat je Konto; geprüft wird über die
@@ -274,6 +275,32 @@ func countsAsPlay(listened, duration float64) bool {
 	return listened >= min(duration/2, playCountCap)-0.5
 }
 
+// playedTrack prüft einen gemeldeten Titel wie die Bibliothek: Musikdatei, Leserecht, in einem
+// Musikordner des Kontos. Liefert die Dauer aus den gespeicherten Angaben (0, wenn sie noch fehlen)
+// und den bereinigten Ort.
+func (m *Module) playedTrack(ctx context.Context, u auth.User, area int64, p string) (float64, files.MediaFile, error) {
+	if !isAudio(p) {
+		return 0, files.MediaFile{}, errNotFound
+	}
+	f, _, mf, err := m.lib.OpenMedia(ctx, u, area, p)
+	if err != nil {
+		return 0, files.MediaFile{}, err
+	}
+	f.Close()
+	roots, err := m.activeRoots(ctx, u)
+	if err != nil {
+		return 0, files.MediaFile{}, err
+	}
+	if !inRoots(mf.AreaID, mf.Path, roots) {
+		return 0, files.MediaFile{}, errNotFound
+	}
+	t, err := m.loadMetaOne(ctx, mf.AreaID, mf.Path)
+	if err != nil {
+		return 0, files.MediaFile{}, err
+	}
+	return t.Duration, mf, nil
+}
+
 // handlePlayed zählt eine Wiedergabe. Die Oberfläche misst, wie lange tatsächlich gehört wurde
 // (der Server sieht die Wiedergabe nicht), und meldet einmal je Abspielvorgang; der Server prüft
 // die Zählregel gegen die Dauer aus den Tags und zählt Meldungen desselben Titels innerhalb
@@ -285,17 +312,15 @@ func (m *Module) handlePlayed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := userOf(r)
-	lib, _, err := m.libraryFor(r.Context(), u)
+	// Ohne Bibliothek: Leserecht über die Ablage, Musikordner des Kontos und Dauer aus
+	// music_meta. Der Aufbau der Bibliothek kostete bei großen Sammlungen Sekunden je Meldung.
+	duration, place, err := m.playedTrack(r.Context(), u, req.Area, req.Path)
 	if err != nil {
 		m.fail(w, err)
 		return
 	}
-	t, ok := lib.findTrack(req.Area, req.Path)
-	if !ok {
-		m.fail(w, errNotFound)
-		return
-	}
-	if !countsAsPlay(req.Listened, t.Duration) {
+	req.Area, req.Path = place.AreaID, place.Path
+	if !countsAsPlay(req.Listened, duration) {
 		writeJSON(w, http.StatusOK, map[string]any{"counted": false, "reason": "too_short"})
 		return
 	}

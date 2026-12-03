@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"os"
 	"os/exec"
 	"path"
@@ -393,6 +394,11 @@ func (m *Module) fillMeta(ctx context.Context) (string, error) {
 	// Nur Dateien in den Musikordnern irgendeines Kontos; alles andere liest der Player bei
 	// Bedarf selbst (/track, /albums?area&dir).
 	all = filterRoots(all, roots)
+	// Bestand geändert (neue, gelöschte, verschobene Dateien): Bibliothek verwerfen, damit sie
+	// trotz langer Gültigkeit (libCacheTTL) bald stimmt.
+	if fp := mediaFingerprint(all); m.noteMediaPrint(fp) {
+		m.dropLibCache()
+	}
 	known, err := m.loadMeta(ctx, nil)
 	if err != nil {
 		return "", err
@@ -445,6 +451,28 @@ func (m *Module) fillMeta(ctx context.Context) (string, error) {
 		covers = m.warmCovers(ctx, all, known)
 	}
 	return fmt.Sprintf("%d files read, %d left, %d covers prepared", read, len(stale)-read, covers), nil
+}
+
+// mediaFingerprint fasst Ort, Änderungszeit und Größe aller Musikdateien zu einer Zahl
+// zusammen, unabhängig von der Reihenfolge.
+func mediaFingerprint(list []files.MediaFile) uint64 {
+	var sum uint64
+	for _, f := range list {
+		h := fnv.New64a()
+		fmt.Fprintf(h, "%d\x00%s\x00%d\x00%d", f.AreaID, f.Path, f.Mtime, f.Size)
+		sum += h.Sum64()
+	}
+	return sum + uint64(len(list))
+}
+
+// noteMediaPrint merkt sich den Fingerabdruck des Bestands und meldet, ob er sich seit dem
+// letzten Lauf geändert hat (der erste Lauf zählt nicht).
+func (m *Module) noteMediaPrint(fp uint64) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	changed := m.mediaPrintSet && m.mediaPrint != fp
+	m.mediaPrint, m.mediaPrintSet = fp, true
+	return changed
 }
 
 // probeMany liest mehrere Dateien mit zwei gleichzeitigen Aufrufen; budget > 0 begrenzt die Zeit.

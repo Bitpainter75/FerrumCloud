@@ -95,6 +95,9 @@ type Module struct {
 	cache    map[int64]libCache
 	building map[int64]*libBuild
 	libGen   int // zählt dropLibCache, damit ein laufender Aufbau keinen verworfenen Stand merkt
+	// Fingerabdruck des Bestands der Musikdateien beim letzten Lauf von music-meta.
+	mediaPrint    uint64
+	mediaPrintSet bool
 
 	// Vorab erzeugte Cover aus Bildern im Ordner (covercache.go): erledigte Bilder mit Zeitpunkt,
 	// damit der Job sie nicht bei jedem Lauf über das Netzlaufwerk neu prüft.
@@ -272,6 +275,11 @@ func (m *Module) fail(w http.ResponseWriter, err error) {
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+		return
+	}
+	if errors.Is(err, context.Canceled) {
+		// Der Browser hat die Anfrage abgebrochen: kein Fehler des Servers (wie in der Ablage).
+		w.WriteHeader(499)
 		return
 	}
 	if status, code := files.MediaErrorStatus(err); status != http.StatusInternalServerError && code != "" {

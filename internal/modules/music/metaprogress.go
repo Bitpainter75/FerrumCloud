@@ -20,11 +20,14 @@ const (
 	// metaRebuildEvery: nach so vielen gelesenen Dateien wird die Bibliothek neu aufgebaut.
 	metaRebuildEvery = 2000
 	// libCacheTTL: so lange gilt die Bibliothek eines Kontos im Speicher. Ihr Aufbau dauert bei
-	// großen Sammlungen Sekunden (77 000 Titel: gut 3 s); neu gelesene Angaben verwerfen sie
-	// ohnehin (dropLibCache), neue Dateien erscheinen spätestens nach dieser Zeit.
-	libCacheTTL = 2 * time.Minute
+	// großen Sammlungen Sekunden (77 000 Titel: gut 3 s). Neu gelesene Angaben, geänderte
+	// Musikordner und Tags verwerfen sie ohnehin (dropLibCache), ebenso der Job music-meta, wenn
+	// sich der Bestand der Musikdateien geändert hat (neue, gelöschte, verschobene; höchstens
+	// metaIdleInterval später). Die Zeit hier fängt nur ab, was keiner davon sieht (etwa
+	// geänderte Rechte). Mit 2 Minuten wurde die Bibliothek fast bei jeder Anfrage neu gebaut.
+	libCacheTTL = 30 * time.Minute
 	// libStaleForCover: so alt darf die gemerkte Bibliothek für /cover sein (cachedLibrary).
-	libStaleForCover = 15 * time.Minute
+	libStaleForCover = time.Hour
 )
 
 // probeWorkers: gleichzeitige ffprobe-Aufrufe, je nach Prozessor 2 bis 6 (die Hälfte der Kerne).
