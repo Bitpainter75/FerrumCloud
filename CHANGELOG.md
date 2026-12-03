@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix (Markdown editor): inserting a link no longer freezes the editor. After the link button the cursor stood between the brackets and nothing could be typed any more; bold, italic, strikethrough, code (buttons and Ctrl+B, Ctrl+I) had the same fault. Without a selection the link button now puts the cursor between the square brackets for the text; with a selection that becomes the link text and the "https://" placeholder of the address is selected, so typing replaces it. New: Ctrl+K inserts a link. Page suggestions in the wiki also work inside a link made with the button and replace its placeholder address instead of adding a second one.
+
 ## 0.8.5
 
 - Mail on the phone: more room for the mail itself. The note about blocked images from the web is now one slim line ("8 images blocked" with small "Show" and "Always" buttons, the full sentence as tooltip) instead of a box of up to 164 px. Linked events show as one line, attachments as one row that scrolls sideways, "Add to contacts" and "Save all attachments to files" as icons with tooltip, and the invitation card is a little tighter. In a mail with linked event, blocked images and two attachments the content now starts at 266 px instead of 550 px from the top. The note uses proper singular and plural ("1 image", "8 images") in German and English, also on the computer.

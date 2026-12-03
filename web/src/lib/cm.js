@@ -9,6 +9,7 @@ import { syntaxHighlighting, HighlightStyle } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
 import { autocompletion } from '@codemirror/autocomplete'
 import { linkContext } from './wiki.js'
+import { wrapSpec, linkSpec, linkApplyEnd } from './mdedit.js'
 
 // Farben über die Variablen des Erscheinungsbilds: der Editor folgt damit allen vier Themen.
 const theme = EditorView.theme({
@@ -37,13 +38,16 @@ function linkSource(suggest) {
     if (!lc || (!ctx.explicit && lc.query.length < 1 && lc.kind === 'text')) return null
     const list = await suggest(lc.query)
     if (!list?.length) return null
+    const end = linkApplyEnd(lc.kind, line.text.slice(ctx.pos - line.from))
+    const label = (p) => lc.query + end.rest || p.title
     return {
       from: line.from + lc.from,
+      to: ctx.pos + end.length,
       filter: false,
       options: list.map((p) => ({
         label: p.title,
         detail: p.link,
-        apply: lc.kind === 'target' ? p.link : `[${lc.query || p.title}](${p.link})`,
+        apply: lc.kind === 'target' ? p.link : `[${label(p)}](${p.link})`,
       })),
     }
   }
@@ -85,6 +89,7 @@ export function createEditor(parent, doc, { onChange, onSave, onFiles, placehold
           { key: 'Mod-s', preventDefault: true, run: () => (onSave(), true) },
           { key: 'Mod-b', run: (v) => (wrapSelection(v, '**'), true) },
           { key: 'Mod-i', run: (v) => (wrapSelection(v, '*'), true) },
+          { key: 'Mod-k', preventDefault: true, run: (v) => (insertLink(v), true) },
           indentWithTab,
         ]),
         EditorView.updateListener.of((u) => {
@@ -116,14 +121,13 @@ export function createEditor(parent, doc, { onChange, onSave, onFiles, placehold
 
 // wrapSelection umschließt die Auswahl (oder setzt ein leeres Paar an den Cursor).
 export function wrapSelection(view, before, after = before) {
-  const changes = view.state.changeByRange((range) => {
-    const text = view.state.sliceDoc(range.from, range.to)
-    return {
-      changes: { from: range.from, to: range.to, insert: before + text + after },
-      range: { anchor: range.from + before.length, head: range.from + before.length + text.length },
-    }
-  })
-  view.dispatch(view.state.update(changes, { scrollIntoView: true }))
+  view.dispatch(view.state.update(wrapSpec(view.state, before, after), { scrollIntoView: true }))
+  view.focus()
+}
+
+// insertLink setzt einen Link (Knopf und STRG+K), siehe linkSpec.
+export function insertLink(view) {
+  view.dispatch(view.state.update(linkSpec(view.state), { scrollIntoView: true }))
   view.focus()
 }
 
