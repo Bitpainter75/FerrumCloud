@@ -16,6 +16,7 @@
 - Office: the editor opens as a layer above the app instead of a page of its own, so music keeps playing; closing returns to the folder and refreshes it.
 - Office: the side bar on the left, the status bar and the player stay visible and usable while the editor is open; switching to another section closes the editor (asking first about unsaved changes).
 - Music: outside the music page the player disappears after 15 minutes without music (on computers too); on the music page it always stays.
+- Backup: the list of archives and the folders inside an archive are cached on the server (also across restarts). Coming back from a comparison or an archive shows the list at once without asking the repository again; a line shows how old the list is, and "Refresh" in the bar fetches it anew. FerrumCloud drops the list after every backup, prune or archive deletion and at the latest after one day, and fetches it again in the background (about a minute after start and right after such a run, one repository at a time, never holding up a backup). While a run uses the repository, the saved list is shown instead of "repository busy".
 
 ## 0.7.0
 

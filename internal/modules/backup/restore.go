@@ -2,8 +2,6 @@ package backup
 
 import (
 	"context"
-	"encoding/json"
-	"sort"
 	"strings"
 	"time"
 
@@ -119,79 +117,4 @@ func (m *Module) execRestore(ctx context.Context, lr *liveRun, acc access, archi
 		return statusWarning, msg
 	}
 	return statusOK, "restored " + archive
-}
-
-// listArchiveDir liefert den Inhalt eines Ordners im Archiv. Borg 1.x speichert die Ordner
-// oberhalb der gesicherten Quellen nicht als Einträge; solche Zwischenordner werden aus den
-// tieferen Pfaden gebildet.
-func (m *Module) listArchiveDir(ctx context.Context, acc access, archive, dir string) ([]Entry, error) {
-	args := []string{"list", "--log-json", "--json-lines", acc.url + "::" + archive}
-	if dir != "" {
-		args = append(args, "pp:"+dir)
-	}
-	prefix := ""
-	if dir != "" {
-		prefix = dir + "/"
-	}
-	const maxEntries = 10000
-	children := map[string]*Entry{}
-	opt := borgOpts{timeout: 30 * time.Minute, onStdout: func(line []byte) {
-		var it struct {
-			Type  string `json:"type"`
-			Path  string `json:"path"`
-			Size  int64  `json:"size"`
-			MTime string `json:"mtime"`
-		}
-		if json.Unmarshal(line, &it) != nil {
-			return
-		}
-		p := strings.Trim(it.Path, "/")
-		if !strings.HasPrefix(p, prefix) || p == dir {
-			return
-		}
-		rest := p[len(prefix):]
-		if i := strings.IndexByte(rest, '/'); i >= 0 {
-			name := rest[:i]
-			if _, ok := children[name]; !ok && len(children) < maxEntries {
-				children[name] = &Entry{Path: prefix + name, Type: "d"}
-			}
-			return
-		}
-		e, ok := children[rest]
-		if !ok {
-			if len(children) >= maxEntries {
-				return
-			}
-			e = &Entry{Path: p}
-			children[rest] = e
-		}
-		switch it.Type {
-		case "d":
-			e.Type = "d"
-		case "l":
-			e.Type = "l"
-		default:
-			e.Type = "f"
-		}
-		e.Size = it.Size
-		e.MTime = parseBorgTime(it.MTime)
-	}}
-	res, err := m.borg(ctx, acc, opt, args...)
-	if err != nil {
-		return nil, err
-	}
-	if res.rc >= 2 {
-		return nil, apiError{status: 502, code: "borg_failed", message: res.message()}
-	}
-	out := make([]Entry, 0, len(children))
-	for _, e := range children {
-		out = append(out, *e)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if (out[i].Type == "d") != (out[j].Type == "d") {
-			return out[i].Type == "d"
-		}
-		return strings.ToLower(out[i].Path) < strings.ToLower(out[j].Path)
-	})
-	return out, nil
 }

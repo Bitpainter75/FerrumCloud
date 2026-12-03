@@ -1147,6 +1147,8 @@ export default {
   'backup.archive.stats': "{files} files, {original} original, {dedup} newly used",
   'backup.archive.selectAll': "Select all",
   'backup.archive.selected': "{n} selected",
+  'backup.archive.asOf': "As of {when}",
+  'backup.archive.busy': "(the repository is busy, showing the saved state)",
   'backup.archive.empty': "Empty.",
   'backup.archive.delete': "Delete archive",
   'backup.archive.deleteConfirm': "Permanently delete archive \"{name}\"? This cannot be undone.",

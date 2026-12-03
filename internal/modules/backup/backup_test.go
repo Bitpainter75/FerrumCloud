@@ -80,6 +80,12 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	return newEnvWith(t, nil)
+}
+
+// newEnvWith wie newEnv; setup ändert das Modul vor Start (etwa das Vorausladen einschalten).
+func newEnvWith(t *testing.T, setup func(m *Module)) *env {
+	t.Helper()
 	db, err := store.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -98,6 +104,11 @@ func newEnv(t *testing.T) *env {
 	e.m.killDelay = 2 * time.Second
 	e.fake = newFakeBorg(t)
 	e.m.borgPath = e.fake.path
+	// Vorausladen nur in den Tests, die es prüfen (sonst zählen die Aufrufe nicht mehr).
+	e.m.prefetchOn = false
+	if setup != nil {
+		setup(e.m)
+	}
 	for _, u := range []struct {
 		name  string
 		admin bool
@@ -129,6 +140,16 @@ func (r resp) json(t *testing.T, v any) {
 	t.Helper()
 	if err := json.Unmarshal(r.body, v); err != nil {
 		t.Fatalf("decode %s: %v", r.body, err)
+	}
+}
+
+// field liest ein Feld einer JSON-Antwort (etwa "archives" der Archivliste).
+func (r resp) field(t *testing.T, name string, v any) {
+	t.Helper()
+	var m map[string]json.RawMessage
+	r.json(t, &m)
+	if err := json.Unmarshal(m[name], v); err != nil {
+		t.Fatalf("decode %s of %s: %v", name, r.body, err)
 	}
 }
 
@@ -660,11 +681,11 @@ func TestArchiveListOneLevel(t *testing.T) {
 	}, "\n")
 	e.fake.setRules(fakeRule{Cmd: "list", Stdout: lines})
 	var entries []Entry
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/a1/list?path=", nil, 200).json(t, &entries)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/a1/list?path=", nil, 200).field(t, "entries", &entries)
 	if len(entries) != 1 || entries[0].Path != "srv" || entries[0].Type != "d" {
 		t.Fatalf("root %+v", entries)
 	}
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/a1/list?path=srv/data/docs", nil, 200).json(t, &entries)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/a1/list?path=srv/data/docs", nil, 200).field(t, "entries", &entries)
 	if len(entries) != 3 || entries[0].Path != "srv/data/docs/sub" || entries[0].Type != "d" ||
 		entries[1].Path != "srv/data/docs/a.txt" || entries[1].Size != 12 || entries[1].Type != "f" || entries[2].Type != "l" {
 		t.Fatalf("docs %+v", entries)

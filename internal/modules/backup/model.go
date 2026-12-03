@@ -264,6 +264,7 @@ type ArchiveStats struct {
 }
 
 type Archive struct {
+	ID    string       `json:"id,omitempty"`
 	Name  string       `json:"name"`
 	Start int64        `json:"start"`
 	End   int64        `json:"end"`

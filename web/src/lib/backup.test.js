@@ -27,6 +27,10 @@ import {
   planIdsOfQuery,
   stepRows,
   stepDuration,
+  archiveMemo,
+  memoKey,
+  remember,
+  forgetRepo,
 } from './backup.js'
 
 const now = Date.UTC(2026, 10, 29, 12, 0, 0)
@@ -515,5 +519,26 @@ describe('stepRows', () => {
   it('formats short steps', () => {
     expect(stepDuration(0.4)).toBe('< 0:01')
     expect(stepDuration(75)).toBe('1:15')
+  })
+})
+
+describe('archiveMemo', () => {
+  it('remembers per repository and forgets only that repository', () => {
+    archiveMemo.clear()
+    remember(memoKey(1), { archives: [] })
+    remember(memoKey(1, 'a', 'x'), { entries: [] })
+    remember(memoKey(12), { archives: [] })
+    forgetRepo(1)
+    expect(archiveMemo.has(memoKey(1))).toBe(false)
+    expect(archiveMemo.has(memoKey(1, 'a', 'x'))).toBe(false)
+    expect(archiveMemo.has(memoKey(12))).toBe(true)
+  })
+
+  it('keeps at most 200 entries, oldest out first', () => {
+    archiveMemo.clear()
+    for (let i = 0; i < 205; i++) remember(memoKey(3, 'a', String(i)), { entries: [] })
+    expect(archiveMemo.size).toBe(200)
+    expect(archiveMemo.has(memoKey(3, 'a', '0'))).toBe(false)
+    expect(archiveMemo.has(memoKey(3, 'a', '204'))).toBe(true)
   })
 })

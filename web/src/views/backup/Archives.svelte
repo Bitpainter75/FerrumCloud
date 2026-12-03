@@ -1,18 +1,20 @@
 <script>
   // Archive eines Repositorys: Liste, ein Archiv als Dateibaum (Ebene für Ebene geladen),
-  // Mehrfachauswahl, Wiederherstellen in einen neuen Ordner der Ablage, Archiv löschen.
+  // Mehrfachauswahl, Wiederherstellen in einen neuen Ordner der Ablage, Archiv löschen. Liste und
+  // Ebenen kommen aus dem Zwischenspeicher des Servers und zusätzlich aus archiveMemo (Zurück aus
+  // einem Vergleich zeigt die Liste sofort); Aktualisieren in der Leiste holt neu bei Borg.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
   import BackupBar from './BackupBar.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import RunDialog from './RunDialog.svelte'
-  import { listRepositories, listArchives, listArchive, deleteArchive, restoreArchive, minimalSelection, childName, when, backupPath } from '../../lib/backup.js'
+  import { listRepositories, listArchives, listArchive, deleteArchive, restoreArchive, minimalSelection, childName, when, backupPath, relativeTime, archiveMemo, memoKey, remember, forgetRepo } from '../../lib/backup.js'
   import { get } from '../../lib/api.js'
   import { formatBytes } from '../../lib/format.js'
   import { askConfirm, askChoice } from '../../lib/ask.svelte.js'
   import { previousArchive, orderPair, diffPath } from '../../lib/backupdiff.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { t, errorText } from '../../lib/i18n.js'
+  import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { listnav } from '../../lib/listnav.js'
 
   let { repoId = 0 } = $props()
@@ -29,6 +31,16 @@
   let areas = $state([])
   let restoring = $state(false)
   let openRun = $state(null)
+  // Stand der Liste bzw. der zuletzt geladenen Ebene: {cachedAt, busy}
+  let listStand = $state(null)
+  let dirStand = $state(null)
+  let lang = $derived(currentLanguage())
+  // Jede Minute neu zeichnen, damit "vor 3 Min." mitläuft.
+  let tick = $state(Date.now())
+  onMount(() => {
+    const id = setInterval(() => (tick = Date.now()), 60000)
+    return () => clearInterval(id)
+  })
 
   onMount(async () => {
     try {
@@ -42,24 +54,52 @@
     if (repoId) loadArchives()
   })
 
-  async function loadArchives() {
-    archives = null
+  // loadArchives zeigt einen Stand aus dem Speicher der Seite sofort und fragt danach den Server
+  // (ohne fresh aus seinem Zwischenspeicher, also ohne Borg).
+  async function loadArchives(fresh = false) {
+    const id = repoId
+    const key = memoKey(id)
+    const memo = fresh ? null : archiveMemo.get(key)
+    if (memo) {
+      archives = memo.archives
+      listStand = memo.stand
+    } else if (!fresh) {
+      archives = null
+    }
     try {
-      const list = await listArchives(repoId)
-      archives = list.sort((a, b) => String(b.start).localeCompare(String(a.start)))
+      const res = await listArchives(id, fresh)
+      if (id !== repoId) return
+      const list = (res.archives || []).sort((a, b) => String(b.start).localeCompare(String(a.start)))
+      const stand = { cachedAt: res.cachedAt, busy: res.busy }
+      remember(key, { archives: list, stand })
+      archives = list
+      listStand = stand
       error = ''
     } catch (err) {
-      archives = []
+      if (!memo) archives = []
       error = errorText(err)
     }
   }
 
-  async function loadDir(path) {
+  async function loadDir(path, fresh = false) {
+    const name = archive.name
+    const key = memoKey(repoId, name, path)
+    const memo = fresh ? null : archiveMemo.get(key)
+    if (memo) {
+      children = { ...children, [path]: memo.entries }
+      dirStand = memo.stand
+      return
+    }
     loading = new Set([...loading, path])
     try {
-      const list = await listArchive(repoId, archive.name, path)
+      const res = await listArchive(repoId, name, path, fresh)
+      const list = res.entries || []
       list.sort((a, b) => (a.type === 'd') !== (b.type === 'd') ? (a.type === 'd' ? -1 : 1) : a.path.localeCompare(b.path))
+      const stand = { cachedAt: res.cachedAt, busy: res.busy }
+      remember(key, { entries: list, stand })
+      if (archive?.name !== name) return
       children = { ...children, [path]: list }
+      dirStand = stand
     } catch (err) {
       error = errorText(err)
     } finally {
@@ -69,12 +109,33 @@
     }
   }
 
+  // refresh holt neu bei Borg: im geöffneten Archiv die Wurzel (ein Aufruf liefert die Ebenen
+  // darunter mit) und danach die aufgeklappten Ordner, sonst die Liste.
+  async function refresh() {
+    if (!archive) {
+      await loadArchives(true)
+      return
+    }
+    await loadDir('', true)
+    for (const p of expanded) {
+      archiveMemo.delete(memoKey(repoId, archive.name, p))
+      await loadDir(p)
+    }
+  }
+
+  function standText(stand) {
+    if (!stand?.cachedAt) return ''
+    void tick
+    return t('backup.archive.asOf', { when: relativeTime(stand.cachedAt, lang) }) + (stand.busy ? ' ' + t('backup.archive.busy') : '')
+  }
+
   function openArchive(a) {
     archive = a
     children = {}
     expanded = new Set()
     selected = new Set()
     info = ''
+    dirStand = null
     loadDir('')
   }
 
@@ -138,6 +199,7 @@
     if (!(await askConfirm(t('backup.archive.deleteConfirm', { name: a.name }), { danger: true, okLabel: t('backup.archive.delete') }))) return
     try {
       await deleteArchive(repoId, a.name)
+      forgetRepo(repoId)
       if (archive?.name === a.name) archive = null
       info = t('backup.archive.deleted', { name: a.name })
       await loadArchives()
@@ -172,7 +234,7 @@
     {#if !repoId}<option value={0} disabled>{t('backup.choose')}</option>{/if}
     {#each repos as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
   </select>
-  {#if repoId}<button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={() => { archive = null; loadArchives() }}><Icon name="refresh" size={18} /></button>{/if}
+  {#if repoId}<button title={t('files.refresh')} aria-label={t('files.refresh')} onclick={refresh}><Icon name="refresh" size={18} /></button>{/if}
 {/snippet}
 {#if error}<p class="error">{error}</p>{/if}
 {#if info}<p class="bk-info">{info}</p>{/if}
@@ -183,6 +245,7 @@
   <div class="card browse">
     <div class="bk-tile-head">
       <span class="dim bk-small">{fmtStart(archive.start)}</span>
+      {#if standText(dirStand)}<span class="dim bk-small" style="margin-left: auto">{standText(dirStand)}</span>{/if}
     </div>
     <div class="tree-head">
       <label class="bk-check"><input type="checkbox" checked={allTop} onchange={toggleAll} />{t('backup.archive.selectAll')}</label>
@@ -218,6 +281,7 @@
     </div>
   </div>
 {:else if archives}
+  {#if standText(listStand)}<p class="dim bk-small stand">{standText(listStand)}</p>{/if}
   <div class="bk-list" use:listnav={{ activate: false }}>
     {#each archives as a (a.name)}
       {@const prev = previousArchive(archives, a)}
@@ -265,6 +329,10 @@
 {/if}
 
 <style>
+  .stand {
+    margin: 0 0 8px;
+  }
+
   .open {
     border: none;
     background: none;

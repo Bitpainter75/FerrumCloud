@@ -1146,6 +1146,8 @@ export default {
   'backup.archive.stats': "{files} Dateien, {original} original, {dedup} neu belegt",
   'backup.archive.selectAll': "Alles wählen",
   'backup.archive.selected': "{n} gewählt",
+  'backup.archive.asOf': "Stand: {when}",
+  'backup.archive.busy': "(gerade läuft ein Aufruf am Repository, gezeigt wird der gespeicherte Stand)",
   'backup.archive.empty': "Leer.",
   'backup.archive.delete': "Archiv löschen",
   'backup.archive.deleteConfirm': "Archiv \"{name}\" endgültig löschen? Das lässt sich nicht rückgängig machen.",
