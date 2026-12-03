@@ -243,19 +243,23 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleTOTPSetup erzeugt ein neues Geheimnis und merkt es vor. Gültig wird es erst, wenn ein
-// Code daraus bestätigt ist; so sperrt sich niemand mit einer halb eingerichteten App aus.
+// Code daraus bestätigt ist; so sperrt sich niemand mit einer halb eingerichteten App aus. Die
+// Antwort trägt die Kennung der Einrichtung (setupId): nur mit ihr und nur in dieser Sitzung
+// lässt sich genau dieses Geheimnis bestätigen.
 func (s *Server) handleTOTPSetup(w http.ResponseWriter, r *http.Request) {
 	u, _ := auth.UserFrom(r.Context())
 	if u.TOTPEnabled {
 		writeError(w, http.StatusConflict, "totp_already_enabled")
 		return
 	}
+	token := sessionToken(r)
 	secret, err := auth.NewTOTPSecret()
 	if err != nil {
 		s.internal(w, "new totp secret", err)
 		return
 	}
-	if err := s.o.Users.SetPendingTOTP(r.Context(), u.ID, secret); err != nil {
+	setupID, err := s.o.Users.BeginTOTPSetup(r.Context(), u.ID, secret, token)
+	if err != nil {
 		s.internal(w, "set pending totp", err)
 		return
 	}
@@ -266,42 +270,44 @@ func (s *Server) handleTOTPSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, map[string]string{"secret": secret, "uri": uri, "qr": qrURI})
+	writeJSON(w, http.StatusOK, map[string]string{"secret": secret, "uri": uri, "qr": qrURI, "setupId": setupID})
+}
+
+// sessionToken ist der Schlüssel der Sitzung aus dem Cookie, sonst leer.
+func sessionToken(r *http.Request) string {
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		return c.Value
+	}
+	return ""
 }
 
 func (s *Server) handleTOTPEnable(w http.ResponseWriter, r *http.Request) {
 	u, _ := auth.UserFrom(r.Context())
 	var req struct {
-		Code string `json:"code"`
+		Code    string `json:"code"`
+		SetupID string `json:"setupId"`
 	}
 	if !readJSON(w, r, &req) {
 		return
 	}
-	if u.TOTPEnabled {
+	// Prüfen und Gültigmachen in einem Schritt gegen genau das vorgemerkte Geheimnis dieser
+	// Einrichtung. Die Sitzung, in der eingerichtet wurde, gilt danach als bestätigt; alle
+	// anderen Sitzungen des Kontos entstanden ohne zweiten Faktor und enden.
+	err := s.o.Users.ConfirmTOTP(r.Context(), u.ID, req.SetupID, sessionToken(r), req.Code, s.o.Now())
+	switch {
+	case errors.Is(err, auth.ErrTOTPAlreadyEnabled):
 		writeError(w, http.StatusConflict, "totp_already_enabled")
 		return
-	}
-	if u.TOTPPending == "" {
+	case errors.Is(err, auth.ErrTOTPNotStarted):
 		writeError(w, http.StatusConflict, "totp_not_started")
 		return
-	}
-	pending, err := s.o.Users.OpenTOTP(u.TOTPPending)
-	if err != nil {
-		s.internal(w, "open pending totp", err)
+	case errors.Is(err, auth.ErrTOTPSetupSuperseded):
+		writeError(w, http.StatusConflict, "totp_setup_superseded")
 		return
-	}
-	counter, ok := auth.VerifyTOTP(pending, req.Code, s.o.Now())
-	if !ok {
+	case errors.Is(err, auth.ErrTOTPInvalidCode):
 		writeError(w, http.StatusBadRequest, "invalid_code")
 		return
-	}
-	// Die Sitzung, in der eingerichtet wurde, gilt danach als bestätigt; alle anderen Sitzungen
-	// des Kontos entstanden ohne zweiten Faktor und enden.
-	token := ""
-	if c, err := r.Cookie(sessionCookie); err == nil {
-		token = c.Value
-	}
-	if err := s.o.Users.EnableTOTP(r.Context(), u.ID, counter, token); err != nil {
+	case err != nil:
 		s.internal(w, "enable totp", err)
 		return
 	}

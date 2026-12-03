@@ -91,7 +91,11 @@ func (s *Server) handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(sessionCookie); err == nil {
 		token = c.Value
 	}
-	if err := s.o.Users.ChangePassword(r.Context(), u.ID, req.NewPassword, token, req.EndOthers, inTx); err != nil {
+	if err := s.o.Users.ChangePassword(r.Context(), u.ID, u.PasswordHash, req.NewPassword, token, req.EndOthers, inTx); err != nil {
+		if errors.Is(err, auth.ErrPasswordChanged) {
+			writeError(w, http.StatusConflict, "password_changed")
+			return
+		}
 		if errors.Is(err, auth.ErrWeakPassword) {
 			writeError(w, http.StatusBadRequest, "weak_password")
 			return

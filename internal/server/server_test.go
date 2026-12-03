@@ -165,7 +165,8 @@ func (e *testEnv) setupAdminWithTOTP() string {
 		e.t.Fatalf("totp setup: %d", st)
 	}
 	secret := body["secret"].(string)
-	if st, _ := e.call("POST", "/api/me/totp/enable", map[string]string{"code": e.code(secret)}); st != http.StatusOK {
+	setupID, _ := body["setupId"].(string)
+	if st, _ := e.call("POST", "/api/me/totp/enable", map[string]string{"code": e.code(secret), "setupId": setupID}); st != http.StatusOK {
 		e.t.Fatalf("totp enable: %d", st)
 	}
 	return secret
@@ -247,13 +248,14 @@ func TestAdminMustSetUpTOTP(t *testing.T) {
 	}
 	_, body := e.call("POST", "/api/me/totp/setup", nil)
 	secret, _ := body["secret"].(string)
+	setupID, _ := body["setupId"].(string)
 	if secret == "" || !strings.HasPrefix(body["uri"].(string), "otpauth://totp/FerrumNix:admin?") {
 		t.Fatalf("totp setup: %v", body)
 	}
-	if st, _ := e.call("POST", "/api/me/totp/enable", map[string]string{"code": "000000"}); st != 400 {
+	if st, _ := e.call("POST", "/api/me/totp/enable", map[string]string{"code": "000000", "setupId": setupID}); st != 400 {
 		t.Fatalf("wrong code accepted: %d", st)
 	}
-	if st, body := e.call("POST", "/api/me/totp/enable", map[string]string{"code": e.code(secret)}); st != 200 || body["totpEnabled"] != true {
+	if st, body := e.call("POST", "/api/me/totp/enable", map[string]string{"code": e.code(secret), "setupId": setupID}); st != 200 || body["totpEnabled"] != true {
 		t.Fatalf("enable: %d %v", st, body)
 	}
 	if st, _ := e.call("GET", "/api/modules", nil); st != 200 {
@@ -548,7 +550,8 @@ func (e *testEnv) setupAdminWithTOTPAgain() string {
 	e.call("POST", "/api/login", credentials{Username: "admin", Password: "kennwort-1234"})
 	_, body := e.call("POST", "/api/me/totp/setup", nil)
 	secret := body["secret"].(string)
-	if st, _ := e.call("POST", "/api/me/totp/enable", map[string]string{"code": e.code(secret)}); st != 200 {
+	setupID, _ := body["setupId"].(string)
+	if st, _ := e.call("POST", "/api/me/totp/enable", map[string]string{"code": e.code(secret), "setupId": setupID}); st != 200 {
 		e.t.Fatalf("totp enable failed: %d", st)
 	}
 	return secret

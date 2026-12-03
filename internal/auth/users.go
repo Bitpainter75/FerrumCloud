@@ -338,49 +338,6 @@ func contains(list []string, v string) bool {
 	return false
 }
 
-// SetPendingTOTP merkt sich ein neues Geheimnis, das erst mit EnableTOTP gilt. Bis dahin bleibt
-// ein schon eingerichteter zweiter Faktor unverändert.
-func (s *Users) SetPendingTOTP(ctx context.Context, id int64, secret string) error {
-	sealed, err := s.sealTOTP(secret)
-	if err != nil {
-		return err
-	}
-	_, err = s.db.ExecContext(ctx, "UPDATE users SET totp_pending = ? WHERE id = ?", sealed, id)
-	return err
-}
-
-// EnableTOTP macht das vorgemerkte Geheimnis gültig. counter ist der Zähler des Codes, mit dem
-// die Einrichtung bestätigt wurde; derselbe Code gilt danach nicht noch einmal zur Anmeldung.
-// keepToken ist die Sitzung, in der eingerichtet wurde: sie gilt danach als mit dem zweiten
-// Faktor bestätigt. Alle anderen Sitzungen des Kontos enden, denn sie entstanden ohne ihn.
-// Alles in einer Transaktion.
-func (s *Users) EnableTOTP(ctx context.Context, id int64, counter int64, keepToken string) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `UPDATE users SET totp_secret = totp_pending, totp_pending = '',
-		totp_enabled = 1, totp_last_counter = ? WHERE id = ? AND totp_pending <> ''`, counter, id)
-	if err != nil {
-		return err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
-	}
-	keep := ""
-	if keepToken != "" {
-		keep = hashToken(keepToken)
-	}
-	if _, err := tx.ExecContext(ctx, "UPDATE sessions SET second_factor = 1 WHERE user_id = ? AND token_hash = ?", id, keep); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", id, keep); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
 // UseTOTPCounter verbraucht einen Zähler. Es gelingt nur, wenn er größer ist als der zuletzt
 // verbrauchte; Prüfen und Schreiben sind eine Anweisung, also auch bei gleichzeitigen
 // Anmeldungen sicher.

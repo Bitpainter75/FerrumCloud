@@ -154,15 +154,23 @@ func (m *Module) handleSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := m.now().Unix()
-	_, err := m.db.ExecContext(r.Context(), `INSERT INTO vault_keys(user_id, kdf, password_wrap, recovery_salt,
-		recovery_wrap, public_key, private_wrap, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.ID, kdf, req.PasswordWrap, req.RecoverySalt, req.RecoveryWrap, req.PublicKey, req.PrivateWrap, now, now)
+	// Nur, solange das geprüfte Kennwort noch gilt: ändert eine andere Sitzung das Kennwort
+	// dazwischen, passte die Verpackung nicht mehr zum Anmeldekennwort.
+	res, err := m.db.ExecContext(r.Context(), `INSERT INTO vault_keys(user_id, kdf, password_wrap, recovery_salt,
+		recovery_wrap, public_key, private_wrap, created_at, updated_at)
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE `+passwordUnchanged,
+		u.ID, kdf, req.PasswordWrap, req.RecoverySalt, req.RecoveryWrap, req.PublicKey, req.PrivateWrap, now, now,
+		u.ID, u.PasswordHash)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") || strings.Contains(err.Error(), "PRIMARY KEY") {
 			writeError(w, http.StatusConflict, "vault_exists")
 			return
 		}
 		m.internal(w, "setup", err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		writeError(w, http.StatusConflict, "password_changed")
 		return
 	}
 	m.log.Info("vault created", "user", u.ID)
@@ -237,31 +245,54 @@ func (m *Module) handleRewrap(w http.ResponseWriter, r *http.Request) {
 	if !m.checkPassword(w, r, u, req.Password) {
 		return
 	}
+	// Nur, solange das geprüfte Kennwort noch gilt (siehe handleSetup).
 	res, err := m.db.ExecContext(r.Context(), `UPDATE vault_keys SET kdf = ?, password_wrap = ?, password_stale = 0,
-		updated_at = ? WHERE user_id = ?`, kdf, req.PasswordWrap, m.now().Unix(), u.ID)
+		updated_at = ? WHERE user_id = ? AND `+passwordUnchanged, kdf, req.PasswordWrap, m.now().Unix(), u.ID,
+		u.ID, u.PasswordHash)
 	if err != nil {
 		m.internal(w, "rewrap", err)
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		writeError(w, http.StatusNotFound, "vault_missing")
+		m.vaultConflict(w, r, u.ID, "password_changed")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+// passwordUnchanged ist die Bedingung "das Konto (Parameter 1) hat noch den Kennwort-Hash
+// (Parameter 2)", gegen den die Anfrage das Kennwort geprüft hat.
+const passwordUnchanged = `EXISTS (SELECT 1 FROM users WHERE id = ? AND password_hash = ?)`
+
+// vaultConflict antwortet auf eine bedingte Änderung, die nichts traf: ohne Tresor 404, sonst
+// 409 mit code (der Stand hat sich inzwischen in einer anderen Sitzung geändert).
+func (m *Module) vaultConflict(w http.ResponseWriter, r *http.Request, uid int64, code string) {
+	if _, ok, err := m.loadKeys(r, uid); err != nil {
+		m.internal(w, "load keys", err)
+	} else if !ok {
+		writeError(w, http.StatusNotFound, "vault_missing")
+	} else {
+		writeError(w, http.StatusConflict, code)
+	}
+}
+
 // handleRecovery ersetzt den Wiederherstellungsschlüssel (der alte gilt danach nicht mehr).
+// previousSalt ist das Salz des Schlüssels, den der Browser ersetzen will: hat eine andere
+// Sitzung ihn inzwischen schon ersetzt, gilt deren Schlüssel weiter und die Antwort ist 409
+// recovery_changed. Sonst stünde ein eben angezeigter Schlüssel still ungültig da.
 func (m *Module) handleRecovery(w http.ResponseWriter, r *http.Request) {
 	u := userOf(r)
 	var req struct {
 		Password     string `json:"password"`
+		PreviousSalt string `json:"previousSalt"`
 		RecoverySalt string `json:"recoverySalt"`
 		RecoveryWrap string `json:"recoveryWrap"`
 	}
 	if !readJSON(w, r, &req, maxBody) {
 		return
 	}
-	if len(req.RecoverySalt) < 16 || !validBlob(req.RecoverySalt, 128) || !validBlob(req.RecoveryWrap, maxKeyBlob) {
+	if len(req.RecoverySalt) < 16 || !validBlob(req.RecoverySalt, 128) || !validBlob(req.RecoveryWrap, maxKeyBlob) ||
+		!validBlob(req.PreviousSalt, 128) {
 		writeError(w, http.StatusBadRequest, "invalid_keys")
 		return
 	}
@@ -269,13 +300,14 @@ func (m *Module) handleRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := m.db.ExecContext(r.Context(), `UPDATE vault_keys SET recovery_salt = ?, recovery_wrap = ?,
-		updated_at = ? WHERE user_id = ?`, req.RecoverySalt, req.RecoveryWrap, m.now().Unix(), u.ID)
+		updated_at = ? WHERE user_id = ? AND recovery_salt = ?`, req.RecoverySalt, req.RecoveryWrap, m.now().Unix(),
+		u.ID, req.PreviousSalt)
 	if err != nil {
 		m.internal(w, "recovery", err)
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		writeError(w, http.StatusNotFound, "vault_missing")
+		m.vaultConflict(w, r, u.ID, "recovery_changed")
 		return
 	}
 	m.log.Info("vault recovery key renewed", "user", u.ID)

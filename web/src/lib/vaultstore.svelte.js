@@ -588,7 +588,9 @@ export async function renewRecovery(password) {
 	}
 	try {
 		const rec = await newRecovery(raw, s.uid)
-		await api('PUT', base + '/recovery', { password, recoverySalt: rec.recoverySalt, recoveryWrap: rec.recoveryWrap })
+		// previousSalt: nur ersetzen, was diese Sitzung kennt; hat eine andere Sitzung den Schlüssel
+		// inzwischen erneuert, antwortet der Server 409 recovery_changed.
+		await api('PUT', base + '/recovery', { password, previousSalt: s.material.recoverySalt, recoverySalt: rec.recoverySalt, recoveryWrap: rec.recoveryWrap })
 		s.material = { ...s.material, recoverySalt: rec.recoverySalt, recoveryWrap: rec.recoveryWrap }
 		return rec.text
 	} finally {

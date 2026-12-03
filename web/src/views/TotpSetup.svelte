@@ -19,23 +19,38 @@
   // Der Schlüssel in Vierergruppen liest sich beim Abtippen leichter.
   let grouped = $derived(secret.replace(/(.{4})/g, '$1 ').trim())
 
-  onMount(async () => {
+  // Kennung dieser Einrichtung; nur mit ihr bestätigt der Server genau dieses Geheimnis.
+  let setupId = ''
+  // Eine neuere Einrichtung (anderer Tab oder anderes Gerät) hat diese ersetzt.
+  let superseded = $state(false)
+
+  async function start() {
+    error = ''
+    superseded = false
+    code = ''
+    secret = ''
+    uri = ''
+    qr = ''
+    setupId = ''
     try {
       const res = await post('/me/totp/setup')
       secret = res.secret
       uri = res.uri
       qr = res.qr || ''
+      setupId = res.setupId || ''
     } catch (err) {
       error = errorText(err)
     }
-  })
+  }
+
+  onMount(start)
 
   async function submit(e) {
     e.preventDefault()
     error = ''
     busy = true
     try {
-      const res = await post('/me/totp/enable', { code: code.replace(/\s/g, '') })
+      const res = await post('/me/totp/enable', { code: code.replace(/\s/g, ''), setupId })
       if (res.newRecoveryCodes?.length) {
         username = res.username
         codes = res.newRecoveryCodes
@@ -43,7 +58,14 @@
         onDone()
       }
     } catch (err) {
-      error = errorText(err)
+      if (err?.code === 'totp_setup_superseded') {
+        superseded = true
+        secret = ''
+        qr = ''
+        uri = ''
+      } else {
+        error = errorText(err)
+      }
       code = ''
     } finally {
       busy = false
@@ -70,6 +92,10 @@
       <h1>{t('totp.title')}</h1>
       <p class="dim">{t('totp.intro')}</p>
       {#if error}<p class="error">{error}</p>{/if}
+      {#if superseded}
+        <p class="error">{t('totp.superseded')}</p>
+        <button type="button" class="accent next" onclick={start}>{t('totp.restart')}</button>
+      {/if}
       {#if qr}
         <img class="qr" src={qr} alt={t('totp.qr')} width="200" height="200" />
         <p class="dim center">{t('totp.qrHint')}</p>
