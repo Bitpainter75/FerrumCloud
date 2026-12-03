@@ -238,7 +238,7 @@ ${chapter.description ? `<meta name="description" content="${esc(chapter.descrip
 <body>
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="${esc(t.menu)}"><span></span><span></span><span></span></button>
-  <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">${esc(t.manual)}</em></a>
+  <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Nix</b></span><em class="kicker">${esc(t.manual)}</em></a>
   <div class="links"><a class="appback" href="/" hidden>${esc(t.app)}</a><a class="repo" href="${repoUrl}">${esc(t.repo)}</a></div>
   <div class="lang">${langSwitch}</div>
 </div></nav>
@@ -280,7 +280,7 @@ function rootIndex() {
 <body class="chooser">
 <main>
 <img src="assets/icon.png" alt="" width="72" height="72">
-<h1>Ferrum<b>Cloud</b></h1>
+<h1>Ferrum<b>Nix</b></h1>
 <p><a href="de/index.html" lang="de">Handbuch auf Deutsch</a></p>
 <p><a href="en/index.html" lang="en">Manual in English</a></p>
 </main>
