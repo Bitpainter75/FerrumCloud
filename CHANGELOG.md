@@ -12,6 +12,7 @@
 - Watch: "Open in browser" opens the watched page or the repository releases in a new tab, in the detail panel and the list context menu.
 - Accounts: administrators choose per account (their own included) which sections it can use: overview, files, documents, wiki, books, music, bookmarks, watch, mail, contacts, calendar and passwords ("Account sections" in the account list). Disabled sections disappear from the navigation, overview, search and menus and are blocked on the server too, including CardDAV, CalDAV and the bookmark sync. Documents, wiki and books need files; music without files shows only Lyrion. Background work for a disabled section rests (watches, mail fetching into inboxes, calendar reminders). Share links and published sites of an account without files or wiki stop working. Data is never deleted; switching a section on brings everything back.
 - Settings: new section "New accounts" with the sections a new account gets.
+- Backup: backing up FerrumCloud itself leaves out Borg's own state folder and cached archive differences, so the run no longer ends with the warning "file changed while we backed it up".
 
 ## 0.7.0
 

@@ -26,10 +26,13 @@ func (m *Module) selfExcludes() []string {
 	d := m.dataDir()
 	// Zwischenspeicher (Vorschaubilder, Musik, Lyrion, Borg), Logs, Zwischendateien und die
 	// Kopien der Datenbank vor Updates: alles lässt sich neu erzeugen bzw. steckt schon im frischen
-	// Schnappschuss.
+	// Schnappschuss. backup/config/security ist der eigene Zustand von Borg (nonce usw.), den der
+	// laufende Aufruf selbst ändert ("file changed while we backed it up"); er entsteht neu.
+	// backup/diff sind gepackte Unterschiede zwischen Archiven, jederzeit neu berechenbar.
 	rel := []string{
 		"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "ferrumnix.db-journal",
 		"cache", "logs", "tmp", "backup/cache", "backup/base", "backup/tmp", "backup/.tmp", "backup/pre-update",
+		"backup/config/security", "backup/diff",
 		"deploy/tmp",
 	}
 	out := make([]string, 0, len(rel)+1)

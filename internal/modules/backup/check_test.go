@@ -70,7 +70,7 @@ func TestSelfBackupSources(t *testing.T) {
 	if !strings.HasSuffix(args, " "+data) {
 		t.Fatalf("data dir not a source: %v", creates[0].Args)
 	}
-	for _, rel := range []string{"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "cache", "logs", "tmp", "backup/cache", "backup/pre-update"} {
+	for _, rel := range []string{"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "cache", "logs", "tmp", "backup/cache", "backup/pre-update", "backup/config/security", "backup/diff"} {
 		if !strings.Contains(args, "--exclude pp:"+filepath.Join(data, rel)+" ") {
 			t.Errorf("missing exclude %s in %v", rel, creates[0].Args)
 		}
