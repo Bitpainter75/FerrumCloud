@@ -4,6 +4,7 @@
   // die Liste oder Kacheln. Die Adresse hält den Ordner fest (/m/bookmarks/folder/<id>);
   // /m/bookmarks/new nimmt Geteiltes vom Handy und vom Bookmarklet an.
   import SortMenu from '../SortMenu.svelte'
+  import { nearEnd } from '../../lib/paging.js'
   import { useSectionSearch, focusSearch } from '../../lib/searchstore.svelte.js'
   import { onMount, untrack } from 'svelte'
   import { offline, isMarked as offlineMarked, mark as offlineMark, unmark as offlineUnmark } from '../../lib/offlinestore.svelte.js'
@@ -91,7 +92,6 @@
   let dialog = $state(null)
   let ctx = $state(null)
   let drawer = $state(false)
-  let sentinel = $state()
 
   let loc = $derived(parseBookmarksRest(rest))
   let folder = $derived(loc.folder)
@@ -189,15 +189,12 @@
     untrack(() => load(false))
   })
 
-  // Seitenweise nachladen, sobald das Ende der Liste ins Bild kommt.
-  $effect(() => {
-    if (!sentinel || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting) && hasMore && !loading) load(true)
-    })
-    io.observe(sentinel)
-    return () => io.disconnect()
-  })
+  // Seitenweise nachladen, sobald das Ende der Liste ins Bild kommt (nearEnd in lib/paging.js:
+  // beobachtet nach jeder Seite neu; vorher blieb es stehen, wenn der Wächter nach dem Laden noch
+  // im Bild war, und es kam keine weitere Seite).
+  function loadMore() {
+    if (hasMore && !loading) load(true)
+  }
 
   // Ein Ordner, den es nicht (mehr) gibt: zurück zu allen.
   $effect(() => {
@@ -805,7 +802,7 @@
         </div>
       {/if}
       {#if hasMore}
-        <div class="more-row" bind:this={sentinel}>
+        <div class="more-row" use:nearEnd={{ onmore: loadMore, key: items.length, enabled: !loading }}>
           <button onclick={() => load(true)} disabled={loading}>{t('bookmarks.loadMore')}</button>
         </div>
       {/if}

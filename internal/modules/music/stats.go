@@ -426,7 +426,9 @@ func sortTrackViews(list []trackView, by string, desc bool) {
 			if lower(a.Album) != lower(b.Album) {
 				return lower(a.Album) < lower(b.Album)
 			}
-			return a.Track < b.Track
+			if a.Track != b.Track {
+				return a.Track < b.Track
+			}
 		case "album":
 			if lower(a.Album) != lower(b.Album) {
 				return lower(a.Album) < lower(b.Album)
@@ -434,7 +436,9 @@ func sortTrackViews(list []trackView, by string, desc bool) {
 			if a.Disc != b.Disc {
 				return a.Disc < b.Disc
 			}
-			return a.Track < b.Track
+			if a.Track != b.Track {
+				return a.Track < b.Track
+			}
 		case "year":
 			if a.Year != b.Year {
 				return a.Year < b.Year
@@ -460,7 +464,15 @@ func sortTrackViews(list []trackView, by string, desc bool) {
 				return a.Mtime < b.Mtime
 			}
 		}
-		return title(a) < title(b)
+		if title(a) != title(b) {
+			return title(a) < title(b)
+		}
+		// Feste Reihenfolge bei Gleichstand, damit Seiten (offset) nichts doppelt oder gar nicht
+		// liefern.
+		if a.AreaID != b.AreaID {
+			return a.AreaID < b.AreaID
+		}
+		return a.Path < b.Path
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		if desc {
@@ -644,7 +656,10 @@ func sortAlbumViews(list []albumView, by string, desc bool) {
 				return a.LastPlayed < b.LastPlayed
 			}
 		}
-		return strings.ToLower(a.Title) < strings.ToLower(b.Title)
+		if !strings.EqualFold(a.Title, b.Title) {
+			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
+		}
+		return a.ID < b.ID
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		if desc {

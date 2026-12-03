@@ -20,6 +20,7 @@
   import CoverArt from '../music/CoverArt.svelte'
   import Rating from '../music/Rating.svelte'
   import TrackTable from '../music/TrackTable.svelte'
+  import VirtualGrid from '../VirtualGrid.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
   import { longpress } from '../files/press.js'
@@ -61,6 +62,7 @@
     getYears,
     setRating,
     categorySpec,
+    albumSortFor,
     getRoots,
     groupByDecade,
     getMetaStatus,
@@ -70,6 +72,7 @@
   import { playList, enqueue, rememberTracks, infoOf, rateTrack, togglePlay, player } from '../../lib/player.svelte.js'
   import { offlineSupported } from '../../lib/offline.js'
   import { listnav, rangeOf } from '../../lib/listnav.js'
+  import { createPager, nearEnd } from '../../lib/paging.js'
   import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
 
   let { me, onLogout, query = '' } = $props()
@@ -121,8 +124,10 @@
   // Mit gewähltem Interpreten Alben nach Jahr (älteste zuerst), bis man selbst eine Sortierung
   // wählt (Patrick, 2026-12-01).
   let pickedSort = $state(false)
-  let albumSort = $derived(artist && !pickedSort ? 'year' : sort)
-  let albumOrder = $derived(artist && !pickedSort ? 'asc' : order)
+  // Bei einer Suche nach Interpret, dann Jahr (Patrick, 2026-12-03); albumSortFor in lib/music.js.
+  let effSort = $derived(albumSortFor({ picked: pickedSort, artist, q, sort, order }))
+  let albumSort = $derived(effSort.sort)
+  let albumOrder = $derived(effSort.order)
   let loading = $state(true)
   let error = $state('')
   let message = $state('')
@@ -161,58 +166,96 @@
   })
   const canOffline = offlineSupported()
 
-  let run = 0
   let spec = $derived(categorySpec(tab, { artist, genre, year, decade, sort, order }))
 
-  // loadAlbums lädt die Alben der Kategorie (mit Suche), loadTracks deren Titel.
-  async function loadAlbums() {
-    const n = ++run
+  // Alben und Titel kommen seitenweise (lib/paging.js); am Listenende lädt nearEnd die nächste
+  // Seite. Früher kam nur die erste Seite (200 Alben): nach Name sortiert endete die Liste bei A.
+  let albumsDone = $state(true)
+  let albumQuery = {} // Abfrage der laufenden Liste
+  const albumPager = createPager({
+    pageSize: 300,
+    keyOf: (a) => a.id,
+    load: ({ offset, limit }) => getAlbums({ ...albumQuery, offset, limit }),
+    onupdate: (st) => {
+      albums = st.items
+      total = st.total
+      albumsDone = st.done
+      loading = st.loading && !st.loaded
+      if (st.error) error = errorText(st.error)
+    },
+  })
+  onDestroy(() => albumPager.stop())
+
+  function albumParams() {
     const sp = spec
-    if (!sp.albums) {
+    if (!sp.albums) return null
+    return { ...sp.albums, q, sort: tab === 'albums' ? albumSort : sp.albums.sort, order: tab === 'albums' ? albumOrder : sp.albums.order }
+  }
+
+  // loadAlbums lädt die Alben der Kategorie (mit Suche) von vorn, loadTracks deren Titel.
+  function loadAlbums() {
+    const params = albumParams()
+    if (!params) {
+      albumPager.stop()
       albums = []
       total = 0
+      albumsDone = true
       loading = false
       return
     }
-    loading = true
-    try {
-      const res = await getAlbums({ ...sp.albums, q, sort: tab === 'albums' ? albumSort : sp.albums.sort, order: tab === 'albums' ? albumOrder : sp.albums.order })
-      if (n !== run) return
-      albums = res.items || []
-      total = res.total || albums.length
-      error = ''
-    } catch (err) {
-      if (n === run) error = errorText(err)
-    } finally {
-      if (n === run) loading = false
-    }
+    albumQuery = params
+    error = ''
+    albumPager.reset()
   }
 
-  let trun = 0
-  async function loadTracks(more = false) {
+  let tracksDone = $state(true)
+  // Je Abfrage ein eigener Pager; feste Listen (Entdecken: die neuesten 50 Titel usw.) haben
+  // mit max eine Obergrenze.
+  let trackPager = null
+  onDestroy(() => trackPager?.stop())
+
+  function loadTracks() {
     const sp = spec
+    trackPager?.stop()
+    trackPager = null
     if (!sp.tracks) {
       trackItems = []
       trackTotal = 0
+      tracksDone = true
       return
     }
-    const n = ++trun
     const params = { ...sp.tracks, q: tab === 'tracks' ? q : '' }
     if (tab === 'tracks') {
       params.sort = trackSort
       params.order = trackOrder
     }
-    params.limit = params.limit || 200
-    params.offset = more ? trackItems.length : 0
-    try {
-      const res = await getTracks(params)
-      if (n !== trun) return
-      rememberTracks(res.items || [])
-      trackItems = more ? [...trackItems, ...(res.items || [])] : res.items || []
-      trackTotal = sp.tracks.limit ? Math.min(res.total || 0, trackItems.length) : res.total || 0
-    } catch (err) {
-      if (n === trun) error = errorText(err)
-    }
+    const max = params.limit || 0
+    delete params.limit
+    trackPager = createPager({
+      pageSize: max || 300,
+      max,
+      keyOf: (x) => x.area + ':' + x.path,
+      load: ({ offset, limit }) =>
+        getTracks({ ...params, offset, limit }).then((res) => {
+          rememberTracks(res.items || [])
+          return res
+        }),
+      onupdate: (st) => {
+        trackItems = st.items
+        trackTotal = st.total
+        tracksDone = st.done
+        if (st.error) error = errorText(st.error)
+      },
+    })
+    trackPager.reset()
+  }
+
+  function moreAlbums() {
+    if (!albumsDone) albumPager.more()
+  }
+
+  function moreTracks() {
+    if (!tracksDone) trackPager?.more()
   }
 
   async function loadCategory() {
@@ -277,7 +320,8 @@
     if (metaShown < 0) metaShown = st.read
     if (st.read - metaShown >= 2000 || (!metaBusy(st) && st.read !== metaShown)) {
       metaShown = st.read
-      if (tab === 'albums' && !album && !list && !lyrion) loadAlbums()
+      // Was schon geladen ist, neu holen, ohne an den Anfang zu springen.
+      if (tab === 'albums' && !album && !list && !lyrion) albumPager.reload()
       getArtists()
         .then((a) => (artists = a || []))
         .catch(() => {})
@@ -850,8 +894,9 @@
     </div>
   {:else if tab === 'artists' && !artist}
     {#if artists.length}
-      <div class="grid" style="--tile: {musicTileSizes[tileSize]}px" use:listnav={tileNav}>
-        {#each artists as ar (ar.name)}
+      <div use:listnav={tileNav}>
+      <VirtualGrid items={artists} key={(ar) => ar.name} minWidth={musicTileSizes[tileSize]} gap={18} rowGap={18} estimate={musicTileSizes[tileSize] + 50}>
+        {#snippet item(ar)}
           {@const name = ar.name || t('music.unknownArtist')}
           <div class="tile">
             <button class="tcover" data-nav onclick={() => filterBy({ artist: ar.name })} title={name}>
@@ -860,7 +905,8 @@
             <strong class="tt">{name}</strong>
             <span class="dim small tt">{#if ar.albums}{t('music.albumsCount', { n: ar.albums })}{' · '}{/if}{t('music.tracksCount', { n: ar.tracks || 0 })}</span>
           </div>
-        {/each}
+        {/snippet}
+      </VirtualGrid>
       </div>
     {:else}
       <p class="dim">{t('music.noArtists')}</p>
@@ -925,8 +971,8 @@
       {:else if albums.length}
         {#if spec.tracks}<h3 class="sub">{t('music.albums')}</h3>{/if}
         <p class="dim small">{t('music.albumsCount', { n: total })}</p>
-        <div class="grid" style="--tile: {musicTileSizes[tileSize]}px">
-          {#each albums as a (a.id)}
+        <VirtualGrid items={albums} key={(a) => a.id} minWidth={musicTileSizes[tileSize]} gap={18} rowGap={18} estimate={musicTileSizes[tileSize] + 60}>
+          {#snippet item(a)}
             <div class="tile" role="group" oncontextmenu={(e) => tileMenu(e, a)} use:longpress={() => tileMenu(null, a)}>
               <button class="tcover" data-nav onclick={() => openAlbum(a.id)} title={a.title}>
                 <CoverArt area={a.area} dir={a.dir} size={256} />
@@ -938,8 +984,11 @@
                 <span class="tmeta"><Rating rating={a.rating || 0} favorite={!!a.favorite} heart={!!a.favorite} size={12} />{#if a.plays}<span class="dim small">{' '}{t('music.playsCount', { n: a.plays })}</span>{/if}</span>
               {/if}
             </div>
-          {/each}
-        </div>
+          {/snippet}
+        </VirtualGrid>
+        {#if !albumsDone}
+          <div class="sentinel" use:nearEnd={{ onmore: moreAlbums, key: albums.length }}><span class="dim small">{t('app.loading')}</span></div>
+        {/if}
       {/if}
     {/if}
     </div>
@@ -955,7 +1004,7 @@
         onqueue={(tr) => enqueue([tr])}
         onrate={(tr, change) => rateTrack(tr, change)}
         {addToList}
-        onmore={tab === 'tracks' || !spec.tracks.limit ? () => loadTracks(true) : null}
+        onmore={tracksDone ? null : moreTracks}
       />
     {/if}
   {/if}
@@ -1108,6 +1157,13 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
+  }
+
+  .sentinel {
+    display: flex;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px;
   }
 
   .tcover {

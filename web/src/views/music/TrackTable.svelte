@@ -16,6 +16,8 @@
   import { t } from '../../lib/i18n.js'
   import { formatTime, trackKey } from '../../lib/music.js'
   import { tracks } from '../../lib/player.svelte.js'
+  import { nearEnd } from '../../lib/paging.js'
+  import VirtualGrid from '../VirtualGrid.svelte'
 
   let { items = [], total = 0, sort = '', order = 'asc', onsort = null, onplay, onqueue, onrate, onmore = null, compact = false, addToList = null } = $props()
 
@@ -23,9 +25,16 @@
   let anchor = -1
   let ctx = $state(null)
   const keyOf = (x) => x.area + ':' + x.path
-  // Neue Liste: Auswahl weg.
+  // Neue Liste: Auswahl weg. Nachgeladene Seiten hängen nur an (gleicher erster Eintrag, nicht
+  // kürzer) und lassen die Auswahl stehen.
+  let shownFirst = ''
+  let shownLen = 0
   $effect(() => {
-    items
+    const first = items.length ? keyOf(items[0]) : ''
+    const appended = first === shownFirst && items.length >= shownLen && shownLen > 0
+    shownFirst = first
+    shownLen = items.length
+    if (appended) return
     sel = new Set()
     anchor = -1
   })
@@ -102,7 +111,13 @@
     {/each}
     <span class="c act"></span>
   </div>
-  {#each items as raw, i (raw.area + ':' + raw.path)}
+  {#if !items.length}
+    <p class="dim empty">{t('music.noTracks')}</p>
+  {/if}
+  <!-- Nur die sichtbaren Zeilen werden gezeichnet (VirtualGrid): flüssig auch mit Zehntausenden
+       Titeln. -->
+  <VirtualGrid items={items} key={(raw) => raw.area + ':' + raw.path} estimate={30}>
+  {#snippet item(raw, i)}
     {@const tr = live(raw)}
     <div class="row" class:sel={sel.has(keyOf(raw))} oncontextmenu={(e) => menu(e, i)} use:longpress={() => menu(null, i)}>
       <button class="c title" data-nav={keyOf(raw)} onclick={(e) => click(e, i)} title={tr.path}>{tr.title || tr.name}</button>
@@ -114,11 +129,11 @@
       <span class="c rating"><Rating rating={tr.rating || 0} favorite={!!tr.favorite} onrate={(n) => onrate?.(tr, { rating: n })} onfav={(v) => onrate?.(tr, { favorite: v })} /></span>
       <span class="c act"><button class="ib" title={t('music.addQueue')} aria-label={t('music.addQueue')} onclick={() => onqueue?.(tr)}><Icon name="plus" size={14} /></button></span>
     </div>
-  {:else}
-    <p class="dim empty">{t('music.noTracks')}</p>
-  {/each}
+  {/snippet}
+  </VirtualGrid>
   {#if onmore && items.length < total}
-    <button class="more" onclick={onmore}>{t('music.more', { n: total - items.length })}</button>
+    <!-- Kurz vor dem Ende lädt die nächste Seite von selbst; der Knopf bleibt als Rückfall. -->
+    <button class="more" use:nearEnd={{ onmore, key: items.length }} onclick={onmore}>{t('music.more', { n: total - items.length })}</button>
   {/if}
 </div>
 

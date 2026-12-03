@@ -160,7 +160,11 @@ func sortAlbums(list []album, by string, desc bool) {
 			if c := lessText(a.Artist, b.Artist); c != 0 {
 				return c
 			}
+			// Je Interpret nach Jahr, Alben ohne Jahr am Ende.
 			if a.Year != b.Year {
+				if a.Year <= 0 || b.Year <= 0 {
+					return b.Year - a.Year
+				}
 				return a.Year - b.Year
 			}
 			return lessText(a.Title, b.Title)
@@ -198,6 +202,10 @@ func sortAlbums(list []album, by string, desc bool) {
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		c := cmp(list[i], list[j])
+		if c == 0 {
+			// Feste Reihenfolge bei Gleichstand, damit Seiten nichts doppelt liefern.
+			c = strings.Compare(list[i].ID, list[j].ID)
+		}
 		if desc {
 			return c > 0
 		}

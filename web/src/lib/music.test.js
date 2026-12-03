@@ -279,3 +279,15 @@ describe('showPlayerBar', () => {
     expect(showPlayerBar({ ...base, view: 'mini', mini: true, lastHeard: now - 20 * 60000 })).toBe(false)
   })
 })
+
+import { albumSortFor } from './music.js'
+
+describe('albumSortFor', () => {
+  it('sorts search hits by artist and year unless the user picked a sort', () => {
+    expect(albumSortFor({ q: 'live', sort: 'added', order: 'desc' })).toEqual({ sort: 'artist', order: 'asc' })
+    expect(albumSortFor({ q: '  ', sort: 'added', order: 'desc' })).toEqual({ sort: 'added', order: 'desc' })
+    expect(albumSortFor({ q: 'live', picked: true, sort: 'album', order: 'desc' })).toEqual({ sort: 'album', order: 'desc' })
+    expect(albumSortFor({ artist: 'X', q: 'live', sort: 'added', order: 'desc' })).toEqual({ sort: 'year', order: 'asc' })
+    expect(albumSortFor({ sort: 'rating', order: 'desc' })).toEqual({ sort: 'rating', order: 'desc' })
+  })
+})

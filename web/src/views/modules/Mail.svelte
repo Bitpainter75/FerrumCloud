@@ -5,6 +5,7 @@
   // nach einem Tipp die Mail mit Weg zurück. Gelesen wird direkt vom IMAP-Server; geschrieben
   // wird im Schreibfenster (mail/Composer.svelte), Mails im Entwürfe-Ordner öffnen sich dort.
   import { hasSection, mailLive } from '../../lib/navstate.svelte.js'
+  import { nearEnd } from '../../lib/paging.js'
   import { affects, idleFor } from '../../lib/mailchanges.js'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
@@ -1135,7 +1136,7 @@
             </div>
           {/each}
           {#if hasMore}
-            <button class="more plain" onclick={() => loadList(false)} disabled={loading}>{t('mailclient.loadMore')}</button>
+            <button class="more plain" use:nearEnd={{ onmore: () => !loading && loadList(false), key: items.length, enabled: !loading }} onclick={() => loadList(false)} disabled={loading}>{t('mailclient.loadMore')}</button>
           {:else if !searching && total > cached && items.length >= cached}
             <p class="dim pad small">{t('mailclient.olderViaSearch', { n: total - cached })}</p>
           {/if}

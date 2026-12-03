@@ -477,26 +477,12 @@ func albumMatches(a *album, needle string) bool {
 // sortAlbums: added (neueste zuerst als Vorgabe), artist, album, year.
 func sortAlbums(list []*album, by string, desc bool) {
 	less := func(a, b *album) bool {
-		switch by {
-		case "artist":
-			if !strings.EqualFold(a.Artist, b.Artist) {
-				return strings.ToLower(a.Artist) < strings.ToLower(b.Artist)
-			}
-			if a.Year != b.Year {
-				return a.Year < b.Year
-			}
-			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
-		case "album":
-			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
-		case "year":
-			if a.Year != b.Year {
-				return a.Year < b.Year
-			}
-			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
-		default:
-			// Neueste zuerst; desc kehrt um.
-			return a.AddedAt > b.AddedAt
+		if c := albumOrder(a, b, by); c != 0 {
+			return c < 0
 		}
+		// Feste Reihenfolge bei Gleichstand, damit Seiten (offset) nichts doppelt oder gar nicht
+		// liefern; die Bibliothek wird zwischen zwei Seiten unter Umständen neu aufgebaut.
+		return a.ID < b.ID
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		if desc {
@@ -504,6 +490,50 @@ func sortAlbums(list []*album, by string, desc bool) {
 		}
 		return less(list[i], list[j])
 	})
+}
+
+// yearKey ordnet fehlende Jahre (0) hinter alle bekannten.
+func yearKey(y int) int {
+	if y <= 0 {
+		return 1 << 30
+	}
+	return y
+}
+
+// albumOrder vergleicht zwei Alben nach by (artist, album, year, sonst neueste zuerst).
+func albumOrder(a, b *album, by string) int {
+	lt := func(x bool) int {
+		if x {
+			return -1
+		}
+		return 1
+	}
+	la, lb := strings.ToLower(a.Title), strings.ToLower(b.Title)
+	switch by {
+	case "artist":
+		if !strings.EqualFold(a.Artist, b.Artist) {
+			return lt(strings.ToLower(a.Artist) < strings.ToLower(b.Artist))
+		}
+		// Je Interpret nach Jahr, Alben ohne Jahr am Ende (Patrick, 2026-12-03).
+		if a.Year != b.Year {
+			return lt(yearKey(a.Year) < yearKey(b.Year))
+		}
+	case "album":
+	case "year":
+		if a.Year != b.Year {
+			return lt(a.Year < b.Year)
+		}
+	default:
+		// Neueste zuerst; desc kehrt um.
+		if a.AddedAt != b.AddedAt {
+			return lt(a.AddedAt > b.AddedAt)
+		}
+		return 0
+	}
+	if la != lb {
+		return lt(la < lb)
+	}
+	return 0
 }
 
 func (m *Module) handleAlbum(w http.ResponseWriter, r *http.Request) {
