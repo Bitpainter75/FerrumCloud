@@ -139,6 +139,17 @@ func (m *Module) NoteMailActivity(userID int64) {
 	}
 }
 
+// MailClientActive sagt, ob das Konto die App in den letzten clientWindow genutzt hat (dann hält
+// der Mail-Client seine IDLE-Verbindungen und lädt neue Mails vorab).
+func (m *Module) MailClientActive(userID int64) bool {
+	mi := m.mailIdle
+	now := m.now()
+	mi.mu.Lock()
+	defer mi.mu.Unlock()
+	at, ok := mi.active[userID]
+	return ok && now.Sub(at) <= mi.t.clientWindow
+}
+
 // MailIdleAccounts sagt je Postfach des Kontos, ob gerade eine IDLE-Verbindung auf den
 // Posteingang besteht. Fehlt ein Postfach oder steht dort false, muss die Oberfläche selbst
 // abfragen.

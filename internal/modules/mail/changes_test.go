@@ -7,9 +7,16 @@ import (
 )
 
 type fakeIdle struct {
-	mu     sync.Mutex
-	active []int64
-	on     map[int64]bool
+	mu       sync.Mutex
+	active   []int64
+	on       map[int64]bool
+	inactive bool // MailClientActive meldet false
+}
+
+func (f *fakeIdle) MailClientActive(userID int64) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.inactive
 }
 
 func (f *fakeIdle) NoteMailActivity(userID int64) {

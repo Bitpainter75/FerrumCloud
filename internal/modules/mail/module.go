@@ -83,6 +83,8 @@ type Module struct {
 	idle    Idle
 	changes changeLog
 	bodies  *bodyCache // zerlegte Mails im Arbeitsspeicher (bodycache.go)
+	// Neue Mails vorab in den Zwischenspeicher holen (prefetch.go).
+	prefetch *prefetcher
 }
 
 type unreadEntry struct {
@@ -99,6 +101,7 @@ func New(db *sql.DB, log *slog.Logger) *Module {
 	m := &Module{db: db, log: log, now: time.Now, unread: map[int64]unreadEntry{}, images: newImageFetcher(), settings: settings.New(db)}
 	m.pool = newConnPool(m.dialAccount)
 	m.bodies = newBodyCache(bodyCacheMax, bodyCacheTTL, func() time.Time { return m.now() })
+	m.prefetch = newPrefetcher()
 	m.changes = changeLog{seq: time.Now().UnixMilli(), acc: map[int64]map[int64]int64{}}
 	return m
 }
@@ -113,8 +116,11 @@ func (m *Module) SetLibrary(l Library) { m.library = l }
 func (m *Module) SetUploadDir(dir string) { m.uploadDir = dir }
 
 // Start räumt im Hintergrund unbenutzte Verbindungen ab; beim Ende des Kontexts werden alle
-// geschlossen.
+// geschlossen, und Vorausladungen neuer Mails brechen ab (Wait wartet darauf).
 func (m *Module) Start(ctx context.Context) {
+	m.prefetch.mu.Lock()
+	m.prefetch.ctx = ctx
+	m.prefetch.mu.Unlock()
 	go m.pool.janitor(ctx)
 }
 

@@ -21,6 +21,8 @@ type Idle interface {
 	NoteMailActivity(userID int64)
 	// MailIdleAccounts: für welche Postfächer des Kontos gerade IDLE auf den Posteingang läuft.
 	MailIdleAccounts(userID int64) map[int64]bool
+	// MailClientActive: hat das Konto die App in den letzten 15 Minuten genutzt?
+	MailClientActive(userID int64) bool
 }
 
 // SetIdle verbindet das Modul mit den IDLE-Verbindungen der Ablage.
@@ -67,6 +69,8 @@ func (m *Module) MailChanged(owner, account int64) {
 	// sofort neu abgleichen.
 	m.db.ExecContext(context.Background(), "UPDATE mail_folder_state SET synced_at = 0 WHERE mailbox_id = ? AND folder = 'INBOX'", account)
 	m.changes.bump(owner, account)
+	// Neue Mails gleich vorab holen (prefetch.go), weil man sie vermutlich als erstes ansieht.
+	m.schedulePrefetch(owner, account)
 }
 
 // noteActivity hält die IDLE-Verbindungen des Kontos am Leben.

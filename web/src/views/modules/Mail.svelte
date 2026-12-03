@@ -66,7 +66,7 @@
     latestRequest,
     createRemovedSet,
   } from '../../lib/mailclient.js'
-  import { mailCache, withListFlags } from '../../lib/mailcache.js'
+  import { mailCache, withListFlags, pickNewToPrefetch, prefetchMessages, prefetchAllowed } from '../../lib/mailcache.js'
 
   // sub: Unterseite statt der Liste, heute nur "accounts" (Postfächer verwalten, /mail/accounts).
   let { me, onLogout, query = '', sub = '' } = $props()
@@ -94,6 +94,8 @@
   let shown = null
   const msgReq = latestRequest()
   const prefetchReq = latestRequest()
+  // Neue ungelesene Mails im Posteingang vorab (prefetchNew); getrennt, damit Öffnen sie nicht abbricht.
+  const newReq = latestRequest()
   // Eben gelöschte oder verschobene Mails: eine vorher angefragte Liste zeigt sie nicht wieder.
   const removed = createRemovedSet()
   // UIDVALIDITY je Ordner aus der Liste (für den Speicher der geöffneten Mails).
@@ -220,6 +222,8 @@
         offlineNote = null
         // Offline gespeicherten Stand dieses Ordners nachziehen (nur, wenn sich etwas geändert hat).
         if (reset) syncMailFromPage(account, folder, res, pageSize).catch(() => {})
+        // Neue ungelesene Mails des Posteingangs vorab holen (erstes Laden, Meldung über IDLE).
+        if (reset && folder === 'INBOX') prefetchNew()
       }
       error = ''
     } catch (err) {
@@ -533,6 +537,27 @@
         // Vorausladen ist nur ein Angebot.
       }
     }
+  }
+
+  // prefetchNew holt die neuesten ungelesenen Mails des gezeigten Posteingangs in den Speicher
+  // (ohne markSeen, niedrige Priorität, abbrechbar; nur bei sichtbarer Seite, nicht offline und
+  // nicht mit Datensparen).
+  function prefetchNew() {
+    const ok = prefetchAllowed({
+      offline: offline.active,
+      saveData: !!globalThis.navigator?.connection?.saveData,
+      visible: document.visibilityState === 'visible',
+    })
+    if (!ok || searching || folder !== 'INBOX') return
+    const acc = account
+    const list = pickNewToPrefetch(items, mailCache, { account: acc, folder: 'INBOX', validity: validityOf('INBOX') })
+    if (!list.length) return
+    const tok = newReq.begin()
+    prefetchMessages(list, mailCache, {
+      signal: tok.signal,
+      fetchOne: (e, signal) => getMessage(e.account, e.folder, e.uid, { signal, priority: 'low' }),
+      keep: (e) => newReq.current(tok) && acc === account && !removed.has(e.folder + ':' + e.uid),
+    }).catch(() => {})
   }
 
   function bumpUnseen(path, d) {
@@ -948,6 +973,7 @@
 
   onDestroy(() => {
     msgLayer.dispose()
+    newReq.cancel()
     clearInterval(timer)
     window.removeEventListener('fnx-mail-changed', onMailChanged)
     clearTimeout(searchTimer)

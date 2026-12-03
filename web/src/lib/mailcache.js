@@ -58,6 +58,11 @@ export function createMailCache({ maxEntries = MAIL_CACHE_ENTRIES, maxBytes = MA
       bytes += size
       while (map.size > maxEntries || bytes > maxBytes) remove(map.keys().next().value)
     },
+    // has: liegt die Mail im Speicher (ohne die Reihenfolge zu ändern)?
+    has(account, folder, uid, validity = 0) {
+      const e = map.get(keyOf(account, folder, uid))
+      return !!e && !(validity && e.validity && validity !== e.validity)
+    },
     drop(account, folder, uid) {
       remove(keyOf(account, folder, uid))
     },
@@ -100,6 +105,57 @@ export function withListFlags(msg, item) {
   const out = { ...msg }
   for (const f of ['seen', 'flagged', 'answered']) if (typeof item[f] === 'boolean') out[f] = item[f]
   return out
+}
+
+// Neue Mails vorab: nach einer Meldung über IDLE und nach dem ersten Laden des Posteingangs holt
+// die Oberfläche die neuesten ungelesenen Mails (ohne markSeen) in den Speicher, weil man sie
+// vermutlich als erstes ansieht. Nur bei sichtbarer Seite, nicht offline, nicht mit Datensparen.
+export const NEW_PREFETCH_MAX = 5
+export const NEW_PREFETCH_MAX_SIZE = 5 * 1024 * 1024
+
+// prefetchAllowed: darf jetzt vorab geladen werden?
+export function prefetchAllowed({ offline = false, saveData = false, visible = true } = {}) {
+  return !offline && !saveData && visible
+}
+
+// pickNewToPrefetch wählt aus einer Liste (Einträge mit uid, seen, date, size und wahlweise
+// account, folder, validity) die neuesten ungelesenen, die noch nicht im Speicher liegen und
+// nicht zu groß sind. defaults ergänzt account, folder und validity für Einträge ohne sie.
+export function pickNewToPrefetch(items, cache, { account = 0, folder = 'INBOX', validity = 0, limit = NEW_PREFETCH_MAX, maxSize = NEW_PREFETCH_MAX_SIZE } = {}) {
+  const out = []
+  const sorted = [...(items || [])].sort((a, b) => (b.date || 0) - (a.date || 0) || (b.uid || 0) - (a.uid || 0))
+  for (const it of sorted) {
+    if (out.length >= limit) break
+    if (!it || it.seen || !it.uid) continue
+    if (maxSize && it.size > maxSize) continue
+    const e = { account: it.account || account, folder: it.folder || folder, uid: it.uid, validity: it.uidValidity || validity }
+    if (!e.account || cache.has(e.account, e.folder, e.uid, e.validity)) continue
+    out.push(e)
+  }
+  return out
+}
+
+// prefetchMessages holt die gewählten Mails nacheinander (fetchOne(entry, signal) liefert die
+// Mail) und legt sie ab; keep(entry) sagt zuletzt, ob sie noch gilt. Fehler übergeht es, ein
+// Abbruch beendet es. Liefert die Zahl der abgelegten Mails.
+export async function prefetchMessages(list, cache, { fetchOne, signal, keep = () => true }) {
+  let n = 0
+  for (const e of list) {
+    if (signal?.aborted) break
+    if (cache.has(e.account, e.folder, e.uid, e.validity)) continue
+    try {
+      const m = await fetchOne(e, signal)
+      if (signal?.aborted) break
+      if (m && keep(e)) {
+        cache.put(e.account, e.folder, e.uid, e.validity, m)
+        n++
+      }
+    } catch {
+      if (signal?.aborted) break
+      // Vorausladen ist nur ein Angebot.
+    }
+  }
+  return n
 }
 
 // Der eine Speicher der App.

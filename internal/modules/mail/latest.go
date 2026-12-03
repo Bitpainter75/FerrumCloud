@@ -16,6 +16,8 @@ type latestItem struct {
 	Header
 	Account     int64  `json:"account"`
 	AccountName string `json:"accountName"`
+	// UIDVALIDITY des Posteingangs, damit die Oberfläche Mails vorab in ihren Speicher legen kann.
+	UIDValidity uint32 `json:"uidValidity,omitempty"`
 }
 
 func (m *Module) handleLatest(w http.ResponseWriter, r *http.Request) {
@@ -43,11 +45,15 @@ func (m *Module) handleLatest(w http.ResponseWriter, r *http.Request) {
 	for _, a := range list {
 		key := poolKey{user: u.ID, account: a.ID, admin: u.IsAdmin}
 		var synced int64
-		err := m.db.QueryRowContext(r.Context(), "SELECT synced_at FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
-			a.ID, folder).Scan(&synced)
+		var validity uint32
+		err := m.db.QueryRowContext(r.Context(), "SELECT synced_at, uidvalidity FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?",
+			a.ID, folder).Scan(&synced, &validity)
 		if err != nil || m.now().Unix()-synced > 60 {
 			err = m.withConn(r.Context(), key, func(pc *pconn) error {
 				_, err := m.syncFolder(r.Context(), pc, a.ID, folder)
+				if err == nil && pc.sel != nil {
+					validity = pc.sel.UIDValidity
+				}
 				return err
 			})
 			if err != nil {
@@ -61,7 +67,7 @@ func (m *Module) handleLatest(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		for _, h := range items {
-			out.Items = append(out.Items, latestItem{Header: h, Account: a.ID, AccountName: a.Name})
+			out.Items = append(out.Items, latestItem{Header: h, Account: a.ID, AccountName: a.Name, UIDValidity: validity})
 		}
 	}
 	sort.SliceStable(out.Items, func(i, j int) bool { return out.Items[i].Date > out.Items[j].Date })

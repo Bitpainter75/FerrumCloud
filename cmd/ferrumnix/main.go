@@ -430,6 +430,7 @@ func run() error {
 			sched.Wait()
 			filesModule.WaitOps()
 			filesModule.WaitMailIdle()
+			mailModule.Wait()
 			backupModule.Wait()
 			deployModule.Wait()
 			watchModule.Wait()
@@ -451,6 +452,8 @@ func run() error {
 	filesModule.WaitOps()
 	// IDLE-Verbindungen zu den Postfächern schließen, angestoßene Abrufe brechen ab.
 	filesModule.WaitMailIdle()
+	// Vorausladungen neuer Mails brechen ab.
+	mailModule.Wait()
 	// Laufende Sicherungen haben mit stop() ein SIGINT bekommen; warten, bis Borg beendet ist
 	// (höchstens 30 Sekunden je Aufruf, dann hart).
 	backupModule.Wait()

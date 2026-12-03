@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { pickAfterRemoval, vanishedFromList, latestRequest, createRemovedSet, getMessage } from './mailclient.js'
-import { createMailCache, withListFlags, messageBytes } from './mailcache.js'
+import { createMailCache, withListFlags, messageBytes, pickNewToPrefetch, prefetchAllowed, prefetchMessages } from './mailcache.js'
 
 const key = (it) => (it.folder || 'INBOX') + ':' + it.uid
 const list = [5, 4, 3, 2, 1].map((uid) => ({ uid, date: uid * 100 }))
@@ -150,5 +150,74 @@ describe('mail cache', () => {
     expect(withListFlags(m, { uid: 1, seen: true, flagged: false, answered: true })).toMatchObject({ seen: true, flagged: false, answered: true, text: 'x' })
     expect(m.seen).toBe(false)
     expect(withListFlags(m, null)).toBe(m)
+  })
+})
+
+describe('pickNewToPrefetch', () => {
+  const mk = (uid, extra = {}) => ({ uid, date: uid * 100, seen: false, size: 1000, ...extra })
+  it('takes the newest unread mails up to the limit', () => {
+    const cache = createMailCache()
+    const items = [1, 2, 3, 4, 5, 6, 7].map((u) => mk(u))
+    const got = pickNewToPrefetch(items, cache, { account: 10, validity: 3 })
+    expect(got.map((e) => e.uid)).toEqual([7, 6, 5, 4, 3])
+    expect(got[0]).toEqual({ account: 10, folder: 'INBOX', uid: 7, validity: 3 })
+  })
+  it('skips read, too large and already cached mails', () => {
+    const cache = createMailCache()
+    cache.put(10, 'INBOX', 4, 3, { text: 'x' })
+    const items = [mk(1), mk(2, { seen: true }), mk(3, { size: 6 * 1024 * 1024 }), mk(4), mk(5)]
+    expect(pickNewToPrefetch(items, cache, { account: 10, validity: 3 }).map((e) => e.uid)).toEqual([5, 1])
+  })
+  it('treats a cached mail of another uidvalidity as missing', () => {
+    const cache = createMailCache()
+    cache.put(10, 'INBOX', 4, 2, { text: 'x' })
+    expect(pickNewToPrefetch([mk(4)], cache, { account: 10, validity: 3 }).map((e) => e.uid)).toEqual([4])
+  })
+  it('uses account and validity of the items (overview tile)', () => {
+    const cache = createMailCache()
+    const items = [mk(1, { account: 10, uidValidity: 5 }), mk(2, { account: 11, uidValidity: 6 }), mk(3)]
+    const got = pickNewToPrefetch(items, cache)
+    expect(got).toEqual([
+      { account: 11, folder: 'INBOX', uid: 2, validity: 6 },
+      { account: 10, folder: 'INBOX', uid: 1, validity: 5 },
+    ])
+  })
+})
+
+describe('prefetchAllowed', () => {
+  it('only when visible, online and without data saver', () => {
+    expect(prefetchAllowed({})).toBe(true)
+    expect(prefetchAllowed({ offline: true })).toBe(false)
+    expect(prefetchAllowed({ saveData: true })).toBe(false)
+    expect(prefetchAllowed({ visible: false })).toBe(false)
+  })
+})
+
+describe('prefetchMessages', () => {
+  it('skips failures and stops when aborted', async () => {
+    const cache = createMailCache()
+    const list = [1, 2, 3].map((uid) => ({ account: 10, folder: 'INBOX', uid, validity: 3 }))
+    const ctl = new AbortController()
+    const calls = []
+    const n = await prefetchMessages(list, cache, {
+      signal: ctl.signal,
+      fetchOne: async (e) => {
+        calls.push(e.uid)
+        if (e.uid === 1) throw new Error('boom')
+        ctl.abort()
+        return { text: 'zwei' }
+      },
+    })
+    expect(n).toBe(0)
+    expect(calls).toEqual([1, 2])
+    expect(cache.size).toBe(0)
+  })
+  it('stores fetched mails and respects keep', async () => {
+    const cache = createMailCache()
+    const list = [1, 2].map((uid) => ({ account: 10, folder: 'INBOX', uid, validity: 3 }))
+    const n = await prefetchMessages(list, cache, { fetchOne: async (e) => ({ text: String(e.uid) }), keep: (e) => e.uid === 2 })
+    expect(n).toBe(1)
+    expect(cache.has(10, 'INBOX', 2, 3)).toBe(true)
+    expect(cache.has(10, 'INBOX', 1, 3)).toBe(false)
   })
 })

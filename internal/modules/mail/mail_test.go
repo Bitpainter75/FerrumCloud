@@ -155,7 +155,7 @@ func newEnv(t *testing.T) *env {
 	m.SetUploadDir(filepath.Join(t.TempDir(), "uploads"))
 	m.images.policy = netguard.Policy{Loopback: true}
 	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
+	t.Cleanup(func() { cancel(); m.Wait() })
 	m.Start(ctx)
 	return &env{t: t, m: m, h: m.Routes(), addr: ln.Addr().String(), acc: acc, db: db}
 }

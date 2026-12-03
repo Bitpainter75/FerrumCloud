@@ -5,7 +5,9 @@
   import Icon from '../Icon.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { getLatestMails, mailPath, mailOpenPath } from '../../lib/mailclient.js'
+  import { getLatestMails, getMessage, mailPath, mailOpenPath, latestRequest } from '../../lib/mailclient.js'
+  import { mailCache, pickNewToPrefetch, prefetchMessages, prefetchAllowed } from '../../lib/mailcache.js'
+  import { offline } from '../../lib/offlinestore.svelte.js'
 
   let { version = 0 } = $props()
 
@@ -21,12 +23,34 @@
       items = res.items || []
       failed = (res.failed || []).length
       error = ''
+      prefetchNew()
     } catch (err) {
       error = errorText(err)
     } finally {
       loading = false
     }
   }
+
+  // Die neuesten ungelesenen Mails vorab in den Speicher des Mail-Clients (ohne markSeen,
+  // niedrige Priorität; nur bei sichtbarer Seite, nicht offline, nicht mit Datensparen).
+  const newReq = latestRequest()
+  function prefetchNew() {
+    const ok = prefetchAllowed({
+      offline: offline.active,
+      saveData: !!globalThis.navigator?.connection?.saveData,
+      visible: document.visibilityState === 'visible',
+    })
+    if (!ok) return
+    const list = pickNewToPrefetch(items, mailCache)
+    if (!list.length) return
+    const tok = newReq.begin()
+    prefetchMessages(list, mailCache, {
+      signal: tok.signal,
+      fetchOne: (e, signal) => getMessage(e.account, e.folder, e.uid, { signal, priority: 'low' }),
+      keep: () => newReq.current(tok),
+    }).catch(() => {})
+  }
+  $effect(() => () => newReq.cancel())
 
   $effect(() => {
     version
