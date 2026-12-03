@@ -38,7 +38,11 @@
 
   onMount(() => {
     poll()
-    timer = setInterval(poll, 60000)
+    // Nur bei sichtbarer Seite; beim Sichtbarwerden fragt onvisible sofort, Push meldet sich
+    // über fnx-notify. Vorher fragte jeder offene Tab auch im Hintergrund jede Minute.
+    timer = setInterval(() => {
+      if (document.visibilityState === 'visible') poll()
+    }, 60000)
     stopWorker = onWorkerMessage('fnx-notify', poll)
     document.addEventListener('visibilitychange', onvisible)
   })

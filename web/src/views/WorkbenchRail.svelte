@@ -4,7 +4,7 @@
   // Einträge als Raster mit Text (Schublade auf dem Handy, "Mehr"); helpHref hängt dort
   // zusätzlich die Hilfe an, account den Bereich Konto (dessen Seiten am Rechner im Kontomenü
   // oben rechts stehen). Die Eingänge lädt sie jede Minute für die Statusleiste nach.
-  import { onMount, onDestroy } from 'svelte'
+  import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
   import { t } from '../lib/i18n.js'
@@ -13,21 +13,17 @@
   import { nav, ensureNav, startNavRefresh } from '../lib/navstate.svelte.js'
   import { badgeCount, badgeText } from '../lib/navseen.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
-  import { ensureDocData, reloadInboxes } from '../lib/docstore.svelte.js'
+  import { ensureDocData, startInboxRefresh } from '../lib/docstore.svelte.js'
   import { logoUrl } from '../lib/instance.svelte.js'
 
   let { grid = false, onpick = null, helpHref = '', account = false } = $props()
 
-  let timer
   onMount(() => {
     ensureNav()
     startNavRefresh()
     ensureDocData()
-    timer = setInterval(() => {
-      if (document.visibilityState === 'visible') reloadInboxes()
-    }, 60000)
+    startInboxRefresh()
   })
-  onDestroy(() => clearInterval(timer))
 
   let entries = $derived(railEntries(nav.modules, wikiData.list, nav.sections))
   let active = $derived(railActive(activeNav(route.current)))

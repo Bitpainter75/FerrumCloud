@@ -63,9 +63,34 @@ export function ensureDocData() {
   return docData.loaded ? Promise.resolve() : loadDocData()
 }
 
-export async function reloadInboxes() {
-  if (!hasSection('docs')) return
-  docData.inboxes = await listInboxes().catch(() => docData.inboxes)
+// reloadInboxes holt die Eingänge neu; gleichzeitige Aufrufe (Glocke, Takt, Sicht Dokumente)
+// teilen sich eine Anfrage.
+let inboxPending = null
+export function reloadInboxes() {
+  if (!hasSection('docs')) return Promise.resolve()
+  if (inboxPending) return inboxPending
+  inboxPending = listInboxes()
+    .then(
+      (list) => {
+        docData.inboxes = list
+      },
+      () => {},
+    )
+    .finally(() => {
+      inboxPending = null
+    })
+  return inboxPending
+}
+
+// startInboxRefresh lädt die Eingänge (Zahlen der Statusleiste) jede Minute nach, solange die
+// Seite sichtbar ist. Einmal je Sitzung, egal wie viele Leisten es aufrufen: vorher richtete jede
+// Symbolleiste (Leiste am Rechner und Schublade) einen eigenen Takt ein.
+let inboxTimer = null
+export function startInboxRefresh() {
+  if (inboxTimer || typeof window === 'undefined') return
+  inboxTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') reloadInboxes()
+  }, 60000)
 }
 
 // reloadFacets holt die Zahlen für die linke Leiste neu (nach Änderungen an Dokumenten).

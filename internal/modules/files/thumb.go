@@ -122,9 +122,7 @@ func (m *Module) serveThumbEdge(w http.ResponseWriter, r *http.Request, t target
 	// etwa ffmpeg für ein kaputtes Video bei jedem Aufruf der Ordneransicht erneut.
 	failed := filepath.Join(m.cacheDir, key+".none")
 	if _, err := os.Stat(failed); err == nil {
-		h.Del("ETag")
-		h.Set("Cache-Control", "no-store")
-		m.fail(w, errNoThumb)
+		writeNoThumb(w)
 		return
 	}
 	data, err := os.ReadFile(cached)
@@ -145,6 +143,10 @@ func (m *Module) serveThumbEdge(w http.ResponseWriter, r *http.Request, t target
 			return data, nil
 		})
 		if err != nil {
+			if errors.Is(err, errNoThumb) || errors.Is(err, errTooLarge) {
+				writeNoThumb(w)
+				return
+			}
 			h.Del("ETag")
 			h.Set("Cache-Control", "no-store")
 			m.fail(w, err)
@@ -159,6 +161,19 @@ func (m *Module) serveThumbEdge(w http.ResponseWriter, r *http.Request, t target
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Content-Length", strconv.Itoa(len(data)))
 	w.Write(data)
+}
+
+// writeNoThumb antwortet "kein Vorschaubild" (415) für eine Fassung, die keins ergibt. Die
+// Antwort darf der Browser eine Stunde behalten: sonst fragt jede Ordneransicht erneut, obwohl die
+// Marke im Zwischenspeicher dieselbe Antwort sicher macht. Ändert sich die Datei, ändert sich ihre
+// Adresse (v mit Änderungszeit) bzw. die Marke.
+func writeNoThumb(w http.ResponseWriter) {
+	h := w.Header()
+	h.Del("ETag")
+	h.Set("Content-Type", "application/json")
+	h.Set("Cache-Control", "private, max-age=3600")
+	w.WriteHeader(errNoThumb.status)
+	w.Write([]byte(`{"error":"` + errNoThumb.code + `"}` + "\n"))
 }
 
 // thumbFlight ist eine laufende Erzeugung eines Vorschaubilds.

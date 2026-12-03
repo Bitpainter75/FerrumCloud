@@ -391,8 +391,9 @@ func TestThumbnailFormats(t *testing.T) {
 	if len(marks) != 1 {
 		t.Fatalf("failure marks: %v", marks)
 	}
-	if rec := e.thumb(e.anna, a.ID, "leer.odt", "256", nil); rec.Code != http.StatusUnsupportedMediaType {
-		t.Fatalf("second try: %d", rec.Code)
+	if rec := e.thumb(e.anna, a.ID, "leer.odt", "256", nil); rec.Code != http.StatusUnsupportedMediaType ||
+		rec.Header().Get("Cache-Control") != "private, max-age=3600" {
+		t.Fatalf("second try: %d %v", rec.Code, rec.Header())
 	}
 	// Zum MOBI-Buch meldet die Bibliothek jetzt ein Cover.
 	m, err := readBookMeta(bytes.NewReader(files["buch.mobi"].data), int64(len(files["buch.mobi"].data)), "mobi", "buch.mobi")
