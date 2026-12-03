@@ -581,12 +581,15 @@ export function metaPercent(st) {
   return Math.min(100, Math.floor((100 * st.read) / st.total))
 }
 
-// showPlayerBar: ob die Player-Leiste erscheint. Auf dem Handy nur, wenn in dieser Sitzung
-// Musik läuft oder lief (dann bleibt sie zum Weiterhören nach einer Pause), ein Lyrion-Gerät
-// gewählt ist oder die Musik-Seite offen ist; ein nur gemerkter Stand füllt sonst nicht jede
-// Seite. Am Rechner wie bisher, sobald eine Warteschlange da ist.
-export function showPlayerBar({ hasQueue, view, phone, playing, started, remote, onMusic }) {
-  if (!hasQueue || view !== 'bar') return false
-  if (!phone) return true
-  return !!(playing || started || remote || onMusic)
+// Nach so langer Stille verschwindet der Player außerhalb der Musik-Seite (Patrick, 2026-12-03).
+export const playerIdleMs = 15 * 60 * 1000
+
+// showPlayerBar: ob der Player (Leiste bzw. Miniplayer) erscheint. Auf der Musik-Seite immer, sonst
+// nur, solange Musik läuft oder zuletzt vor weniger als playerIdleMs lief (lastHeard, ms; 0 heißt
+// in dieser Sitzung noch nichts gehört, etwa ein nur gemerkter Stand). Gilt am Rechner wie auf dem
+// Handy und auch für ein Lyrion-Gerät (playing spiegelt dann das Gerät).
+export function showPlayerBar({ hasQueue, view, playing, lastHeard = 0, now = Date.now(), onMusic, mini = false }) {
+  if (!hasQueue || view !== (mini ? 'mini' : 'bar')) return false
+  if (onMusic || playing) return true
+  return lastHeard > 0 && now - lastHeard < playerIdleMs
 }

@@ -265,17 +265,17 @@ describe('discs', () => {
 import { showPlayerBar } from './music.js'
 
 describe('showPlayerBar', () => {
-  const base = { hasQueue: true, view: 'bar', phone: true, playing: false, started: false, remote: false, onMusic: false }
-  it('hides a merely remembered queue on the phone outside the music page', () => {
+  const now = 10_000_000
+  const base = { hasQueue: true, view: 'bar', playing: false, lastHeard: 0, now, onMusic: false }
+  it('zeigt den Player nur bei Musik, auf der Musik-Seite oder kurz danach', () => {
     expect(showPlayerBar(base)).toBe(false)
     expect(showPlayerBar({ ...base, onMusic: true })).toBe(true)
-    expect(showPlayerBar({ ...base, started: true })).toBe(true)
     expect(showPlayerBar({ ...base, playing: true })).toBe(true)
-    expect(showPlayerBar({ ...base, remote: true })).toBe(true)
-  })
-  it('keeps the desktop behaviour', () => {
-    expect(showPlayerBar({ ...base, phone: false })).toBe(true)
-    expect(showPlayerBar({ ...base, phone: false, hasQueue: false })).toBe(false)
+    expect(showPlayerBar({ ...base, lastHeard: now - 14 * 60000 })).toBe(true)
+    expect(showPlayerBar({ ...base, lastHeard: now - 16 * 60000 })).toBe(false)
+    expect(showPlayerBar({ ...base, hasQueue: false, playing: true })).toBe(false)
     expect(showPlayerBar({ ...base, playing: true, view: 'mini' })).toBe(false)
+    expect(showPlayerBar({ ...base, playing: true, view: 'mini', mini: true })).toBe(true)
+    expect(showPlayerBar({ ...base, view: 'mini', mini: true, lastHeard: now - 20 * 60000 })).toBe(false)
   })
 })

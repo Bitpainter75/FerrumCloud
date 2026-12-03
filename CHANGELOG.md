@@ -14,6 +14,8 @@
 - Settings: new section "New accounts" with the sections a new account gets.
 - Backup: backing up FerrumCloud itself leaves out Borg's own state folder and cached archive differences, so the run no longer ends with the warning "file changed while we backed it up".
 - Office: the editor opens as a layer above the app instead of a page of its own, so music keeps playing; closing returns to the folder and refreshes it.
+- Office: the side bar on the left, the status bar and the player stay visible and usable while the editor is open; switching to another section closes the editor (asking first about unsaved changes).
+- Music: outside the music page the player disappears after 15 minutes without music (on computers too); on the music page it always stays.
 
 ## 0.7.0
 

@@ -34,27 +34,27 @@
 
   // Mit gewähltem Lyrion-Gerät gibt es die Leiste auch ohne eigene Warteschlange.
   let hasQueue = $derived(player.queue.length > 0 || !!player.remote)
-  // Handy: nur mit laufender bzw. in dieser Sitzung gespielter Musik oder auf der Musik-Seite.
-  const phoneQuery = typeof matchMedia !== 'undefined' ? matchMedia('(max-width: 900px)') : null
-  let phone = $state(!!phoneQuery?.matches)
+  // Zuletzt gehört (ms, nur diese Sitzung): solange Musik läuft laufend aufgefrischt, danach
+  // zählen die 15 Minuten (playerIdleMs) bis zum Ausblenden außerhalb der Musik-Seite.
+  let lastHeard = $state(0)
+  let now = $state(Date.now())
   $effect(() => {
-    if (!phoneQuery) return
-    const on = () => (phone = phoneQuery.matches)
-    phoneQuery.addEventListener('change', on)
-    return () => phoneQuery.removeEventListener('change', on)
+    const playing = player.playing
+    if (playing) lastHeard = Date.now()
+    const id = setInterval(() => {
+      now = Date.now()
+      if (playing) lastHeard = now
+    }, 30000)
+    return () => {
+      // Ende der Wiedergabe: ab hier zählt die Stille.
+      if (playing) lastHeard = now = Date.now()
+      clearInterval(id)
+    }
   })
-  let showBar = $derived(
-    showPlayerBar({
-      hasQueue,
-      view: player.view,
-      phone,
-      playing: player.playing,
-      started: player.started,
-      remote: !!player.remote,
-      onMusic: route.current.view === 'music',
-    }),
-  )
-  let showFloat = $derived(hasQueue && player.view === 'mini' && !pipWin && !pipPending)
+  let visible = (mini) =>
+    showPlayerBar({ hasQueue, view: player.view, playing: player.playing, lastHeard, now, onMusic: route.current.view === 'music', mini })
+  let showBar = $derived(visible(false))
+  let showFloat = $derived(visible(true) && !pipWin && !pipPending)
 
   // Platz für die Leiste: AppFrame lässt unten so viel frei.
   $effect(() => {
