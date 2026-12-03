@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"strings"
 	"sync"
 	"time"
 )
@@ -49,6 +50,62 @@ func (l *Limiter) Attempt(key string) bool {
 	return true
 }
 
+// LimitKey ist ein Zähler, unter dem ein Versuch gebucht wird.
+type LimitKey struct {
+	Key string
+	// Scale vervielfacht die Grenze des Limiters für diesen Zähler; 0 heißt 1.
+	Scale int
+}
+
+// LoginKeys sind die Zähler eines Anmeldeversuchs (oder einer Kennwort- oder Codeprüfung):
+// je Absender und, wenn ein Zielkonto bekannt ist, je Konto mit der Grenze mal
+// AccountLimitFactor, damit verteiltes Raten aus vielen Absendern ebenfalls greift. scope trennt
+// Wege mit eigener Sperre (etwa "dav:"). Das Konto zählt nach seinem Namen ohne Groß- und
+// Kleinschreibung, auch wenn es ihn nicht gibt; so verrät die Sperre nicht, welche Namen es gibt.
+func LoginKeys(scope, sender, account string) []LimitKey {
+	keys := []LimitKey{{Key: scope + sender}}
+	if a := strings.ToLower(strings.TrimSpace(account)); a != "" {
+		keys = append(keys, LimitKey{Key: scope + "acct:" + a, Scale: AccountLimitFactor})
+	}
+	return keys
+}
+
+// AttemptKeys bucht einen Versuch unter allen Zählern in einem Schritt: zulässig nur, wenn keiner
+// seine Grenze erreicht hat; dann wird in jedem gezählt.
+func (l *Limiter) AttemptKeys(keys ...LimitKey) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	entries := make([]*limitEntry, len(keys))
+	for i, k := range keys {
+		e := l.entry(k.Key)
+		if e != nil && e.count >= l.max*max(k.Scale, 1) {
+			return false
+		}
+		entries[i] = e
+	}
+	for i, k := range keys {
+		l.book(k.Key, entries[i])
+	}
+	return true
+}
+
+// Release nimmt nach einem Erfolg den eben gebuchten Versuch zurück. Anders als Reset bleiben
+// frühere Fehlversuche stehen, bis ihr Fenster endet: ein Erfolg mit dem eigenen Konto darf
+// Fehlversuche gegen andere Konten nicht vergessen machen.
+func (l *Limiter) Release(keys ...LimitKey) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, k := range keys {
+		e := l.entry(k.Key)
+		if e == nil {
+			continue
+		}
+		if e.count--; e.count <= 0 {
+			delete(l.fails, k.Key)
+		}
+	}
+}
+
 // Fail zählt einen Fehlversuch für key.
 func (l *Limiter) Fail(key string) {
 	l.mu.Lock()
@@ -70,7 +127,8 @@ func (l *Limiter) book(key string, e *limitEntry) {
 	e.count++
 }
 
-// Reset vergisst die Fehlversuche für key, etwa nach einer erfolgreichen Anmeldung.
+// Reset vergisst die Fehlversuche für key. Nur für Zähler, die genau ein Ziel betreffen (etwa
+// Absender und Freigabelink); Zähler je Absender über mehrere Konten nimmt Release zurück.
 func (l *Limiter) Reset(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -98,3 +156,8 @@ func (l *Limiter) sweep() {
 		}
 	}
 }
+
+// AccountLimitFactor: die Grenze je Zielkonto ist so viel mal die Grenze je Absender. So greift
+// sie bei verteiltem Raten aus vielen Absendern, sperrt aber nicht schon bei ein paar
+// Tippfehlern. Wie jede Sperre endet sie mit dem Fenster von selbst.
+const AccountLimitFactor = 3

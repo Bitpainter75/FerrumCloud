@@ -91,6 +91,8 @@ func (s *Users) SetAdmin(ctx context.Context, id int64, admin bool) error {
 
 // ResetTOTP entfernt den zweiten Faktor eines Kontos samt Wiederherstellungscodes, etwa nach
 // Verlust des Telefons. Ein Administrator muss ihn bei der nächsten Anmeldung neu einrichten.
+// Alle Sitzungen des Kontos enden: wer das Telefon verloren hat, weiß nicht, wo es noch
+// angemeldet ist.
 func (s *Users) ResetTOTP(ctx context.Context, id int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -106,6 +108,9 @@ func (s *Users) ResetTOTP(ctx context.Context, id int64) error {
 		return ErrNotFound
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM recovery_codes WHERE user_id = ?", id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id = ?", id); err != nil {
 		return err
 	}
 	return tx.Commit()

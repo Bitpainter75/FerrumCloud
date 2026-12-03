@@ -43,8 +43,9 @@ func (s *Server) bearerAuth(next http.Handler) http.Handler {
 			bearerChallenge(w)
 			return
 		}
-		key := "linkwarden:" + ip
-		if !s.o.Limiter.Attempt(key) {
+		// Floccus nennt kein Konto, nur das Token: gezählt wird je Absender.
+		keys := auth.LoginKeys("linkwarden:", ip, "")
+		if !s.o.Limiter.AttemptKeys(keys...) {
 			w.Header().Set("Retry-After", "900")
 			linkwardenError(w, http.StatusTooManyRequests, "too many attempts")
 			return
@@ -65,7 +66,7 @@ func (s *Server) bearerAuth(next http.Handler) http.Handler {
 			bearerChallenge(w)
 			return
 		}
-		s.o.Limiter.Reset(key)
+		s.o.Limiter.Release(keys...)
 		if s.totpRequired(ctx, u) {
 			linkwardenError(w, http.StatusForbidden, "second factor setup required")
 			return

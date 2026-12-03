@@ -40,7 +40,7 @@ func TestTOTPSecretIsStoredSealed(t *testing.T) {
 	if !strings.HasPrefix(pending, "v1:") || strings.Contains(pending, "GEZDGNBVGY3TQOJQ") {
 		t.Fatalf("pending secret stored in plain text: %q", pending)
 	}
-	if err := users.EnableTOTP(ctx, u.ID, 1); err != nil {
+	if err := users.EnableTOTP(ctx, u.ID, 1, ""); err != nil {
 		t.Fatal(err)
 	}
 	secret, _ := rawTOTP(t, users, u.ID)
@@ -210,7 +210,7 @@ func TestRecoveryCodes(t *testing.T) {
 
 	// Zurücksetzen des zweiten Faktors löscht die Codes.
 	users.SetPendingTOTP(ctx, u.ID, "GEZDGNBVGY3TQOJQ")
-	users.EnableTOTP(ctx, u.ID, 1)
+	users.EnableTOTP(ctx, u.ID, 1, "")
 	if err := users.ResetTOTP(ctx, u.ID); err != nil {
 		t.Fatal(err)
 	}

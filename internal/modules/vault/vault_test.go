@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -176,14 +177,23 @@ func TestSetupAndUnlock(t *testing.T) {
 	}
 }
 
-func enableTOTP(t *testing.T, e *env, uid int64) string {
+// enableTOTP richtet den zweiten Faktor ein, als geschähe es in der Sitzung von c: sie bleibt
+// gültig, andere Sitzungen des Kontos enden.
+func enableTOTP(t *testing.T, e *env, c *client) string {
 	t.Helper()
 	secret, _ := auth.NewTOTPSecret()
 	ctx := context.Background()
-	if err := e.users.SetPendingTOTP(ctx, uid, secret); err != nil {
+	if err := e.users.SetPendingTOTP(ctx, c.user.ID, secret); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.users.EnableTOTP(ctx, uid, 0); err != nil {
+	token := ""
+	u, _ := url.Parse(e.srv.URL)
+	for _, ck := range c.c.Jar.Cookies(u) {
+		if ck.Name == "fnx_session" {
+			token = ck.Value
+		}
+	}
+	if err := e.users.EnableTOTP(ctx, c.user.ID, 0, token); err != nil {
 		t.Fatal(err)
 	}
 	return secret
@@ -197,7 +207,7 @@ func TestUnlockTOTPGate(t *testing.T) {
 	if st, out := anna.v("PUT", "/settings", map[string]any{"requireTotp": true}); st != 409 || out["error"] != "totp_not_enabled" {
 		t.Fatalf("require without totp: %d %v", st, out)
 	}
-	secret := enableTOTP(t, e, anna.user.ID)
+	secret := enableTOTP(t, e, anna)
 	if st, out := anna.v("PUT", "/settings", map[string]any{"requireTotp": true, "autolockMinutes": 5}); st != 200 || out["requireTotp"] != true {
 		t.Fatalf("settings: %d %v", st, out)
 	}

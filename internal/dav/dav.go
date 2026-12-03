@@ -211,8 +211,8 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (*auth.Use
 		challenge(w)
 		return nil, false
 	}
-	key := "dav:" + modules.RequestInfoFrom(r.Context()).ClientIP
-	if !s.o.Limiter.Attempt(key) {
+	keys := auth.LoginKeys("dav:", modules.RequestInfoFrom(r.Context()).ClientIP, name)
+	if !s.o.Limiter.AttemptKeys(keys...) {
 		w.Header().Set("Retry-After", "900")
 		http.Error(w, "too many attempts", http.StatusTooManyRequests)
 		return nil, false
@@ -232,7 +232,7 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (*auth.Use
 		challenge(w)
 		return nil, false
 	}
-	s.o.Limiter.Reset(key)
+	s.o.Limiter.Release(keys...)
 	required := u.TOTPRequired()
 	if s.o.TOTPRequired != nil {
 		required = s.o.TOTPRequired(r.Context(), u)

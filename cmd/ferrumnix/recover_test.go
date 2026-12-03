@@ -20,7 +20,7 @@ func TestRecoverResetsPasswordAndTOTP(t *testing.T) {
 	users := auth.NewUsers(db)
 	u, _ := users.CreateFirstAdmin(ctx, "admin", "altes-kennwort-123")
 	users.SetPendingTOTP(ctx, u.ID, "GEZDGNBVGY3TQOJQ")
-	users.EnableTOTP(ctx, u.ID, 1)
+	users.EnableTOTP(ctx, u.ID, 1, "")
 	sessions := auth.NewSessions(db, auth.DefaultSessionTTL)
 	token, _ := sessions.Create(ctx, u.ID)
 	db.Close()

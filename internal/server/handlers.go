@@ -162,16 +162,18 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	ip := s.clientIP(r)
-	// Jeder Versuch wird gebucht, bevor das Kennwort geprüft wird, und erst nach einer
-	// vollständigen Anmeldung zurückgesetzt. Getrennt geprüft und gezählt kämen viele
-	// gleichzeitige Anfragen alle an der Sperre vorbei. Auch der Schritt "Kennwort richtig, Code
-	// fehlt" zählt; sonst ließe sich mit bekanntem Kennwort der Code beliebig oft raten.
-	if !s.o.Limiter.Attempt(ip) {
-		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
-		return
-	}
 	var req credentials
 	if !readJSON(w, r, &req) {
+		return
+	}
+	// Jeder Versuch wird gebucht, bevor das Kennwort geprüft wird: je Absender und je Zielkonto
+	// (höhere Grenze, gegen verteiltes Raten). Getrennt geprüft und gezählt kämen viele
+	// gleichzeitige Anfragen alle an der Sperre vorbei. Ein Erfolg nimmt nur den eigenen Versuch
+	// zurück; Fehlversuche gegen andere Konten bleiben bis zum Ende ihres Fensters stehen. Auch
+	// falsche Codes bei richtigem Kennwort zählen.
+	keys := auth.LoginKeys("", ip, req.Username)
+	if !s.o.Limiter.AttemptKeys(keys...) {
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
 		return
 	}
 
@@ -193,7 +195,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	usedRecovery := false
 	if u.TOTPEnabled {
 		if req.Code == "" {
-			// Das Kennwort stimmte, die Oberfläche fragt jetzt nach dem Code.
+			// Das Kennwort stimmte, die Oberfläche fragt jetzt nach dem Code. Kein Fehlversuch:
+			// geraten wird erst mit einem Code, und falsche Codes zählen.
+			s.o.Limiter.Release(keys...)
 			writeError(w, http.StatusUnauthorized, "totp_required")
 			return
 		}
@@ -209,9 +213,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		usedRecovery = used
 	}
 
-	s.o.Limiter.Reset(ip)
+	s.o.Limiter.Release(keys...)
 	ttl := s.sessionTTL(r.Context())
-	token, err := s.o.Sessions.CreateWithTTL(r.Context(), u.ID, ttl)
+	token, err := s.o.Sessions.CreateWithTTL(r.Context(), u.ID, ttl, u.TOTPEnabled)
 	if err != nil {
 		s.internal(w, "create session", err)
 		return
@@ -291,7 +295,13 @@ func (s *Server) handleTOTPEnable(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_code")
 		return
 	}
-	if err := s.o.Users.EnableTOTP(r.Context(), u.ID, counter); err != nil {
+	// Die Sitzung, in der eingerichtet wurde, gilt danach als bestätigt; alle anderen Sitzungen
+	// des Kontos entstanden ohne zweiten Faktor und enden.
+	token := ""
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		token = c.Value
+	}
+	if err := s.o.Users.EnableTOTP(r.Context(), u.ID, counter, token); err != nil {
 		s.internal(w, "enable totp", err)
 		return
 	}

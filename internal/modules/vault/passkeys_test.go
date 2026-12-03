@@ -242,7 +242,7 @@ func TestPasskeyRegisterAndUnlock(t *testing.T) {
 	}
 
 	// Die Hürde mit dem Code gilt für Passkeys nicht.
-	enableTOTP(t, e, anna.user.ID)
+	enableTOTP(t, e, anna)
 	if st, _ := anna.v("PUT", "/settings", map[string]any{"requireTotp": true}); st != 200 {
 		t.Fatal("require totp")
 	}

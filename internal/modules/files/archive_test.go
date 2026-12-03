@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"context"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/url"
 	"os"
@@ -303,5 +304,59 @@ func TestArchiveHelpers(t *testing.T) {
 		if _, got := cleanEntryName(in); got != reason {
 			t.Errorf("clean %q reason %q, want %q", in, got, reason)
 		}
+	}
+}
+
+// TestArchiveTarGzStreamLimit: bei TAR mit gzip zählt der ganze entpackte Strom, auch
+// Einträge, die übersprungen oder nicht gewählt werden; sonst ließe sich mit einem kleinen
+// Archiv beliebig viel Rechenzeit verbrauchen.
+func TestArchiveTarGzStreamLimit(t *testing.T) {
+	e := newEnv(t)
+	a := e.personal(e.anna)
+	big := strings.Repeat("\x00", 40<<20)
+	e.upload(e.anna, a.ID, "", "unsicher.tar.gz", makeTarGz(t,
+		zipItem{name: "../weg.bin", data: big},
+		zipItem{name: "ok.txt", data: "ok"},
+	))
+	if r, _ := e.extract(t, a.ID, "unsicher.tar.gz"); r.code != 422 || r.errCode() != "archive_suspicious" {
+		t.Fatalf("skipped entry: %d %s", r.code, r.body)
+	}
+	e.upload(e.anna, a.ID, "", "auswahl.tar.gz", makeTarGz(t,
+		zipItem{name: "gross.bin", data: big},
+		zipItem{name: "ok.txt", data: "ok"},
+	))
+	if r, _ := e.extract(t, a.ID, "auswahl.tar.gz", "ok.txt"); r.code != 422 || r.errCode() != "archive_suspicious" {
+		t.Fatalf("unselected entry: %d %s", r.code, r.body)
+	}
+	if !e.tmpEmpty(t, a) {
+		t.Fatal("aborted extract left something behind")
+	}
+	q := url.Values{"area": {fmt.Sprint(a.ID)}, "path": {"unsicher.tar.gz"}}
+	if r := e.do(e.anna, "GET", "/archive/list?"+q.Encode(), nil); r.code != 422 || r.errCode() != "archive_suspicious" {
+		t.Fatalf("list: %d %s", r.code, r.body)
+	}
+	q.Set("entry", "ok.txt")
+	if r := e.do(e.anna, "GET", "/archive/file?"+q.Encode(), nil); r.code != 422 || r.errCode() != "archive_suspicious" {
+		t.Fatalf("file: %d %s", r.code, r.body)
+	}
+
+	// Ein beendeter Kontext (Abbruch der Anfrage, Frist) beendet das Lesen.
+	root := mustRoot(t, e, a)
+	f, err := root.Open("auswahl.tar.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err = walkArchive(ctx, f, "tgz", func(archEntry, func() (io.ReadCloser, error)) error { return nil })
+	f.Close()
+	if err != context.Canceled {
+		t.Fatalf("cancelled: %v", err)
+	}
+	// Innerhalb der Grenzen bleibt TAR mit gzip lesbar.
+	e.upload(e.anna, a.ID, "", "klein.tar.gz", makeTarGz(t, zipItem{name: "../weg.txt", data: "x"}, zipItem{name: "ok.txt", data: "ok"}))
+	q.Set("path", "klein.tar.gz")
+	if r := e.do(e.anna, "GET", "/archive/file?"+q.Encode(), nil); r.code != 200 || string(r.body) != "ok" {
+		t.Fatalf("small file: %d %s", r.code, r.body)
 	}
 }

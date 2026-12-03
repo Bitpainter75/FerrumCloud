@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Security: a session now remembers whether its sign-in was confirmed with the second factor. Setting up the authenticator app keeps only the session it was set up in and ends all other sessions of the account; resetting the second factor ends all sessions of the account. Sessions that were not confirmed with the second factor no longer count for accounts that have one. After the update, accounts with a second factor sign in once more.
+- Security: failed sign-in attempts are now also counted per account across all senders, and a successful sign-in only clears its own attempt instead of all failures of the sender. This applies to signing in, codes and recovery codes, changing the password, new recovery codes, unlocking the password vault (code and passkey), CardDAV/CalDAV and the bookmark sync. Locks still end on their own after 15 minutes.
+- Security: listing, viewing and extracting TAR.GZ archives now limits the whole unpacked data, including entries that are skipped or not selected, and stops when the request is cancelled or takes too long.
+
 ## 0.8.2
 
 - Fix (mail): the message list no longer hangs for half a minute while mails are loaded in the background. Loading ahead (next and previous mail, new unread mails, in the browser and on the server) now only uses a free connection to the mail server and always leaves one for the list and for opening a mail; mails over 5 MB are no longer loaded ahead. Several requests for the same folder at once (list, overview tile, a report of new mail) share one check with the mail server instead of queueing one after the other. If that check takes longer than two seconds, the list shows the stored state right away and updates itself as soon as the check is done.

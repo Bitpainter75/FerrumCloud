@@ -115,7 +115,7 @@ func TestResetTOTP(t *testing.T) {
 	ctx := context.Background()
 	u, _ := users.CreateFirstAdmin(ctx, "admin", "kennwort-1234")
 	users.SetPendingTOTP(ctx, u.ID, "GEZDGNBVGY3TQOJQ")
-	users.EnableTOTP(ctx, u.ID, 5)
+	users.EnableTOTP(ctx, u.ID, 5, "")
 
 	if err := users.ResetTOTP(ctx, u.ID); err != nil {
 		t.Fatal(err)

@@ -1624,4 +1624,11 @@ CREATE INDEX vault_attachments_owner ON vault_attachments(owner_id);
 	`
 ALTER TABLE users ADD COLUMN disabled_sections TEXT NOT NULL DEFAULT '[]';
 `,
+	// 44: Sitzungen merken, ob die Anmeldung mit dem zweiten Faktor bestätigt wurde. Für Konten
+	// mit zweitem Faktor gilt nur eine bestätigte Sitzung (auth.Sessions.Lookup). Vorhandene
+	// Sitzungen bleiben unbestätigt und werden nicht aufgewertet: wer einen zweiten Faktor hat,
+	// meldet sich nach dem Update einmal neu an.
+	`
+ALTER TABLE sessions ADD COLUMN second_factor INTEGER NOT NULL DEFAULT 0;
+`,
 }

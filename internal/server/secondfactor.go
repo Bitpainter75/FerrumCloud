@@ -51,7 +51,8 @@ func qrDataURI(text string) (string, error) {
 func (s *Server) handleRecoveryCodes(w http.ResponseWriter, r *http.Request) {
 	u, _ := auth.UserFrom(r.Context())
 	ip := s.clientIP(r)
-	if !s.o.Limiter.Attempt(ip) {
+	keys := auth.LoginKeys("", ip, u.Username)
+	if !s.o.Limiter.AttemptKeys(keys...) {
 		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
 		return
 	}
@@ -81,7 +82,7 @@ func (s *Server) handleRecoveryCodes(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "invalid_confirmation")
 		return
 	}
-	s.o.Limiter.Reset(ip)
+	s.o.Limiter.Release(keys...)
 	codes, err := s.o.Users.NewRecoveryCodes(r.Context(), u.ID)
 	if err != nil {
 		s.internal(w, "new recovery codes", err)

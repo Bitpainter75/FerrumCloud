@@ -29,6 +29,9 @@ type testEnv struct {
 	users  *auth.Users
 	now    time.Time
 	diag   *diag.Diag
+	s      *Server
+	// from setzt X-Forwarded-For (nur mit TrustProxy wirksam).
+	from string
 }
 
 type echoModule struct {
@@ -101,6 +104,7 @@ func newEnv(t *testing.T) *testEnv {
 		Now:  func() time.Time { return env.now },
 		Diag: env.diag,
 	})
+	env.s = s
 	env.srv = httptest.NewServer(s.Handler())
 	t.Cleanup(env.srv.Close)
 	jar, _ := cookiejar.New(nil)
@@ -124,6 +128,9 @@ func (e *testEnv) raw(method, path string, body any, withCSRF bool) (int, map[st
 	req, _ := http.NewRequest(method, e.srv.URL+path, rd)
 	if withCSRF {
 		req.Header.Set(csrfHeader, "1")
+	}
+	if e.from != "" {
+		req.Header.Set("X-Forwarded-For", e.from)
 	}
 	resp, err := e.client.Do(req)
 	if err != nil {

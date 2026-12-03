@@ -2,10 +2,8 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -353,8 +351,16 @@ func (s *Users) SetPendingTOTP(ctx context.Context, id int64, secret string) err
 
 // EnableTOTP macht das vorgemerkte Geheimnis gültig. counter ist der Zähler des Codes, mit dem
 // die Einrichtung bestätigt wurde; derselbe Code gilt danach nicht noch einmal zur Anmeldung.
-func (s *Users) EnableTOTP(ctx context.Context, id int64, counter int64) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE users SET totp_secret = totp_pending, totp_pending = '',
+// keepToken ist die Sitzung, in der eingerichtet wurde: sie gilt danach als mit dem zweiten
+// Faktor bestätigt. Alle anderen Sitzungen des Kontos enden, denn sie entstanden ohne ihn.
+// Alles in einer Transaktion.
+func (s *Users) EnableTOTP(ctx context.Context, id int64, counter int64, keepToken string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE users SET totp_secret = totp_pending, totp_pending = '',
 		totp_enabled = 1, totp_last_counter = ? WHERE id = ? AND totp_pending <> ''`, counter, id)
 	if err != nil {
 		return err
@@ -362,7 +368,17 @@ func (s *Users) EnableTOTP(ctx context.Context, id int64, counter int64) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	return nil
+	keep := ""
+	if keepToken != "" {
+		keep = hashToken(keepToken)
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE sessions SET second_factor = 1 WHERE user_id = ? AND token_hash = ?", id, keep); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", id, keep); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // UseTOTPCounter verbraucht einen Zähler. Es gelingt nur, wenn er größer ist als der zuletzt
@@ -401,29 +417,23 @@ func hashToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Create legt eine Sitzung an und gibt den Schlüssel für das Cookie zurück.
+// Create legt eine Sitzung ohne Bestätigung durch den zweiten Faktor an und gibt den Schlüssel
+// für das Cookie zurück.
 func (s *Sessions) Create(ctx context.Context, userID int64) (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	token := base64.RawURLEncoding.EncodeToString(b)
-	now := s.now()
-	_, err := s.db.ExecContext(ctx, "INSERT INTO sessions(token_hash, user_id, created_at, expires_at) VALUES(?, ?, ?, ?)",
-		hashToken(token), userID, now.Unix(), now.Add(s.ttl).Unix())
-	if err != nil {
-		return "", err
-	}
-	return token, nil
+	return s.CreateWithTTL(ctx, userID, s.ttl, false)
 }
 
-// Lookup gibt das Konto zu einem gültigen, nicht abgelaufenen Sitzungsschlüssel zurück.
+// Lookup gibt das Konto zu einem gültigen, nicht abgelaufenen Sitzungsschlüssel zurück. Hat das
+// Konto einen zweiten Faktor, gilt nur eine Sitzung, die mit ihm bestätigt wurde; eine Sitzung,
+// die nur mit Kennwort entstand, wird nicht dadurch voll gültig, dass der zweite Faktor später
+// (etwa in einer anderen Sitzung) eingerichtet wird.
 func (s *Sessions) Lookup(ctx context.Context, token string) (User, error) {
 	if token == "" {
 		return User{}, ErrNotFound
 	}
 	return scanUser(s.db.QueryRowContext(ctx, "SELECT "+prefixed("u.", userColumns)+
-		" FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+		" FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"+
+		" AND (u.totp_enabled = 0 OR s.second_factor = 1)",
 		hashToken(token), s.now().Unix()))
 }
 

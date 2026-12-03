@@ -35,11 +35,11 @@ func (m *Module) loadKeys(r *http.Request, uid int64) (keyRow, bool, error) {
 }
 
 // checkPassword prüft das Anmeldekennwort des Kontos. Der Versuch wird wie bei der Anmeldung vor
-// der Prüfung gebucht (gemeinsame Sperre je Absender) und nur nach Erfolg zurückgesetzt. Schreibt
+// der Prüfung gebucht (gemeinsame Sperre je Absender und Konto); ein Erfolg nimmt nur ihn zurück. Schreibt
 // die Antwort bei einem Fehler selbst.
 func (m *Module) checkPassword(w http.ResponseWriter, r *http.Request, u auth.User, password string) bool {
-	ip := clientIP(r)
-	if m.limiter != nil && !m.limiter.Attempt(ip) {
+	keys := auth.LoginKeys("", clientIP(r), u.Username)
+	if m.limiter != nil && !m.limiter.AttemptKeys(keys...) {
 		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
 		return false
 	}
@@ -48,7 +48,7 @@ func (m *Module) checkPassword(w http.ResponseWriter, r *http.Request, u auth.Us
 		return false
 	}
 	if m.limiter != nil {
-		m.limiter.Reset(ip)
+		m.limiter.Release(keys...)
 	}
 	return true
 }
@@ -61,8 +61,8 @@ func (m *Module) checkCode(w http.ResponseWriter, r *http.Request, u auth.User, 
 		writeError(w, http.StatusUnauthorized, "totp_required")
 		return false
 	}
-	ip := clientIP(r)
-	if m.limiter != nil && !m.limiter.Attempt(ip) {
+	keys := auth.LoginKeys("", clientIP(r), u.Username)
+	if m.limiter != nil && !m.limiter.AttemptKeys(keys...) {
 		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
 		return false
 	}
@@ -93,7 +93,7 @@ func (m *Module) checkCode(w http.ResponseWriter, r *http.Request, u auth.User, 
 		return false
 	}
 	if m.limiter != nil {
-		m.limiter.Reset(ip)
+		m.limiter.Release(keys...)
 	}
 	return true
 }

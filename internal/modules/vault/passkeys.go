@@ -19,6 +19,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 const (
@@ -290,8 +292,8 @@ func (m *Module) handlePasskeyUnlock(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req, maxBody) {
 		return
 	}
-	ip := clientIP(r)
-	if m.limiter != nil && !m.limiter.Attempt(ip) {
+	keys := auth.LoginKeys("", clientIP(r), u.Username)
+	if m.limiter != nil && !m.limiter.AttemptKeys(keys...) {
 		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
 		return
 	}
@@ -343,7 +345,7 @@ func (m *Module) handlePasskeyUnlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if m.limiter != nil {
-		m.limiter.Reset(ip)
+		m.limiter.Release(keys...)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"material": unlockResponse{KDF: rawJSON(k.KDF), PasswordWrap: k.PasswordWrap, PasswordStale: k.Stale,

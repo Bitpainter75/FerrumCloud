@@ -208,13 +208,13 @@ func TestTOTPEnableAndReplay(t *testing.T) {
 	ctx := context.Background()
 	u, _ := users.CreateFirstAdmin(ctx, "admin", "kennwort-1234")
 
-	if err := users.EnableTOTP(ctx, u.ID, 1); !errors.Is(err, ErrNotFound) {
+	if err := users.EnableTOTP(ctx, u.ID, 1, ""); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("enable without pending secret: got %v", err)
 	}
 	if err := users.SetPendingTOTP(ctx, u.ID, "GEZDGNBVGY3TQOJQ"); err != nil {
 		t.Fatal(err)
 	}
-	if err := users.EnableTOTP(ctx, u.ID, 100); err != nil {
+	if err := users.EnableTOTP(ctx, u.ID, 100, ""); err != nil {
 		t.Fatal(err)
 	}
 	u, _ = users.ByID(ctx, u.ID)

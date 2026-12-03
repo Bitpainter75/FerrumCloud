@@ -24,7 +24,8 @@ type VaultHook interface {
 func (s *Server) handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 	u, _ := auth.UserFrom(r.Context())
 	ip := s.clientIP(r)
-	if !s.o.Limiter.Attempt(ip) {
+	keys := auth.LoginKeys("", ip, u.Username)
+	if !s.o.Limiter.AttemptKeys(keys...) {
 		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
 		return
 	}
@@ -57,7 +58,7 @@ func (s *Server) handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.o.Limiter.Reset(ip)
+	s.o.Limiter.Release(keys...)
 	if !s.passwordLongEnough(r.Context(), req.NewPassword) || auth.ValidatePassword(req.NewPassword) != nil {
 		writeError(w, http.StatusBadRequest, "weak_password")
 		return

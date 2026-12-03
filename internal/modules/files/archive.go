@@ -21,17 +21,20 @@ import (
 //
 // Schutz beim Entpacken: Einträge mit "..", absoluten Pfaden, Laufwerksbuchstaben oder im
 // internen Ordner werden übersprungen, Symlinks, Hardlinks und Gerätedateien nie angelegt.
-// Grenzen gegen Archivbomben: Summe, Anzahl und Verhältnis entpackt zu gepackt. Entpackt wird
+// Grenzen gegen Archivbomben: Summe, Anzahl und Verhältnis entpackt zu gepackt. Bei TAR mit gzip
+// gilt das Verhältnis zusätzlich für den ganzen entpackten Strom, auch für Einträge, die
+// übersprungen oder nicht gewählt werden (gzip muss sie trotzdem entpacken). Entpackt wird
 // erst in den internen Ordner und dann umbenannt, ein Abbruch hinterlässt keinen halben Ordner.
 
 const (
-	maxArchiveList    = 10000
-	maxArchiveEntries = 50000
-	maxArchiveEntry   = 200 << 20 // eine einzelne Datei zum Ansehen
-	maxArchiveRatio   = 200       // entpackt zu gepackt je Eintrag (ab 1 MiB entpackt)
-	defaultArchiveSum = 20 << 30  // Summe, wenn das Hochladen unbegrenzt ist
-	maxSkippedReport  = 200
-	extractTimeout    = 30 * time.Minute
+	maxArchiveList     = 10000
+	maxArchiveEntries  = 50000
+	maxArchiveEntry    = 200 << 20 // eine einzelne Datei zum Ansehen
+	maxArchiveRatio    = 200       // entpackt zu gepackt je Eintrag (ab 1 MiB entpackt)
+	defaultArchiveSum  = 20 << 30  // Summe, wenn das Hochladen unbegrenzt ist
+	maxSkippedReport   = 200
+	extractTimeout     = 30 * time.Minute
+	archiveReadTimeout = 5 * time.Minute // Auflisten und eine Datei ansehen
 )
 
 var (
@@ -112,9 +115,44 @@ func cleanEntryName(name string) (string, string) {
 	return strings.Join(parts, "/"), ""
 }
 
+// streamGuard zählt die Bytes eines entpackten Stroms und bricht ab, wenn es mehr werden als
+// max oder der Kontext endet. Der Fehler bleibt in err, weil tar ihn nicht immer unverändert
+// weiterreicht.
+type streamGuard struct {
+	ctx context.Context
+	r   io.Reader
+	n   int64
+	max int64
+	err error
+}
+
+func (g *streamGuard) Read(p []byte) (int, error) {
+	if g.err != nil {
+		return 0, g.err
+	}
+	if err := g.ctx.Err(); err != nil {
+		g.err = err
+		return 0, err
+	}
+	n, err := g.r.Read(p)
+	g.n += int64(n)
+	if g.n > g.max {
+		g.err = errArchiveBomb
+		return n, g.err
+	}
+	return n, err
+}
+
+// archiveStreamMax ist die größte zulässige entpackte Länge eines Stroms zu einer Archivdatei
+// der Größe size: dasselbe Verhältnis wie je Eintrag bei ZIP.
+func archiveStreamMax(size int64) int64 {
+	return max(size, 1)*maxArchiveRatio + 1<<20
+}
+
 // walkArchive ruft fn für jeden Eintrag auf. open liefert den Inhalt einer Datei; er ist nur
-// innerhalb von fn gültig (bei TAR wird sequenziell gelesen).
-func walkArchive(f *os.File, kind string, fn func(e archEntry, open func() (io.ReadCloser, error)) error) error {
+// innerhalb von fn gültig (bei TAR wird sequenziell gelesen). Endet ctx, bricht das Lesen ab;
+// bei TAR mit gzip begrenzt archiveStreamMax den ganzen entpackten Strom.
+func walkArchive(ctx context.Context, f *os.File, kind string, fn func(e archEntry, open func() (io.ReadCloser, error)) error) error {
 	switch kind {
 	case "zip":
 		st, err := f.Stat()
@@ -126,6 +164,9 @@ func walkArchive(f *os.File, kind string, fn func(e archEntry, open func() (io.R
 			return errArchiveBroken
 		}
 		for _, zf := range zr.File {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			e := archEntry{Size: int64(zf.UncompressedSize64), compressed: int64(zf.CompressedSize64), Modified: zf.Modified.Unix()}
 			mode := zf.Mode()
 			e.IsDir = mode.IsDir() || strings.HasSuffix(zf.Name, "/")
@@ -145,22 +186,39 @@ func walkArchive(f *os.File, kind string, fn func(e archEntry, open func() (io.R
 		return nil
 	case "tar", "tgz":
 		var r io.Reader = f
+		var guard *streamGuard
 		if kind == "tgz" {
+			st, err := f.Stat()
+			if err != nil {
+				return err
+			}
 			gz, err := gzip.NewReader(f)
 			if err != nil {
 				return errArchiveBroken
 			}
 			defer gz.Close()
-			r = gz
+			guard = &streamGuard{ctx: ctx, r: gz, max: archiveStreamMax(st.Size())}
+			r = guard
+		}
+		// Fehler der Grenze oder des Kontexts gehen vor; sonst sähe ein Abbruch mitten im
+		// Strom wie ein kaputtes Archiv aus.
+		cause := func(err error) error {
+			if guard != nil && guard.err != nil {
+				return guard.err
+			}
+			return err
 		}
 		tr := tar.NewReader(r)
 		for {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			h, err := tr.Next()
 			if errors.Is(err, io.EOF) {
-				return nil
+				return cause(nil)
 			}
 			if err != nil {
-				return errArchiveBroken
+				return cause(errArchiveBroken)
 			}
 			e := archEntry{Size: h.Size, compressed: h.Size, Modified: h.ModTime.Unix()}
 			switch h.Typeflag {
@@ -178,7 +236,7 @@ func walkArchive(f *os.File, kind string, fn func(e archEntry, open func() (io.R
 				e.reason = "link"
 			}
 			if err := fn(e, func() (io.ReadCloser, error) { return io.NopCloser(tr), nil }); err != nil {
-				return err
+				return cause(err)
 			}
 		}
 	}
@@ -226,10 +284,12 @@ func (m *Module) handleArchiveList(w http.ResponseWriter, r *http.Request) {
 	}
 	defer root.Close()
 	defer f.Close()
+	ctx, cancel := context.WithTimeout(r.Context(), archiveReadTimeout)
+	defer cancel()
 	entries := []archEntry{}
 	total, skipped := 0, 0
 	truncated := false
-	err = walkArchive(f, kind, func(e archEntry, _ func() (io.ReadCloser, error)) error {
+	err = walkArchive(ctx, f, kind, func(e archEntry, _ func() (io.ReadCloser, error)) error {
 		if e.reason != "" {
 			skipped++
 			return nil
@@ -270,10 +330,12 @@ func (m *Module) handleArchiveFile(w http.ResponseWriter, r *http.Request) {
 	defer root.Close()
 	defer f.Close()
 
+	ctx, cancel := context.WithTimeout(r.Context(), archiveReadTimeout)
+	defer cancel()
 	var tmp string
 	var modified int64
 	found := errors.New("found")
-	err = walkArchive(f, kind, func(e archEntry, open func() (io.ReadCloser, error)) error {
+	err = walkArchive(ctx, f, kind, func(e archEntry, open func() (io.ReadCloser, error)) error {
 		if e.reason != "" || e.IsDir || e.Path != want {
 			return nil
 		}
@@ -480,10 +542,7 @@ func extractInto(ctx context.Context, root *os.Root, f *os.File, kind, stage str
 	if st, err := f.Stat(); err == nil {
 		archiveSize = st.Size()
 	}
-	err := walkArchive(f, kind, func(e archEntry, open func() (io.ReadCloser, error)) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	err := walkArchive(ctx, f, kind, func(e archEntry, open func() (io.ReadCloser, error)) error {
 		count++
 		if count > lim.entries {
 			return errArchiveBomb
