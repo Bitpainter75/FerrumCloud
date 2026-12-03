@@ -34,7 +34,7 @@
   import SelectionBar from '../SelectionBar.svelte'
   import { setHeaderActions } from '../../lib/headerbar.svelte.js'
   import { coarsePointer } from '../files/press.js'
-  import { navKeys, navStep, rangeKeys, revealItem } from '../../lib/gridnav.js'
+  import { jumpKeys, navIndex, navKeys, rangeKeys, revealItem } from '../../lib/gridnav.js'
 
   // view: Nummer einer gespeicherten Ansicht; onview(id) öffnet eine (null: alle Dokumente).
   // presetTag, presetCorrespondent und presetType kommen aus der linken Leiste (Adresse mit tag=,
@@ -443,7 +443,7 @@
   }
 
   // Pfeiltasten in Tabelle und Kacheln wie in der Ablage (lib/gridnav.js): der Eintrag wird
-  // gewählt und bekommt den Fokus, Umschalt wählt einen Bereich, Strg bewegt nur den Fokus, Enter
+  // gewählt und bekommt den Fokus, Bild auf und ab gehen um eine Seite, Umschalt wählt einen Bereich, Strg bewegt nur den Fokus, Enter
   // öffnet bei genau einem gewählten Dokument. Nicht in Feldern, Dialogen und Menüs.
   let navId = null
   function docKey(e) {
@@ -457,13 +457,14 @@
       return
     }
     if (!navKeys.includes(e.key) || e.altKey) return
+    if ((e.key === 'PageUp' || e.key === 'PageDown') && (e.ctrlKey || e.metaKey)) return
     const els = [...document.querySelectorAll('[data-doc-key]')]
     if (!els.length) return
     const ids = els.map((x) => Number(x.dataset.docKey))
     const focused = Number(document.activeElement?.dataset?.docKey)
     const cur = ids.includes(focused) ? focused : ids.includes(navId) ? navId : ids.includes(anchor) && selected.has(anchor) ? anchor : null
-    if ((e.key === 'Home' || e.key === 'End') && cur === null) return
-    const j = navStep(els.map((x) => x.getBoundingClientRect()), ids.indexOf(cur), e.key)
+    if (jumpKeys.includes(e.key) && cur === null) return
+    const j = navIndex(els, ids.indexOf(cur), e.key)
     if (j < 0) return
     e.preventDefault()
     const id = ids[j]

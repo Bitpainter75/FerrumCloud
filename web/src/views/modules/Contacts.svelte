@@ -2,7 +2,7 @@
   // Kontakte: links in der Leiste Adressbücher und Gruppen, in der Mitte die Liste mit Suche und
   // Buchstabenleiste, rechts der gewählte Kontakt (Anzeige oder Bearbeiten). Auf dem Handy eine
   // Spalte: die Liste, nach einem Tipp der Kontakt mit Weg zurück.
-  import { navStep, revealItem } from '../../lib/gridnav.js'
+  import { jumpKeys, navIndex, revealItem } from '../../lib/gridnav.js'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import { onMount } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
@@ -130,10 +130,10 @@
     }
   }
 
-  // Pfeil hoch und runter, Pos1 und Ende gehen in der Liste von Kontakt zu Kontakt und zeigen ihn
+  // Pfeil hoch und runter, Bild auf und ab (um die sichtbaren Zeilen), Pos1 und Ende gehen in der Liste von Kontakt zu Kontakt und zeigen ihn
   // an (nicht beim Bearbeiten, in Feldern, Dialogen und Menüs).
   function listKey(e) {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!['ArrowDown', 'ArrowUp', ...jumpKeys].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return
     if (mode === 'edit' || mode === 'new') return
     const el = e.target
     const tag = el?.tagName
@@ -145,8 +145,8 @@
     // Der fokussierte Eintrag zählt vor dem angezeigten: bei schnellem Drücken lädt der vorige noch.
     const fi = ids.indexOf(Number(document.activeElement?.dataset?.contactKey))
     const i = fi >= 0 ? fi : ids.indexOf(selected?.id ?? -1)
-    if ((e.key === 'Home' || e.key === 'End') && i < 0 && !el?.dataset?.contactKey) return
-    const j = navStep(els.map((x) => x.getBoundingClientRect()), i, e.key)
+    if (jumpKeys.includes(e.key) && i < 0 && !el?.dataset?.contactKey) return
+    const j = navIndex(els, i, e.key)
     if (j < 0 || j === i) return
     e.preventDefault()
     els[j].focus({ preventScroll: true })

@@ -4,7 +4,7 @@
   // Markierungen wie FilePane. Ohne Suche, Vorschaubilder, Betrachter, Rechte und Freigaben. Den
   // Ort hält die Seite (Files.svelte, gemerkt in fnx-dual); Aktionen der Funktionstasten ruft sie
   // über dieselben exportierten Funktionen wie bei FilePane auf.
-  import { navStep } from '../../lib/gridnav.js'
+  import { navIndex } from '../../lib/gridnav.js'
   import { tick } from 'svelte'
   import Icon from '../Icon.svelte'
   import FileBadge from './FileBadge.svelte'
@@ -231,7 +231,7 @@
     const els = [...(listEl?.querySelectorAll('[data-key], [data-nav-key]') ?? [])]
     const keys = els.map((el) => el.dataset.key ?? el.dataset.navKey)
     if (!keys.length) return
-    const j = navStep(els.map((el) => el.getBoundingClientRect()), keys.indexOf(cursor), key)
+    const j = navIndex(els, keys.indexOf(cursor), key)
     if (j < 0) return
     const order = items.map((i) => i.key)
     const delta = order.indexOf(keys[j]) - (cursor === null ? -1 : order.indexOf(cursor))

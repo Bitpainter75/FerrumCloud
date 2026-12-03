@@ -4,7 +4,7 @@
   // (Files.svelte), damit er gemerkt werden kann; diese Hälfte lädt ihn und meldet Wünsche
   // (anderer Ort, Datei öffnen, Kontextmenü, Ablegen) über Rückrufe zurück. Aktionen der
   // Funktionstasten ruft die Seite über die exportierten Funktionen auf.
-  import { navStep } from '../../lib/gridnav.js'
+  import { navIndex } from '../../lib/gridnav.js'
   import { tick } from 'svelte'
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
@@ -316,7 +316,7 @@
     const els = [...(listEl?.querySelectorAll('[data-key], [data-nav-key]') ?? [])]
     const keys = els.map((el) => el.dataset.key ?? el.dataset.navKey)
     if (!keys.length) return
-    const j = navStep(els.map((el) => el.getBoundingClientRect()), keys.indexOf(cursor), key)
+    const j = navIndex(els, keys.indexOf(cursor), key)
     if (j < 0) return
     const order = items.map((i) => i.key)
     const delta = order.indexOf(keys[j]) - (cursor === null ? -1 : order.indexOf(cursor))

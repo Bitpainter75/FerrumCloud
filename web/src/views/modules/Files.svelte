@@ -13,7 +13,7 @@
   import { setPageStatus } from '../../lib/statusbar.svelte.js'
   import { loadTabs, saveTabs, initialTabs, addTab, closeTab, activateTab, updateActive, pruneTabs, activeTab } from '../../lib/foldertabs.js'
   import AppFrame from '../AppFrame.svelte'
-  import { navKeys, navStep, rangeKeys, revealItem } from '../../lib/gridnav.js'
+  import { jumpKeys, navIndex, navKeys, rangeKeys, revealItem } from '../../lib/gridnav.js'
   import Icon from '../Icon.svelte'
   import Menu from '../Menu.svelte'
   import Dialog from '../files/Dialog.svelte'
@@ -678,11 +678,12 @@
       case 'right':
         pane?.moveKey('ArrowRight', shift)
         break
+      // Bild auf und ab um so viele Zeilen bzw. Reihen, wie in der Hälfte zu sehen sind.
       case 'pagedown':
-        pane?.move(15, shift)
+        pane?.moveKey('PageDown', shift)
         break
       case 'pageup':
-        pane?.move(-15, shift)
+        pane?.moveKey('PageUp', shift)
         break
       case 'first':
         pane?.move(-Infinity, shift)
@@ -1582,18 +1583,20 @@
   // Pfeiltasten in Liste und Raster: der Zeiger (zuletzt gewählter Eintrag) wandert, der Eintrag
   // wird gewählt und bekommt den Fokus. Im Raster gehen Hoch und Runter zur Kachel darüber bzw.
   // darunter (nach Lage auf dem Bildschirm), Links und Rechts zur vorigen bzw. nächsten. Umschalt
-  // wählt den Bereich vom Ausgangspunkt bis hier, Strg bewegt nur den Fokus. Pos1 und Ende nur,
-  // wenn schon etwas gewählt ist (sonst rollen sie die Seite wie gewohnt).
+  // wählt den Bereich vom Ausgangspunkt bis hier, Strg bewegt nur den Fokus. Bild auf und ab gehen
+  // um so viele Zeilen bzw. Reihen, wie zu sehen sind. Pos1, Ende und Bild nur, wenn schon etwas
+  // gewählt ist (sonst rollen sie die Seite wie gewohnt).
   let navKey = null
   function arrowNav(e) {
     if (!navKeys.includes(e.key) || e.altKey) return false
+    if ((e.key === 'PageUp' || e.key === 'PageDown') && (e.ctrlKey || e.metaKey)) return false
     if (loc.docs || pageOnly || typeof document === 'undefined') return false
     const els = [...document.querySelectorAll('[data-nav-key]')]
     if (!els.length) return false
     const keys = els.map((el) => el.dataset.navKey)
     const curKey = keys.includes(document.activeElement?.dataset?.navKey) ? document.activeElement.dataset.navKey : keys.includes(navKey) ? navKey : keys.includes(anchor) && selected.has(anchor) ? anchor : null
-    if ((e.key === 'Home' || e.key === 'End') && curKey === null) return false
-    const j = navStep(els.map((el) => el.getBoundingClientRect()), keys.indexOf(curKey), e.key)
+    if (jumpKeys.includes(e.key) && curKey === null) return false
+    const j = navIndex(els, keys.indexOf(curKey), e.key)
     const key = keys[j]
     navKey = key
     if (e.shiftKey) {

@@ -16,6 +16,8 @@ describe('navKeyOf', () => {
   it('takes up, down, home and end in lists', () => {
     expect(navKeyOf({ key: 'ArrowDown' }, false)).toBe('ArrowDown')
     expect(navKeyOf({ key: 'Home' }, false)).toBe('Home')
+    expect(navKeyOf({ key: 'PageDown' }, false)).toBe('PageDown')
+    expect(navKeyOf({ key: 'PageUp', ctrlKey: true }, false)).toBe(null)
     expect(navKeyOf({ key: 'ArrowLeft' }, false)).toBe(null)
     expect(navKeyOf({ key: 'ArrowRight' }, false)).toBe(null)
   })

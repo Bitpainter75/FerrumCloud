@@ -1,17 +1,18 @@
 // Pfeiltasten für Listen und Kachelraster als Svelte-Aktion: use:listnav={{ ... }} am Behälter,
 // die Einträge tragen data-nav. Gleiche Regel wie in Ablage und Sicht Dokumente (lib/gridnav.js):
 // Hoch und Runter gehen zur Zeile darüber bzw. darunter, Links und Rechts (nur im Raster) zum
-// vorigen bzw. nächsten Eintrag, Pos1 und Ende an den Anfang bzw. das Ende. Der Zieleintrag bekommt
+// vorigen bzw. nächsten Eintrag, Bild auf und Bild ab um eine Seite (so viele Zeilen bzw. Reihen,
+// wie zu sehen sind), Pos1 und Ende an den Anfang bzw. das Ende. Der Zieleintrag bekommt
 // den Fokus und wird sichtbar gerollt; danach wird er wie mit einem Klick gewählt (activate, Vorgabe)
 // oder nur fokussiert. Enter öffnet über open, sonst wie ein Klick, wenn der Eintrag kein Knopf ist.
-// Umschalt mit Pfeil wählt über range einen Bereich, wo die Liste Mehrfachauswahl kennt.
+// Umschalt mit Pfeil, Bild, Pos1 oder Ende wählt über range einen Bereich, wo die Liste Mehrfachauswahl kennt.
 //
 // Optionen: grid (Links und Rechts), activate (true: Klick, false: nur Fokus, Funktion (el, e)),
 // open (el, e) für Enter, range (anker, el, els) für Umschalt, current () => Element (der gewählte
 // Eintrag, wenn keiner den Fokus hat; sonst gilt ein Eintrag mit .on, .sel, .picked, .active,
 // aria-selected oder aria-current), disabled.
 
-import { navKeys, navStep, revealItem } from './gridnav.js'
+import { jumpKeys, navIndex, navKeys, revealItem } from './gridnav.js'
 
 const SELECTED = '.on, .sel, .picked, .active, .current, [aria-selected="true"], [aria-current="true"], [aria-current="page"]'
 
@@ -24,10 +25,11 @@ export function isEditable(el) {
 }
 
 // navKeyOf: die Taste, auf die die Liste reagiert, sonst null. Links und Rechts nur im Raster,
-// mit Alt nie, Home und End nur ohne Strg (Strg+Pos1 bleibt dem Browser).
+// mit Alt nie, Bild auf und ab nur ohne Strg (Strg+Bild wechselt den Reiter des Browsers).
 export function navKeyOf(e, grid) {
   if (!e || e.altKey) return null
   if (!navKeys.includes(e.key)) return null
+  if ((e.key === 'PageUp' || e.key === 'PageDown') && (e.ctrlKey || e.metaKey)) return null
   if (!grid && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return null
   return e.key
 }
@@ -114,11 +116,11 @@ function onKey(e) {
   if (fi < 0) {
     const cur = o.current?.() || els.find((el) => el.matches(SELECTED))
     ci = cur ? els.indexOf(cur.closest?.('[data-nav]') || cur) : -1
-    // Pos1 und Ende nur, wenn die Liste schon im Spiel ist.
-    if ((key === 'Home' || key === 'End') && ci < 0 && last !== node) return
+    // Pos1, Ende und Bild nur, wenn die Liste schon im Spiel ist.
+    if (jumpKeys.includes(key) && ci < 0 && last !== node) return
   }
   const i = startIndex(fi, ci)
-  const j = navStep(els.map((x) => x.getBoundingClientRect()), i, key)
+  const j = navIndex(els, i, key)
   if (j < 0) return
   e.preventDefault()
   if (j === i && fi >= 0) return

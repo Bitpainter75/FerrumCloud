@@ -7,6 +7,7 @@
   import { hasSection, mailLive } from '../../lib/navstate.svelte.js'
   import { nearEnd } from '../../lib/paging.js'
   import { affects, idleFor } from '../../lib/mailchanges.js'
+  import { jumpKeys, navIndex } from '../../lib/gridnav.js'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
@@ -915,10 +916,36 @@
     scrollToRow(next)
   }
 
+  // Bild auf und ab, Pos1 und Ende (lib/gridnav.js): um so viele Zeilen, wie in der Liste zu sehen
+  // sind, bzw. zur ersten oder letzten geladenen Mail. Ohne Umschalt öffnen wie die Pfeile, mit
+  // Umschalt die Auswahl erweitern. Ende lädt bei einer längeren Liste die nächste Seite nach (über
+  // step bzw. extend), die Zeile springt zur letzten geladenen.
+  function jump(key, shift) {
+    const els = [...document.querySelectorAll('.list .rows .row')]
+    if (!els.length || els.length !== items.length) return false
+    const start = shift && items.some((x) => x.uid === cursor) ? cursor : message?.uid
+    const i = items.findIndex((x) => x.uid === start)
+    const j = navIndex(els, i, key)
+    if (j < 0) return false
+    if (shift) {
+      // extend rechnet ohne Ausgangszeile vom Anfang (vorwärts) bzw. vom Ende (rückwärts).
+      const dir = i >= 0 ? j - i : j === 0 ? 1 : j - items.length
+      if (dir) extend(dir)
+      return true
+    }
+    if (j !== i) step(items[j])
+    return true
+  }
+
   function onkey(e) {
     if (e.target.closest('input, textarea, select, [contenteditable]') || viewer || onAccounts || composer || e.ctrlKey || e.metaKey || e.altKey) return
+    if (document.querySelector('[role="dialog"], [role="menu"]')) return
     const i = message ? items.findIndex((x) => x.uid === message.uid) : -1
-    if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'J' || e.key === 'ArrowUp' || e.key === 'K') && items.length) {
+    if (jumpKeys.includes(e.key)) {
+      // Im Lesebereich rollen die Tasten die Mail wie gewohnt.
+      if (e.target.closest('.reader')) return
+      if (items.length && jump(e.key, e.shiftKey)) e.preventDefault()
+    } else if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'J' || e.key === 'ArrowUp' || e.key === 'K') && items.length) {
       e.preventDefault()
       extend(e.key === 'ArrowDown' || e.key === 'J' ? 1 : -1)
     } else if ((e.key === 'j' || e.key === 'ArrowDown') && items.length) {
