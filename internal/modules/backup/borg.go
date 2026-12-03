@@ -81,6 +81,11 @@ func (m *Module) borg(ctx context.Context, acc access, opt borgOpts, args ...str
 		ctx, cancel = context.WithTimeout(ctx, opt.timeout)
 		defer cancel()
 	}
+	// Ändert der Aufruf die Archive, gilt die gespeicherte Liste danach nicht mehr, gleich wie
+	// er ausgeht (auch bei Fehler oder Abbruch kann Borg schon etwas geändert haben).
+	if len(args) > 0 && mutatingBorgCmds[args[0]] && acc.url != "" {
+		defer m.invalidateArchives(acc.url)
+	}
 	env, cleanup, err := m.borgEnv(acc)
 	if err != nil {
 		return res, err

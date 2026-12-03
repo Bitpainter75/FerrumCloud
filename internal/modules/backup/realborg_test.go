@@ -51,7 +51,7 @@ func TestRealBorg(t *testing.T) {
 	}
 
 	var archives []Archive
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).json(t, &archives)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).field(t, "archives", &archives)
 	if len(archives) != 1 || !strings.HasPrefix(archives[0].Name, "echt-") || archives[0].Start == 0 || archives[0].Stats.Files != 2 {
 		t.Fatalf("archives %+v", archives)
 	}
@@ -60,11 +60,11 @@ func TestRealBorg(t *testing.T) {
 	// Wurzel des Archivs: die Ordner oberhalb der Quelle entstehen aus den tieferen Pfaden.
 	docs := strings.TrimPrefix(filepath.Join(src, "docs"), "/")
 	var entries []Entry
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/"+name+"/list?path=", nil, 200).json(t, &entries)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/"+name+"/list?path=", nil, 200).field(t, "entries", &entries)
 	if len(entries) != 1 || entries[0].Type != "d" || !strings.HasPrefix(docs, entries[0].Path) {
 		t.Fatalf("root %+v", entries)
 	}
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/"+name+"/list?path="+docs, nil, 200).json(t, &entries)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives/"+name+"/list?path="+docs, nil, 200).field(t, "entries", &entries)
 	if len(entries) != 2 || entries[0].Path != docs+"/sub" || entries[1].Path != docs+"/a.txt" || entries[1].Size != 8 {
 		t.Fatalf("docs %+v", entries)
 	}
@@ -92,7 +92,7 @@ func TestRealBorg(t *testing.T) {
 	// Zweiter Lauf, dann Archiv löschen und Schlüssel exportieren.
 	e.waitRun(e.startRun(plan.ID))
 	e.mustDo("DELETE", "/repositories/"+itoa(int(repo.ID))+"/archives/"+name, nil, 200)
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).json(t, &archives)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).field(t, "archives", &archives)
 	if len(archives) != 1 || archives[0].Name == name {
 		t.Fatalf("after delete %+v", archives)
 	}
@@ -152,7 +152,7 @@ func TestRealBorgSelfCheckTestRestore(t *testing.T) {
 		t.Fatalf("run %+v\nlog %+v", r.Run, r.Log)
 	}
 	var archives []Archive
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).json(t, &archives)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).field(t, "archives", &archives)
 	if len(archives) != 1 {
 		t.Fatalf("archives %+v", archives)
 	}
@@ -225,7 +225,7 @@ func TestRealBorgDiff(t *testing.T) {
 		t.Fatalf("run 2 %+v", r.Run)
 	}
 	var archives []Archive
-	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).json(t, &archives)
+	e.mustDo("GET", "/repositories/"+itoa(int(repo.ID))+"/archives", nil, 200).field(t, "archives", &archives)
 	if len(archives) != 2 {
 		t.Fatalf("archives %+v", archives)
 	}

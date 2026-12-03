@@ -27,9 +27,33 @@ export const checkRepository = (id) => api('POST', `${base}/repositories/${id}/c
 export const verifyRepository = (id, full = false) => api('POST', `${base}/repositories/${id}/verify`, { full })
 export const testRepository = (body) => api('POST', `${base}/repositories/test`, body)
 export const keyExportUrl = (id) => `/api${base}/repositories/${id}/keyexport`
-export const listArchives = (id) => api('GET', `${base}/repositories/${id}/archives`)
-export const listArchive = (id, name, path = '') =>
-  api('GET', `${base}/repositories/${id}/archives/${enc(name)}/list?path=${enc(path)}`)
+// Archivliste und Inhalt eines Archivs kommen aus dem Zwischenspeicher des Servers
+// ({archives|entries, cachedAt, cached, busy}); fresh holt neu bei Borg.
+export const listArchives = (id, fresh = false) =>
+  api('GET', `${base}/repositories/${id}/archives${fresh ? '?fresh=1' : ''}`)
+export const listArchive = (id, name, path = '', fresh = false) =>
+  api('GET', `${base}/repositories/${id}/archives/${enc(name)}/list?path=${enc(path)}${fresh ? '&fresh=1' : ''}`)
+
+// archiveMemo hält Archivlisten und Ebenen der Archive im Speicher der Seite, damit Zurück aus
+// einem Vergleich oder einem Archiv die Liste sofort zeigt. Schlüssel mit memoKey.
+export const archiveMemo = new Map()
+const memoMax = 200
+
+export function memoKey(repoId, archive = '', path = '') {
+  return [repoId, archive, path].join('\u0000')
+}
+
+export function remember(key, value) {
+  archiveMemo.delete(key)
+  archiveMemo.set(key, value)
+  while (archiveMemo.size > memoMax) archiveMemo.delete(archiveMemo.keys().next().value)
+}
+
+// forgetRepo vergisst alles eines Repositorys (nach Löschen eines Archivs oder einem Lauf).
+export function forgetRepo(repoId) {
+  const prefix = repoId + '\u0000'
+  for (const k of [...archiveMemo.keys()]) if (k.startsWith(prefix)) archiveMemo.delete(k)
+}
 export const deleteArchive = (id, name) => api('DELETE', `${base}/repositories/${id}/archives/${enc(name)}`)
 export const restoreArchive = (id, name, paths, area, path) =>
   api('POST', `${base}/repositories/${id}/archives/${enc(name)}/restore`, { paths, area, path })

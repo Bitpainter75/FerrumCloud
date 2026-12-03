@@ -28,11 +28,12 @@ func (m *Module) selfExcludes() []string {
 	// Kopien der Datenbank vor Updates: alles lässt sich neu erzeugen bzw. steckt schon im frischen
 	// Schnappschuss. backup/config/security ist der eigene Zustand von Borg (nonce usw.), den der
 	// laufende Aufruf selbst ändert ("file changed while we backed it up"); er entsteht neu.
-	// backup/diff sind gepackte Unterschiede zwischen Archiven, jederzeit neu berechenbar.
+	// backup/diff sind gepackte Unterschiede zwischen Archiven, backup/listcache Archivlisten und
+	// -inhalte; beides jederzeit neu abrufbar.
 	rel := []string{
 		"ferrumnix.db", "ferrumnix.db-wal", "ferrumnix.db-shm", "ferrumnix.db-journal",
 		"cache", "logs", "tmp", "backup/cache", "backup/base", "backup/tmp", "backup/.tmp", "backup/pre-update",
-		"backup/config/security", "backup/diff",
+		"backup/config/security", "backup/diff", "backup/listcache",
 		"deploy/tmp",
 	}
 	out := make([]string, 0, len(rel)+1)

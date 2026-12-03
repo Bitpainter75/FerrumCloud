@@ -374,6 +374,10 @@ func (m *Module) handleRepoUpdate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	// Andere Adresse: der Zwischenspeicher gehört zur alten.
+	if in.URL != old.URL {
+		m.dropRepoCache(old.URL)
+	}
 	// Anderer Rechner oder Port: der gemerkte Host-Schlüssel gilt nicht mehr.
 	if hostOf(old.Kind, old.URL) != hostOf(in.Kind, in.URL) {
 		os.Remove(m.knownHostsFor(id))
@@ -419,6 +423,7 @@ func (m *Module) handleRepoDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	os.Remove(m.knownHostsFor(id))
 	m.dropRepoDiffs(id)
+	m.dropRepoCache(repo.URL)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -573,45 +578,73 @@ func (m *Module) handleKeyExport(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (m *Module) handleArchives(w http.ResponseWriter, r *http.Request) {
-	m.withRepo(w, r, func(repo Repository, acc access) {
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Minute)
-		defer cancel()
-		// borg info liefert je Archiv auch die Zahlen; die letzten 500 Archive reichen für jede
-		// sinnvolle Aufbewahrung.
-		res, err := m.borg(ctx, acc, borgOpts{}, "info", "--log-json", "--json", "--last", "500", acc.url)
-		if err != nil {
-			m.fail(w, apiError{status: 502, code: "borg_failed", message: errText(err)})
-			return
-		}
-		if res.rc >= 2 {
-			m.fail(w, apiError{status: 502, code: "borg_failed", message: res.message()})
-			return
-		}
-		var info struct {
-			Archives []struct {
-				Name  string `json:"name"`
-				Start string `json:"start"`
-				End   string `json:"end"`
-				Stats struct {
-					OriginalSize     int64 `json:"original_size"`
-					DeduplicatedSize int64 `json:"deduplicated_size"`
-					NFiles           int64 `json:"nfiles"`
-				} `json:"stats"`
-			} `json:"archives"`
-		}
-		json.Unmarshal(res.stdout, &info)
-		out := make([]Archive, 0, len(info.Archives))
-		// Neueste zuerst.
-		for i := len(info.Archives) - 1; i >= 0; i-- {
-			a := info.Archives[i]
-			out = append(out, Archive{Name: a.Name, Start: parseBorgTime(a.Start), End: parseBorgTime(a.End),
-				Stats: ArchiveStats{OriginalSize: a.Stats.OriginalSize, DeduplicatedSize: a.Stats.DeduplicatedSize, Files: a.Stats.NFiles}})
-		}
-		writeJSON(w, http.StatusOK, out)
-	})
+// repoForRequest liest Repository und Zugang eines Wegs ohne Sperre.
+func (m *Module) repoForRequest(r *http.Request) (Repository, access, error) {
+	id, err := pathID(r)
+	if err != nil {
+		return Repository{}, access{}, err
+	}
+	repo, err := m.getRepo(r.Context(), id)
+	if err != nil {
+		return Repository{}, access{}, err
+	}
+	acc, err := m.repoAccess(r.Context(), id)
+	return repo, acc, err
 }
 
+// handleArchives liefert die Archive eines Repositorys, neueste zuerst. Ohne fresh=1 aus dem
+// Zwischenspeicher, solange er gilt (listcache.go); läuft gerade ein Aufruf am Repository,
+// kommt ein vorhandener Stand mit busy, sonst 409 wie bisher.
+func (m *Module) handleArchives(w http.ResponseWriter, r *http.Request) {
+	repo, acc, err := m.repoForRequest(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	fresh := r.URL.Query().Get("fresh") == "1"
+	reply := func(c archiveCache, cached, busy bool) {
+		writeJSON(w, http.StatusOK, map[string]any{"archives": c.Archives, "cachedAt": c.FetchedAt, "cached": cached, "busy": busy})
+	}
+	if !fresh {
+		if c, ok := m.cachedArchives(repo); ok {
+			reply(c, true, false)
+			return
+		}
+		// Holt das Vorausladen gerade genau diese Liste, darauf warten statt abzubrechen.
+		if done := m.prefetchRunning(repo.URL); done != nil {
+			select {
+			case <-done:
+			case <-r.Context().Done():
+				return
+			}
+			if c, ok := m.cachedArchives(repo); ok {
+				reply(c, true, false)
+				return
+			}
+		}
+	}
+	unlock, ok := m.tryLockRepo(repo.URL)
+	if !ok {
+		if c, ok := m.cachedArchives(repo); ok {
+			reply(c, true, true)
+			return
+		}
+		m.fail(w, errBusy)
+		return
+	}
+	defer unlock()
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Minute)
+	defer cancel()
+	list, err := m.fetchArchives(ctx, acc)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	reply(m.storeArchives(repo, list), false, false)
+}
+
+// handleArchiveList liefert eine Ebene eines Archivs. Archive ändern sich nie: der Inhalt
+// bleibt im Zwischenspeicher, solange die Liste das Archiv nennt.
 func (m *Module) handleArchiveList(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	if !validArchiveName(name) {
@@ -623,14 +656,38 @@ func (m *Module) handleArchiveList(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, badRequest("invalid_path"))
 		return
 	}
-	m.withRepo(w, r, func(repo Repository, acc access) {
-		entries, err := m.listArchiveDir(r.Context(), acc, name, dir)
-		if err != nil {
-			m.fail(w, err)
+	repo, acc, err := m.repoForRequest(r)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	reply := func(entries []Entry, at int64, cached, busy bool) {
+		writeJSON(w, http.StatusOK, map[string]any{"entries": entries, "cachedAt": at, "cached": cached, "busy": busy})
+	}
+	fresh := r.URL.Query().Get("fresh") == "1"
+	if !fresh {
+		if es, at, ok := m.cachedArchiveDir(repo, name, dir); ok {
+			reply(es, at, true, false)
 			return
 		}
-		writeJSON(w, http.StatusOK, entries)
-	})
+	}
+	unlock, ok := m.tryLockRepo(repo.URL)
+	if !ok {
+		if es, at, ok := m.cachedArchiveDir(repo, name, dir); ok {
+			reply(es, at, true, true)
+			return
+		}
+		m.fail(w, errBusy)
+		return
+	}
+	defer unlock()
+	levels, full, err := m.collectArchiveTree(r.Context(), acc, name, dir)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	at := m.storeArchiveTree(repo, name, dir, levels, full)
+	reply(levels[dir], at, false, false)
 }
 
 func (m *Module) handleArchiveDelete(w http.ResponseWriter, r *http.Request) {
@@ -651,8 +708,9 @@ func (m *Module) handleArchiveDelete(w http.ResponseWriter, r *http.Request) {
 			m.fail(w, apiError{status: 502, code: "borg_failed", message: res.message()})
 			return
 		}
-		// Ein später gleichnamiges Archiv darf keinen alten Vergleich erben.
+		// Ein später gleichnamiges Archiv darf keinen alten Vergleich und keinen alten Inhalt erben.
 		m.dropRepoDiffs(repo.ID)
+		m.dropArchiveContent(repo.URL, name)
 		m.refreshRepo(ctx, repo.ID, acc)
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})

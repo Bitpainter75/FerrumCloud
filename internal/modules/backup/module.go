@@ -82,6 +82,20 @@ type Module struct {
 
 	// diffState hält laufende Vergleiche zweier Archive (diff.go).
 	diffState *diffState
+
+	// lc ist der Zwischenspeicher der Archivlisten und -inhalte (listcache.go); treeBudget
+	// begrenzt die Einträge eines Teilbaums, der als Ganzes abgelegt wird.
+	lc         *listCache
+	treeBudget int
+
+	// Vorausladen der Archivlisten (prefetch.go). prefetchOn schaltet es ab (Tests).
+	prefetchOn     bool
+	prefetchDelay  time.Duration // nach dem Start
+	prefetchPause  time.Duration // zwischen zwei Repositorys
+	prefetchEvery  time.Duration // spätestens wieder nachsehen
+	prefetchKick   chan struct{}
+	prefetchJobs   map[string]*prefetchJob // laufendes Vorausladen je Adresse
+	prefetchFailed map[int64]time.Time     // letzter Fehlschlag je Repository
 }
 
 // New baut das Modul. Borg-Cache, Einstellungen, known_hosts und kurzlebige Schlüsseldateien
@@ -112,6 +126,14 @@ func New(db *sql.DB, dataDir string, log *slog.Logger) *Module {
 		active:     map[int64]*liveRun{},
 		planRuns:   map[int64]int64{},
 		randIntN:   rand.IntN,
+
+		prefetchOn:     true,
+		prefetchDelay:  time.Minute,
+		prefetchPause:  2 * time.Second,
+		prefetchEvery:  10 * time.Minute,
+		prefetchKick:   make(chan struct{}, 1),
+		prefetchJobs:   map[string]*prefetchJob{},
+		prefetchFailed: map[int64]time.Time{},
 	}
 }
 
@@ -156,6 +178,14 @@ func (m *Module) Start(ctx context.Context) {
 		}
 	}
 	m.cleanupDiffs()
+	m.trimListCache()
+	if m.prefetchOn {
+		m.wg.Add(1)
+		go func() {
+			defer m.wg.Done()
+			m.prefetchLoop(ctx)
+		}()
+	}
 }
 
 // Wait wartet, bis alle Läufe beendet sind. Erst nach dem Ende des Kontexts von Start sinnvoll.
@@ -252,24 +282,58 @@ func (m *Module) tempKnownHosts() (string, func(), error) {
 
 // lockRepo wartet, bis das Repository frei ist. Nie zwei Borg-Aufrufe auf dasselbe
 // Repository gleichzeitig aus FerrumCloud.
+// Ein Vorausladen der Archivliste auf diesem Repository bricht ab und gibt die Sperre frei.
 func (m *Module) lockRepo(ctx context.Context, url string) (func(), error) {
 	ch := m.repoChan(url)
 	select {
 	case ch <- struct{}{}:
-		return func() { <-ch }, nil
+		return m.releaser(ch), nil
+	default:
+	}
+	m.preemptPrefetch(url)
+	select {
+	case ch <- struct{}{}:
+		return m.releaser(ch), nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 }
 
-// tryLockRepo nimmt die Sperre nur, wenn sie frei ist.
+// tryLockRepo nimmt die Sperre nur, wenn sie frei ist. Hält sie nur das Vorausladen, bricht
+// es ab und die Sperre wird nach kurzem Warten genommen.
 func (m *Module) tryLockRepo(url string) (func(), bool) {
 	ch := m.repoChan(url)
 	select {
 	case ch <- struct{}{}:
-		return func() { <-ch }, true
+		return m.releaser(ch), true
 	default:
-		return nil, false
+	}
+	if done := m.preemptPrefetch(url); done != nil {
+		t := time.NewTimer(m.killDelay + 5*time.Second)
+		defer t.Stop()
+		select {
+		case <-done:
+		case <-t.C:
+			return nil, false
+		}
+		select {
+		case ch <- struct{}{}:
+			return m.releaser(ch), true
+		default:
+		}
+	}
+	return nil, false
+}
+
+// releaser gibt die Sperre frei und stößt das Vorausladen an: hat der Aufruf die Liste
+// ungültig gemacht, steht sie so gleich wieder bereit.
+func (m *Module) releaser(ch chan struct{}) func() {
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			<-ch
+			m.kickPrefetch()
+		})
 	}
 }
 

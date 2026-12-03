@@ -145,7 +145,7 @@ Besides the regular check, the details panel of a plan lets you choose **Check n
 
 ### Restoring
 
-Under **Archives** choose a repository and an archive and browse its folders. Select files or folders and click **Restore**. FerrumCloud asks **Into which folder of your files?** and creates a new folder there. It never overwrites anything that exists.
+Under **Archives** choose a repository and an archive and browse its folders. Select files or folders and click **Restore**. FerrumCloud asks **Into which folder of your files?** and creates a new folder there. It never overwrites anything that exists. FerrumCloud remembers the list of archives and the folders of an archive: they appear at once without asking the repository again, and a line above the list shows how old that state is. After a backup or after deleting an archive FerrumCloud fetches the list again by itself, at the latest after one day; if another computer backs up into the same repository, **Refresh** in the bar fetches the current state.
 
 ### What has changed?
 

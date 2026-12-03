@@ -145,7 +145,7 @@ Neben der regelmäßigen Prüfung kannst du in der Detailleiste eines Plans jede
 
 ### Wiederherstellen
 
-Unter **Archive** wählst du ein Repository und ein Archiv und blätterst durch seine Ordner. Wähle Dateien oder Ordner aus und klicke auf **Wiederherstellen**. FerrumCloud fragt **In welchen Ordner der Ablage?** und legt dort einen neuen Ordner an. Es überschreibt nie etwas Vorhandenes.
+Unter **Archive** wählst du ein Repository und ein Archiv und blätterst durch seine Ordner. Wähle Dateien oder Ordner aus und klicke auf **Wiederherstellen**. FerrumCloud fragt **In welchen Ordner der Ablage?** und legt dort einen neuen Ordner an. Es überschreibt nie etwas Vorhandenes. Die Liste der Archive und die Ordner eines Archivs merkt sich FerrumCloud: sie stehen sofort da, ohne erneut beim Repository nachzufragen, und über der Liste steht, von wann der Stand ist. Nach einer Sicherung oder dem Löschen eines Archivs holt FerrumCloud die Liste von selbst neu, spätestens nach einem Tag; sichert ein anderer Rechner in dasselbe Repository, holt **Aktualisieren** in der Leiste den aktuellen Stand.
 
 ### Was hat sich geändert?
 
