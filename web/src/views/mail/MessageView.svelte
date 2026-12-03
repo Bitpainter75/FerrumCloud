@@ -115,6 +115,9 @@
     { icon: 'download', label: t('mailclient.source'), action: () => (location.href = sourceUrl(account, message.folder, message.uid)) },
   ])
 
+  let imagesLong = $derived(message.remoteImages === 1 ? t('mailclient.imagesBlockedOne') : t('mailclient.imagesBlocked', { n: message.remoteImages }))
+  let imagesShort = $derived(message.remoteImages === 1 ? t('mailclient.imagesBlockedShortOne') : t('mailclient.imagesBlockedShort', { n: message.remoteImages }))
+
   const when = (s) => (s ? formatDateTime(new Date(s * 1000).toISOString()) : '')
 
   // eventWhen: Beginn eines verknüpften Termins (ganztägig nur das Datum).
@@ -194,7 +197,7 @@
           <strong>{displayAddress(from)}</strong>
         {/if}
         {#if from?.name && from?.addr}<span class="dim"> &lt;{from.addr}&gt;</span>{/if}
-        {#if fromAddr && !contact && hasSection('contacts')}<button class="link" data-write onclick={addSender} title={t('mailclient.addContact')}><Icon name="contacts" size={14} /> {t('mailclient.addContact')}</button>{/if}
+        {#if fromAddr && !contact && hasSection('contacts')}<button class="link" data-write onclick={addSender} title={t('mailclient.addContact')} aria-label={t('mailclient.addContact')}><Icon name="contacts" size={14} /> <span class="lbl">{t('mailclient.addContact')}</span></button>{/if}
       </div>
       {#if message.to?.length}<div><span class="k">{t('mailclient.to')}</span> {addressList(message.to, true)}</div>{/if}
       {#if message.cc?.length}<div><span class="k">{t('mailclient.cc')}</span> {addressList(message.cc, true)}</div>{/if}
@@ -205,7 +208,7 @@
   {#if message.events?.length}
     <div class="note events">
       <Icon name="calendar" size={16} />
-      <span>{t('mailclient.linkedEvents')}</span>
+      <span class="lbl">{t('mailclient.linkedEvents')}</span>
       {#each message.events as ev (ev.id)}
         <button class="link" onclick={() => oneventopen?.(ev)}>{ev.summary || t('calendar.untitled')}{ev.start ? ' (' + eventWhen(ev) + ')' : ''}</button>
       {/each}
@@ -217,13 +220,15 @@
   {/if}
 
   {#if message.remoteImages > 0}
-    <div class="note images">
+    <!-- Auf dem Handy eine schmale Zeile mit Kurztext ("8 Bilder blockiert"), der ganze Satz
+         steht dann im title und im aria-label. -->
+    <div class="note images" title={imagesLong} role="note" aria-label={imagesLong}>
       <Icon name="image" size={16} />
-      <span class="grow">{t('mailclient.imagesBlocked', { n: message.remoteImages })}</span>
-      <button data-write onclick={() => onimages?.()}>{t('mailclient.showImages')}</button>
+      <span class="grow"><span class="long">{imagesLong}</span><span class="short">{imagesShort}</span></span>
+      <button data-write onclick={() => onimages?.()} title={t('mailclient.showImages')}><span class="long">{t('mailclient.showImages')}</span><span class="short">{t('mailclient.showImagesShort')}</span></button>
       {#if trustItems.length}
         <Menu items={trustItems} align="right" label={t('mailclient.alwaysShow')}>
-          {#snippet trigger()}<span class="btnlike" data-write>{t('mailclient.alwaysShow')}</span>{/snippet}
+          {#snippet trigger()}<span class="btnlike" data-write title={t('mailclient.alwaysShow')}><span class="long">{t('mailclient.alwaysShow')}</span><span class="short">{t('mailclient.alwaysShowShort')}</span></span>{/snippet}
         </Menu>
       {/if}
     </div>
@@ -249,7 +254,7 @@
         </div>
       {/each}
       {#if areas.length && hasSection('files') && atts.length > 1}
-        <button class="link" data-write onclick={() => (saveFor = atts)}><Icon name="folder" size={14} /> {t('mailclient.saveAllToFiles')}</button>
+        <button class="link save-all" data-write onclick={() => (saveFor = atts)} title={t('mailclient.saveAllToFiles')} aria-label={t('mailclient.saveAllToFiles')}><Icon name="folder" size={14} /> <span class="lbl">{t('mailclient.saveAllToFiles')}</span></button>
       {/if}
     </div>
   {/if}
@@ -496,6 +501,10 @@
     display: none;
   }
 
+  .short {
+    display: none;
+  }
+
   @media (max-width: 900px) {
     .mobile-only {
       display: inline-flex;
@@ -522,6 +531,109 @@
 
     .head {
       padding: 8px 10px;
+    }
+
+    /* Auf dem Handy soll möglichst viel Platz für den Inhalt bleiben: Hinweise als schmale
+       Zeile ohne Umbruch, Anhänge als eine seitlich rollbare Reihe, Beschriftungen nur als
+       Symbol mit Tooltip. */
+    .people {
+      font-size: 0.85rem;
+      gap: 1px;
+    }
+
+    .people .lbl {
+      display: none;
+    }
+
+    .note {
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin: 6px 10px 0;
+      padding: 3px 4px 3px 10px;
+      min-height: 32px;
+      box-sizing: border-box;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    p.note {
+      white-space: normal;
+      padding: 6px 10px;
+    }
+
+    .note .grow {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note .long {
+      display: none;
+    }
+
+    .note .short {
+      display: inline;
+    }
+
+    .note button,
+    .btnlike {
+      padding: 3px 8px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .events .lbl {
+      display: none;
+    }
+
+    .events .link {
+      min-width: 0;
+      margin-left: 0;
+      padding: 2px 0;
+      font-size: 0.8rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .atts {
+      flex-wrap: nowrap;
+      align-items: center;
+      overflow-x: auto;
+      padding: 6px 10px 0;
+      scrollbar-width: none;
+    }
+
+    .att {
+      flex: 0 0 auto;
+    }
+
+    .att-main {
+      padding: 4px 6px;
+      font-size: 0.82rem;
+    }
+
+    .att .icon {
+      padding: 5px;
+    }
+
+    .att-name {
+      max-width: 150px;
+    }
+
+    .save-all {
+      flex: 0 0 auto;
+      margin-left: 0;
+      padding: 6px;
+    }
+
+    .save-all .lbl {
+      display: none;
+    }
+
+    .body {
+      margin-top: 6px;
     }
   }
 </style>

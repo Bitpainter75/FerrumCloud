@@ -205,4 +205,25 @@
   .ok {
     color: var(--accent-text, var(--text));
   }
+
+  /* Auf dem Handy enger, damit für den Inhalt der Mail mehr Platz bleibt. */
+  @media (max-width: 900px) {
+    .invite {
+      margin: 6px 10px 0;
+      padding: 8px 10px;
+    }
+
+    .what {
+      margin: 4px 0 2px;
+      font-size: 0.98rem;
+    }
+
+    .facts {
+      font-size: 0.85rem;
+    }
+
+    .k {
+      min-width: 72px;
+    }
+  }
 </style>

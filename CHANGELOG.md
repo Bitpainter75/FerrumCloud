@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Mail on the phone: more room for the mail itself. The note about blocked images from the web is now one slim line ("8 images blocked" with small "Show" and "Always" buttons, the full sentence as tooltip) instead of a box of up to 164 px. Linked events show as one line, attachments as one row that scrolls sideways, "Add to contacts" and "Save all attachments to files" as icons with tooltip, and the invitation card is a little tighter. In a mail with linked event, blocked images and two attachments the content now starts at 266 px instead of 550 px from the top. The note uses proper singular and plural ("1 image", "8 images") in German and English, also on the computer.
+
 ## 0.8.4
 
 - Fix (music): album covers on the Artists page (and every other view) show up right away instead of after a long wait. Covers from a picture in the album folder (cover.jpg, folder.jpg and similar) are now prepared in the background like covers embedded in the music files, in the three sizes the tiles and bars use; before, each one was only made when a tile first asked for it, at most two at a time and with the whole picture read over the network drive, so albums never shown before (such as the newest album of each artist) stayed empty for a long time. Covers embedded in music files are now also prepared in the size used on high resolution screens. When several tiles, the player bar or several requests ask for the same cover at once, it is made only once. Covers no longer wait for the library to be rebuilt every two minutes: a burst of tiles after that time used to rebuild the whole library once per tile.
