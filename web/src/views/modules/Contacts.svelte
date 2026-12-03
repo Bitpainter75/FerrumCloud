@@ -171,6 +171,8 @@
     if (!(await askConfirm(t('contacts.deleteConfirm', { name: selected.name }), { danger: true }))) return
     try {
       await deleteContact(selected.id)
+      // Ein noch laufender Abruf (schnelles Blättern) darf den gelöschten nicht wieder zeigen.
+      openSeq++
       selected = null
       mode = 'view'
       await Promise.all([load(), loadBooks()])

@@ -82,6 +82,7 @@ type Module struct {
 	// Neue Mails sofort (changes.go): IDLE-Verbindungen der Ablage und Stand der Änderungen.
 	idle    Idle
 	changes changeLog
+	bodies  *bodyCache // zerlegte Mails im Arbeitsspeicher (bodycache.go)
 }
 
 type unreadEntry struct {
@@ -97,6 +98,7 @@ func New(db *sql.DB, log *slog.Logger) *Module {
 	}
 	m := &Module{db: db, log: log, now: time.Now, unread: map[int64]unreadEntry{}, images: newImageFetcher(), settings: settings.New(db)}
 	m.pool = newConnPool(m.dialAccount)
+	m.bodies = newBodyCache(bodyCacheMax, bodyCacheTTL, func() time.Time { return m.now() })
 	m.changes = changeLog{seq: time.Now().UnixMilli(), acc: map[int64]map[int64]int64{}}
 	return m
 }

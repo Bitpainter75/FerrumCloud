@@ -9,6 +9,7 @@ import { itemId } from './offlinecore.js'
 import { hasSection } from './navstate.svelte.js'
 import { offlineKindSection } from './sections.js'
 import { setOfflineHooks } from './api.js'
+import { mailCache } from './mailcache.js'
 import {
   offlineSupported,
   setOfflineUser,
@@ -87,6 +88,8 @@ export async function reloadItems() {
 
 // startOffline nach der Anmeldung (mit echtem Konto vom Server, nicht aus dem Speicher).
 export async function startOffline(me, fromStore = false) {
+  // Geöffnete Mails im Arbeitsspeicher gehören nur diesem Konto (lib/mailcache.js).
+  mailCache.setUser(me.id)
   offline.supported = offlineSupported()
   if (fromStore) offline.active = true
   if (!offline.supported) return
@@ -206,6 +209,7 @@ export async function forgetAll() {
   if (timer) clearInterval(timer)
   timer = null
   started = false
+  mailCache.clear()
   await clearOffline()
   offline.items = []
   offline.active = false

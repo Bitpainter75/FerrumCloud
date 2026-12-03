@@ -44,6 +44,8 @@ type fakeAccounts struct {
 	// Versand: was gesendet wurde; sendErr lässt das Senden scheitern.
 	sent    []sentMail
 	sendErr error
+	// delay: künstliche Laufzeit je Befehl an den IMAP-Server (Messungen).
+	delay time.Duration
 }
 
 type sentMail struct {
@@ -95,7 +97,7 @@ func (f *fakeAccounts) DialMailAccount(ctx context.Context, userID, id int64, ad
 	f.mu.Lock()
 	f.dials++
 	f.mu.Unlock()
-	c, err := imapclient.DialInsecure(f.addr, nil)
+	c, err := f.dial()
 	if err != nil {
 		return nil, err
 	}

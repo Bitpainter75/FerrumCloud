@@ -160,6 +160,7 @@ func (m *Module) syncFolder(ctx context.Context, pc *pconn, accountID int64, fol
 		if _, err := m.db.ExecContext(ctx, "DELETE FROM mail_headers WHERE mailbox_id = ? AND folder = ?", accountID, folder); err != nil {
 			return 0, err
 		}
+		m.bodies.dropFolder(accountID, folder, false)
 	}
 	total := int(sel.NumMessages)
 	present := map[imap.UID][]imap.Flag{}
@@ -286,6 +287,7 @@ func (m *Module) dropCached(ctx context.Context, accountID int64, folder string,
 	for _, uid := range uids {
 		m.db.ExecContext(ctx, "DELETE FROM mail_headers WHERE mailbox_id = ? AND folder = ? AND uid = ?", accountID, folder, uint32(uid))
 	}
+	m.bodies.dropUIDs(accountID, folder, uids)
 }
 
 // SearchQuery sind die Bedingungen einer Suche; alle angegebenen müssen passen.

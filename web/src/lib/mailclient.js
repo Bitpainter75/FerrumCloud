@@ -79,7 +79,83 @@ export function messagePath(id, folder, uid, { markSeen = false, images = false 
   return `${base}/accounts/${id}/message?${q}`
 }
 
-export const getMessage = (id, folder, uid, opts = {}) => get(messagePath(id, folder, uid, opts))
+// getMessage holt eine Mail; signal bricht ab, priority 'low' für Vorausladen im Hintergrund.
+export const getMessage = (id, folder, uid, opts = {}) => get(messagePath(id, folder, uid, opts), fetchWith(opts))
+
+function fetchWith({ signal, priority } = {}) {
+  if (!signal && !priority) return undefined
+  return (url, init) => globalThis.fetch(url, { ...init, ...(signal ? { signal } : {}), ...(priority ? { priority } : {}) })
+}
+
+// --- Lesebereich: nach dem Entfernen und gegen veraltete Antworten ---
+
+// pickAfterRemoval: welche Mail nach dem Entfernen der gezeigten erscheint. Die nächste der Liste
+// (unter der gezeigten), die nicht mit entfernt wurde, sonst die vorige, sonst keine. items ist
+// die Liste vor dem Entfernen, gone die Schlüssel der entfernten.
+export function pickAfterRemoval(items, gone, shownKey, keyOf) {
+  const i = items.findIndex((it) => keyOf(it) === shownKey)
+  if (i < 0) return null
+  for (let j = i + 1; j < items.length; j++) if (!gone.has(keyOf(items[j]))) return items[j]
+  for (let j = i - 1; j >= 0; j--) if (!gone.has(keyOf(items[j]))) return items[j]
+  return null
+}
+
+// vanishedFromList: ist die gezeigte Mail nach dem Neuladen der ersten Seite wirklich weg (von
+// außen gelöscht oder verschoben), oder nur aus der Seite gerutscht? Weg ist sie, wenn die neue
+// Liste vollständig ist oder eine ältere Mail enthält (sortiert nach Datum, dann UID, neueste
+// zuerst).
+export function vanishedFromList(oldItems, newItems, shownKey, keyOf, complete) {
+  const shown = oldItems.find((it) => keyOf(it) === shownKey)
+  if (!shown || newItems.some((it) => keyOf(it) === shownKey)) return false
+  if (complete) return true
+  return newItems.some((it) => (it.date || 0) < (shown.date || 0) || ((it.date || 0) === (shown.date || 0) && it.uid < shown.uid))
+}
+
+// latestRequest: nur die jüngste Anfrage zählt. begin bricht die vorige ab (AbortController) und
+// liefert eine Kennung; current sagt, ob eine Antwort noch angezeigt werden darf.
+export function latestRequest() {
+  let seq = 0
+  let ctrl = null
+  return {
+    begin() {
+      ctrl?.abort()
+      ctrl = typeof AbortController === 'undefined' ? null : new AbortController()
+      return { id: ++seq, signal: ctrl?.signal }
+    },
+    cancel() {
+      ctrl?.abort()
+      ctrl = null
+      seq++
+    },
+    current(tok) {
+      return !!tok && tok.id === seq
+    },
+  }
+}
+
+// recentlyRemoved merkt sich eben entfernte Mails eine Weile: eine Liste, die vor dem Löschen
+// angefragt wurde und danach ankommt, zeigt sie sonst wieder an.
+export function createRemovedSet(ttlMs = 60000, now = () => Date.now()) {
+  const m = new Map()
+  const prune = () => {
+    const t = now()
+    for (const [k, until] of m) if (until <= t) m.delete(k)
+  }
+  return {
+    add(keys) {
+      const until = now() + ttlMs
+      for (const k of keys) m.set(k, until)
+    },
+    filter(list, keyOf) {
+      prune()
+      return m.size ? list.filter((it) => !m.has(keyOf(it))) : list
+    },
+    has(k) {
+      prune()
+      return m.has(k)
+    },
+  }
+}
 
 export function attachmentUrl(id, folder, uid, index, download = false) {
   const q = new URLSearchParams({ folder, uid: String(uid), index: String(index) })

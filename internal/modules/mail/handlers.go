@@ -313,6 +313,7 @@ func (m *Module) handleFolderRename(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.db.ExecContext(r.Context(), "DELETE FROM mail_headers WHERE mailbox_id = ? AND (folder = ? OR folder LIKE ? ESCAPE '\\')", key.account, req.Path, likePrefix(req.Path))
+	m.bodies.dropFolder(key.account, req.Path, true)
 	m.db.ExecContext(r.Context(), "DELETE FROM mail_folder_state WHERE mailbox_id = ? AND (folder = ? OR folder LIKE ? ESCAPE '\\')", key.account, req.Path, likePrefix(req.Path))
 	writeJSON(w, http.StatusOK, map[string]string{"path": path})
 }
@@ -342,6 +343,7 @@ func (m *Module) handleFolderDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.db.ExecContext(r.Context(), "DELETE FROM mail_headers WHERE mailbox_id = ? AND folder = ?", key.account, path)
+	m.bodies.dropFolder(key.account, path, false)
 	m.db.ExecContext(r.Context(), "DELETE FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?", key.account, path)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
@@ -395,6 +397,7 @@ func (m *Module) handleFolderEmpty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.db.ExecContext(r.Context(), "DELETE FROM mail_headers WHERE mailbox_id = ? AND folder = ?", key.account, path)
+	m.bodies.dropFolder(key.account, path, false)
 	m.db.ExecContext(r.Context(), "DELETE FROM mail_folder_state WHERE mailbox_id = ? AND folder = ?", key.account, path)
 	m.forgetUnread(key.user)
 	writeJSON(w, http.StatusOK, map[string]int{"count": count})
@@ -621,44 +624,76 @@ func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, r, err)
 		return
 	}
-	var raw []byte
-	var flags []imap.Flag
-	tooLarge := false
 	markSeen := r.URL.Query().Get("markSeen") == "1"
-	err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
-		raw, flags, err = fetchRaw(pc, folder, uid, maxMessageSize)
-		if errors.Is(err, errTooLarge) {
-			tooLarge, err = true, nil
-		}
-		if err != nil {
-			return err
-		}
-		if markSeen && !hasFlag(flags, imap.FlagSeen) {
-			if err := pc.client.Store(imap.UIDSetNum(uid), &imap.StoreFlags{Op: imap.StoreFlagsAdd, Silent: true,
-				Flags: []imap.Flag{imap.FlagSeen}}, nil).Close(); err != nil {
-				return err
+	// Schon einmal zerlegt (bodycache.go): ohne neuen Abruf des Inhalts; markSeen ist dann nur
+	// ein STORE.
+	p, seen, flagged, hit := m.cachedBody(r.Context(), key, folder, uid)
+	if hit {
+		if markSeen && !seen {
+			err = m.withConn(r.Context(), key, func(pc *pconn) error {
+				if _, err := selectFolder(pc, folder, false); err != nil {
+					return err
+				}
+				return pc.client.Store(imap.UIDSetNum(uid), &imap.StoreFlags{Op: imap.StoreFlagsAdd, Silent: true,
+					Flags: []imap.Flag{imap.FlagSeen}}, nil).Close()
+			})
+			if err != nil {
+				m.fail(w, r, err)
+				return
 			}
-			flags = append(flags, imap.FlagSeen)
+			seen = true
 			m.updateCachedFlags(r.Context(), key.account, folder, []imap.UID{uid}, "seen", true)
 			m.forgetUnread(key.user)
 		}
-		return nil
-	})
-	if err != nil {
-		m.fail(w, r, err)
-		return
+	} else {
+		var raw []byte
+		var flags []imap.Flag
+		var validity uint32
+		tooLarge := false
+		err = m.withConn(r.Context(), key, func(pc *pconn) (err error) {
+			raw, flags, err = fetchRaw(pc, folder, uid, maxMessageSize)
+			if errors.Is(err, errTooLarge) {
+				tooLarge, err = true, nil
+			}
+			if err != nil {
+				return err
+			}
+			if pc.sel != nil {
+				validity = pc.sel.UIDValidity
+			}
+			if markSeen && !hasFlag(flags, imap.FlagSeen) {
+				if err := pc.client.Store(imap.UIDSetNum(uid), &imap.StoreFlags{Op: imap.StoreFlagsAdd, Silent: true,
+					Flags: []imap.Flag{imap.FlagSeen}}, nil).Close(); err != nil {
+					return err
+				}
+				flags = append(flags, imap.FlagSeen)
+				m.updateCachedFlags(r.Context(), key.account, folder, []imap.UID{uid}, "seen", true)
+				m.forgetUnread(key.user)
+			}
+			return nil
+		})
+		if err != nil {
+			m.fail(w, r, err)
+			return
+		}
+		seen, flagged = hasFlag(flags, imap.FlagSeen), hasFlag(flags, imap.FlagFlagged)
+		if tooLarge {
+			writeJSON(w, http.StatusOK, messageOut{UID: uint32(uid), Folder: folder, Seen: seen, Flagged: flagged,
+				From: []Address{}, To: []Address{}, Cc: []Address{}, ReplyTo: []Address{}, Attachments: []Attachment{},
+				Events: []calendar.MailEventRef{}, TooLarge: true})
+			return
+		}
+		p, err = parseMail(raw, false)
+		if err != nil {
+			m.fail(w, r, apiError{status: http.StatusUnprocessableEntity, code: "mail_unreadable"})
+			return
+		}
+		if validity != 0 {
+			m.bodies.put(bodyKey{user: key.user, account: key.account, folder: folder, validity: validity, uid: uint32(uid)}, p)
+		}
 	}
-	out := messageOut{UID: uint32(uid), Folder: folder, Seen: hasFlag(flags, imap.FlagSeen), Flagged: hasFlag(flags, imap.FlagFlagged),
-		From: []Address{}, To: []Address{}, Cc: []Address{}, ReplyTo: []Address{}, Attachments: []Attachment{}, Events: []calendar.MailEventRef{}, TooLarge: tooLarge}
-	if tooLarge {
-		writeJSON(w, http.StatusOK, out)
-		return
-	}
-	p, err := parseMail(raw, false)
-	if err != nil {
-		m.fail(w, r, apiError{status: http.StatusUnprocessableEntity, code: "mail_unreadable"})
-		return
-	}
+	out := messageOut{UID: uint32(uid), Folder: folder, Seen: seen, Flagged: flagged,
+		From: []Address{}, To: []Address{}, Cc: []Address{}, ReplyTo: []Address{}, Attachments: []Attachment{}, Events: []calendar.MailEventRef{}}
 	out.Subject, out.From, out.To, out.Cc, out.ReplyTo = p.Subject, p.From, p.To, p.Cc, p.ReplyTo
 	if !p.Date.IsZero() {
 		out.Date = p.Date.Unix()

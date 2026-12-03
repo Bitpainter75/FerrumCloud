@@ -61,7 +61,12 @@
     findMessage,
     parseMailQuery,
     mailPath,
+    pickAfterRemoval,
+    vanishedFromList,
+    latestRequest,
+    createRemovedSet,
   } from '../../lib/mailclient.js'
+  import { mailCache, withListFlags } from '../../lib/mailcache.js'
 
   // sub: Unterseite statt der Liste, heute nur "accounts" (Postfächer verwalten, /mail/accounts).
   let { me, onLogout, query = '', sub = '' } = $props()
@@ -84,6 +89,16 @@
   let cursor = 0
   let message = $state(null)
   let msgLoading = $state(false)
+  // shown: die Mail, die der Lesebereich zeigt oder gerade lädt ({folder, uid}). Nur die jüngste
+  // Anfrage darf den Lesebereich füllen (msgReq); Vorausladen läuft getrennt (prefetchReq).
+  let shown = null
+  const msgReq = latestRequest()
+  const prefetchReq = latestRequest()
+  // Eben gelöschte oder verschobene Mails: eine vorher angefragte Liste zeigt sie nicht wieder.
+  const removed = createRemovedSet()
+  // UIDVALIDITY je Ordner aus der Liste (für den Speicher der geöffneten Mails).
+  const validity = {}
+  const mkey = (it) => folderOf(it) + ':' + it.uid
   let mailboxes = $state()
   let onAccounts = $derived(sub === 'accounts')
 
@@ -175,14 +190,31 @@
       if (searching) {
         const res = await searchMessages(account, folder, search)
         if (n !== run) return
-        items = res.items
+        items = removed.filter(res.items, mkey)
         total = res.items.length
         cached = total
       } else {
         const offset = reset ? 0 : items.length
         const res = await listMessages(account, folder, offset, pageSize)
         if (n !== run) return
-        items = reset ? res.items : [...items, ...res.items]
+        const before = items
+        const page = removed.filter(res.items, mkey)
+        items = reset ? page : [...items, ...page]
+        if (res.uidValidity) {
+          validity[account + '\n' + folder] = res.uidValidity
+          mailCache.noteValidity(account, folder, res.uidValidity)
+        }
+        // Die offene Mail ist von außen verschwunden (anderes Gerät, Meldung über IDLE): ruhig zur
+        // nächsten bzw. zum leeren Zustand statt einer Fehlermeldung.
+        if (reset && shown) {
+          const sk = shown.folder + ':' + shown.uid
+          if (vanishedFromList(before, page, sk, mkey, res.items.length < pageSize)) {
+            const now = new Set(page.map(mkey))
+            const gone = new Set(before.map(mkey).filter((k) => !now.has(k)))
+            mailCache.drop(account, shown.folder, shown.uid)
+            showNext(pickAfterRemoval(before, gone, sk, mkey), page)
+          }
+        }
         total = res.total
         cached = res.cached
         offlineNote = null
@@ -209,7 +241,7 @@
     }
     folder = path
     selected = new Set()
-    message = null
+    closeMessage()
     searching = false
     await loadList()
   }
@@ -262,8 +294,13 @@
   // Nach Speichern oder Verknüpfen: die offene Mail neu laden, damit ihre Termine stimmen.
   async function refreshMessage() {
     if (!message) return
+    const m = message
+    const tok = msgReq.begin()
     try {
-      message = await getMessage(account, message.folder, message.uid)
+      const fresh = await getMessage(account, m.folder, m.uid, { signal: tok.signal })
+      if (!msgReq.current(tok)) return
+      message = withListFlags(fresh, items.find((i) => mkey(i) === m.folder + ':' + m.uid))
+      mailCache.put(account, m.folder, m.uid, validityOf(m.folder), fresh)
     } catch {
       // bleibt wie es war
     }
@@ -277,7 +314,8 @@
     }
     try {
       if (account !== target.account || folder !== target.folder) await pick(target.account, target.folder)
-      await open({ uid: target.uid, folder: target.folder, seen: false })
+      const it = items.find((i) => i.uid === target.uid && folderOf(i) === target.folder) || { uid: target.uid, folder: target.folder, seen: false }
+      if ((await open(it)) === 'gone') error = t('mailclient.mailGone')
     } catch (err) {
       error = err?.status === 404 ? t('mailclient.mailGone') : errorText(err)
     }
@@ -292,7 +330,8 @@
     try {
       const hit = await findMessage(target.account, target.mid)
       if (account !== target.account || folder !== hit.folder) await pick(target.account, hit.folder)
-      await open({ uid: hit.uid, folder: hit.folder, seen: true })
+      const it = items.find((i) => i.uid === hit.uid && folderOf(i) === hit.folder) || { uid: hit.uid, folder: hit.folder, seen: true }
+      if ((await open(it)) === 'gone') error = t('mailclient.mailGone')
     } catch (err) {
       error = err?.status === 404 ? t('mailclient.mailGone') : errorText(err)
     }
@@ -367,7 +406,7 @@
   // zeigt die Liste desselben Ordners; die nächste Mail (j/k, nach dem Löschen) bleibt im selben
   // Eintrag. Auf dem Rechner wird nichts in den Verlauf gelegt.
   let lastOpened = null
-  const msgLayer = createBackLayer(() => (message = null))
+  const msgLayer = createBackLayer(() => closeMessage())
   $effect(() => {
     const showing = !!message
     const busy = msgLoading
@@ -385,34 +424,114 @@
     })
   })
 
+  // closeMessage leert den Lesebereich; laufende Abrufe der bisherigen Mail zählen nicht mehr.
+  function closeMessage() {
+    msgReq.cancel()
+    prefetchReq.cancel()
+    shown = null
+    message = null
+    msgLoading = false
+  }
+
+  const validityOf = (f) => validity[account + '\n' + f] || 0
+
+  // showNext nach dem Entfernen der gezeigten Mail: am Rechner die nächste öffnen (wie bisher
+  // vorgesehen), auf dem Handy zurück zur Liste. list ist die Liste danach.
+  function showNext(next, list = items) {
+    closeMessage()
+    if (next && finePointer() && list.some((i) => mkey(i) === mkey(next))) open(next)
+  }
+
+  // open zeigt eine Mail: aus dem Speicher sofort, sonst vom Server. Ergebnis 'ok', 'gone' (gibt
+  // es nicht mehr; der Lesebereich geht ruhig weiter), 'stale' (inzwischen eine andere gewählt)
+  // oder 'error'.
   async function open(it) {
     if (isDraftFolder(folderOf(it))) {
       compose('draft', it)
-      return
+      return 'ok'
     }
     lastOpened = it
     selected = new Set([it.uid])
     anchor = it.uid
     cursor = it.uid
+    const f = folderOf(it)
+    const tok = msgReq.begin()
+    prefetchReq.cancel()
+    shown = { folder: f, uid: it.uid }
+    const markOnServer = !it.seen && !offline.active
+    const cached = mailCache.get(account, f, it.uid, validityOf(f))
+    if (cached) {
+      message = withListFlags(cached, it)
+      msgLoading = false
+      if (markOnServer) {
+        // Nur die Markierung, der Inhalt ist schon da.
+        markRead(it)
+        message = { ...message, seen: true }
+        setFlags(account, f, [it.uid], { seen: true }).catch(() => {})
+      }
+      prefetchAround(it)
+      return 'ok'
+    }
     msgLoading = true
     try {
+      let m
       // Offline wird nichts als gelesen markiert (auch nicht nachgereicht); gespeichert ist die
       // Mail unter der Adresse ohne markSeen.
       try {
-        message = await getMessage(account, folderOf(it), it.uid, { markSeen: !offline.active })
+        m = await getMessage(account, f, it.uid, { markSeen: markOnServer, signal: tok.signal })
       } catch (err) {
-        if (!netError(err)) throw err
-        message = await getMessage(account, folderOf(it), it.uid)
+        if (!netError(err) || !msgReq.current(tok)) throw err
+        m = await getMessage(account, f, it.uid, { signal: tok.signal })
       }
-      if (!it.seen && !offline.active) {
-        it.seen = true
-        items = [...items]
-        bumpUnseen(folderOf(it), -1)
-      }
+      if (!msgReq.current(tok)) return 'stale'
+      mailCache.put(account, f, it.uid, validityOf(f), m)
+      message = m
+      if (markOnServer && m.seen) markRead(it)
+      prefetchAround(it)
+      return 'ok'
     } catch (err) {
+      if (!msgReq.current(tok) || err?.name === 'AbortError') return 'stale'
+      if (err?.status === 404) {
+        // Inzwischen gelöscht oder verschoben (anderes Gerät, Wettlauf mit dem Löschen): ohne
+        // Fehlermeldung zur nächsten Mail bzw. zum leeren Zustand.
+        const inList = items.filter((i) => mkey(i) === f + ':' + it.uid)
+        if (inList.length) removeFromList(inList)
+        if (shown && shown.folder === f && shown.uid === it.uid) closeMessage()
+        return 'gone'
+      }
       error = netError(err) ? t('mailclient.offlineNotStored') : errorText(err)
+      return 'error'
     } finally {
-      msgLoading = false
+      if (msgReq.current(tok)) msgLoading = false
+    }
+  }
+
+  function markRead(it) {
+    if (it.seen) return
+    it.seen = true
+    items = [...items]
+    bumpUnseen(folderOf(it), -1)
+  }
+
+  // prefetchAround holt die nächste und vorige Mail der Liste im Hintergrund in den Speicher
+  // (ohne markSeen, mit niedriger Priorität, abbrechbar; nicht offline und nicht mit Datensparen).
+  async function prefetchAround(it) {
+    if (offline.active || globalThis.navigator?.connection?.saveData) return
+    const i = items.findIndex((x) => mkey(x) === mkey(it))
+    if (i < 0) return
+    const tok = prefetchReq.begin()
+    const acc = account
+    for (const n of [items[i + 1], items[i - 1]]) {
+      if (!n || !prefetchReq.current(tok)) continue
+      const f = folderOf(n)
+      if (isDraftFolder(f) || mailCache.get(acc, f, n.uid, validityOf(f))) continue
+      try {
+        const m = await getMessage(acc, f, n.uid, { signal: tok.signal, priority: 'low' })
+        // Inzwischen entfernt: nie in den Speicher.
+        if (prefetchReq.current(tok) && acc === account && !removed.has(f + ':' + n.uid)) mailCache.put(acc, f, n.uid, validityOf(f), m)
+      } catch {
+        // Vorausladen ist nur ein Angebot.
+      }
     }
   }
 
@@ -492,17 +611,21 @@
     }
   }
 
+  // removeFromList nach Löschen, Verschieben, "In den Eingang" oder wenn eine Mail nicht mehr da
+  // ist. Zeigt der Lesebereich eine davon (oder lädt sie gerade), kommt die nächste der Liste,
+  // sonst die vorige, sonst der leere Zustand; ein noch laufender Abruf der entfernten Mail zählt
+  // nicht mehr.
   function removeFromList(list) {
-    const gone = new Set(list.map((i) => folderOf(i) + ':' + i.uid))
-    const idx = items.findIndex((i) => gone.has(folderOf(i) + ':' + i.uid))
-    items = items.filter((i) => !gone.has(folderOf(i) + ':' + i.uid))
-    total = Math.max(0, total - list.length)
+    const gone = new Set(list.map(mkey))
+    removed.add(gone)
+    for (const i of list) mailCache.drop(account, folderOf(i), i.uid)
+    const before = items
+    const present = before.filter((i) => gone.has(mkey(i))).length
+    items = before.filter((i) => !gone.has(mkey(i)))
+    total = Math.max(0, total - present)
     selected = new Set()
-    if (message && gone.has(message.folder + ':' + message.uid)) {
-      // Nächste Mail öffnen wie in Thunderbird.
-      const next = items[Math.min(idx, items.length - 1)]
-      message = null
-      if (next && finePointer()) open(next)
+    if (shown && gone.has(shown.folder + ':' + shown.uid)) {
+      showNext(pickAfterRemoval(before, gone, shown.folder + ':' + shown.uid, mkey))
     }
   }
 
@@ -532,10 +655,17 @@
 
   async function showImages() {
     if (!message) return
+    const m = message
+    const tok = msgReq.begin()
     try {
-      message = await getMessage(account, message.folder, message.uid, { images: true })
+      const fresh = await getMessage(account, m.folder, m.uid, { images: true, signal: tok.signal })
+      if (!msgReq.current(tok)) return
+      mailCache.put(account, m.folder, m.uid, validityOf(m.folder), fresh)
+      message = withListFlags(fresh, items.find((i) => mkey(i) === m.folder + ':' + m.uid))
     } catch (err) {
-      error = errorText(err)
+      if (!msgReq.current(tok) || err?.name === 'AbortError') return
+      if (err?.status === 404) removeFromList(items.filter((i) => mkey(i) === m.folder + ':' + m.uid))
+      else error = errorText(err)
     }
   }
 
@@ -586,7 +716,7 @@
     clearTimeout(searchTimer)
     searchTimer = setTimeout(() => {
       searching = searchActive(search)
-      message = null
+      closeMessage()
       selected = new Set()
       loadList()
     }, 400)
@@ -676,8 +806,9 @@
     try {
       await emptyFolder(accId, node.path)
       await loadFolders(accId)
+      mailCache.dropFolder(accId, node.path)
       if (account === accId && folder === node.path) {
-        message = null
+        closeMessage()
         selected = new Set()
         await loadList(true)
       }
@@ -1000,7 +1131,7 @@
             oneventcreate={hasSection('calendar') ? () => createEventFrom(replyTarget()) : null}
             oneventlink={hasSection('calendar') ? () => linkEventFrom(replyTarget()) : null}
             oneventopen={openEvent}
-            onback={() => (message = null)}
+            onback={closeMessage}
             {areas}
             onfiled={() => removeFromList(items.filter((i) => message && i.uid === message.uid && folderOf(i) === message.folder))}
           />

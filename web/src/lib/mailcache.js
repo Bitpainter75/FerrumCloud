@@ -1,0 +1,106 @@
+// Speicher der zuletzt geöffneten Mails im Arbeitsspeicher des Browsers: wer zwischen schon
+// gesehenen Mails wechselt, sieht sie sofort. Nie in localStorage oder Cache Storage (Inhalte von
+// Mails sind privat); der Offline-Speicher für Mail bleibt davon getrennt. Geleert beim Abmelden
+// und beim Wechsel des Kontos.
+//
+// Schlüssel: Postfach, Ordner, UID; dazu die UIDVALIDITY des Ordners beim Holen. Ändert sie sich,
+// gelten die Einträge des Ordners nicht mehr. Markierungen (gelesen, markiert, beantwortet) kommen
+// immer aus der Liste, nie aus dem Speicher (withListFlags).
+
+export const MAIL_CACHE_ENTRIES = 50
+export const MAIL_CACHE_BYTES = 50 * 1024 * 1024
+
+const keyOf = (account, folder, uid) => `${account}\n${folder}\n${uid}`
+const folderPrefix = (account, folder) => `${account}\n${folder}\n`
+
+// messageBytes schätzt den Speicherbedarf einer Mail (Zeichen in JavaScript je zwei Byte).
+export function messageBytes(msg) {
+  if (!msg) return 0
+  let n = (msg.html?.length || 0) + (msg.text?.length || 0) + (msg.subject?.length || 0)
+  for (const a of msg.attachments || []) n += (a.name?.length || 0) + 64
+  return n * 2 + 1024
+}
+
+// createMailCache: LRU über die Einfügereihenfolge einer Map (zuletzt gelesene hinten).
+export function createMailCache({ maxEntries = MAIL_CACHE_ENTRIES, maxBytes = MAIL_CACHE_BYTES } = {}) {
+  const map = new Map()
+  let bytes = 0
+  let owner = ''
+
+  function remove(k) {
+    const e = map.get(k)
+    if (!e) return
+    bytes -= e.bytes
+    map.delete(k)
+  }
+
+  return {
+    // get liefert die Mail oder null. validity 0 heißt unbekannt (etwa Suche über alle Ordner).
+    get(account, folder, uid, validity = 0) {
+      const k = keyOf(account, folder, uid)
+      const e = map.get(k)
+      if (!e) return null
+      if (validity && e.validity && validity !== e.validity) {
+        remove(k)
+        return null
+      }
+      map.delete(k)
+      map.set(k, e)
+      return e.msg
+    },
+    put(account, folder, uid, validity, msg) {
+      if (!msg || msg.tooLarge) return
+      const size = messageBytes(msg)
+      if (size > maxBytes / 4) return
+      const k = keyOf(account, folder, uid)
+      remove(k)
+      map.set(k, { msg, validity: validity || 0, bytes: size })
+      bytes += size
+      while (map.size > maxEntries || bytes > maxBytes) remove(map.keys().next().value)
+    },
+    drop(account, folder, uid) {
+      remove(keyOf(account, folder, uid))
+    },
+    // dropFolder: alle Mails eines Ordners (geleert, gelöscht, umbenannt).
+    dropFolder(account, folder) {
+      const p = folderPrefix(account, folder)
+      for (const k of [...map.keys()]) if (k.startsWith(p)) remove(k)
+    },
+    // noteValidity: die Liste meldet die UIDVALIDITY des Ordners; abweichende Einträge fallen weg.
+    noteValidity(account, folder, validity) {
+      if (!validity) return
+      const p = folderPrefix(account, folder)
+      for (const [k, e] of [...map]) if (k.startsWith(p) && e.validity && e.validity !== validity) remove(k)
+    },
+    clear() {
+      map.clear()
+      bytes = 0
+    },
+    // setUser: ein anderes Konto sieht nichts vom vorigen.
+    setUser(id) {
+      const next = String(id || '')
+      if (next !== owner) {
+        map.clear()
+        bytes = 0
+      }
+      owner = next
+    },
+    get size() {
+      return map.size
+    },
+    get bytes() {
+      return bytes
+    },
+  }
+}
+
+// withListFlags: Markierungen aus dem Eintrag der Liste über die gespeicherte Mail legen.
+export function withListFlags(msg, item) {
+  if (!item) return msg
+  const out = { ...msg }
+  for (const f of ['seen', 'flagged', 'answered']) if (typeof item[f] === 'boolean') out[f] = item[f]
+  return out
+}
+
+// Der eine Speicher der App.
+export const mailCache = createMailCache()
