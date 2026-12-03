@@ -120,15 +120,35 @@ Unter **Werkzeuge**, **Import** übernimmst du Passwörter aus einer Datei:
 
 - JSON-Export von Bitwarden oder Vaultwarden (ohne Verschlüsselung exportieren), mit Ordnern als Schlagworten, Notizen, eigenen Feldern und Einmalcodes,
 - CSV aus Bitwarden, Chrome, Firefox oder KeePassXC,
+- eine KeePass-Datei (`.kdbx`, KDBX 3.1 oder 4, etwa aus KeePass, KeePassXC oder KeePassDX),
 - ein verschlüsselter Export aus FerrumNix (mit seinem Kennwort).
 
 Die Datei wird nur in deinem Browser gelesen und verschlüsselt, bevor etwas zum Server geht. Vorher siehst du, wie viele Einträge erkannt wurden, und kannst eine Gruppe als Ziel wählen. Lösche eine unverschlüsselte Exportdatei danach.
+
+### KeePass-Dateien
+
+Wählst du eine `.kdbx`-Datei, fragt die Seite nach dem **Kennwort der KeePass-Datei**, einer **Schlüsseldatei** oder beidem, je nachdem, womit die Datei geschützt ist. Kennwort, Schlüsseldatei und Inhalt bleiben in deinem Browser. Passen sie nicht, sagt die Seite es dir, und du versuchst es noch einmal. Dateien, die zusätzlich das Windows-Benutzerkonto oder Challenge-Response (etwa einen YubiKey) verlangen, lassen sich nicht öffnen; nimm diesen Schutz vorher in KeePass bzw. KeePassXC heraus.
+
+So wird übernommen:
+
+- Titel, Benutzername, Kennwort, Adresse und Notizen; weitere Adressen (`KP2A_URL`) als weitere Adressen.
+- Eigene Felder als Felder; geschützte Felder sind danach verborgen.
+- Die Gruppe wird das erste Schlagwort, mit Untergruppen als Pfad, etwa `Internet/Shops`; die Tags aus KeePass kommen als weitere Schlagworte dazu, der Tag `favorite` macht den Eintrag zum Favoriten.
+- Einmalcodes aus dem Feld `otp` (KeePassXC), aus `TimeOtp-...` (KeePass) und aus `TOTP Seed` (ältere KeePassXC). Was sich nicht als Einmalcode lesen lässt, bleibt als verborgenes Feld erhalten.
+- Kennwörter früherer Stände kommen in den Kennwortverlauf (die letzten fünf).
+- Anhänge werden verschlüsselt mit übernommen, soweit sie in die Grenzen des Tresors passen (25 MB je Datei, 20 je Eintrag); die übrigen zählt die Seite.
+- Ein Ablaufdatum steht als Feld `Expires` am Eintrag.
+- Einträge ohne Benutzername, Kennwort, Adresse und Einmalcode werden Notizen.
+- Der Papierkorb der KeePass-Datei wird übersprungen.
+
+Vor dem Import siehst du die Zusammenfassung: Format, übersprungene Einträge aus dem Papierkorb, Anhänge und umgewandelte Schlüssel für Einmalcodes.
 
 Aus einer Authenticator-App übernimmst du viele Konten auf einmal: exportiere sie dort als QR-Code (`otpauth-migration`) und lies ihn unter **Aus einer Authenticator-App** ein, als Bild, eingefügtes Bildschirmfoto oder mit der Kamera. Jedes Konto wird ein eigener Eintrag mit Einmalcode.
 
 **Export** schreibt deine eigenen Einträge in eine Datei; mit dir geteilte Einträge anderer gehören nicht dazu.
 
 - **Verschlüsselt** ist der empfohlene Weg: die Datei ist mit einem eigenen Kennwort geschützt, enthält auch die Anhänge und lässt sich hier wieder importieren.
+- **Als KeePass-Datei (KDBX)** schreibt eine Datei, die KeePass, KeePassXC, KeePassDX und FerrumNix öffnen: KDBX 4 mit Argon2id (64 MB Speicher) und AES-256, geschützt mit einem eigenen Kennwort (zweimal eingeben, die Seite zeigt seine Stärke). Wahlweise erzeugt FerrumNix zusätzlich eine Schlüsseldatei; speichere sie gleich nach dem Export mit **Schlüsseldatei speichern** und bewahre sie getrennt auf, ohne sie öffnet sich die Datei nicht. Das erste Schlagwort bestimmt die Gruppe (`A/B` wird ein Gruppenbaum), weitere Schlagworte werden Tags, Favoriten bekommen den Tag `favorite`, verborgene Felder geschützte Felder, Einmalcodes das Feld `otp`; Anhänge und der Kennwortverlauf kommen mit. Weil die Datei alle Kennwörter enthält, fragt FerrumNix zweimal nach.
 - **Ohne Verschlüsselung (Bitwarden-JSON)** ist für den Umzug in ein anderes Programm gedacht. Darin stehen alle Kennwörter im Klartext; FerrumNix fragt deshalb zweimal nach. Anhänge kann dieses Format nicht tragen, sie fehlen darin (die Seite weist darauf hin). Auch beim Import aus Bitwarden kommen keine Anhänge mit, dort sind es eigene Dateien.
 
 Für Neugierige das Format der verschlüsselten Datei: ein JSON-Objekt mit `format` (`ferrumnix-vault-export`), `version` (1), `kdf` (PBKDF2 mit SHA-256, `iterations` und `salt` in Base64url), `cipher` (AES-256-GCM), `aad`, `iv` und `data` (beide Base64url). Entschlüsselt ergibt `data` ein JSON mit `items`, je Eintrag `type`, `entry` und gegebenenfalls `attachments` (je Anhang `name`, `type` und der Inhalt in `data` als Base64).

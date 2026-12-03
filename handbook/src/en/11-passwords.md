@@ -120,15 +120,35 @@ Under **Tools**, **Import** you bring in passwords from a file:
 
 - JSON export of Bitwarden or Vaultwarden (export without encryption), with folders as tags, notes, custom fields and one-time codes,
 - CSV from Bitwarden, Chrome, Firefox or KeePassXC,
+- a KeePass file (`.kdbx`, KDBX 3.1 or 4, for example from KeePass, KeePassXC or KeePassDX),
 - an encrypted export from FerrumNix (with its password).
 
 The file is read only in your browser and encrypted before anything goes to the server. Beforehand you see how many entries were recognized and can choose a group as the target. Delete an unencrypted export file afterwards.
+
+### KeePass files
+
+When you choose a `.kdbx` file, the page asks for the **Password of the KeePass file**, a **key file** or both, depending on how the file is protected. Password, key file and content stay in your browser. If they do not match, the page tells you and you try again. Files that also require the Windows user account or challenge-response (such as a YubiKey) cannot be opened; remove that protection in KeePass or KeePassXC first.
+
+This is what comes over:
+
+- Title, user name, password, address and notes; further addresses (`KP2A_URL`) as further addresses.
+- Custom fields as fields; protected fields are hidden afterwards.
+- The group becomes the first tag, with subgroups as a path such as `Internet/Shops`; the tags from KeePass are added as further tags, the tag `favorite` makes the entry a favorite.
+- One-time codes from the field `otp` (KeePassXC), from `TimeOtp-...` (KeePass) and from `TOTP Seed` (older KeePassXC). What cannot be read as a one-time code stays as a hidden field.
+- Passwords of earlier versions go into the password history (the last five).
+- Attachments are imported, encrypted, as far as they fit the vault's limits (25 MB per file, 20 per entry); the page counts the others.
+- An expiry date appears as the field `Expires` on the entry.
+- Entries without user name, password, address and one-time code become notes.
+- The KeePass file's recycle bin is skipped.
+
+Before importing you see the summary: format, skipped entries from the recycle bin, attachments and converted one-time code secrets.
 
 From an authenticator app you bring in many accounts at once: export them there as a QR code (`otpauth-migration`) and read it under **From an authenticator app**, as a picture, a pasted screenshot or with the camera. Each account becomes an entry of its own with a one-time code.
 
 **Export** writes your own entries to a file; entries others shared with you are not included.
 
 - **Encrypted** is the recommended way: the file is protected by a password of its own, includes the attachments and can be imported here again.
+- **As KeePass file (KDBX)** writes a file that KeePass, KeePassXC, KeePassDX and FerrumNix open: KDBX 4 with Argon2id (64 MB of memory) and AES-256, protected by a password of its own (enter it twice, the page shows its strength). Optionally FerrumNix also creates a key file; save it right after the export with **Save key file** and keep it apart, the file does not open without it. The first tag decides the group (`A/B` becomes a group tree), further tags become tags, favorites get the tag `favorite`, hidden fields protected fields, one-time codes the field `otp`; attachments and the password history are included. Because the file holds all passwords, FerrumNix asks twice.
 - **Unencrypted (Bitwarden JSON)** is meant for moving to another program. It holds all passwords in plain text, so FerrumNix asks twice. This format cannot carry attachments, they are missing from it (the page points this out). An import from Bitwarden brings no attachments either, they are separate files there.
 
 For the curious, the format of the encrypted file: a JSON object with `format` (`ferrumnix-vault-export`), `version` (1), `kdf` (PBKDF2 with SHA-256, `iterations` and `salt` in base64url), `cipher` (AES-256-GCM), `aad`, `iv` and `data` (both base64url). Decrypted, `data` is JSON with `items`, each with `type`, `entry` and, if present, `attachments` (each with `name`, `type` and the content in `data` as base64).

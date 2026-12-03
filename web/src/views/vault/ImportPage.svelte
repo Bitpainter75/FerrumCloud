@@ -1,12 +1,14 @@
 <script>
   // Import in den Tresor: Datei (JSON-Export von Bitwarden bzw. Vaultwarden ohne Verschlüsselung,
   // CSV aus Bitwarden, Chrome, Firefox, KeePassXC, verschlüsselter Export von FerrumNix) oder
-  // Konten aus der Authenticator-App (otpauth-migration als QR-Code oder Link). Alles wird im
-  // Browser gelesen und verschlüsselt; die Datei geht nie an den Server.
+  // Konten aus der Authenticator-App (otpauth-migration als QR-Code oder Link), dazu KeePass-
+  // Dateien (.kdbx, über lib/kdbxload.js erst bei Bedarf geladen). Alles wird im Browser gelesen
+  // und verschlüsselt; Datei, KeePass-Kennwort und Schlüsseldatei gehen nie an den Server.
   import Icon from '../Icon.svelte'
   import QrScanDialog from './QrScanDialog.svelte'
   import { t, errorText } from '../../lib/i18n.js'
-  import { parseImport } from '../../lib/vaultimport.js'
+  import { parseImport, kdbxKind } from '../../lib/vaultimport.js'
+  import { kdbxModule } from '../../lib/kdbxload.js'
   import { decryptExport, isExportFormat } from '../../lib/vaultcrypto.js'
   import { parseMigration, parseOtpauth } from '../../lib/totp.js'
   import { decodeImage, cameraAvailable, imageFromTransfer } from '../../lib/qrscan.js'
@@ -25,6 +27,13 @@
   let done = $state('')
   let otpText = $state('')
   let scanning = $state(false)
+  // KeePass: Datei (Bytes) bis zum Öffnen, Kennwort und Schlüsseldatei nur bis dahin.
+  let keepass = $state.raw(null)
+  let kpPassword = $state('')
+  let kpKeyFile = $state.raw(null)
+  let kpKeyInput = $state(null)
+  let kpBusy = $state(false)
+  let summary = $state([])
 
   const formatNames = {
     'bitwarden-json': 'Bitwarden / Vaultwarden (JSON)',
@@ -33,14 +42,63 @@
     firefox: 'Firefox (CSV)',
     keepassxc: 'KeePassXC (CSV)',
     ferrumnix: 'FerrumNix',
+    keepass: 'KeePass',
     authenticator: 'Authenticator'
   }
 
   function reset() {
     parsed = null
     encrypted = null
+    keepass = null
+    kpPassword = ''
+    kpKeyFile = null
     error = ''
     done = ''
+    summary = []
+  }
+
+  // kdbxError macht aus einem Fehlerschlüssel von lib/kdbx.js einen Satz.
+  function kdbxError(err) {
+    const code = String(err?.code || err?.message || '')
+    const key = 'vault.' + code.replace(/^kdbx_/, 'kdbx.')
+    if (!code.startsWith('kdbx_')) return errorText(err)
+    return t(key) !== key ? t(key) : t('vault.kdbx.corrupt')
+  }
+
+  async function openKeepass(e) {
+    e.preventDefault()
+    error = ''
+    if (!kpPassword && !kpKeyFile) {
+      error = t('vault.kdbx.no_key')
+      return
+    }
+    kpBusy = true
+    try {
+      const m = await kdbxModule()
+      const l = vault.attachmentLimits
+      const res = await m.readKdbx(keepass.bytes, { password: kpPassword, keyFile: kpKeyFile?.bytes, limits: { maxFile: l.maxFile, maxPerItem: l.maxPerItem } })
+      kpPassword = ''
+      kpKeyFile = null
+      keepass = null
+      parsed = { format: 'keepass', items: res.items }
+      summary = [t('vault.kdbx.version', { v: res.version })]
+      if (res.trashed) summary.push(t('vault.kdbx.trashed', { n: res.trashed }))
+      const att = res.items.reduce((n, x) => n + (x.attachments?.length || 0), 0)
+      if (att) summary.push(t('vault.kdbx.attachments', { n: att }))
+      if (res.attachmentsSkipped) summary.push(t('vault.kdbx.attachmentsSkipped', { n: res.attachmentsSkipped }))
+      if (!res.items.length) error = t('vault.importEmpty')
+    } catch (err) {
+      error = kdbxError(err)
+    } finally {
+      kpBusy = false
+    }
+  }
+
+  async function onkeyfile(e) {
+    const f = e.currentTarget.files?.[0]
+    e.currentTarget.value = ''
+    if (!f) return
+    kpKeyFile = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }
   }
 
   async function onfile(e) {
@@ -49,7 +107,17 @@
     if (!f) return
     reset()
     try {
-      const text = await f.text()
+      const bytes = new Uint8Array(await f.arrayBuffer())
+      const kind = kdbxKind(bytes)
+      if (kind === 'kdb') {
+        error = t('vault.kdbx.kdb1')
+        return
+      }
+      if (kind === 'kdbx') {
+        keepass = { bytes, name: f.name }
+        return
+      }
+      const text = new TextDecoder().decode(bytes)
       if (text.trim().startsWith('{')) {
         const data = JSON.parse(text)
         if (isExportFormat(data?.format)) {
@@ -113,9 +181,10 @@
     error = ''
     progress = 0
     try {
-      const n = await importEntries($state.snapshot(parsed.items), groupId, (k) => (progress = k))
-      done = t('vault.importDone', { n })
+      const r = await importEntries($state.snapshot(parsed.items), groupId, (k) => (progress = k))
+      done = [t('vault.importDone', { n: r.n }), r.attachments ? t('vault.importAttachmentsDone', { n: r.attachments }) : '', r.failed ? t('vault.importAttachmentsFailed', { n: r.failed }) : ''].filter(Boolean).join(' ')
       parsed = null
+      summary = []
     } catch (err) {
       error = errorText(err)
     } finally {
@@ -129,7 +198,7 @@
     <h3><Icon name="upload" size={18} /> {t('vault.importFile')}</h3>
     <p class="dim">{t('vault.importFileHint')}</p>
     <button onclick={() => fileInput?.click()}><Icon name="upload" size={16} /> {t('vault.importChoose')}</button>
-    <input type="file" accept=".json,.csv,application/json,text/csv" bind:this={fileInput} onchange={onfile} hidden />
+    <input type="file" accept=".json,.csv,.kdbx,application/json,text/csv,application/x-keepass2,application/octet-stream" bind:this={fileInput} onchange={onfile} hidden />
   </section>
 
   <section class="card pad">
@@ -146,6 +215,26 @@
     </div>
     <input type="file" accept="image/*" bind:this={imgInput} onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) onimage(f) }} hidden />
   </section>
+
+  {#if keepass}
+    <section class="card pad">
+      <h3><Icon name="lock" size={18} /> {t('vault.kdbx.open')}</h3>
+      <p class="dim">{t('vault.kdbx.openHint', { name: keepass.name })}</p>
+      <form onsubmit={openKeepass} class="col">
+        <label>{t('vault.kdbx.password')}<input type="password" bind:value={kpPassword} autocomplete="off" /></label>
+        <div class="row">
+          <button type="button" onclick={() => kpKeyInput?.click()}><Icon name="key" size={16} /> {kpKeyFile ? kpKeyFile.name : t('vault.kdbx.keyFile')}</button>
+          {#if kpKeyFile}<button type="button" class="plain" onclick={() => (kpKeyFile = null)}>{t('vault.kdbx.keyFileRemove')}</button>{/if}
+        </div>
+        <p class="dim small">{t('vault.kdbx.unsupportedHint')}</p>
+        <div class="page-actions">
+          <button type="button" onclick={reset}>{t('vault.cancel')}</button>
+          <button class="accent" disabled={kpBusy}>{kpBusy ? t('vault.kdbx.opening') : t('vault.importOpen')}</button>
+        </div>
+      </form>
+      <input type="file" bind:this={kpKeyInput} onchange={onkeyfile} hidden />
+    </section>
+  {/if}
 
   {#if encrypted}
     <section class="card pad">
@@ -166,6 +255,7 @@
         {/each}
         {#if parsed.items.length > 8}<li class="dim">{t('vault.importMore', { n: parsed.items.length - 8 })}</li>{/if}
       </ul>
+      {#each summary as line, i (i)}<p class="dim small">{line}</p>{/each}
       {#if parsed.items.some((x) => x.totpConverted)}<p class="dim small">{t('vault.importTotpConverted', { n: parsed.items.filter((x) => x.totpConverted).length })}</p>{/if}
       <label>{t('vault.importInto')}
         <select bind:value={groupId}>
@@ -214,6 +304,12 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 8px;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .row input {
