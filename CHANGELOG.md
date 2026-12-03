@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Keyboard: Page Up and Page Down now move the selection by one page (as many rows as are visible, in tile views as many rows of tiles, staying in the same column), and Home and End jump to the first and last entry, instead of only scrolling the list. In Mail the mail opens like with the arrow keys; with Shift the selection grows like Shift+arrow, and End loads the next page of a longer folder. In the reading pane the keys still scroll the mail. The same now applies to files (grid and list, also both halves of the two-pane view, which used to jump a fixed 15 rows), documents (table and tiles), contacts, bookmarks, watch, books, music, the password manager, backup, the trash and every other list with arrow key navigation. Ctrl+Page Up/Down stay with the browser.
+- Fix (Markdown editor): inserting a link no longer freezes the editor. After the link button the cursor stood between the brackets and nothing could be typed any more; bold, italic, strikethrough, code (buttons and Ctrl+B, Ctrl+I) had the same fault. Without a selection the link button now puts the cursor between the square brackets for the text; with a selection that becomes the link text and the "https://" placeholder of the address is selected, so typing replaces it. New: Ctrl+K inserts a link. Page suggestions in the wiki also work inside a link made with the button and replace its placeholder address instead of adding a second one.
 
 ## 0.8.5
 

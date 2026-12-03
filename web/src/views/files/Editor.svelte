@@ -187,7 +187,7 @@
     { icon: 'checklist', title: 'editor.tasks', run: () => cm.prefixLines(view, '- [ ] ') },
     { icon: 'quote', title: 'editor.quote', run: () => cm.prefixLines(view, '> ') },
     { icon: 'code', title: 'editor.code', run: () => cm.wrapSelection(view, '`') },
-    { icon: 'link', title: 'editor.link', run: () => cm.wrapSelection(view, '[', '](https://)') },
+    { icon: 'link', title: 'editor.link', run: () => cm.insertLink(view) },
     { icon: 'image', title: 'editor.image', run: () => imageInput?.click() },
   ]
 </script>
