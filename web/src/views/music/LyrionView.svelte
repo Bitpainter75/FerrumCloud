@@ -7,17 +7,19 @@
   import SortMenu from '../SortMenu.svelte'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
-  import { untrack } from 'svelte'
+  import { untrack, onDestroy } from 'svelte'
   import Icon from '../Icon.svelte'
   import CoverArt from './CoverArt.svelte'
   import LyrionMirrorDialog from './LyrionMirrorDialog.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { formatTime } from '../../lib/music.js'
+  import { formatTime, albumSortFor } from '../../lib/music.js'
+  import { createPager, nearEnd } from '../../lib/paging.js'
   import { getLyrionAlbums, getLyrionArtists, getLyrionAlbum, setLyrionFavorite, rescan, getServerStatus, trackFromLyrion } from '../../lib/lyrion.js'
   import { player, playList, enqueue } from '../../lib/player.svelte.js'
   import { playAlbumOn, addAlbumOn } from '../../lib/lyrionremote.svelte.js'
   import DevicePicker from './DevicePicker.svelte'
+  import VirtualGrid from '../VirtualGrid.svelte'
   import { listnav } from '../../lib/listnav.js'
 
   let { server, albumId = '', artistId = '' } = $props()
@@ -36,23 +38,33 @@
   let message = $state('')
   let album = $state(null) // {album, tracks}
   let mirror = $state(false)
-  let run = 0
   let loadedFor = '' // Server und Interpret, für die das Raster geladen ist
+  // Sortierung wie in der Musik: bei einer Suche nach Interpret, dann Jahr, bis man selbst eine
+  // wählt (albumSortFor in lib/music.js).
+  let pickedSort = $state(false)
+  let eff = $derived(albumSortFor({ picked: pickedSort, q, sort, order: desc ? 'desc' : 'asc' }))
+  let done = $state(true)
 
-  async function load(more = false) {
-    const n = ++run
-    loading = true
-    try {
-      const res = await getLyrionAlbums(server.id, { q, sort, desc, fav, artist, offset: more ? albums.length : 0, limit: PAGE })
-      if (n !== run) return
-      albums = more ? [...albums, ...(res.items || [])] : res.items || []
-      total = res.total || 0
-      error = ''
-    } catch (err) {
-      if (n === run) error = errorText(err)
-    } finally {
-      if (n === run) loading = false
-    }
+  // Seitenweise (lib/paging.js); am Ende des Rasters lädt nearEnd die nächste Seite.
+  let query = {}
+  const pager = createPager({
+    pageSize: PAGE,
+    keyOf: (a) => a.id,
+    load: ({ offset, limit }) => getLyrionAlbums(server.id, { ...query, offset, limit }),
+    onupdate: (st) => {
+      albums = st.items
+      total = st.total
+      done = st.done
+      loading = st.loading
+      if (st.error) error = errorText(st.error)
+    },
+  })
+  onDestroy(() => pager.stop())
+
+  function load() {
+    query = { q, sort: eff.sort, desc: eff.order === 'desc', fav, artist }
+    error = ''
+    pager.reset()
   }
 
   async function openAlbum(id) {
@@ -91,6 +103,11 @@
   let timer
   // Gleiches Feld noch einmal: Richtung umkehren, sonst nach dem neuen Feld.
   function pickSort(id) {
+    if (!pickedSort) {
+      sort = eff.sort
+      desc = eff.order === 'desc'
+      pickedSort = true
+    }
     if (sort === id) desc = !desc
     else sort = id
     load()
@@ -138,7 +155,7 @@
   async function toggleFav(a) {
     const on = !a.favorite
     const patch = (list) => list.map((x) => (x.id === a.id ? { ...x, favorite: on } : x))
-    albums = fav && !on ? albums.filter((x) => x.id !== a.id) : patch(albums)
+    pager.set(fav && !on ? albums.filter((x) => x.id !== a.id) : patch(albums))
     if (album && album.album.id === a.id) album = { ...album, album: { ...album.album, favorite: on } }
     try {
       await setLyrionFavorite(server.id, a.id, on)
@@ -223,7 +240,7 @@
         <option value="">{t('lyrion.allArtists')}</option>
         {#each artists as ar (ar.id)}<option value={ar.id}>{ar.name}</option>{/each}
       </select>
-      <SortMenu fields={['added', 'artist', 'album', 'year'].map((id) => ({ id, label: t('lyrion.sort.' + id) }))} key={sort} {desc} onpick={pickSort} />
+      <SortMenu fields={['added', 'artist', 'album', 'year'].map((id) => ({ id, label: t('lyrion.sort.' + id) }))} key={eff.sort} desc={eff.order === 'desc'} onpick={pickSort} />
       <!-- Wiedergabe auf: Gerät wählen, auch ohne dass schon etwas läuft (wie in FerrumKix). -->
       <DevicePicker down labeled />
       <button onclick={refresh} title={t('lyrion.rescanHint')}><Icon name="refresh" size={16} /><span class="lbl">{t('lyrion.rescan')}</span></button>
@@ -238,8 +255,9 @@
   {:else if albums.length}
     <p class="dim small">{t('music.albumsCount', { n: total })}</p>
     <!-- Pfeiltasten (lib/listnav.js): nur Fokus, Enter öffnet das Album. -->
-    <div class="grid" use:listnav={{ grid: true, activate: false }}>
-      {#each albums as a (a.id)}
+    <div use:listnav={{ grid: true, activate: false }}>
+      <VirtualGrid items={albums} key={(a) => a.id} minWidth={160} gap={18} rowGap={18} estimate={220}>
+      {#snippet item(a)}
         <div class="tile">
           <button class="tcover" data-nav onclick={() => go({ lalbum: a.id })} title={a.title}>
             <CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={256} />
@@ -251,10 +269,11 @@
           <strong class="tt">{a.title}</strong>
           <span class="dim small tt">{a.artist}{a.year ? ' · ' + a.year : ''}</span>
         </div>
-      {/each}
+      {/snippet}
+      </VirtualGrid>
     </div>
-    {#if albums.length < total}
-      <p class="more"><button onclick={() => load(true)} disabled={loading}>{t('lyrion.more')}</button></p>
+    {#if !done}
+      <p class="more" use:nearEnd={{ onmore: () => pager.more(), key: albums.length }}><button onclick={() => pager.more()} disabled={loading}>{t('lyrion.more')}</button></p>
     {/if}
   {/if}
 {/if}
@@ -267,12 +286,6 @@
   .abtns .on {
     border-color: var(--accent);
     color: var(--accent);
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 18px;
   }
 
   .tile {

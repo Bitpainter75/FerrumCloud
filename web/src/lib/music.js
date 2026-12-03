@@ -435,6 +435,16 @@ export function sortTrackList(list, by = 'title', desc = false) {
   return desc ? out.reverse() : out
 }
 
+// albumSortFor: die Sortierung der Alben, wie sie gilt. Eine selbst gewählte (picked) geht vor;
+// mit gewähltem Interpreten nach Jahr (älteste zuerst, Patrick, 2026-12-01); bei einer Suche
+// nach Interpret, darin nach Jahr, ohne Jahr am Ende (Patrick, 2026-12-03); sonst sort und order.
+export function albumSortFor({ picked = false, artist = '', q = '', sort = 'added', order = 'desc' } = {}) {
+  if (picked) return { sort, order }
+  if (artist) return { sort: 'year', order: 'asc' }
+  if (String(q || '').trim()) return { sort: 'artist', order: 'asc' }
+  return { sort, order }
+}
+
 // Kategorien der Musik-Seite. categorySpec sagt, was eine Kategorie zeigt: Alben (Parameter
 // für /albums) und/oder Titel (Parameter für /tracks); filter (artist, genre, year, decade)
 // grenzt beides ein.

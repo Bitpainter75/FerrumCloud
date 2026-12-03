@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fix (music): the lists of the music page scroll to the end. Before, only the first 200 albums came, so with a large library sorted by name the list ended in the middle of A. Albums in every category and sort order (also Discover, the albums of an artist, search hits and the Lyrion view) and the track table now load the next page by themselves shortly before the end, until everything is there; artists are shown step by step. Pages never overlap or skip an album, also when the library is read again in between, and switching category, sort order or search drops pages still on their way. Tiles and rows outside the window are not drawn, so scrolling stays smooth with 10,000 albums.
+- Music: search hits for albums are sorted by artist, then year (oldest first, albums without year at the end of the artist), then title, also in the Lyrion view; a sort order chosen in the Sort menu still wins. Sorting by artist in general now puts albums without year at the end of each artist.
+- Documents, mail and bookmarks: the next page also loads by itself when scrolling near the end of the list (the button stays). Bookmarks no longer stop loading when the end of a short page stays in view.
+
 ## 0.8.2
 
 - Fix (mail): the message list no longer hangs for half a minute while mails are loaded in the background. Loading ahead (next and previous mail, new unread mails, in the browser and on the server) now only uses a free connection to the mail server and always leaves one for the list and for opening a mail; mails over 5 MB are no longer loaded ahead. Several requests for the same folder at once (list, overview tile, a report of new mail) share one check with the mail server instead of queueing one after the other. If that check takes longer than two seconds, the list shows the stored state right away and updates itself as soon as the check is done.

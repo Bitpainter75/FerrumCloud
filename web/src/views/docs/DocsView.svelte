@@ -1,5 +1,6 @@
 <script>
   import { imgready } from '../../lib/imgready.js'
+  import { nearEnd } from '../../lib/paging.js'
   // Ansicht Dokumente: eine Tabelle über alle Dokumente, die das Konto sehen darf, mit Filtern
   // und Sortierung; im Eingangs-Modus (inbox gesetzt) stattdessen je Dokument eine Karte zum
   // Prüfen und Ablegen. Auf dem Handy werden die Zeilen zu Karten.
@@ -641,7 +642,7 @@
     {:else if layout === 'tiles'}
       {@render tiles(items)}
       {#if items.length < total}
-        <div class="more"><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
+        <div class="more" use:nearEnd={{ onmore: () => !loading && load(false), key: items.length, enabled: !loading }}><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
       {/if}
     {:else}
       <!-- Neben der Detailleiste wird die Fläche schmaler: die Tabelle rollt dann seitlich in
@@ -694,7 +695,7 @@
       </table>
       </div>
       {#if items.length < total}
-        <div class="more"><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
+        <div class="more" use:nearEnd={{ onmore: () => !loading && load(false), key: items.length, enabled: !loading }}><button disabled={loading} onclick={() => load(false)}>{t('docs.loadMore', { n: total - items.length })}</button></div>
       {/if}
     {/if}
   {/if}
