@@ -397,8 +397,17 @@ func TestAdminResetKeepsVaultForRecovery(t *testing.T) {
 		t.Fatalf("stale after rewrap: %v", out)
 	}
 	// Neuer Wiederherstellungsschlüssel.
-	if st, _ := anna.v("PUT", "/recovery", map[string]any{"password": "admin-set-pass-1", "recoverySalt": "bmV3c2FsdG5ld3NhbHQ", "recoveryWrap": blob("rec2")}); st != 200 {
+	if st, _ := anna.v("PUT", "/recovery", map[string]any{"password": "admin-set-pass-1", "recoverySalt": "bmV3c2FsdG5ld3NhbHQ", "recoveryWrap": blob("rec2")}); st != 400 {
+		t.Fatalf("recovery without previous salt: %d", st)
+	}
+	if st, _ := anna.v("PUT", "/recovery", map[string]any{"password": "admin-set-pass-1", "previousSalt": "cmVjb3Zlcnlzb2x0c2FsdA",
+		"recoverySalt": "bmV3c2FsdG5ld3NhbHQ", "recoveryWrap": blob("rec2")}); st != 200 {
 		t.Fatalf("recovery: %d", st)
+	}
+	// Eine zweite Sitzung, die noch den alten Stand kennt, ersetzt den eben angezeigten Schlüssel nicht.
+	if st, out := anna.v("PUT", "/recovery", map[string]any{"password": "admin-set-pass-1", "previousSalt": "cmVjb3Zlcnlzb2x0c2FsdA",
+		"recoverySalt": "YW5kZXJlc3NhbHRhbmRlcmVz", "recoveryWrap": blob("rec3")}); st != 409 || out["error"] != "recovery_changed" {
+		t.Fatalf("stale recovery renewal: %d %v", st, out)
 	}
 	if _, out := anna.v("POST", "/unlock", map[string]string{}); out["recoveryWrap"] != blob("rec2") {
 		t.Fatalf("recovery not stored: %v", out)

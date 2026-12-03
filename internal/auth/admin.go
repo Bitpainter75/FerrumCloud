@@ -9,6 +9,9 @@ import (
 // ErrLastAdmin: die Änderung ließe FerrumNix ohne Administratorkonto zurück.
 var ErrLastAdmin = errors.New("last administrator")
 
+// ErrPasswordChanged: das Kennwort wurde inzwischen in einer anderen Sitzung geändert.
+var ErrPasswordChanged = errors.New("password changed meanwhile")
+
 // List gibt alle Konten nach Benutzernamen sortiert zurück.
 func (s *Users) List(ctx context.Context) ([]User, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT "+userColumns+" FROM users ORDER BY username COLLATE NOCASE")
@@ -131,8 +134,10 @@ func (s *Users) explainNoChange(ctx context.Context, res interface{ RowsAffected
 // ChangePassword setzt das Kennwort eines Kontos, das sein altes kennt (das prüft der Aufrufer).
 // keepToken ist die Sitzung, die bestehen bleibt; mit endOthers enden alle anderen Sitzungen des
 // Kontos. inTx läuft in derselben Transaktion nach dem neuen Kennwort, etwa um den Tresor neu
-// verpackt zu speichern: beides gilt zusammen oder gar nicht.
-func (s *Users) ChangePassword(ctx context.Context, id int64, password, keepToken string, endOthers bool, inTx func(*sql.Tx) error) error {
+// verpackt zu speichern: beides gilt zusammen oder gar nicht. oldHash ist der Kennwort-Hash, gegen
+// den der Aufrufer das alte Kennwort geprüft hat; hat eine andere Sitzung das Kennwort inzwischen
+// geändert, ändert sich nichts (ErrPasswordChanged).
+func (s *Users) ChangePassword(ctx context.Context, id int64, oldHash, password, keepToken string, endOthers bool, inTx func(*sql.Tx) error) error {
 	if err := ValidatePassword(password); err != nil {
 		return err
 	}
@@ -145,12 +150,19 @@ func (s *Users) ChangePassword(ctx context.Context, id int64, password, keepToke
 		return err
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, "UPDATE users SET password_hash = ? WHERE id = ?", hash, id)
+	res, err := tx.ExecContext(ctx, "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?", hash, id, oldHash)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
+		var exists int
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM users WHERE id = ?", id).Scan(&exists); err != nil {
+			return err
+		}
+		if exists == 0 {
+			return ErrNotFound
+		}
+		return ErrPasswordChanged
 	}
 	if inTx != nil {
 		if err := inTx(tx); err != nil {
