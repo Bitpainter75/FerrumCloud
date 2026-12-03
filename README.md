@@ -1,6 +1,6 @@
-<img src="branding/FerrumCloud_Banner.png" />
+<img src="branding/FerrumNix_Banner.png" />
 
-# FerrumCloud
+# FerrumNix
 
 Somewhere on a NAS in the hallway there is a folder called "Scans", another one called "Scans new", a wiki nobody updates, a bookmark export from 2019 and a backup script you hope still runs. FerrumCloud is my attempt to bring all of that together again.
 
