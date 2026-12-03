@@ -41,7 +41,7 @@ dev: web/node_modules
 	cd web && npm run dev
 
 image:
-	podman build --build-arg VERSION=$(VERSION) --build-arg HELP_REQUIRED=1 --build-context help=$(FERRUMNIX_HELP) -t ghcr.io/bitpainter75/ferrumnix:$(VERSION) -t ghcr.io/bitpainter75/ferrumnix:latest .
+	podman build --build-arg VERSION=$(VERSION) --build-arg HELP_REQUIRED=1 --build-context help=$(FERRUMNIX_HELP) --build-context helpfonts=$(abspath $(FERRUMNIX_HELP)/../fonts) -t ghcr.io/bitpainter75/ferrumnix:$(VERSION) -t ghcr.io/bitpainter75/ferrumnix:latest .
 
 # Benutzerhandbuch (Deutsch und Englisch) in FerrumDocs nach Homepage/cloud bauen.
 handbook: web/node_modules

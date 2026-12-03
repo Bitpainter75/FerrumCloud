@@ -19,14 +19,17 @@ jobs:
       - uses: actions/checkout@v4
 
       # Das fertige Handbuch (Hilfe unter /help/) liegt im privaten Repository FerrumDocs unter
-      # Homepage/cloud. Gelesen wird es mit einem nur lesenden Deploy-Key (Secret
-      # FERRUMDOCS_DEPLOY_KEY), und nur dieser Ordner wird ausgecheckt.
+      # Homepage/cloud, seine Schriften daneben unter Homepage/fonts. Gelesen wird es mit einem nur
+      # lesenden Deploy-Key (Secret FERRUMDOCS_DEPLOY_KEY), und nur diese beiden Ordner werden
+      # ausgecheckt.
       - uses: actions/checkout@v4
         with:
           repository: Bitpainter75/FerrumDocs
           ssh-key: ${{ secrets.FERRUMDOCS_DEPLOY_KEY }}
           path: ferrumdocs
-          sparse-checkout: Homepage/cloud
+          sparse-checkout: |
+            Homepage/cloud
+            Homepage/fonts
           persist-credentials: false
 
       - name: Version lesen
@@ -49,7 +52,9 @@ jobs:
           build-args: |
             VERSION=${{ steps.ver.outputs.version }}
             HELP_REQUIRED=1
-          build-contexts: help=ferrumdocs/Homepage/cloud
+          build-contexts: |
+            help=ferrumdocs/Homepage/cloud
+            helpfonts=ferrumdocs/Homepage/fonts
           tags: |
             ghcr.io/bitpainter75/ferrumnix:${{ steps.ver.outputs.version }}
             ghcr.io/bitpainter75/ferrumnix:latest

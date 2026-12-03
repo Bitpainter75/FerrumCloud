@@ -1,21 +1,26 @@
 # Vier Stufen: Frontend, Dateien des Office-Editors, Go-Programm mit eingebautem Frontend, schlankes Abbild.
 
 # Das fertige Handbuch liegt im Repository FerrumDocs (Homepage/cloud) und kommt als benannter
-# Kontext "help" dazu: --build-context help=../FerrumDocs/Homepage/cloud (make image, compose und
-# der Workflow image.yml tun das). Ohne ihn bleibt diese leere Stufe stehen und das Abbild entsteht
-# ohne Hilfe unter /help/; mit HELP_REQUIRED=1 bricht der Bau dann ab.
+# Kontext "help" dazu: --build-context help=../FerrumDocs/Homepage/cloud, seine Schriften
+# (gemeinsam für Website und Handbücher in Homepage/fonts) als Kontext "helpfonts":
+# --build-context helpfonts=../FerrumDocs/Homepage/fonts (make image, compose und der Workflow
+# image.yml tun beides). Ohne sie bleiben diese leeren Stufen stehen und das Abbild entsteht ohne
+# Hilfe unter /help/; mit HELP_REQUIRED=1 bricht der Bau dann ab.
 FROM scratch AS help
+FROM scratch AS helpfonts
 
 FROM docker.io/library/node:22-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-COPY --from=help . /src/help/
+# Handbuch und Schriften nebeneinander wie in FerrumDocs, denn docs.css lädt ../../fonts/.
+COPY --from=help . /src/help/cloud/
+COPY --from=helpfonts . /src/help/fonts/
 ARG HELP_REQUIRED=0
-# Der Bau kopiert das Handbuch nach dist/help, siehe vite.config.js.
-RUN if [ -f /src/help/de/index.html ]; then FERRUMNIX_HELP=/src/help npm run build; \
-    elif [ "$HELP_REQUIRED" = "1" ]; then echo "Handbuch fehlt: --build-context help=<FerrumDocs>/Homepage/cloud angeben" >&2; exit 1; \
+# Der Bau kopiert das Handbuch nach dist/help und die Schriften nach dist/fonts, siehe vite.config.js.
+RUN if [ -f /src/help/cloud/de/index.html ]; then FERRUMNIX_HELP=/src/help/cloud npm run build; \
+    elif [ "$HELP_REQUIRED" = "1" ]; then echo "Handbuch fehlt: --build-context help=<FerrumDocs>/Homepage/cloud und helpfonts=<FerrumDocs>/Homepage/fonts angeben" >&2; exit 1; \
     else FERRUMNIX_NO_HELP=1 npm run build; fi
 
 # Office-Editor (Euro-Office): Editoren, x2t als WebAssembly und Schriften als Ordner,

@@ -9,6 +9,7 @@ services:
       context: .
       additional_contexts:
         help: ../FerrumDocs/Homepage/cloud
+        helpfonts: ../FerrumDocs/Homepage/fonts
     image: ghcr.io/bitpainter75/ferrumnix:latest
     container_name: ferrumnix
     restart: unless-stopped

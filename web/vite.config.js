@@ -64,22 +64,37 @@ function offlineShell() {
 // Repository FerrumDocs (Quellen unter FerrumNix/Doku, gebaut unter Homepage/cloud). Gesucht wird
 // es in FERRUMNIX_HELP, sonst in ../FerrumDocs/Homepage/cloud neben diesem Repository. Fehlt es,
 // bricht der Bau mit einer Meldung ab; FERRUMNIX_NO_HELP=1 baut bewusst ohne Hilfe.
+// Die Schriften liegen in FerrumDocs gemeinsam für Website und Handbücher in Homepage/fonts, also
+// neben dem Handbuch; help/assets/docs.css lädt sie relativ mit ../../fonts/. Deshalb kommt der
+// Ordner fonts neben dem Handbuch mit nach dist/fonts (der Server liefert ihn unter /fonts/ aus).
+// Fehlt eine Schrift, auf die docs.css zeigt, bricht der Bau ebenfalls ab.
 function handbook() {
   let outDir = 'dist'
   let from = ''
+  let fonts = ''
+  // fontUrls: die Verweise in url('…') von assets/docs.css des Handbuchs.
+  const fontUrls = () => {
+    const css = resolve(from, 'assets/docs.css')
+    return existsSync(css) ? [...readFileSync(css, 'utf8').matchAll(/url\('([^']+)'\)/g)].map((m) => m[1]) : []
+  }
   return {
     name: 'ferrumnix-handbook',
     apply: 'build',
     configResolved(cfg) {
       outDir = resolve(cfg.root, cfg.build.outDir)
       from = process.env.FERRUMNIX_HELP ? resolve(process.env.FERRUMNIX_HELP) : resolve(cfg.root, '../../FerrumDocs/Homepage/cloud')
+      fonts = resolve(from, '../fonts')
     },
     buildStart() {
-      if (existsSync(resolve(from, 'de/index.html')) || process.env.FERRUMNIX_NO_HELP) return
-      this.error(
-        `Handbuch nicht gefunden unter ${from}. FerrumDocs neben FerrumNix auschecken, ` +
-          'FERRUMNIX_HELP auf den Ordner Homepage/cloud setzen oder mit FERRUMNIX_NO_HELP=1 ohne Hilfe bauen.',
-      )
+      if (!existsSync(resolve(from, 'de/index.html'))) {
+        if (process.env.FERRUMNIX_NO_HELP) return
+        this.error(
+          `Handbuch nicht gefunden unter ${from}. FerrumDocs neben FerrumNix auschecken, ` +
+            'FERRUMNIX_HELP auf den Ordner Homepage/cloud setzen oder mit FERRUMNIX_NO_HELP=1 ohne Hilfe bauen.',
+        )
+      }
+      const missing = fontUrls().filter((u) => !existsSync(resolve(from, 'assets', u)))
+      if (missing.length) this.error(`Schriften des Handbuchs fehlen (erwartet in ${fonts}, dem Ordner neben dem Handbuch): ${missing.join(', ')}`)
     },
     closeBundle() {
       if (!existsSync(resolve(from, 'de/index.html'))) {
@@ -87,11 +102,15 @@ function handbook() {
         return
       }
       cpSync(from, resolve(outDir, 'help'), { recursive: true })
+      if (existsSync(fonts)) cpSync(fonts, resolve(outDir, 'fonts'), { recursive: true })
+      const missing = fontUrls().filter((u) => !existsSync(resolve(outDir, 'help/assets', u)))
+      if (missing.length) throw new Error(`Schriften der Hilfe fehlen in ${outDir}: ${missing.join(', ')}`)
     },
   }
 }
 
-// Beim Entwickeln läuft Vite auf 5173 und reicht /api und /help an den Go-Server auf 8080 weiter.
+// Beim Entwickeln läuft Vite auf 5173 und reicht /api, /help und /fonts (Schriften der Hilfe) an
+// den Go-Server auf 8080 weiter.
 // Gebaut wird nach dist; von dort bindet web/embed.go die Dateien in das Programm ein.
 // Drei Einstiege: index.html ist die App, site.html das schlanke Leselayout für veröffentlichte
 // Seiten unter /p/<slug> (der Server liefert es dort statt index.html aus), office.html der
@@ -102,6 +121,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://127.0.0.1:8080',
       '/help': 'http://127.0.0.1:8080',
+      '/fonts': 'http://127.0.0.1:8080',
     },
   },
   build: {
