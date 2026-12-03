@@ -222,7 +222,7 @@ Postfächer verwaltest du unter **Verwalten**, **Postfächer** (oder in Mail unt
 | **Ablegen im Eingang** | **Mein Eingang** oder ein gemeinsamer Eingang |
 | **Bilder aus dem Internet laden** | Damit sieht das PDF aus wie die Mail; der Absender kann dann bemerken, dass sie geöffnet wurde |
 
-Mit **Verbindung testen** prüfst du den Zugang, **Jetzt abrufen** holt sofort. Sonst ruft FerrumNix alle 10 Minuten ab. Klappt der Abruf nicht, bekommst du höchstens einmal je Stunde einen Hinweis.
+Mit **Verbindung testen** prüfst du den Zugang, **Jetzt abrufen** holt sofort. Kann der Mailserver neue Mails melden (IMAP IDLE, das können die meisten), holt FerrumNix sie sofort ab, sobald sie im Ordner ankommen; sonst alle 10 Minuten. Klappt der Abruf nicht, bekommst du höchstens einmal je Stunde einen Hinweis.
 
 > **Tipp:** Lege dir bei deinem Mailanbieter eine Filterregel an, die Rechnungen bestimmter Absender gleich in den Ordner `Consume` verschiebt. Dann landen sie ganz ohne dein Zutun im Eingang, und mit der Bedingung **Absender ist** in einer Regel bekommen sie auch gleich den richtigen Korrespondenten.
 

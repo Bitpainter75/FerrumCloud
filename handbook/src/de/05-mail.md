@@ -32,7 +32,7 @@ Unter **Offline verfügbar** wählst du außerdem, welche Ordner dieses Gerät o
 
 ## Lesen
 
-Links stehen deine Postfächer mit ihren Ordnern, in der Mitte die Liste, rechts die geöffnete Mail. Die Breite der Liste stellst du an ihrer Kante ein. Die Liste aktualisiert sich jede Minute von selbst, solange die Seite sichtbar ist.
+Links stehen deine Postfächer mit ihren Ordnern, in der Mitte die Liste, rechts die geöffnete Mail. Die Breite der Liste stellst du an ihrer Kante ein. Neue Mails erscheinen sofort in der Liste und in der Zahl an der Symbolleiste, wenn der Mailserver das unterstützt (IMAP IDLE, das können die meisten). Sonst aktualisiert sich die Liste jede Minute von selbst, solange die Seite sichtbar ist.
 
 Ungelesene Mails stehen fett. Mit den Tasten bewegst du dich schnell durch die Liste:
 

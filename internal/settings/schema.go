@@ -78,6 +78,7 @@ const (
 	DefaultFileTarget = Prefix + "docs.defaultTarget"
 	MailFetchMinutes  = Prefix + "mail.fetchMinutes"
 	MailMaxSendMB     = Prefix + "mail.maxSendMB"
+	MailIdle          = Prefix + "mail.idle"
 	TOTPForAll        = Prefix + "security.totpForAll"
 	MinPasswordLength = Prefix + "security.minPasswordLength"
 	SharesEnabled     = Prefix + "shares.enabled"
@@ -166,6 +167,9 @@ var Schema = []Def{
 	{Key: MailFetchMinutes, Section: SectionDocuments, Type: TypeInt, Default: "10", Min: 1, Max: 1440},
 	// Mail-Client: Anhänge einer gesendeten Mail zusammen höchstens so viele MB.
 	{Key: MailMaxSendMB, Section: SectionDocuments, Type: TypeInt, Default: "25", Min: 1, Max: 200},
+	// Neue Mails sofort melden (IMAP IDLE): dauerhafte Verbindungen für Abruf und Mail-Client;
+	// aus heißt, es bleibt beim Abfragen im Abstand.
+	{Key: MailIdle, Section: SectionDocuments, Type: TypeBool, Default: "true"},
 
 	{Key: TOTPForAll, Section: SectionSecurity, Type: TypeBool, Default: "false"},
 	{Key: MinPasswordLength, Section: SectionSecurity, Type: TypeInt, Default: "8", Min: 8, Max: 128},

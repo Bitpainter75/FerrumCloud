@@ -78,6 +78,10 @@ type Module struct {
 
 	unreadMu sync.Mutex
 	unread   map[int64]unreadEntry
+
+	// Neue Mails sofort (changes.go): IDLE-Verbindungen der Ablage und Stand der Änderungen.
+	idle    Idle
+	changes changeLog
 }
 
 type unreadEntry struct {
@@ -93,6 +97,7 @@ func New(db *sql.DB, log *slog.Logger) *Module {
 	}
 	m := &Module{db: db, log: log, now: time.Now, unread: map[int64]unreadEntry{}, images: newImageFetcher(), settings: settings.New(db)}
 	m.pool = newConnPool(m.dialAccount)
+	m.changes = changeLog{seq: time.Now().UnixMilli(), acc: map[int64]map[int64]int64{}}
 	return m
 }
 
@@ -126,6 +131,7 @@ func (m *Module) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /accounts", m.handleAccounts)
 	mux.HandleFunc("GET /unread", m.handleUnread)
+	mux.HandleFunc("GET /changes", m.handleChanges)
 	mux.HandleFunc("GET /latest", m.handleLatest)
 	mux.HandleFunc("GET /accounts/{id}/folders", m.handleFolders)
 	mux.HandleFunc("POST /accounts/{id}/folders", m.handleFolderCreate)

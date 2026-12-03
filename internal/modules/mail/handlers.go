@@ -79,6 +79,7 @@ const maxFreshScan = 500
 // danach ankamen (freshUnseen); ein anderes since als im Zwischenspeicher fragt neu.
 func (m *Module) handleUnread(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
+	m.noteActivity(r)
 	var since int64
 	if q := r.URL.Query().Get("since"); q != "" {
 		v, err := strconv.ParseInt(q, 10, 64)
@@ -442,6 +443,7 @@ func (m *Module) handleMessages(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, r, err)
 		return
 	}
+	m.noteActivity(r)
 	folder, err := folderParam(r)
 	if err != nil {
 		m.fail(w, r, err)

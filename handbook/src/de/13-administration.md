@@ -19,7 +19,7 @@ Die Seite **Einstellungen** gilt für die ganze Installation. Jede Änderung wir
 |---|---|
 | **Allgemein** | **Name der Installation** (Anmeldeseite, Browser-Tab), **Öffentliche Adresse** (Anfang von Freigabelinks und veröffentlichten Seiten), **Standardsprache**, **Standard-Erscheinungsbild**, **Standard-Akzentfarbe** und ein eigenes **Logo** |
 | **Fristen und Grenzen** | **Papierkorb aufbewahren (Tage)**, **Angemeldet bleiben (Tage)**, wie oft Ordner auf Änderungen geprüft werden, **Änderungen sofort erkennen**, **Größte Datei beim Hochladen (MB)**, **Versionen je Seite** |
-| **Dokumente und Texterkennung** | **Texterkennung** an oder aus, **Sprachen der Texterkennung**, wie oft Eingänge und Postfächer geprüft werden, Größe gesendeter Anhänge, **Standardordner fürs Ablegen** |
+| **Dokumente und Texterkennung** | **Texterkennung** an oder aus, **Sprachen der Texterkennung**, wie oft Eingänge und Postfächer geprüft werden, **Neue Mails sofort melden**, Größe gesendeter Anhänge, **Standardordner fürs Ablegen** |
 | **Sicherheit** | **Zweiter Faktor für alle**, **Kürzestes Kennwort (Zeichen)**, **Freigabelinks erlauben**, **Längste Gültigkeit von Freigabelinks (Tage)** |
 | **Neue Konten** | **Bereiche für neue Konten**: welche Bereiche ein neu angelegtes Konto eingeschaltet bekommt (siehe [Bereiche des Kontos](#bereiche-des-kontos)) |
 | **Datenbank-Schnappschuss** | **Ordner für Schnappschüsse** und **Schnappschüsse aufbewahren (Tage)** |

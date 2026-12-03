@@ -341,6 +341,7 @@ func (m *Module) handleMailCreate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	m.kickMailIdle()
 	writeJSON(w, http.StatusCreated, mb)
 }
 
@@ -429,6 +430,8 @@ func (m *Module) handleMailUpdate(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	// Zugang, Ordner oder Schalter geändert: Verbindungen für IDLE gleich anpassen.
+	m.kickMailIdle()
 	mb, err = m.ownMailbox(r.Context(), v.User.ID, id)
 	if err != nil {
 		m.fail(w, err)
@@ -453,6 +456,7 @@ func (m *Module) handleMailDelete(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, errNotFound)
 		return
 	}
+	m.kickMailIdle()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

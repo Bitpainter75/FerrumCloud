@@ -19,7 +19,7 @@ The **Settings** page applies to the whole installation. Every change takes effe
 |---|---|
 | **General** | **Name of the installation** (sign-in page, browser tab), **Public address** (start of share links and published sites), **Default language**, **Default theme**, **Default accent color** and your own **Logo** |
 | **Times and limits** | **Keep the trash for (days)**, **Stay signed in for (days)**, how often folders are checked for changes, **Notice changes right away**, **Largest file to upload (MB)**, **Versions kept per page** |
-| **Documents and text recognition** | **Text recognition** on or off, **Languages for text recognition**, how often inboxes and mailboxes are checked, the size of sent attachments, **Default folder for filing** |
+| **Documents and text recognition** | **Text recognition** on or off, **Languages for text recognition**, how often inboxes and mailboxes are checked, **Report new mail immediately**, the size of sent attachments, **Default folder for filing** |
 | **Security** | **Second factor for everyone**, **Shortest password (characters)**, **Allow share links**, **Longest validity of share links (days)** |
 | **New accounts** | **Sections for new accounts**: which sections a newly created account gets switched on (see [Account sections](#account-sections)) |
 | **Database snapshot** | **Folder for snapshots** and **Keep snapshots for (days)** |

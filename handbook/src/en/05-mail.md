@@ -32,7 +32,7 @@ Under **Available offline** you also choose which folders this device keeps for 
 
 ## Reading
 
-On the left are your mailboxes with their folders, the list is in the middle and the open message on the right. Drag the edge of the list to change its width. The list refreshes every minute on its own as long as the page is visible.
+On the left are your mailboxes with their folders, the list is in the middle and the open message on the right. Drag the edge of the list to change its width. New messages show up right away in the list and in the count on the toolbar if the mail server supports it (IMAP IDLE, which most do). Otherwise the list refreshes every minute on its own as long as the page is visible.
 
 Unread messages are in bold. The keyboard gets you through the list quickly:
 

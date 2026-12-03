@@ -4,7 +4,8 @@
   // gewählte Mail. Die Liste ist in der Breite verstellbar. Auf dem Handy eine Spalte: Liste,
   // nach einem Tipp die Mail mit Weg zurück. Gelesen wird direkt vom IMAP-Server; geschrieben
   // wird im Schreibfenster (mail/Composer.svelte), Mails im Entwürfe-Ordner öffnen sich dort.
-  import { hasSection } from '../../lib/navstate.svelte.js'
+  import { hasSection, mailLive } from '../../lib/navstate.svelte.js'
+  import { affects, idleFor } from '../../lib/mailchanges.js'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
@@ -785,7 +786,17 @@
   function tick() {
     if (document.visibilityState !== 'visible' || !account) return
     loadFolders(account)
+    // Meldet der Server Änderungen im Posteingang sofort (IDLE), lädt die Liste dort nur nach
+    // einer Meldung (onMailChanged); sonst wie bisher jede Minute.
+    if (folder === 'INBOX' && idleFor(mailLive.idle, account)) return
     if (!searching && items.length <= pageSize) loadList()
+  }
+
+  // onMailChanged: der Server hat eine Änderung im Posteingang gemeldet (lib/navstate.svelte.js).
+  function onMailChanged(e) {
+    if (!account || !affects(e.detail, account)) return
+    loadFolders(account)
+    if (folder === 'INBOX' && !searching && items.length <= pageSize) loadList()
   }
 
   onMount(async () => {
@@ -801,11 +812,13 @@
     }
     ready = true
     timer = setInterval(tick, 60000)
+    window.addEventListener('fnx-mail-changed', onMailChanged)
   })
 
   onDestroy(() => {
     msgLayer.dispose()
     clearInterval(timer)
+    window.removeEventListener('fnx-mail-changed', onMailChanged)
     clearTimeout(searchTimer)
   })
 

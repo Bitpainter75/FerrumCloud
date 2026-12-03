@@ -293,7 +293,7 @@
 <td>Makes the PDF look like the original mail; the sender may notice that it was opened</td>
 </tr>
 </tbody></table></div>
-<p><strong>Test connection</strong> checks access, <strong>Fetch now</strong> fetches right away. Otherwise FerrumNix checks every 10 minutes. If fetching fails, you get a notification at most once an hour.</p>
+<p><strong>Test connection</strong> checks access, <strong>Fetch now</strong> fetches right away. If the mail server can report new mail (IMAP IDLE, which most do), FerrumNix fetches it as soon as it arrives in the folder; otherwise it checks every 10 minutes. If fetching fails, you get a notification at most once an hour.</p>
 <blockquote>
 <p><strong>Tip:</strong> Set up a filter with your mail provider that moves invoices from certain senders straight into the <code>Consume</code> folder. They then land in your inbox without you lifting a finger, and with the condition <strong>Sender is</strong> in a rule they get the right correspondent too.</p>
 </blockquote>
