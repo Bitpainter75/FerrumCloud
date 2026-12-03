@@ -78,10 +78,23 @@ func senderOf(p *parsedMail) (string, string) {
 	return strings.ToLower(strings.TrimSpace(p.From[0].Addr)), p.From[0].Name
 }
 
-// loadParsed holt und zerlegt eine Mail (Anhänge mit Inhalt, wenn keep).
+// loadParsed holt und zerlegt eine Mail (Anhänge mit Inhalt, wenn keep). Mit keep liest es wie
+// die Anzeige (fetchmsg.go), damit die Nummern der Anhänge dieselben sind; raw ist dann nil.
 func (m *Module) loadParsed(ctx context.Context, key poolKey, folder string, uid imap.UID, keep bool) ([]byte, *parsedMail, error) {
+	if keep {
+		var res *readResult
+		known := m.knownSize(ctx, key.account, folder, uid)
+		err := m.withReadConn(ctx, key, func(pc *pconn) (err error) {
+			res, err = readMessage(pc, readReq{folder: folder, uid: uid, mode: loadAll, knownSize: known})
+			return err
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+		return nil, res.p, nil
+	}
 	var raw []byte
-	err := m.withConn(ctx, key, func(pc *pconn) (err error) {
+	err := m.withReadConn(ctx, key, func(pc *pconn) (err error) {
 		raw, _, err = fetchRaw(pc, folder, uid, maxMessageSize)
 		return err
 	})
@@ -286,7 +299,7 @@ func (m *Module) contactSuggestions(ctx context.Context, userID int64, q string,
 	}
 	list, err := m.contacts.Suggest(ctx, userID, q, 15)
 	if err != nil {
-		m.log.Warn("mail recipients", "error", err)
+		m.log.Warn("mail recipients", "kind", errorKind(err))
 		return out
 	}
 	for _, s := range list {
@@ -563,7 +576,7 @@ func (m *Module) handleInvite(w http.ResponseWriter, r *http.Request) {
 			err = m.accounts.SendMail(r.Context(), key.user, key.account, key.admin, acc.Address, []string{organizer}, raw)
 		}
 		if err != nil {
-			m.log.Warn("mail invite reply", "error", err)
+			m.log.Warn("mail invite reply", "kind", errorKind(err))
 			out["warnings"] = []string{"reply_not_sent"}
 		}
 	default:

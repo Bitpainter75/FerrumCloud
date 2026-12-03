@@ -66,6 +66,7 @@
     vanishedFromList,
     latestRequest,
     createRemovedSet,
+    pendingMessage,
   } from '../../lib/mailclient.js'
   import { mailCache, withListFlags, pickNewToPrefetch, prefetchMessages, prefetchAllowed } from '../../lib/mailcache.js'
 
@@ -245,15 +246,16 @@
   async function pick(id, path) {
     drawer = false
     if (onAccounts) navigate('/mail')
+    let folderReq = null
     if (account !== id) {
       account = id
-      if (!folders[id]) await loadFolders(id)
+      if (!folders[id]) folderReq = loadFolders(id)
     }
     folder = path
     selected = new Set()
     closeMessage()
     searching = false
-    await loadList()
+    await Promise.all([folderReq, loadList()])
   }
 
   // Ordner der Suche über alle Ordner: die Mail liegt woanders als der gewählte Ordner.
@@ -283,7 +285,7 @@
   async function linkEventFrom(it) {
     error = ''
     try {
-      const m = message && message.uid === it.uid && message.folder === folderOf(it) ? message : await getMessage(account, folderOf(it), it.uid)
+      const m = message && !message.pending && message.uid === it.uid && message.folder === folderOf(it) ? message : await getMessage(account, folderOf(it), it.uid)
       if (!m.messageId) return
       linkTarget = { account, messageId: m.messageId, subject: m.subject || '' }
     } catch (err) {
@@ -303,7 +305,7 @@
 
   // Nach Speichern oder Verknüpfen: die offene Mail neu laden, damit ihre Termine stimmen.
   async function refreshMessage() {
-    if (!message) return
+    if (!message || message.pending) return
     const m = message
     const tok = msgReq.begin()
     try {
@@ -483,6 +485,8 @@
       return 'ok'
     }
     msgLoading = true
+    // Kopf aus der Liste sofort zeigen, der Inhalt folgt (nur mit Angaben aus der Liste).
+    if (it.subject !== undefined || it.fromAddr !== undefined) message = pendingMessage(it, f)
     try {
       let m
       // Offline wird nichts als gelesen markiert (auch nicht nachgereicht); gespeichert ist die
@@ -509,6 +513,7 @@
         if (shown && shown.folder === f && shown.uid === it.uid) closeMessage()
         return 'gone'
       }
+      if (message?.pending) message = null
       error = netError(err) ? t('mailclient.offlineNotStored') : errorText(err)
       return 'error'
     } finally {
@@ -685,7 +690,7 @@
   }
 
   async function showImages() {
-    if (!message) return
+    if (!message || message.pending) return
     const m = message
     const tok = msgReq.begin()
     try {
@@ -964,11 +969,11 @@
   onMount(async () => {
     try {
       await loadAccounts()
-      if (account) {
-        await loadFolders(account)
-        await loadList()
-      }
-      areas = await get('/m/files/areas').catch(() => [])
+      // Ordner, Liste und Bereiche zugleich (vorher nacheinander: die Liste wartete auf die
+      // Ordner samt Zahlen).
+      const areasReq = get('/m/files/areas').catch(() => [])
+      if (account) await Promise.all([loadFolders(account), loadList()])
+      areas = await areasReq
     } catch (err) {
       error = errorText(err)
     }
@@ -989,8 +994,7 @@
     await loadAccounts()
     folders = {}
     if (account) {
-      await loadFolders(account)
-      await loadList()
+      await Promise.all([loadFolders(account), loadList()])
     } else {
       items = []
     }

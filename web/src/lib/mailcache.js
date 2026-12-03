@@ -110,8 +110,10 @@ export function withListFlags(msg, item) {
 // Neue Mails vorab: nach einer Meldung über IDLE und nach dem ersten Laden des Posteingangs holt
 // die Oberfläche die neuesten ungelesenen Mails (ohne markSeen) in den Speicher, weil man sie
 // vermutlich als erstes ansieht. Nur bei sichtbarer Seite, nicht offline, nicht mit Datensparen.
+// Große Mails kosten beim Vorausladen nur ihren Text (der Server holt Anhänge erst beim Öffnen
+// oder Herunterladen); die Grenze schließt nur sehr große aus.
 export const NEW_PREFETCH_MAX = 5
-export const NEW_PREFETCH_MAX_SIZE = 5 * 1024 * 1024
+export const NEW_PREFETCH_MAX_SIZE = 50 * 1024 * 1024
 
 // prefetchAllowed: darf jetzt vorab geladen werden?
 export function prefetchAllowed({ offline = false, saveData = false, visible = true } = {}) {

@@ -15,8 +15,8 @@ import (
 // Zwischenspeicher (bodycache.go). Öffnet man sie danach, kommt der Inhalt ohne neuen Abruf.
 //
 // Regeln: nur INBOX; nur Mails, deren UID nach dem letzten bekannten Stand (UIDNEXT) liegt;
-// höchstens prefetchMaxMails je Meldung, je Mail höchstens prefetchMaxSize laut Kopfliste, je
-// Lauf zusammen höchstens prefetchMaxBytes; immer mit BODY.PEEK (nie als gelesen markiert), über
+// höchstens prefetchMaxMails je Meldung, je Mail höchstens prefetchMaxSize übertragen (große
+// Mails nur mit ihrem Text, fetchmsg.go), je Lauf zusammen etwa prefetchMaxBytes; immer mit BODY.PEEK (nie als gelesen markiert), über
 // die gewöhnlichen Verbindungen (pool.go), aber nur, solange keine andere in Gebrauch ist
 // (acquireBackground: die Oberfläche geht vor), nie über die IDLE-Verbindung. Bilder aus dem Netz
 // lädt erst das Öffnen. Je Konto und Postfach läuft höchstens ein Lauf; kommt währenddessen eine
@@ -146,25 +146,22 @@ func (m *Module) prefetchRun(ctx context.Context, k prefetchKey) {
 	}
 	var total int64
 	for _, c := range uids {
-		if ctx.Err() != nil || total+c.size > prefetchMaxBytes {
+		if ctx.Err() != nil || total >= prefetchMaxBytes {
 			return
 		}
 		bk := bodyKey{user: k.user, account: k.account, folder: folder, validity: validity, uid: c.uid}
 		if _, ok := m.bodies.get(bk); ok {
 			continue
 		}
-		var raw []byte
-		var got uint32
+		var res *readResult
 		// Nur mit freier Verbindung (pool.go): Anfragen der Oberfläche gehen vor. Ist keine frei,
-		// endet der Lauf; was fehlt, holt das Öffnen.
+		// endet der Lauf; was fehlt, holt das Öffnen. Große Mails kosten dank fetchmsg.go nur
+		// ihren Text; prefetchMaxSize begrenzt, was je Mail übertragen wird.
 		err := m.withBackgroundConn(ctx, key, func(pc *pconn) (err error) {
-			raw, _, err = fetchRaw(pc, folder, imap.UID(c.uid), prefetchMaxSize)
-			if pc.sel != nil {
-				got = pc.sel.UIDValidity
-			}
+			res, err = readMessage(pc, readReq{folder: folder, uid: imap.UID(c.uid), mode: loadView, limit: prefetchMaxSize, knownSize: c.size})
 			return err
 		})
-		if errors.Is(err, errTooLarge) || errors.Is(err, errNotFound) {
+		if errors.Is(err, errNotFound) || err == nil && res.tooLarge {
 			continue
 		}
 		if errors.Is(err, errPoolBusy) {
@@ -174,14 +171,11 @@ func (m *Module) prefetchRun(ctx context.Context, k prefetchKey) {
 			m.logPrefetch(ctx, k.account, "fetch", err)
 			return
 		}
-		if got != validity {
+		if res.validity != validity {
 			return
 		}
-		total += int64(len(raw))
-		p, err := parseMail(raw, false)
-		if err != nil {
-			continue
-		}
+		total += res.bytes
+		p := res.p
 		m.bodies.put(bk, p)
 	}
 }
@@ -191,10 +185,10 @@ type prefetchCandidate struct {
 	size int64
 }
 
-// prefetchCandidates nennt die neuesten ungelesenen Mails ab minUID, die klein genug sind.
+// prefetchCandidates nennt die neuesten ungelesenen Mails ab minUID.
 func (m *Module) prefetchCandidates(ctx context.Context, account int64, folder string, minUID uint32) ([]prefetchCandidate, error) {
 	rows, err := m.db.QueryContext(ctx, `SELECT uid, size FROM mail_headers WHERE mailbox_id = ? AND folder = ? AND seen = 0
-		AND uid >= ? AND size <= ? ORDER BY sent_at DESC, uid DESC LIMIT ?`, account, folder, minUID, prefetchMaxSize, prefetchMaxMails)
+		AND uid >= ? ORDER BY sent_at DESC, uid DESC LIMIT ?`, account, folder, minUID, prefetchMaxMails)
 	if err != nil {
 		return nil, err
 	}
@@ -216,9 +210,5 @@ func (m *Module) logPrefetch(ctx context.Context, account int64, step string, er
 	if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 		return
 	}
-	kind := "connection"
-	if isServerReply(err) {
-		kind = "server"
-	}
-	m.log.Info("mail prefetch failed", "mailbox", account, "step", step, "kind", kind)
+	m.log.Info("mail prefetch failed", "mailbox", account, "step", step, "kind", errorKind(err))
 }

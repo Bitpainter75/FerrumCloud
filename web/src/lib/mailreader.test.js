@@ -170,7 +170,7 @@ describe('pickNewToPrefetch', () => {
   it('skips read, too large and already cached mails', () => {
     const cache = createMailCache()
     cache.put(10, 'INBOX', 4, 3, { text: 'x' })
-    const items = [mk(1), mk(2, { seen: true }), mk(3, { size: 6 * 1024 * 1024 }), mk(4), mk(5)]
+    const items = [mk(1), mk(2, { seen: true }), mk(3, { size: 60 * 1024 * 1024 }), mk(4), mk(5)]
     expect(pickNewToPrefetch(items, cache, { account: 10, validity: 3 }).map((e) => e.uid)).toEqual([5, 1])
   })
   it('treats a cached mail of another uidvalidity as missing', () => {

@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -181,17 +182,49 @@ func TestMeasureCachedMessage(t *testing.T) {
 
 func testingEnv(k string) string { return os.Getenv(k) }
 
-// slowConn verzögert jeden geschriebenen Befehl wie ein entfernter Server; rate begrenzt
-// zusätzlich das Lesen auf so viele Bytes je Sekunde (langsame Leitung).
+// slowConn verzögert jeden geschriebenen Befehl wie ein entfernter Server (Laufzeit der
+// Leitung: der Befehl kommt erst nach delay an, ohne den Schreibenden aufzuhalten; mehrere
+// hintereinander abgeschickte Befehle kosten so zusammen nur einmal die Laufzeit, wie bei einer
+// echten Leitung); rate begrenzt zusätzlich das Lesen auf so viele Bytes je Sekunde (langsame
+// Leitung).
 type slowConn struct {
 	net.Conn
 	delay time.Duration
 	rate  int
+	st    *ioStats
+	out   chan delayed
+}
+
+type delayed struct {
+	data []byte
+	due  time.Time
+}
+
+// ioStats zählt für Messungen die geschriebenen Befehle (Schreibvorgänge des Clients, etwa ein
+// Rundlauf je Befehl) und die gelesenen Bytes.
+type ioStats struct {
+	writes, read atomic.Int64
+}
+
+func newSlowConn(conn net.Conn, delay time.Duration, rate int, st *ioStats) slowConn {
+	c := slowConn{Conn: conn, delay: delay, rate: rate, st: st, out: make(chan delayed, 1024)}
+	go func() {
+		for d := range c.out {
+			time.Sleep(time.Until(d.due))
+			if _, err := conn.Write(d.data); err != nil {
+				conn.Close()
+			}
+		}
+	}()
+	return c
 }
 
 func (c slowConn) Write(b []byte) (int, error) {
-	time.Sleep(c.delay)
-	return c.Conn.Write(b)
+	if c.st != nil {
+		c.st.writes.Add(1)
+	}
+	c.out <- delayed{append([]byte(nil), b...), time.Now().Add(c.delay)}
+	return len(b), nil
 }
 
 func (c slowConn) Read(b []byte) (int, error) {
@@ -199,6 +232,9 @@ func (c slowConn) Read(b []byte) (int, error) {
 		b = b[:16<<10]
 	}
 	n, err := c.Conn.Read(b)
+	if c.st != nil {
+		c.st.read.Add(int64(n))
+	}
 	if c.rate > 0 && n > 0 {
 		time.Sleep(time.Duration(n) * time.Second / time.Duration(c.rate))
 	}
@@ -216,5 +252,5 @@ func (f *fakeAccounts) dial() (*imapclient.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return imapclient.New(slowConn{conn, delay, rate}, nil), nil
+	return imapclient.New(newSlowConn(conn, delay, rate, &f.stats), nil), nil
 }

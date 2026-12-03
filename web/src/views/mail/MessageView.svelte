@@ -257,7 +257,9 @@
   {#if notice}<p class="note">{notice}</p>{/if}
 
   <div class="body">
-    {#if message.html}
+    {#if message.pending}
+      <p class="dim">{t('app.loading')}</p>
+    {:else if message.html}
       {#key message.uid + ':' + message.imagesLoaded}
         <iframe
           title={message.subject || t('mailclient.noSubject')}

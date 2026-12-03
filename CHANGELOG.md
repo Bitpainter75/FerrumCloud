@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Mail: large mails open at once. Until now a mail was loaded completely, with all attachments, before anything appeared; over a slow line a mail with a 10 MB attachment took about 8 seconds and a mail over 25 MB could not be read at all. Now only the text, embedded pictures and invitations are loaded; attachments come only when they are opened, downloaded or saved to the files (measured with 100 ms per round trip and 2 MB/s: 10 MB attachment 7.5 s before, 0.25 s now; 20 MB attachment now readable in 0.3 s). Small mails need one round trip to the mail server instead of three, marking as read included.
+- Mail: while a mail loads, the reading pane already shows its sender, subject and date from the list. The folder list and the message list load at the same time when the page opens.
+- Mail: the folder list, moving to the trash and searching in all folders no longer ask the mail server once per folder; with servers without LIST-STATUS and 24 folders this took 2.5 seconds, now 0.2 seconds.
+- Mail: checking a folder for changes (when the list opens and after a report of new mail) only asks for what changed instead of the flags of the newest 5000 mails (about 100 KB less per check with 3000 mails). Mails deleted on another device and flags of older mails are taken over by a full check at least every five minutes.
+- Fix (mail): after an interrupted connection to the mail server (router, server closing idle connections) a mail or the folder list no longer fails with "unexpected EOF" or "use of closed network connection". Connections unused for more than a minute are checked before use, and reading requests are repeated once with a new connection.
+- Diagnosis: with the diagnosis log on, each mail request writes one line with the mailbox number and the time spent waiting for a connection, connecting, selecting the folder and fetching, plus the bytes transferred (level debug; requests over one second also at level info). Errors of the mail client are logged as kind (timeout, connection, server code) without the error text, which could contain addresses or folder names; cancelled requests are no longer logged.
+
 ## 0.8.3
 
 - Security: a session now remembers whether its sign-in was confirmed with the second factor. Setting up the authenticator app keeps only the session it was set up in and ends all other sessions of the account; resetting the second factor ends all sessions of the account. Sessions that were not confirmed with the second factor no longer count for accounts that have one. After the update, accounts with a second factor sign in once more.

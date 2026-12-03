@@ -163,3 +163,12 @@ func (m *Module) cachedBody(ctx context.Context, key poolKey, folder string, uid
 	p, ok = m.bodies.get(bodyKey{user: key.user, account: key.account, folder: folder, validity: validity, uid: uint32(uid)})
 	return p, seen, flagged, ok
 }
+
+// knownSize ist die Größe einer Mail laut Kopfliste (0: unbekannt). Sie ändert sich für eine UID
+// nie; readMessage holt kleine Mails damit in einem Rundlauf.
+func (m *Module) knownSize(ctx context.Context, account int64, folder string, uid imap.UID) int64 {
+	var size int64
+	m.db.QueryRowContext(ctx, "SELECT size FROM mail_headers WHERE mailbox_id = ? AND folder = ? AND uid = ?",
+		account, folder, uint32(uid)).Scan(&size)
+	return size
+}

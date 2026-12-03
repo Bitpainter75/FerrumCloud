@@ -349,8 +349,8 @@ func (m *Module) handleFind(w http.ResponseWriter, r *http.Request) {
 	}
 	var folder string
 	var uid imap.UID
-	err = m.withConn(r.Context(), key, func(pc *pconn) error {
-		fs, err := listFolders(pc)
+	err = m.withReadConn(r.Context(), key, func(pc *pconn) error {
+		fs, err := listFoldersOpt(pc, false)
 		if err != nil {
 			return err
 		}
