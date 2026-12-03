@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Backup: a stale Borg lock left behind by an interrupted run (for example after restarting the container) no longer makes the next backup fail with "Failed to create/acquire the lock ... (timeout)"; FerrumNix breaks the lock and retries once. The same applies to loading the archive list.
+
 ## 0.8.0
 
 - Office: spreadsheets, text documents and presentations open in an office editor in the browser (Euro-Office): XLSX, DOCX, PPTX and ODS, ODT, ODP, with the full toolbar (formulas, charts, pictures, comments, tracked changes, slides and more), versions, conflict check, Ctrl+S and printing as PDF. Double-click opens the editor; "New" offers new spreadsheets, text documents and presentations.

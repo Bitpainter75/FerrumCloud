@@ -809,3 +809,22 @@ func TestRepositoryCreateChecksWithBorg(t *testing.T) {
 		}
 	}
 }
+
+// Eine verwaiste Cache-Sperre (etwa nach einem Neustart des Containers) ließ den Lauf schon beim
+// ersten borg info scheitern; jetzt wird sie gebrochen und info einmal wiederholt.
+func TestStaleCacheLockIsBroken(t *testing.T) {
+	e := newEnv(t)
+	repo := e.localRepo("docs", "/srv/borg/docs", "pw")
+	plan := e.singlePlan(repo.ID, e.srcDir())
+	e.fake.setRules(fakeRule{Cmd: "info", RC: 2, Count: 1, Stderr: []string{
+		`{"type":"log_message","levelname":"ERROR","msgid":"LockTimeout","message":"Failed to create/acquire the lock /data/backup/cache/x/lock.exclusive (timeout)."}`}})
+	e.fake.reset()
+	r := e.waitRun(e.startRun(plan.ID))
+	cmds := e.fake.cmds()
+	if r.Status != statusOK {
+		t.Fatalf("status %s, message %q, calls %v", r.Status, r.Message, cmds)
+	}
+	if len(cmds) < 3 || cmds[0] != "info" || cmds[1] != "break-lock" || cmds[2] != "info" {
+		t.Fatalf("calls %v", cmds)
+	}
+}

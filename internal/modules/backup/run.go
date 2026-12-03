@@ -480,7 +480,7 @@ func (m *Module) runTarget(ctx context.Context, lr *liveRun, p Plan, t target) (
 	lopt := m.logOpts(lr)
 
 	// Gibt es das Repository? Ohne Erlaubnis im Plan wird nie eines angelegt.
-	info, err := m.borg(ctx, acc, lopt, "info", "--log-json", "--json", acc.url)
+	info, err := m.borgUnlocked(ctx, lr, acc, lopt, "info", "--log-json", "--json", acc.url)
 	if err != nil {
 		return statusFailed, errText(err)
 	}
@@ -689,6 +689,41 @@ func errText(err error) string {
 	return err.Error()
 }
 
+// lockMsgIDs sind die Meldungen von Borg, wenn eine Sperre (Repository oder Cache) belegt ist.
+var lockMsgIDs = []string{"LockTimeout", "LockFailed", "LockError", "LockErrorT", "NotLocked", "NotMyLock"}
+
+func lockBlocked(r borgResult) bool {
+	if r.rc < 2 {
+		return false
+	}
+	for _, id := range lockMsgIDs {
+		if r.hasMsgID(id) {
+			return true
+		}
+	}
+	return false
+}
+
+// borgUnlocked führt einen Borg-Aufruf aus; scheitert er an einer belegten Sperre, wird sie
+// gebrochen und der Aufruf einmal wiederholt. Nur aufrufen, während FerrumNix selbst die Sperre
+// für das Repository hält (lockRepo, tryLockRepo): dann kann die Sperre nur von einem
+// abgebrochenen Aufruf stammen (etwa beim Neustart des Containers), Borg erkennt sie im Container
+// aber nicht als verwaist, weil sich der Rechnername ändert.
+func (m *Module) borgUnlocked(ctx context.Context, lr *liveRun, acc access, opt borgOpts, args ...string) (borgResult, error) {
+	res, err := m.borg(ctx, acc, opt, args...)
+	if err != nil || !lockBlocked(res) || ctx.Err() != nil {
+		return res, err
+	}
+	if lr != nil {
+		m.logLine(lr, "warning", "stale lock, running break-lock and retrying")
+		m.breakLock(ctx, lr, acc)
+	} else {
+		m.log.Info("backup: stale lock, break-lock")
+		m.borg(ctx, acc, borgOpts{}, "break-lock", "--log-json", acc.url)
+	}
+	return m.borg(ctx, acc, opt, args...)
+}
+
 func (m *Module) breakLock(ctx context.Context, lr *liveRun, acc access) {
 	res, err := m.borg(ctx, acc, m.logOpts(lr), "break-lock", "--log-json", acc.url)
 	if err == nil && res.rc >= 2 {
@@ -713,7 +748,7 @@ func (m *Module) repoStats(ctx context.Context, acc access) repoStats {
 			s.fingerprint = hostFingerprint(acc.knownHosts)
 		}
 	}()
-	info, err := m.borg(ctx, acc, borgOpts{timeout: 10 * time.Minute}, "info", "--log-json", "--json", acc.url)
+	info, err := m.borgUnlocked(ctx, nil, acc, borgOpts{timeout: 10 * time.Minute}, "info", "--log-json", "--json", acc.url)
 	if err != nil {
 		s.err = errText(err)
 		return s

@@ -236,7 +236,7 @@ func (m *Module) pruneContent(url string, list []Archive) {
 func (m *Module) fetchArchives(ctx context.Context, acc access) ([]Archive, error) {
 	// borg info liefert je Archiv auch die Zahlen; die letzten 500 Archive reichen für jede
 	// sinnvolle Aufbewahrung.
-	res, err := m.borg(ctx, acc, borgOpts{}, "info", "--log-json", "--json", "--last", "500", acc.url)
+	res, err := m.borgUnlocked(ctx, nil, acc, borgOpts{}, "info", "--log-json", "--json", "--last", "500", acc.url)
 	if err != nil {
 		return nil, apiError{status: 502, code: "borg_failed", message: errText(err)}
 	}
