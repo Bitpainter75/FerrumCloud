@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/notify"
 )
 
 // Notifier legt Hinweise für Konten an (internal/notify). Über eine Schnittstelle, damit das

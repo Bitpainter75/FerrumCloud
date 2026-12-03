@@ -1,4 +1,4 @@
-// Package calendar ist der Kalender von FerrumCloud: mehrere Kalender je Konto, mit anderen
+// Package calendar ist der Kalender von FerrumNix: mehrere Kalender je Konto, mit anderen
 // Konten teilbar, Termine und Aufgaben mit Wiederholungen und Erinnerungen, Abgleich über CalDAV
 // (Backend für internal/dav), ein nur lesbarer Geburtstagskalender aus den Kontakten und
 // Termine, die auf ein Dokument der Ablage verweisen.
@@ -14,10 +14,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // Notifier ist der Ausschnitt von notify.Store, über den Erinnerungen gehen (Glocke und Push).

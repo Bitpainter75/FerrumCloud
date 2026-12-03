@@ -1,17 +1,17 @@
 ---
 title: Welcome
-description: What FerrumCloud is, installation, first-time setup, signing in with a second factor and a tour of the interface
+description: What FerrumNix is, installation, first-time setup, signing in with a second factor and a tour of the interface
 ---
 
 # Welcome
 
-Somewhere on a NAS in the hallway there is a folder called "Scans", another one called "Scans new", a wiki nobody updates, a bookmark export from years ago and a backup script you hope still runs. FerrumCloud brings all of that back together.
+Somewhere on a NAS in the hallway there is a folder called "Scans", another one called "Scans new", a wiki nobody updates, a bookmark export from years ago and a backup script you hope still runs. FerrumNix brings all of that back together.
 
-This chapter explains what FerrumCloud can do, how to install and set it up, and how the interface is laid out. If someone has already created an account for you and you just want to find your way around, skip ahead to [Signing in](#signing-in).
+This chapter explains what FerrumNix can do, how to install and set it up, and how the interface is laid out. If someone has already created an account for you and you just want to find your way around, skip ahead to [Signing in](#signing-in).
 
-## What FerrumCloud does
+## What FerrumNix does
 
-FerrumCloud brings together jobs that would otherwise need a separate program each:
+FerrumNix brings together jobs that would otherwise need a separate program each:
 
 | Section | What you do there |
 |---|---|
@@ -30,11 +30,11 @@ On top of that come the things that happen between these sections: one sign-in, 
 
 ## Installation
 
-FerrumCloud runs as a single container. The image is public at `ghcr.io/bitpainter75/ferrumcloud`; you don't need an account to pull it.
+FerrumNix runs as a single container. The image is public at `ghcr.io/bitpainter75/ferrumnix`; you don't need an account to pull it.
 
 ### With Docker Compose
 
-The repository contains a ready-made `docker-compose.yml`. Put it in a folder on your server and start FerrumCloud:
+The repository contains a ready-made `docker-compose.yml`. Put it in a folder on your server and start FerrumNix:
 
 ```
 docker compose pull
@@ -47,33 +47,33 @@ A few settings in the file are worth a look:
 
 | Setting | What it's for |
 |---|---|
-| `PUID` and `PGID` | The user and group FerrumCloud runs as, so new files belong to the right account |
+| `PUID` and `PGID` | The user and group FerrumNix runs as, so new files belong to the right account |
 | `TZ` | Time zone, such as `Europe/Berlin`; used for times in file names and in the calendar |
-| `FERRUMCLOUD_SECURE_COOKIES` | Set to `true` once FerrumCloud is reachable over HTTPS |
-| `FERRUMCLOUD_TRUST_PROXY` | Set to `true` behind a reverse proxy |
-| `FERRUMCLOUD_PUBLIC_URL` | The address people use to reach FerrumCloud from outside |
+| `FERRUMNIX_SECURE_COOKIES` | Set to `true` once FerrumNix is reachable over HTTPS |
+| `FERRUMNIX_TRUST_PROXY` | Set to `true` behind a reverse proxy |
+| `FERRUMNIX_PUBLIC_URL` | The address people use to reach FerrumNix from outside |
 
-Notifications on your phone, syncing with your phone and installing FerrumCloud as an app all need HTTPS. The easiest way is to put a reverse proxy in front of FerrumCloud.
+Notifications on your phone, syncing with your phone and installing FerrumNix as an app all need HTTPS. The easiest way is to put a reverse proxy in front of FerrumNix.
 
 ### On a Synology
 
-`docker-compose.synology.yml` is a template for the Container Manager: data under `/volume1/docker/ferrumcloud/data`, your shared folders mounted so you can add them in FerrumCloud as areas, and HTTPS through the reverse proxy of DSM.
+`docker-compose.synology.yml` is a template for the Container Manager: data under `/volume1/docker/ferrumnix/data`, your shared folders mounted so you can add them in FerrumNix as areas, and HTTPS through the reverse proxy of DSM.
 
 Set `PUID` and `PGID` to the account that owns your shared folders. `id <account>` on the NAS shows you the numbers.
 
 Under `dns`, enter the LAN address of your router or DNS server. If the DNS server runs on the NAS itself, the container can't reach it otherwise: backups to a storage box, mailboxes and watches then fail with a connection error.
 
-> **Tip:** While you are trying FerrumCloud out, add folders from your NAS rather than moving your only copy into it, and keep your usual backup running for a while.
+> **Tip:** While you are trying FerrumNix out, add folders from your NAS rather than moving your only copy into it, and keep your usual backup running for a while.
 
 ### Updates
 
-Updating works just like installing: `docker compose pull` and `docker compose up -d`. If a new version needs to change the database, FerrumCloud first saves a complete copy of it to `data/backup/pre-update/`. If that copy can't be written, it won't start at all. The last five copies are kept.
+Updating works just like installing: `docker compose pull` and `docker compose up -d`. If a new version needs to change the database, FerrumNix first saves a complete copy of it to `data/backup/pre-update/`. If that copy can't be written, it won't start at all. The last five copies are kept.
 
 ## First-time setup
 
 ![First-time setup: creating the administrator account](images/setup.png)
 
-The very first time you open FerrumCloud, you are greeted with **Welcome to FerrumCloud**. Here you create the administrator account: username, password and **Repeat password**, then **Create account**. The password needs at least 8 characters; an administrator can raise that limit later.
+The very first time you open FerrumNix, you are greeted with **Welcome to FerrumNix**. Here you create the administrator account: username, password and **Repeat password**, then **Create account**. The password needs at least 8 characters; an administrator can raise that limit later.
 
 Right after the first sign-in you set up a second factor. It is mandatory for administrators; you can't continue without it.
 
@@ -87,7 +87,7 @@ Now you get ten **Recovery codes**. You can see these codes only now. Each one w
 
 ![The sign-in page](images/login.png)
 
-To **Sign in**, enter your username and password. If you have a second factor, FerrumCloud then asks for the **Code from your authenticator app**.
+To **Sign in**, enter your username and password. If you have a second factor, FerrumNix then asks for the **Code from your authenticator app**.
 
 If your phone isn't at hand, click **Phone not at hand? Use a recovery code** and enter one of your recovery codes. Hyphens, spaces and upper or lower case don't matter. After a sign-in like this you get a notification in the bell, so you notice if it wasn't you.
 
@@ -95,17 +95,17 @@ The **Recovery codes** page in the **Account** area (account menu at the top rig
 
 Below the **Sign in** button, the **Help** link leads to this manual, even before you sign in.
 
-> **Tip:** After ten wrong attempts FerrumCloud blocks signing in for a few minutes. If you are locked out and have no code left, the [emergency access](13-administration.html#emergency-access) on the server helps.
+> **Tip:** After ten wrong attempts FerrumNix blocks signing in for a few minutes. If you are locked out and have no code left, the [emergency access](13-administration.html#emergency-access) on the server helps.
 
 ## A tour of the interface
 
-Every page in FerrumCloud is built the same way. Once you know your way around one, you know your way around all of them.
+Every page in FerrumNix is built the same way. Once you know your way around one, you know your way around all of them.
 
 ![Files with the rail, the side bar, the content and the status bar](images/files.png)
 
 ### The rail
 
-On the far left is a narrow rail with one icon per section: **Overview**, **My files**, **Documents**, **Mail**, **Calendar**, **Contacts**, **Wikis**, **Books**, **Music**, **Bookmarks** and **Watch**. The active section is highlighted. Small numbers on **Documents**, **Mail** and **Watch** show what is new there since your last visit: documents that arrived in your inboxes, new unread mail in the inbox and new releases or changes. Opening the section clears the number. What is still open is shown in the section itself: the inboxes with their count, unread mail in bold, unseen watches highlighted. FerrumCloud remembers your last visit per account, so it applies on every device. **Wikis** opens a list of every wiki you can read.
+On the far left is a narrow rail with one icon per section: **Overview**, **My files**, **Documents**, **Mail**, **Calendar**, **Contacts**, **Wikis**, **Books**, **Music**, **Bookmarks** and **Watch**. The active section is highlighted. Small numbers on **Documents**, **Mail** and **Watch** show what is new there since your last visit: documents that arrived in your inboxes, new unread mail in the inbox and new releases or changes. Opening the section clears the number. What is still open is shown in the section itself: the inboxes with their count, unread mail in bold, unseen watches highlighted. FerrumNix remembers your last visit per account, so it applies on every device. **Wikis** opens a list of every wiki you can read.
 
 Administrators have **Settings** as the last entry. Behind it are the settings of the installation, accounts, areas, the system and the backup.
 
@@ -125,7 +125,7 @@ At the top right are the **bell** with your notifications and the **account menu
 - **Recovery codes** (only with a second factor)
 - **Devices and app passwords**: for your phone, Thunderbird and Floccus
 - **Help**: this manual, see [Help](#help)
-- **About FerrumCloud**: version, license and all projects FerrumCloud builds on
+- **About FerrumNix**: version, license and all projects FerrumNix builds on
 - **Language**: German, English or **Like the browser**
 - **Sign out**
 
@@ -133,7 +133,7 @@ Language and appearance belong to your account and apply on every device you sig
 
 ### The Account area
 
-Appearance, Change password, Notifications, Available offline, Devices and app passwords, Recovery codes and About FerrumCloud are pages of their own in the **Account** area. A click in the account menu opens the matching page; the sidebar on the left lists all account pages and highlights the open one. Every page has its own address, and the back button of the browser and the phone takes you back to where you were. On the phone you also reach the area through **More** and **Account**.
+Appearance, Change password, Notifications, Available offline, Devices and app passwords, Recovery codes and About FerrumNix are pages of their own in the **Account** area. A click in the account menu opens the matching page; the sidebar on the left lists all account pages and highlights the open one. Every page has its own address, and the back button of the browser and the phone takes you back to where you were. On the phone you also reach the area through **More** and **Account**.
 
 ![The Account area with the Appearance page](images/account.png)
 
@@ -165,10 +165,10 @@ The header on the phone is kept tidy: menu, section name, bell and account. Filt
 
 Almost everywhere, a click selects and a double-click opens. <kbd>Ctrl</kbd> adds to the selection, <kbd>Shift</kbd> selects a whole range. A right-click opens the context menu. On the phone a tap opens, and a long press brings up the context menu.
 
-Questions appear as dialogs inside FerrumCloud. <kbd>Esc</kbd> closes the topmost dialog; if several are stacked, the one below stays open.
+Questions appear as dialogs inside FerrumNix. <kbd>Esc</kbd> closes the topmost dialog; if several are stacked, the one below stays open.
 
 ### Help
 
-This manual is also built into FerrumCloud itself. **Help** in the account menu opens it in a new tab, right at the chapter for the page you are on: from your files the chapter [Files](03-files.html), from mail the chapter [Mail](05-mail.html), and so on. On a computer the quickest way is <kbd>F1</kbd>; on the phone use **More** and **Help**.
+This manual is also built into FerrumNix itself. **Help** in the account menu opens it in a new tab, right at the chapter for the page you are on: from your files the chapter [Files](03-files.html), from mail the chapter [Mail](05-mail.html), and so on. On a computer the quickest way is <kbd>F1</kbd>; on the phone use **More** and **Help**.
 
-The manual appears in the language you chose for FerrumCloud. At the top of the manual, **Back to FerrumCloud** takes you back to the app.
+The manual appears in the language you chose for FerrumNix. At the top of the manual, **Back to FerrumNix** takes you back to the app.

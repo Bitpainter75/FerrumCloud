@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 func newStore(t *testing.T) *Store {
@@ -80,7 +80,7 @@ func TestCheck(t *testing.T) {
 func TestValuePrecedence(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	if s.Value(ctx, InstanceName) != "FerrumCloud" || s.IntValue(ctx, TrashDays) != 30 || !s.BoolValue(ctx, SharesEnabled) {
+	if s.Value(ctx, InstanceName) != "FerrumNix" || s.IntValue(ctx, TrashDays) != 30 || !s.BoolValue(ctx, SharesEnabled) {
 		t.Fatal("defaults")
 	}
 	if err := s.Update(ctx, map[string]string{InstanceName: "Zuhause", TrashDays: "10", SharesEnabled: "false"}, nil); err != nil {
@@ -96,7 +96,7 @@ func TestValuePrecedence(t *testing.T) {
 	}
 	// Umgebung vor Datenbank, und der Dialog zeigt die Einstellung gesperrt.
 	restore := SetEnvForTest(func(k string) string {
-		if k == "FERRUMCLOUD_NAME" {
+		if k == "FERRUMNIX_NAME" {
 			return "Aus der Umgebung"
 		}
 		return ""

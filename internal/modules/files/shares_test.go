@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
 )
 
 // pub ruft einen öffentlichen Weg auf, wie ein Browser ohne Anmeldung, mit den Cookies aus jar.

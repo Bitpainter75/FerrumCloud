@@ -1,4 +1,4 @@
-module github.com/Bitpainter75/FerrumCloud
+module github.com/Bitpainter75/FerrumNix
 
 go 1.27
 

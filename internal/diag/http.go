@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
 )
 
 type ctxKey struct{}

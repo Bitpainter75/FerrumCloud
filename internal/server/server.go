@@ -15,22 +15,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/diag"
-	"github.com/Bitpainter75/FerrumCloud/internal/eurooffice"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/notify"
-	"github.com/Bitpainter75/FerrumCloud/internal/push"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/diag"
+	"github.com/Bitpainter75/FerrumNix/internal/eurooffice"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/notify"
+	"github.com/Bitpainter75/FerrumNix/internal/push"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 const (
 	sessionCookie = "fnx_session"
 	// csrfHeader muss jede Anfrage tragen, die etwas ändert. Ein fremder Browser-Tab kann
-	// eigene Kopfzeilen nur nach einer CORS-Vorabfrage senden, und die beantwortet FerrumCloud
+	// eigene Kopfzeilen nur nach einer CORS-Vorabfrage senden, und die beantwortet FerrumNix
 	// nie zustimmend. Zusammen mit SameSite=Strict am Cookie ist das der Schutz gegen CSRF.
 	csrfHeader = "X-FerrumNix"
-	issuer     = "FerrumCloud"
+	issuer     = "FerrumNix"
 )
 
 // Options sind die Bausteine, aus denen der Server entsteht.
@@ -45,7 +45,7 @@ type Options struct {
 	// Settings sind die Einstellungen der Installation; ohne sie gelten die Vorgaben.
 	Settings *settings.Store
 	Static   fs.FS
-	// Version der laufenden Fassung, für die Seite "Über FerrumCloud".
+	// Version der laufenden Fassung, für die Seite "Über FerrumNix".
 	Version       string
 	SecureCookies bool
 	TrustProxy    bool

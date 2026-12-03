@@ -1,4 +1,4 @@
-// Package music ist der Musikbereich von FerrumCloud: Alben aus den Ordnern der Ablage, Angaben
+// Package music ist der Musikbereich von FerrumNix: Alben aus den Ordnern der Ablage, Angaben
 // aus den Tags, Auslieferung der Dateien an den Browser (bei Bedarf umgewandelt),
 // Wiedergabelisten und der Zustand des Players je Konto. Abgespielt wird nur im Browser auf dem
 // Gerät des Benutzers; der Server gibt nie selbst Ton aus. Dateien, Rechte und Pfade kommen
@@ -17,10 +17,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // Library ist der Ausschnitt der Ablage, den die Musik braucht. Rechte, Symlinks und Pfade

@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Nächtlicher Schnappschuss der Datenbank. Die laufende Datei einfach zu kopieren (etwa durch
@@ -74,7 +74,7 @@ func (m *Module) snapshotDB(ctx context.Context) (string, error) {
 	name := "ferrumnix-" + now.Format("20060102-150405") + ".db"
 
 	// VACUUM INTO braucht einen gewöhnlichen Pfad; geschrieben wird erst im Datenverzeichnis,
-	// das außer FerrumCloud niemand beschreibt, und erst danach an das Ziel gebracht.
+	// das außer FerrumNix niemand beschreibt, und erst danach an das Ziel gebracht.
 	tmpDir := filepath.Join(m.dataDir(), "backup", ".tmp")
 	if err := os.MkdirAll(tmpDir, 0o700); err != nil {
 		return "", err

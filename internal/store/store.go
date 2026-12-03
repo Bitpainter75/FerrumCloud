@@ -263,7 +263,7 @@ CREATE TABLE trash (
 );
 CREATE INDEX trash_area ON trash(area_id, deleted_at);
 `,
-	// 3: Sicht Wiki. file_versions hält frühere Stände von Textdateien, die über FerrumCloud
+	// 3: Sicht Wiki. file_versions hält frühere Stände von Textdateien, die über FerrumNix
 	// bearbeitet wurden; md_links, welche Markdown-Datei auf welche Datei im selben Bereich
 	// verweist (für "Was verlinkt hierher" und das Mitziehen von Links). Verschwindet eine Datei
 	// aus dem Index, gehen ihre ausgehenden Links mit. Schon indexierte Markdown-Dateien werden

@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/eurooffice"
+	"github.com/Bitpainter75/FerrumNix/internal/eurooffice"
 )
 
 // Office-Dateien im Browser bearbeiten (Editor-Seite /office/edit) mit dem Euro-Office-Editor

@@ -6,7 +6,7 @@ description: Address books and calendars, sharing, birthdays, repeating events, 
 
 # Contacts and calendar
 
-Contacts and calendars live in FerrumCloud and sync with your phone, your tablet and Thunderbird. You can share address books and calendars with other accounts, such as a family calendar or an address book of doctors and tradespeople.
+Contacts and calendars live in FerrumNix and sync with your phone, your tablet and Thunderbird. You can share address books and calendars with other accounts, such as a family calendar or an address book of doctors and tradespeople.
 
 ## Contacts
 
@@ -24,9 +24,9 @@ Under **Contacts** the list is on the left, with a letter bar for jumping around
 - **Birthday** and **Anniversary**, also **without year**
 - **Note**, **Groups** (separate several with commas) and a photo
 
-A contact needs at least a name, a company, an email address or a phone number. Fields FerrumCloud doesn't show itself, such as special details from your phone, are left untouched when you save.
+A contact needs at least a name, a company, an email address or a phone number. Fields FerrumNix doesn't show itself, such as special details from your phone, are left untouched when you save.
 
-If a contact was changed elsewhere in the meantime, on your phone for example, FerrumCloud tells you when you save instead of overwriting the other change.
+If a contact was changed elsewhere in the meantime, on your phone for example, FerrumNix tells you when you save instead of overwriting the other change.
 
 ### Address books
 
@@ -52,13 +52,13 @@ In the week and day views you move events with the mouse and change their length
 
 ### Repeating events
 
-Under **Repeat** choose **Daily**, **Weekly** (on certain weekdays) or **Yearly**, with an interval like "every 2 weeks" and an end: **Never ends**, **After a number of times** or **On a date**. Rules created by another program that FerrumCloud can't show are kept as a **Custom rule**, unchanged.
+Under **Repeat** choose **Daily**, **Weekly** (on certain weekdays) or **Yearly**, with an interval like "every 2 weeks" and an end: **Never ends**, **After a number of times** or **On a date**. Rules created by another program that FerrumNix can't show are kept as a **Custom rule**, unchanged.
 
-When you change or delete a repeating event, FerrumCloud asks: **Only this one**, **This and all following** or **All**. If you drag a single occurrence with the mouse, only that one changes.
+When you change or delete a repeating event, FerrumNix asks: **Only this one**, **This and all following** or **All**. If you drag a single occurrence with the mouse, only that one changes.
 
 ### Reminders
 
-A reminder comes **At start** or some minutes, hours or days before, as a notification in the bell and, if enabled, on your phone. For birthdays and anniversaries from your contacts, FerrumCloud reminds you the day before from 9 in the morning.
+A reminder comes **At start** or some minutes, hours or days before, as a notification in the bell and, if enabled, on your phone. For birthdays and anniversaries from your contacts, FerrumNix reminds you the day before from 9 in the morning.
 
 ### Tasks
 
@@ -66,7 +66,7 @@ In the **Tasks** view, type a new task and press <kbd>Enter</kbd>. Tasks have a 
 
 ### Invitations
 
-If you have a mailbox with SMTP set up, FerrumCloud can send invitations by mail. Add **Attendees** and turn on **Send invitations**. When you save, everyone gets an invitation; changes and cancellations go out the same way, and you see on the event who has accepted or declined. You answer incoming invitations right in [Mail](05-mail.html#invitations).
+If you have a mailbox with SMTP set up, FerrumNix can send invitations by mail. Add **Attendees** and turn on **Send invitations**. When you save, everyone gets an invitation; changes and cancellations go out the same way, and you see on the event who has accepted or declined. You answer incoming invitations right in [Mail](05-mail.html#invitations).
 
 ### Events for documents and mail
 
@@ -102,7 +102,7 @@ The page shows the **Address**, your **User name** and has a short guide for eac
 2. Enter user name and address, then the app password when Thunderbird asks for it.
 3. Select the address books or calendars it found.
 
-> **Tip:** Syncing needs HTTPS. If FerrumCloud runs without it, the page points that out, because the app password would then travel unencrypted, and many phones refuse to sync anyway.
+> **Tip:** Syncing needs HTTPS. If FerrumNix runs without it, the page points that out, because the app password would then travel unencrypted, and many phones refuse to sync anyway.
 
 ### Subscribing to birthdays
 

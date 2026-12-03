@@ -1,6 +1,6 @@
 <script>
-  // Seite Über FerrumCloud im Bereich Konto: Version, Lizenz, Ort des Quelltexts (die AGPL verlangt, dass jeder Nutzer an
-  // den Quelltext der laufenden Fassung kommt) und alle Projekte, auf denen FerrumCloud aufbaut,
+  // Seite Über FerrumNix im Bereich Konto: Version, Lizenz, Ort des Quelltexts (die AGPL verlangt, dass jeder Nutzer an
+  // den Quelltext der laufenden Fassung kommt) und alle Projekte, auf denen FerrumNix aufbaut,
   // mit Lizenz. Aufgebaut wie die Seite Technologie in FerrumPix.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
@@ -20,14 +20,14 @@
   <div class="head">
     <img src="/icon.svg" alt="" />
     <div>
-      <strong>FerrumCloud</strong>
+      <strong>FerrumNix</strong>
       <span class="dim">{t('about.version', { v: about?.version ?? '' })}</span>
       <span class="dim">{t('about.license', { l: about?.license ?? 'AGPL-3.0-or-later' })}</span>
     </div>
   </div>
   <p class="dim">{t('about.intro')}</p>
   <div class="links">
-    <a class="btn" href={about?.source ?? 'https://github.com/Bitpainter75/FerrumCloud'} target="_blank" rel="noopener noreferrer"><Icon name="code" size={16} /> {t('about.source')}</a>
+    <a class="btn" href={about?.source ?? 'https://github.com/Bitpainter75/FerrumNix'} target="_blank" rel="noopener noreferrer"><Icon name="code" size={16} /> {t('about.source')}</a>
     <a class="btn" href="https://spdx.org/licenses/AGPL-3.0-or-later.html" target="_blank" rel="noopener noreferrer"><Icon name="file-text" size={16} /> {t('about.licenseText')}</a>
   </div>
 

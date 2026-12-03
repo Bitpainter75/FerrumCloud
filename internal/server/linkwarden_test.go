@@ -13,10 +13,10 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/bookmarks"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/bookmarks"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 // newLinkwardenEnv ist eine Testumgebung mit dem Lesezeichen-Modul und dem Abgleich für Floccus.

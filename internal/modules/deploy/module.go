@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
 )
 
 // Notifier ist der Ausschnitt der Hinweise (internal/notify), den das Modul braucht.

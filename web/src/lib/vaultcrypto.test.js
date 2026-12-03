@@ -94,10 +94,14 @@ describe('vaultcrypto', () => {
 
 	it('encrypts exports with their own password', async () => {
 		const file = await encryptExport('export pw', { items: [{ type: 'login', entry: { title: 'x' } }] }, IT)
-		expect(file.format).toBe('ferrumcloud-vault-export')
+		expect(file.format).toBe('ferrumnix-vault-export')
 		expect(JSON.stringify(file)).not.toContain('"title"')
 		expect((await decryptExport('export pw', file)).items[0].entry.title).toBe('x')
 		await expect(decryptExport('nope', file)).rejects.toThrow()
+		// Exporte aus der Zeit vor 0.8.0 tragen den früheren Namen und bleiben lesbar.
+		const old = { ...file, format: 'ferrumcloud-vault-export' }
+		expect((await decryptExport('export pw', old)).items[0].entry.title).toBe('x')
+		await expect(decryptExport('export pw', { ...file, format: 'other' })).rejects.toThrow()
 	})
 
 	it('seal and open with raw keys', async () => {

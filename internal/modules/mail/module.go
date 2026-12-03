@@ -1,4 +1,4 @@
-// Package mail ist der Mail-Client von FerrumCloud. Er liest direkt vom IMAP-Server
+// Package mail ist der Mail-Client von FerrumNix. Er liest direkt vom IMAP-Server
 // (Ordner, Liste, Suche, Lesen, Markieren, Verschieben, Löschen) und schreibt über den
 // SMTP-Zugang des Postfachs (Senden, Antworten, Weiterleiten, Entwürfe auf dem Server).
 // Dauerhaft gespeichert werden nur Kopfdaten der Listen (Zwischenspeicher zum Blättern) und die
@@ -22,10 +22,10 @@ import (
 
 	"github.com/emersion/go-imap/v2/imapclient"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Accounts ist der Teil des Moduls files, den der Mail-Client braucht.

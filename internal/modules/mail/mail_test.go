@@ -25,10 +25,10 @@ import (
 	"github.com/emersion/go-imap/v2/imapserver"
 	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
-	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/netguard"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 type nopLogger struct{}

@@ -1,10 +1,10 @@
 // Package lyrion bindet Lyrion Media Server (früher Logitech Media Server) an: Bibliothek
-// durchsuchen, Alben im Browser abspielen (Dateien über den Server von FerrumCloud weitergereicht),
+// durchsuchen, Alben im Browser abspielen (Dateien über den Server von FerrumNix weitergereicht),
 // Lyrion-Geräte fernsteuern, Favoriten setzen und in einen Ordner der Ablage spiegeln. Jedes
 // Konto richtet bis zu drei Server für sich ein; Kennwörter liegen verschlüsselt in der
 // Datenbank. Alle Verbindungen laufen über netguard (siehe client.go).
 //
-// Die Fernbedienung ist die einzige Ausnahme von der Regel "Ton nur im Browser": FerrumCloud gibt
+// Die Fernbedienung ist die einzige Ausnahme von der Regel "Ton nur im Browser": FerrumNix gibt
 // nie selbst Ton aus, schickt aber auf ausdrücklichen Wunsch Befehle an ein Lyrion-Gerät, das
 // dann selbst spielt.
 package lyrion
@@ -20,9 +20,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // FileStore ist der Ausschnitt der Ablage, den das Spiegeln braucht. Rechte, Symlinks und Namen
@@ -165,7 +165,7 @@ var (
 )
 
 // connError ist ein Fehler beim Gespräch mit dem Lyrion-Server. Administratoren sehen die
-// Meldung, alle anderen nur den Code (wie beim Mailabruf: niemand soll über FerrumCloud das
+// Meldung, alle anderen nur den Code (wie beim Mailabruf: niemand soll über FerrumNix das
 // Heimnetz abtasten und an den Meldungen erkennen, was auf welchem Port antwortet).
 type connError struct {
 	code   string

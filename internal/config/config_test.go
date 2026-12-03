@@ -18,10 +18,10 @@ func TestLoadDefaults(t *testing.T) {
 
 func TestLoadEnvironment(t *testing.T) {
 	c, err := Load(nil, env(map[string]string{
-		"FERRUMCLOUD_LISTEN":         "127.0.0.1:9000",
-		"FERRUMCLOUD_DATA":           "/srv/ferrumnix",
-		"FERRUMCLOUD_SECURE_COOKIES": "true",
-		"FERRUMCLOUD_TRUST_PROXY":    "1",
+		"FERRUMNIX_LISTEN":         "127.0.0.1:9000",
+		"FERRUMNIX_DATA":           "/srv/ferrumnix",
+		"FERRUMNIX_SECURE_COOKIES": "true",
+		"FERRUMNIX_TRUST_PROXY":    "1",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -33,8 +33,8 @@ func TestLoadEnvironment(t *testing.T) {
 
 func TestFlagsWinOverEnvironment(t *testing.T) {
 	c, err := Load([]string{"-listen", ":7000", "-secure-cookies=false"}, env(map[string]string{
-		"FERRUMCLOUD_LISTEN":         ":9000",
-		"FERRUMCLOUD_SECURE_COOKIES": "true",
+		"FERRUMNIX_LISTEN":         ":9000",
+		"FERRUMNIX_SECURE_COOKIES": "true",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestLoadRejectsInvalidInput(t *testing.T) {
 		args []string
 		env  map[string]string
 	}{
-		{"bad bool", nil, map[string]string{"FERRUMCLOUD_SECURE_COOKIES": "vielleicht"}},
+		{"bad bool", nil, map[string]string{"FERRUMNIX_SECURE_COOKIES": "vielleicht"}},
 		{"unknown flag", []string{"-unknown"}, nil},
 		{"stray argument", []string{"extra"}, nil},
 		{"empty data dir", []string{"-data", " "}, nil},

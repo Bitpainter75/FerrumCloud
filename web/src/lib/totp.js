@@ -131,7 +131,7 @@ export function parseOtpauth(text) {
 
 // buildOtpauth schreibt die Angaben wieder als Adresse (für Export und QR-Code).
 export function buildOtpauth(t, issuer = '', account = '') {
-	const label = encodeURIComponent(issuer ? `${issuer}:${account}` : account || 'FerrumCloud')
+	const label = encodeURIComponent(issuer ? `${issuer}:${account}` : account || 'FerrumNix')
 	const p = new URLSearchParams({ secret: normalizeSecret(t.secret) })
 	if (issuer) p.set('issuer', issuer)
 	if ((t.algorithm || 'SHA1') !== 'SHA1') p.set('algorithm', t.algorithm)

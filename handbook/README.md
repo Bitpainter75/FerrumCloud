@@ -1,6 +1,6 @@
 # Handbuch
 
-Das Benutzerhandbuch von FerrumCloud in Deutsch und Englisch. Veröffentlicht unter
+Das Benutzerhandbuch von FerrumNix in Deutsch und Englisch. Veröffentlicht unter
 https://ferrumpix.app/cloud/ (Inhalt von `site/`).
 
 Dasselbe `site/` steckt auch in der App: der Bau des Frontends (`npm run build` in `web/`, also
@@ -9,7 +9,7 @@ Dasselbe `site/` steckt auch in der App: der Bau des Frontends (`npm run build` 
 Änderung am Handbuch also auch `make build` bzw. das Abbild neu bauen. Die App öffnet die Hilfe
 über das Kontomenü, "Mehr" auf dem Handy und <kbd>F1</kbd>, jeweils beim Kapitel der offenen
 Seite (`web/src/lib/help.js`). Unter `/help/` zeigt `docs.js` zusätzlich "Zurück zu
-FerrumCloud", auf der Website nicht; es gibt nur eine Fassung. Weil die App keine Inline-Skripte
+FerrumNix", auf der Website nicht; es gibt nur eine Fassung. Weil die App keine Inline-Skripte
 erlaubt, stehen alle Skripte in Dateien (`docs.js`, `lang.js`).
 
 ## Aufbau
@@ -31,7 +31,7 @@ erlaubt, stehen alle Skripte in Dateien (`docs.js`, `lang.js`).
   Generator die Inhaltstabelle für `{{chapters}}` und die Version aus der Datei `VERSION` für
   `{{version}}` ein.
 - `src/docs.css`, `src/docs.js`: Stil und das kleine Skript der Seiten (Kapitelliste auf dem
-  Handy, Bild groß, Hervorhebung in "Auf dieser Seite", "Zurück zu FerrumCloud" nur unter
+  Handy, Bild groß, Hervorhebung in "Auf dieser Seite", "Zurück zu FerrumNix" nur unter
   `/help/`); `src/lang.js` leitet die Startseite ganz oben nach der Sprache des Browsers weiter.
   Keine Inline-Skripte (Inhaltsrichtlinie der App).
 - `build.mjs`: der Generator.
@@ -80,7 +80,7 @@ außerhalb des Repositorys wird gebraucht.
 5. **Bauen:** `make handbook`. Die Ausgabe nennt fehlende Bilder; tote Links brechen ab. Danach
    `make build` (bzw. das Abbild), damit die Hilfe in der App den neuen Stand hat.
 6. **Prüfen vor dem Commit:** keine Gedankenstriche, Pfeile, Symbole oder Emoji im Text; keine
-   fremden Produkte als Vorbild nennen (erlaubt sind Programme, mit denen FerrumCloud
+   fremden Produkte als Vorbild nennen (erlaubt sind Programme, mit denen FerrumNix
    zusammenarbeitet, etwa Floccus, DAVx5, Thunderbird, Lyrion, Borg); keine echten Namen,
    Adressen oder Daten, Beispiele immer mit den Demo-Konten `anna`, `ben`, `clara` und Adressen
    unter `example.org`.

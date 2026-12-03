@@ -19,8 +19,8 @@ import (
 	"github.com/emersion/go-webdav/caldav"
 	"github.com/emersion/go-webdav/carddav"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
 )
 
 // Prefix ist das Präfix aller DAV-Pfade. go-webdav bestimmt die Art eines Pfads nach seiner
@@ -252,6 +252,6 @@ func sectionDisabled(w http.ResponseWriter, section string) {
 }
 
 func challenge(w http.ResponseWriter) {
-	w.Header().Set("WWW-Authenticate", `Basic realm="FerrumCloud", charset="UTF-8"`)
+	w.Header().Set("WWW-Authenticate", `Basic realm="FerrumNix", charset="UTF-8"`)
 	http.Error(w, "unauthorized", http.StatusUnauthorized)
 }

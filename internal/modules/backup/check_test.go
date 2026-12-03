@@ -49,7 +49,7 @@ func TestSelfBackupSources(t *testing.T) {
 		"schedule":  map[string]any{"kind": "manual"},
 		"prune":     map[string]any{"within": 14},
 	}, 201).json(t, &p)
-	if !p.Selection.FerrumCloud || p.Schedule.Check != "monthly" || p.Prune.Within != 14 {
+	if !p.Selection.FerrumNix || p.Schedule.Check != "monthly" || p.Prune.Within != 14 {
 		t.Fatalf("plan: %+v", p)
 	}
 	// Vorschau nennt das Datenverzeichnis.
@@ -126,7 +126,7 @@ func TestSelfBackupWarnsWithoutKeyFile(t *testing.T) {
 	if !found {
 		t.Fatalf("no warning about secret.key: %v", run.Log)
 	}
-	// Ohne eigene Pfade und ohne FerrumCloud gibt es keinen gültigen Plan.
+	// Ohne eigene Pfade und ohne FerrumNix gibt es keinen gültigen Plan.
 	if r := e.do(e.admin, "POST", "/plans", map[string]any{
 		"name": "leer", "enabled": true, "mode": "single", "repositoryId": repo.ID,
 		"selection": map[string]any{"mode": "list"}, "schedule": map[string]any{"kind": "manual"},
@@ -287,7 +287,7 @@ func waitFor(t *testing.T, cond func() bool) {
 	}
 }
 
-// Der Passwort-Tresor muss in "FerrumCloud selbst sichern" bleiben: seine Einträge stecken im
+// Der Passwort-Tresor muss in "FerrumNix selbst sichern" bleiben: seine Einträge stecken im
 // frischen Schnappschuss der Datenbank, die Anhänge liegen unter data/vault. Kein Ausschluss darf
 // diesen Ordner treffen, nur seine Zwischendateien unter data/tmp/vault.
 func TestSelfBackupKeepsVault(t *testing.T) {

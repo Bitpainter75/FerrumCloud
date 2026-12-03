@@ -14,7 +14,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Eigenes Logo der Installation. Es liegt in der Tabelle settings (Schlüssel logoKey, Wert
@@ -216,7 +216,7 @@ func (s *Server) handleLogoPut(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"logo": s.logoVersion(r.Context())})
 }
 
-// handleLogoDelete entfernt das eigene Logo; danach gilt wieder das FerrumCloud-Logo.
+// handleLogoDelete entfernt das eigene Logo; danach gilt wieder das FerrumNix-Logo.
 func (s *Server) handleLogoDelete(w http.ResponseWriter, r *http.Request) {
 	if u, _ := auth.UserFrom(r.Context()); !u.IsAdmin {
 		writeError(w, http.StatusForbidden, "forbidden")

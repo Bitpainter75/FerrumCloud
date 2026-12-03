@@ -8,7 +8,7 @@ import (
 )
 
 // Links in Markdown-Dateien: erkennen, auflösen und umschreiben. Gebraucht für "Was verlinkt
-// hierher" (md_links) und zum Mitziehen relativer Links, wenn FerrumCloud Dateien umbenennt oder
+// hierher" (md_links) und zum Mitziehen relativer Links, wenn FerrumNix Dateien umbenennt oder
 // verschiebt. Erkannt werden Inline-Links [text](ziel) und Bilder ![alt](ziel), nicht in
 // Codeblöcken und nicht in Inline-Code. Referenz-Links ([text][ref]) bleiben außen vor.
 

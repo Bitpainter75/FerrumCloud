@@ -223,7 +223,7 @@
   }
 
   function onExternal(e) {
-    // Fremde Links nie im Leser öffnen: neuer Tab ohne Verweis auf FerrumCloud.
+    // Fremde Links nie im Leser öffnen: neuer Tab ohne Verweis auf FerrumNix.
     e.preventDefault()
     const href = e.detail?.href_ || e.detail?.a?.getAttribute('href') || ''
     if (/^https?:/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')

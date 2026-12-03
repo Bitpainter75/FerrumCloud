@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/netguard"
 )
 
 // Verbindungen zum Lyrion-Server laufen nur über netguard, geprüft nach der Namensauflösung bei
@@ -21,9 +21,9 @@ import (
 //   - private Adressen (Heimnetz) sind erlaubt, dort steht Lyrion üblicherweise;
 //   - link-local (169.254/16, fe80::/10, auch Metadaten-Dienste), unspezifiziert, Multicast und
 //     Broadcast nie;
-//   - Loopback nur für Administratoren. Lyrion läuft oft auf demselben Rechner wie FerrumCloud
+//   - Loopback nur für Administratoren. Lyrion läuft oft auf demselben Rechner wie FerrumNix
 //     (etwa auf dem NAS), und wer dort Administrator ist, kann ohnehin alles auf dem Server
-//     einrichten. Für alle anderen bliebe Loopback ein Weg, über FerrumCloud Dienste zu erreichen,
+//     einrichten. Für alle anderen bliebe Loopback ein Weg, über FerrumNix Dienste zu erreichen,
 //     die nur für den Rechner selbst gedacht sind (Datenbanken, Verwaltungsoberflächen).
 //
 // Fehler beim Verbindungsaufbau und unerwartete Antworten lauten für Nicht-Administratoren
@@ -84,7 +84,7 @@ func (m *Module) newRequest(ctx context.Context, u auth.User, s server, method, 
 		}
 		req.SetBasicAuth(s.Username, pass)
 	}
-	req.Header.Set("User-Agent", "FerrumCloud")
+	req.Header.Set("User-Agent", "FerrumNix")
 	return req, nil
 }
 

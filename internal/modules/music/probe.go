@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
 )
 
 // audioExts sind die Endungen, die als Musik gelten (wie FerrumKix).

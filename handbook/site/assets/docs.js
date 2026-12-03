@@ -1,7 +1,7 @@
 // Handbuch: Verweis zurück in die App (nur eingebaut), Kapitelliste auf dem Handy, Bild groß (Lightbox) und Hervorhebung in "Auf dieser
 // Seite" nach der Leseposition.
 (function () {
-  // In FerrumCloud eingebaut (/help/): Verweis zurück in die App zeigen; auf der Website nicht.
+  // In FerrumNix eingebaut (/help/): Verweis zurück in die App zeigen; auf der Website nicht.
   if (location.pathname.indexOf('/help/') === 0) {
     document.querySelectorAll('.appback').forEach(function (a) { a.hidden = false; });
   }

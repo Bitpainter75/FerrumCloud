@@ -5,7 +5,7 @@ description: Music folders, albums, artists, the player, ratings, playlists, edi
 
 # Music
 
-In FerrumCloud your music folders become a library of albums, artists and tracks, and a player keeps playing while you move around the app. There's no library to maintain: every folder with music is an album, the details come from the tags of the files, and the cover from the file or a picture in the folder.
+In FerrumNix your music folders become a library of albums, artists and tracks, and a player keeps playing while you move around the app. There's no library to maintain: every folder with music is an album, the details come from the tags of the files, and the cover from the file or a picture in the folder.
 
 Music always plays in the browser on your device. The server only delivers the files.
 
@@ -60,7 +60,7 @@ The top entries are named and ordered as in FerrumKix.
 
 ![Context menu on two selected tracks](images/music-menu.png)
 
-FerrumCloud recognizes albums with several discs by subfolders like "CD1", "CD 2" or "Disc 3": they belong to the album above them, and the track list shows a heading for each disc.
+FerrumNix recognizes albums with several discs by subfolders like "CD1", "CD 2" or "Disc 3": they belong to the album above them, and the track list shows a heading for each disc.
 
 ## The player
 
@@ -82,7 +82,7 @@ In the **Queue** you drag tracks to a new place, remove them or untick **Play th
 
 Tracks flow into each other without gaps. If a track breaks off in the middle, because the Wi-Fi dropped out for a moment for example, the player reloads it at the same spot instead of skipping to the next one.
 
-FerrumCloud remembers your queue and position for your account. Next time, even on another device, the bar offers **Resume**; it never starts playing on its own. On the music page the bar is always there. On other pages it appears as soon as music plays and disappears again after 15 minutes without music, so a merely remembered queue does not show it there.
+FerrumNix remembers your queue and position for your account. Next time, even on another device, the bar offers **Resume**; it never starts playing on its own. On the music page the bar is always there. On other pages it appears as soon as music plays and disappears again after 15 minutes without music, so a merely remembered queue does not show it there.
 
 ### Formats
 
@@ -92,7 +92,7 @@ What your browser can play itself, such as MP3, FLAC, Ogg, Opus and AAC, it gets
 
 You can rate tracks and albums with one to five stars and mark them as a favorite with a heart: in track lists, in an album's header, in the player bar and in the full view. In the full view you can also rate the current track with the keys <kbd>1</kbd> to <kbd>5</kbd>; <kbd>0</kbd> removes the rating.
 
-FerrumCloud also counts how often you have listened to a track. A track counts as played once you've heard at least half of it or four minutes; skipping ahead doesn't count. That's where **Most played** and **Recently played** come from. Ratings and counts are private.
+FerrumNix also counts how often you have listened to a track. A track counts as played once you've heard at least half of it or four minutes; skipping ahead doesn't count. That's where **Most played** and **Recently played** come from. Ratings and counts are private.
 
 ## Playlists
 
@@ -121,7 +121,7 @@ On the left, **Cover for tagging** shows the picture of the first track, with al
 
 - **Choose cover ...** takes a picture from your computer.
 - Drag a picture onto the column: from your computer, from your files or from another browser tab (the server fetches that one, only from public addresses and only real images). While you drag, the column invites you with **Drop image here**.
-- **Search cover online ...** searches MusicBrainz for the album artist (otherwise the artist) and album from the form. If several albums match, FerrumCloud asks **Which album is it?**.
+- **Search cover online ...** searches MusicBrainz for the album artist (otherwise the artist) and album from the form. If several albums match, FerrumNix asks **Which album is it?**.
 - A right click on the picture offers **Choose cover ...**, **Search cover online ...** and **Save cover as ...**.
 
 A new cover is written only with **Apply changes**: brought to the edge length you set (default 800 pixels, never enlarged) and saved as JPEG; it replaces all pictures in the file.
@@ -160,7 +160,7 @@ Placeholders for file names are `%artist%`, `%albumartist%`, `%album%`, `%title%
 
 ![The Convert audio page](images/music-convert.png)
 
-**Start conversion** converts the tracks one after another, sorted by disc and number; the status line at the bottom shows what is being worked on, and **Cancel** stops. Names come from the **File name when converting** pattern. Tags are carried over, the cover is not. If target files already exist, FerrumCloud asks once **Overwrite existing files?**; **Overwrite all** replaces them in the file itself, otherwise nothing happens. The same format in a source folder is not possible. The first error ends the run. Whatever is finished goes straight into the queue.
+**Start conversion** converts the tracks one after another, sorted by disc and number; the status line at the bottom shows what is being worked on, and **Cancel** stops. Names come from the **File name when converting** pattern. Tags are carried over, the cover is not. If target files already exist, FerrumNix asks once **Overwrite existing files?**; **Overwrite all** replaces them in the file itself, otherwise nothing happens. The same format in a source folder is not possible. The first error ends the run. Whatever is finished goes straight into the queue.
 
 Unlike FerrumKix, a conversion keeps running on the server when you leave the page. The bell reports the end, and under **Tools** and **Conversions** you find all runs of the last 24 hours; a click opens one again in the converter.
 
@@ -172,8 +172,8 @@ The server then appears as an entry of its own. You browse its albums, filter by
 
 ### Playing on a Lyrion player
 
-Under **Play on**, choose a player of the Lyrion server instead of **This browser**. FerrumCloud's player then becomes a remote control: play, pause, choosing tracks, volume, shuffle and repeat control the player, and an album from that server starts right there.
+Under **Play on**, choose a player of the Lyrion server instead of **This browser**. FerrumNix's player then becomes a remote control: play, pause, choosing tracks, volume, shuffle and repeat control the player, and an album from that server starts right there.
 
 ### Mirroring favorites
 
-**Mirror favorites** copies every track of your favorite albums into a folder of your files, for your phone or for the road. Beforehand FerrumCloud shows what will be loaded and what can go from an earlier mirror because it's no longer a favorite. Only files that an earlier mirror created itself are removed; other files in the folder always stay.
+**Mirror favorites** copies every track of your favorite albums into a folder of your files, for your phone or for the road. Beforehand FerrumNix shows what will be loaded and what can go from an earlier mirror because it's no longer a favorite. Only files that an earlier mirror created itself are removed; other files in the folder always stay.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 func TestRunDueSkipsDisabledSection(t *testing.T) {

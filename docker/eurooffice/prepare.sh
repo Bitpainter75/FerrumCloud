@@ -1,11 +1,11 @@
 #!/bin/bash
-# Stellt die Dateien des Office-Editors (Euro-Office) für FerrumCloud zusammen:
+# Stellt die Dateien des Office-Editors (Euro-Office) für FerrumNix zusammen:
 #   prepare.sh <Zwischenspeicher für Downloads> <Zielordner> <Ordner für das Schriftwerkzeug>
 # Läuft in der Stufe eurooffice des Dockerfile (Ubuntu mit den Schriftpaketen aus SYSTEM_FONTS).
-# Der Zielordner wird von FerrumCloud unter /office/eo/<Fassung>/ ausgeliefert
-# (FERRUMCLOUD_EUROOFFICE, im Abbild /usr/local/share/ferrumcloud/eurooffice); das Werkzeug für
+# Der Zielordner wird von FerrumNix unter /office/eo/<Fassung>/ ausgeliefert
+# (FERRUMNIX_EUROOFFICE, im Abbild /usr/local/share/ferrumnix/eurooffice); das Werkzeug für
 # eigene Schriften (allfontsgen mit Bibliotheken und Lader für glibc) liegt im Abbild unter
-# /usr/local/lib/ferrumcloud/eo-fonttool (FERRUMCLOUD_EUROOFFICE_FONTTOOL).
+# /usr/local/lib/ferrumnix/eo-fonttool (FERRUMNIX_EUROOFFICE_FONTTOOL).
 #
 # Alle Fassungen, Prüfsummen, Wörterbücher und Schriften stehen an dieser einen Stelle (PIN
 # unten). Aktualisieren:
@@ -98,7 +98,7 @@ mkdir -p "$OUT/x2t"
 unzip -q "$CACHE/x2t.zip" -d "$OUT/x2t"
 # Worker für x2t (eigener Code, liegt hier wegen der Inhaltsrichtlinie der Editor-Dateien).
 cp "$(dirname "$0")/x2t-worker.js" "$OUT/x2t/worker.js"
-# Rahmen in der Sandbox (eigener Code): Seite, Server-Ersatz und Nachrichten mit FerrumCloud.
+# Rahmen in der Sandbox (eigener Code): Seite, Server-Ersatz und Nachrichten mit FerrumNix.
 mkdir -p "$OUT/fnx"
 cp "$(dirname "$0")/host.html" "$(dirname "$0")/host.js" "$(dirname "$0")/frame.js" "$OUT/fnx/"
 
@@ -157,14 +157,14 @@ for entry in $OSWALD_FILES; do
 	case "$n" in OFL.txt) cp "$CACHE/oswald-$n" "$L/oswald.txt" ;; *) cp "$CACHE/oswald-$n" "$F/$n" ;; esac
 done
 
-# Leere Vorlagen für neue Tabellen und Präsentationen (FerrumCloud /office/new), aus dem Paket.
+# Leere Vorlagen für neue Tabellen und Präsentationen (FerrumNix /office/new), aus dem Paket.
 for l in default de-DE en-US; do
 	mkdir -p "$OUT/templates/$l"
 	cp "$WORK/deb/var/www/euro-office/documentserver/document-templates/new/$l"/new.{docx,xlsx,pptx} "$OUT/templates/$l/"
 done
 
 # Schriftwerkzeug: allfontsgen mit den Bibliotheken aus dem Paket und dem Lader samt
-# Laufzeitbibliotheken von glibc (das Abbild von FerrumCloud ist Alpine mit musl).
+# Laufzeitbibliotheken von glibc (das Abbild von FerrumNix ist Alpine mit musl).
 cp "$BIN/tools/allfontsgen" "$TOOL/"
 for l in libgraphics.so libkernel.so libUnicodeConverter.so libicuuc.so.74 libicudata.so.74; do
 	cp -L "$BIN/FileConverter/bin/$l" "$TOOL/"
@@ -173,7 +173,7 @@ for l in ld-linux-x86-64.so.2 libc.so.6 libm.so.6 libstdc++.so.6 libgcc_s.so.1; 
 	cp -L "/lib/x86_64-linux-gnu/$l" "$TOOL/"
 done
 
-# Schriftliste mit relativen Pfaden ("fonts/<Datei>"), wie FerrumCloud sie im Betrieb für eigene
+# Schriftliste mit relativen Pfaden ("fonts/<Datei>"), wie FerrumNix sie im Betrieb für eigene
 # Schriften erzeugt (internal/eurooffice/fonts.go); erzeugt mit dem Werkzeug von oben.
 mkdir -p "$WORK/gen/images" "$WORK/run"
 ln -s "$F" "$WORK/run/fonts"
@@ -187,7 +187,7 @@ rm -f "$OUT"/sdkjs/common/Images/fonts_thumbnail*
 cp "$WORK"/gen/images/fonts_thumbnail* "$OUT/sdkjs/common/Images/"
 
 # Vorkomprimierte Fassungen: veraltete weg, für ersetzte und neue Dateien neu (die Schriftliste
-# und ihre Bilder liefert FerrumCloud ohne, sie wechseln mit eigenen Schriften).
+# und ihre Bilder liefert FerrumNix ohne, sie wechseln mit eigenen Schriften).
 find "$OUT" -name '*.br' | while read -r b; do [ -f "${b%.br}" ] || rm -f "$b"; done
 rm -f "$OUT/sdkjs/common/AllFonts.js.br" "$OUT"/sdkjs/common/Images/fonts_thumbnail*.br "$OUT/x2t/worker.js.br"
 find "$OUT" -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.wasm' \

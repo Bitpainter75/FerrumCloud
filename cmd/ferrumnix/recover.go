@@ -10,16 +10,16 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/config"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/config"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 // recoverCommand ist der Notfallweg, wenn ein Konto nicht mehr hineinkommt (Kennwort vergessen,
 // Handy mit der Authenticator-App verloren). Er läuft auf dem Server selbst, also nur für jemanden,
 // der dort ohnehin an die Daten kommt:
 //
-//	ferrumcloud reset-access <benutzer> [-data <ordner>]
+//	ferrumnix reset-access <benutzer> [-data <ordner>]
 //
 // Das Konto bekommt ein neues, zufälliges Kennwort, der zweite Faktor wird zurückgesetzt (ein
 // Administrator richtet ihn bei der nächsten Anmeldung neu ein) und alle Sitzungen enden.
@@ -27,7 +27,7 @@ const recoverCommand = "reset-access"
 
 func runRecover(args []string, getenv func(string) string, out io.Writer) error {
 	if len(args) == 0 || args[0] == "" || args[0][0] == '-' {
-		return errors.New("usage: ferrumcloud reset-access <username> [-data <dir>]")
+		return errors.New("usage: ferrumnix reset-access <username> [-data <dir>]")
 	}
 	username := args[0]
 	cfg, err := config.Load(args[1:], getenv)
@@ -36,7 +36,7 @@ func runRecover(args []string, getenv func(string) string, out io.Writer) error 
 	}
 	dbPath := filepath.Join(cfg.DataDir, "ferrumnix.db")
 	if _, err := os.Stat(dbPath); err != nil {
-		return fmt.Errorf("no FerrumCloud database at %s", dbPath)
+		return fmt.Errorf("no FerrumNix database at %s", dbPath)
 	}
 	db, err := store.Open(dbPath)
 	if err != nil {

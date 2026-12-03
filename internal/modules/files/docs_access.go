@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Rechte der Sicht Dokumente (beschlossen am 2026-12-01): In der Sicht Dokumente zählen nur

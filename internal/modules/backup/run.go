@@ -128,7 +128,7 @@ func (m *Module) startPlanRun(planID int64, scheduled bool) (int64, error) {
 		defer m.wg.Done()
 		status := m.execPlan(rctx, lr, p)
 		m.noteCatchUp(p)
-		// rctx ist nach finishRun beendet; maßgeblich ist, ob FerrumCloud noch läuft.
+		// rctx ist nach finishRun beendet; maßgeblich ist, ob FerrumNix noch läuft.
 		if scheduled && status != statusFailed && m.runContext().Err() == nil {
 			m.afterBackup(p)
 		}
@@ -378,7 +378,7 @@ func (m *Module) planTargets(ctx context.Context, p Plan) ([]target, []string, e
 		folders = kept
 	}
 	self := ""
-	if p.Selection.FerrumCloud {
+	if p.Selection.FerrumNix {
 		self = m.dataDir()
 	}
 	if p.Mode == "single" {
@@ -415,7 +415,7 @@ func (m *Module) planTargets(ctx context.Context, p Plan) ([]target, []string, e
 		t.repoID = id
 		out = append(out, t)
 	}
-	// FerrumCloud selbst bekommt im Modus perFolder ein eigenes Repository "ferrumnix".
+	// FerrumNix selbst bekommt im Modus perFolder ein eigenes Repository "ferrumnix".
 	if self != "" && !m.hasSelf(folders) {
 		const name = "ferrumnix"
 		url := p.Base.URL + "/" + name
@@ -507,8 +507,8 @@ func (m *Module) runTarget(ctx context.Context, lr *liveRun, p Plan, t target) (
 		m.db.ExecContext(ctx, "UPDATE backup_repositories SET encryption = ? WHERE id = ?", enc, t.repoID)
 	}
 
-	// Hängende Sperren eines abgebrochenen Laufs (Repository und Cache). FerrumCloud hält selbst
-	// die Sperre für dieses Repository; ein anderer Lauf aus FerrumCloud kann es nicht sein.
+	// Hängende Sperren eines abgebrochenen Laufs (Repository und Cache). FerrumNix hält selbst
+	// die Sperre für dieses Repository; ein anderer Lauf aus FerrumNix kann es nicht sein.
 	m.breakLock(ctx, lr, acc)
 
 	// create, bei Rückgabewert 2 bis zu dreimal.

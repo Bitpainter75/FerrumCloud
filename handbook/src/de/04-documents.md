@@ -5,7 +5,7 @@ description: Eingänge, Texterkennung, Regeln, Korrespondenten, Dokumententypen,
 
 # Dokumente
 
-Papier sortiert sich in FerrumCloud fast von selbst. Du legst einen Scan in deinen Eingang, oder FerrumCloud holt Mails aus einem Ordner deines Postfachs und macht daraus ein PDF. Die Texterkennung macht alles durchsuchbar, und deine Regeln schlagen vor, von wem es kommt, welche Schlagworte passen, welches Datum es trägt und wohin es gehört. Du bestätigst mit einem Klick, und das Dokument landet in einem Ordner wie `Versicherung/2026/Auto`.
+Papier sortiert sich in FerrumNix fast von selbst. Du legst einen Scan in deinen Eingang, oder FerrumNix holt Mails aus einem Ordner deines Postfachs und macht daraus ein PDF. Die Texterkennung macht alles durchsuchbar, und deine Regeln schlagen vor, von wem es kommt, welche Schlagworte passen, welches Datum es trägt und wohin es gehört. Du bestätigst mit einem Klick, und das Dokument landet in einem Ordner wie `Versicherung/2026/Auto`.
 
 Ein Dokument ist dabei immer eine gewöhnliche Datei in einem gewöhnlichen Ordner der Ablage. Schlagworte, Korrespondent, Dokumententyp und Datum sind zusätzliche Angaben, die an der Datei hängen und beim Umbenennen und Verschieben mitwandern.
 
@@ -29,16 +29,16 @@ Ein Eingang ist ein gewöhnlicher Ordner. Alles, was dort ankommt, wird durchsuc
 
 Jede Person hat einen eigenen Eingang: den Ordner **Eingang** in **Meine Dateien**. Er entsteht von selbst und bleibt privat, bis du ein Dokument ablegst. Zusätzlich kann es gemeinsame Eingänge geben, etwa für die Haushaltspost in einem gemeinsamen Bereich. Einen weiteren Eingang legst du unter **Verwalten**, **Eingänge** mit **Eingang hinzufügen** an; dafür brauchst du auf dem Ordner das Recht **Rechte vergeben**.
 
-Neue Dateien landen auf jedem Weg im Eingang: hochgeladen, hineingezogen, aus dem Mailabruf, aus dem Mail-Client oder direkt auf dem NAS abgelegt. FerrumCloud nimmt an:
+Neue Dateien landen auf jedem Weg im Eingang: hochgeladen, hineingezogen, aus dem Mailabruf, aus dem Mail-Client oder direkt auf dem NAS abgelegt. FerrumNix nimmt an:
 
 - **PDF**
-- **Bilder**: JPG, PNG und TIFF, dazu HEIC und HEIF (Fotos vom iPhone), AVIF, WebP, BMP und GIF (bei bewegten GIF das erste Bild). Diese weiteren Formate wandelt FerrumCloud vor der Texterkennung um, gedreht so, wie das Foto aufgenommen wurde.
+- **Bilder**: JPG, PNG und TIFF, dazu HEIC und HEIF (Fotos vom iPhone), AVIF, WebP, BMP und GIF (bei bewegten GIF das erste Bild). Diese weiteren Formate wandelt FerrumNix vor der Texterkennung um, gedreht so, wie das Foto aufgenommen wurde.
 - **Office- und Textdateien**: DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF sowie TXT, CSV, TSV, Markdown (MD), JSON, XML und LOG. Sie bringen ihren Text selbst mit, brauchen keine Texterkennung und bleiben, wie sie sind; Datum, Regeln und Suche arbeiten mit ihrem Text.
 
 ### Was mit einer neuen Datei passiert
 
 1. **Texterkennung**: Gescannte PDF bekommen eine unsichtbare Textebene, damit du sie durchsuchen und Text daraus kopieren kannst. Aus Bildern entsteht ein durchsuchbares PDF daneben, das Bild selbst geht in den Papierkorb (gelöscht vom System). Erkannt werden in der Vorgabe Deutsch und Englisch. Office- und Textdateien überspringen diesen Schritt.
-2. **Datum**: FerrumCloud sucht im Text das erste plausible Datum, etwa `31.12.2026`, `2026-12-31` oder `31. Dezember 2026`, und schlägt es als Dokumentdatum vor.
+2. **Datum**: FerrumNix sucht im Text das erste plausible Datum, etwa `31.12.2026`, `2026-12-31` oder `31. Dezember 2026`, und schlägt es als Dokumentdatum vor.
 3. **Regeln**: Die erste passende Regel schlägt Korrespondent, Dokumententyp, Schlagworte, Titel und Speicherpfad vor.
 4. **Hinweis**: Alle, die den Eingang lesen dürfen, bekommen einen Hinweis in der Glocke und, wenn eingeschaltet, auf dem Handy.
 
@@ -91,17 +91,17 @@ Speicherpfade legst du unter **Verwalten**, **Speicherpfade** mit **Speicherpfad
 | `{{ original_name }}` oder `{filename}` | Ursprünglicher Dateiname |
 | `{{ document_type }}` | Dokumententyp |
 
-Welcher Speicherpfad gilt, ergibt sich in dieser Reihenfolge: der am Dokument gewählte, der Vorschlag einer Regel, der am Korrespondenten hinterlegte, der am Dokumententyp hinterlegte, der am ersten Schlagwort hinterlegte. Steht im Feld **Automatisch: ...**, siehst du, welcher es geworden ist. Darfst du überhaupt nur einen einzigen Speicherpfad verwenden, nimmt FerrumCloud ihn ohne Nachfrage.
+Welcher Speicherpfad gilt, ergibt sich in dieser Reihenfolge: der am Dokument gewählte, der Vorschlag einer Regel, der am Korrespondenten hinterlegte, der am Dokumententyp hinterlegte, der am ersten Schlagwort hinterlegte. Steht im Feld **Automatisch: ...**, siehst du, welcher es geworden ist. Darfst du überhaupt nur einen einzigen Speicherpfad verwenden, nimmt FerrumNix ihn ohne Nachfrage.
 
 ### Gemeinsam oder privat
 
 Speicherpfade gibt es wie Schlagworte in zwei Sorten. **Gemeinsame** sehen und verwenden alle; nur sie lassen sich an Korrespondenten, Dokumententypen, gemeinsamen Schlagworten und gemeinsamen Regeln als Vorgabe hinterlegen und für **Zugriff vergeben** nutzen. **Private** sieht nur ihr Besitzer; er kann sie an seinen Dokumenten, privaten Schlagworten und eigenen Regeln wählen. Gibt es noch keinen gemeinsamen Speicherpfad, steht in der Spalte **Speicherpfad als Vorgabe** und im Regel-Dialog statt einer leeren Liste **Nur gemeinsame Speicherpfade möglich**, mit einem Link zu den Speicherpfaden.
 
-Konten ohne Verwaltungsrechte legen nur private Speicherpfade an. Ein Administrator schaltet beim Bearbeiten mit dem Kästchen **privat** um: Aus einem eigenen privaten Speicherpfad wird ein gemeinsamer, der danach allen gehört. Umgekehrt wird ein gemeinsamer nur dann privat, wenn ihn nichts anderes mehr nutzt, also kein Korrespondent, Dokumententyp, fremdes Schlagwort, fremde oder gemeinsame Regel, kein Zugriff und kein Dokument außerhalb deines eigenen Bereichs. Sonst nennt FerrumCloud, was ihn noch nutzt; löse diese Verweise zuerst.
+Konten ohne Verwaltungsrechte legen nur private Speicherpfade an. Ein Administrator schaltet beim Bearbeiten mit dem Kästchen **privat** um: Aus einem eigenen privaten Speicherpfad wird ein gemeinsamer, der danach allen gehört. Umgekehrt wird ein gemeinsamer nur dann privat, wenn ihn nichts anderes mehr nutzt, also kein Korrespondent, Dokumententyp, fremdes Schlagwort, fremde oder gemeinsame Regel, kein Zugriff und kein Dokument außerhalb deines eigenen Bereichs. Sonst nennt FerrumNix, was ihn noch nutzt; löse diese Verweise zuerst.
 
 ### Dokumente ziehen mit
 
-Das Schöne an Speicherpfaden: ein abgelegtes Dokument bleibt an dem Ort, den seine Angaben ergeben. Änderst du später den Korrespondenten, den Dokumententyp, den Titel, das Datum, die Schlagworte oder den Speicherpfad eines Dokuments, wird es sofort verschoben oder umbenannt. Änderst du die Vorlage eines Speicherpfads oder den Namen eines Korrespondenten oder Dokumententyps, zeigt dir FerrumCloud vorher, wie viele Dokumente betroffen sind, mit einem Beispiel, und verschiebt sie dann im Hintergrund.
+Das Schöne an Speicherpfaden: ein abgelegtes Dokument bleibt an dem Ort, den seine Angaben ergeben. Änderst du später den Korrespondenten, den Dokumententyp, den Titel, das Datum, die Schlagworte oder den Speicherpfad eines Dokuments, wird es sofort verschoben oder umbenannt. Änderst du die Vorlage eines Speicherpfads oder den Namen eines Korrespondenten oder Dokumententyps, zeigt dir FerrumNix vorher, wie viele Dokumente betroffen sind, mit einem Beispiel, und verschiebt sie dann im Hintergrund.
 
 Verschiebst du ein Dokument dagegen von Hand an einen anderen Ort, bleibt es dort.
 
@@ -173,7 +173,7 @@ Wählst du genau ein Dokument aus, zeigt die Detailleiste rechts sein Vorschaubi
 
 Die Knöpfe **Öffnen**, **Herunterladen**, **Im Ordner zeigen**, **Termin zu diesem Dokument anlegen**, **Offline verfügbar**, **Link teilen** und **Per Mail senden** wirken auf dieses Dokument. Administratoren sehen unter **Zugriff** die Kategorien, über die sie es freigeben können.
 
-Die Leiste gibt es unter **Alle Dokumente**, in gespeicherten Ansichten, in gefilterten Listen aus der linken Leiste und in Eingängen in der Darstellung **Kacheln**. Der Knopf **Details** oben blendet sie ein und aus, FerrumCloud merkt sich die Wahl. Die Breite ziehst du am linken Rand der Leiste. Bei mehreren ausgewählten Dokumenten nennt sie nur deren Zahl; geändert wird dann über die Aktionsleiste. Auf dem Handy erscheint die Leiste als Blatt von unten, sobald du ein Dokument auswählst und **Details** eingeschaltet ist.
+Die Leiste gibt es unter **Alle Dokumente**, in gespeicherten Ansichten, in gefilterten Listen aus der linken Leiste und in Eingängen in der Darstellung **Kacheln**. Der Knopf **Details** oben blendet sie ein und aus, FerrumNix merkt sich die Wahl. Die Breite ziehst du am linken Rand der Leiste. Bei mehreren ausgewählten Dokumenten nennt sie nur deren Zahl; geändert wird dann über die Aktionsleiste. Auf dem Handy erscheint die Leiste als Blatt von unten, sobald du ein Dokument auswählst und **Details** eingeschaltet ist.
 
 ### Mehrere Dokumente auf einmal
 
@@ -201,15 +201,15 @@ Ein Dokument teilst du direkt aus der Sicht Dokumente mit Leuten ohne Konto: **L
 
 ### Gespeicherte Ansichten
 
-Eine Kombination aus Filtern, Sortierung und Darstellung, die du oft brauchst, speicherst du über **Ansichten** mit **Ansicht speichern**. Sie erscheint dann auf Wunsch in der linken Leiste mit der Zahl ihrer Treffer. Änderst du später die Filter, fragt FerrumCloud **Filter geändert: Ansicht aktualisieren?**. Unter **Verwalten**, **Ansichten** (oder **Ansichten verwalten** im Menü **Ansichten**) benennst du Ansichten um, sortierst sie und legst fest, welche **In der Leiste** stehen. Gespeicherte Ansichten sind privat.
+Eine Kombination aus Filtern, Sortierung und Darstellung, die du oft brauchst, speicherst du über **Ansichten** mit **Ansicht speichern**. Sie erscheint dann auf Wunsch in der linken Leiste mit der Zahl ihrer Treffer. Änderst du später die Filter, fragt FerrumNix **Filter geändert: Ansicht aktualisieren?**. Unter **Verwalten**, **Ansichten** (oder **Ansichten verwalten** im Menü **Ansichten**) benennst du Ansichten um, sortierst sie und legst fest, welche **In der Leiste** stehen. Gespeicherte Ansichten sind privat.
 
 ## Dubletten
 
-Bevor die Texterkennung beginnt, vergleicht FerrumCloud den Inhalt einer neuen Datei mit den vorhandenen Dokumenten. Gibt es denselben Inhalt schon, trägt die Karte das Kennzeichen **Dublette** mit **Vorhandenes öffnen** und **Dublette löschen**. Legst du sie trotzdem ab, fragt FerrumCloud noch einmal nach.
+Bevor die Texterkennung beginnt, vergleicht FerrumNix den Inhalt einer neuen Datei mit den vorhandenen Dokumenten. Gibt es denselben Inhalt schon, trägt die Karte das Kennzeichen **Dublette** mit **Vorhandenes öffnen** und **Dublette löschen**. Legst du sie trotzdem ab, fragt FerrumNix noch einmal nach.
 
 ## Mails in den Eingang
 
-FerrumCloud kann Mails aus einem Ordner deines Postfachs abholen und daraus PDF machen, die dem Original so nah wie möglich kommen: mit Kopf (Von, An, Cc, Datum, Betreff), Tabellen, Farben und eingebetteten Bildern. Alle Anhänge landen als eigene Dateien daneben im Eingang.
+FerrumNix kann Mails aus einem Ordner deines Postfachs abholen und daraus PDF machen, die dem Original so nah wie möglich kommen: mit Kopf (Von, An, Cc, Datum, Betreff), Tabellen, Farben und eingebetteten Bildern. Alle Anhänge landen als eigene Dateien daneben im Eingang.
 
 Postfächer verwaltest du unter **Verwalten**, **Postfächer** (oder in Mail unter **Postfächer verwalten**, es ist derselbe Inhalt). Für den Abruf wichtig sind:
 
@@ -222,8 +222,8 @@ Postfächer verwaltest du unter **Verwalten**, **Postfächer** (oder in Mail unt
 | **Ablegen im Eingang** | **Mein Eingang** oder ein gemeinsamer Eingang |
 | **Bilder aus dem Internet laden** | Damit sieht das PDF aus wie die Mail; der Absender kann dann bemerken, dass sie geöffnet wurde |
 
-Mit **Verbindung testen** prüfst du den Zugang, **Jetzt abrufen** holt sofort. Sonst ruft FerrumCloud alle 10 Minuten ab. Klappt der Abruf nicht, bekommst du höchstens einmal je Stunde einen Hinweis.
+Mit **Verbindung testen** prüfst du den Zugang, **Jetzt abrufen** holt sofort. Sonst ruft FerrumNix alle 10 Minuten ab. Klappt der Abruf nicht, bekommst du höchstens einmal je Stunde einen Hinweis.
 
 > **Tipp:** Lege dir bei deinem Mailanbieter eine Filterregel an, die Rechnungen bestimmter Absender gleich in den Ordner `Consume` verschiebt. Dann landen sie ganz ohne dein Zutun im Eingang, und mit der Bedingung **Absender ist** in einer Regel bekommen sie auch gleich den richtigen Korrespondenten.
 
-Kennwörter speichert FerrumCloud verschlüsselt, und sie verlassen den Server nie. Jede Person sieht und ändert nur ihre eigenen Postfächer, auch Administratoren.
+Kennwörter speichert FerrumNix verschlüsselt, und sie verlassen den Server nie. Jede Person sieht und ändert nur ihre eigenen Postfächer, auch Administratoren.

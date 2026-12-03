@@ -7,7 +7,7 @@ package settingspage
 import (
 	"net/http"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
 )
 
 type Module struct{}

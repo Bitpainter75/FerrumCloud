@@ -1,4 +1,4 @@
-// Package push schickt Hinweise als Web-Push an die Geräte eines Kontos, auf denen FerrumCloud als
+// Package push schickt Hinweise als Web-Push an die Geräte eines Kontos, auf denen FerrumNix als
 // PWA installiert und Push erlaubt ist. Das geht nur über HTTPS (Vorgabe der Browser); im
 // Heimnetz über http bleibt es still, die Glocke in der App gibt es trotzdem.
 //
@@ -25,8 +25,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Schlüssel in der Tabelle settings. Der private Schlüssel liegt mit internal/secrets
@@ -39,7 +39,7 @@ const (
 
 // contactFallback ist die Kontaktangabe (sub) für VAPID, wenn keine öffentliche Adresse der
 // Installation eingestellt ist. Bewusst keine Mailadresse eines Menschen.
-const contactFallback = "https://github.com/Bitpainter75/FerrumCloud"
+const contactFallback = "https://github.com/Bitpainter75/FerrumNix"
 
 const (
 	maxFailures  = 5
@@ -82,7 +82,7 @@ type Service struct {
 }
 
 // New baut den Dienst. Ausgehende Verbindungen gehen nur an öffentliche Adressen: der Endpunkt
-// kommt aus dem Browser eines angemeldeten Kontos, und FerrumCloud soll damit nicht in das eigene
+// kommt aus dem Browser eines angemeldeten Kontos, und FerrumNix soll damit nicht in das eigene
 // Heimnetz geschickt werden können.
 func New(db *sql.DB, log *slog.Logger) *Service {
 	if log == nil {

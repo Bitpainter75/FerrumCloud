@@ -1,6 +1,6 @@
 <script>
   // Abschnitt "Backup" (nur Administratoren): verteilt auf die Unterseiten Übersicht, Pläne,
-  // Repositorys, Archive, SSH-Schlüssel und die Anleitung zum Wiederherstellen ohne FerrumCloud. Die Unterseite steht im Rest der Adresse.
+  // Repositorys, Archive, SSH-Schlüssel und die Anleitung zum Wiederherstellen ohne FerrumNix. Die Unterseite steht im Rest der Adresse.
   import '../backup/backup.css'
   import { pageOf } from '../../lib/backup.js'
   import Overview from '../backup/Overview.svelte'

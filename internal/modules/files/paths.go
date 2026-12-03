@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 )
 
-// internalDir ist der Ordner von FerrumCloud in jedem Bereich (Papierkorb, Zwischendateien beim
+// internalDir ist der Ordner von FerrumNix in jedem Bereich (Papierkorb, Zwischendateien beim
 // Hochladen). Er erscheint in keiner Liste und ist über die API nicht ansprechbar.
 const internalDir = ".ferrumnix"
 

@@ -5,7 +5,7 @@ description: Inboxes, text recognition, rules, correspondents, document types, t
 
 # Documents
 
-Paperwork in FerrumCloud almost sorts itself. You drop a scan into your inbox, or FerrumCloud picks up mail from a folder of your mailbox and turns it into a PDF. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, which date it carries and where it belongs. You confirm with one click, and the document lands in a folder like `Insurance/2026/Car`.
+Paperwork in FerrumNix almost sorts itself. You drop a scan into your inbox, or FerrumNix picks up mail from a folder of your mailbox and turns it into a PDF. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, which date it carries and where it belongs. You confirm with one click, and the document lands in a folder like `Insurance/2026/Car`.
 
 A document is always an ordinary file in an ordinary folder of your files. Tags, correspondent, document type and date are extra details attached to the file that travel with it when you rename or move it.
 
@@ -29,16 +29,16 @@ An inbox is an ordinary folder. Everything that lands in it is made searchable a
 
 Everyone has an inbox of their own: the folder **Eingang** in **My files**. It is created automatically and stays private until you file a document. On top of that there can be shared inboxes, for household mail in a shared area for example. Add another inbox under **Manage**, **Inboxes** with **Add inbox**; this needs the **Manage permissions** permission on the folder.
 
-New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumCloud accepts:
+New files reach an inbox any way you like: uploaded, dragged in, from fetched mail, from the mail client or saved straight onto the NAS. FerrumNix accepts:
 
 - **PDF**
-- **Pictures**: JPG, PNG and TIFF, plus HEIC and HEIF (iPhone photos), AVIF, WebP, BMP and GIF (the first frame of an animated GIF). FerrumCloud converts these extra formats before text recognition, turned the way the photo was taken.
+- **Pictures**: JPG, PNG and TIFF, plus HEIC and HEIF (iPhone photos), AVIF, WebP, BMP and GIF (the first frame of an animated GIF). FerrumNix converts these extra formats before text recognition, turned the way the photo was taken.
 - **Office and text files**: DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF as well as TXT, CSV, TSV, Markdown (MD), JSON, XML and LOG. They bring their own text, need no text recognition and stay as they are; date, rules and search work with their text.
 
 ### What happens to a new file
 
 1. **Text recognition**: Scanned PDF files get an invisible text layer so you can search them and copy text out of them. Pictures become a searchable PDF next to them, and the picture itself goes to the trash (deleted by the system). By default German and English are recognized. Office and text files skip this step.
-2. **Date**: FerrumCloud looks for the first plausible date in the text, such as `31.12.2026`, `2026-12-31` or `December 31, 2026`, and suggests it as the document date.
+2. **Date**: FerrumNix looks for the first plausible date in the text, such as `31.12.2026`, `2026-12-31` or `December 31, 2026`, and suggests it as the document date.
 3. **Rules**: The first matching rule suggests correspondent, document type, tags, title and storage path.
 4. **Notification**: Everyone who can read the inbox gets a notification in the bell and, if enabled, on their phone.
 
@@ -91,17 +91,17 @@ Create storage paths under **Manage**, **Storage paths** with **Add storage path
 | `{{ original_name }}` or `{filename}` | Original file name |
 | `{{ document_type }}` | Document type |
 
-Which storage path applies is decided in this order: the one chosen on the document, a rule's suggestion, the one set on the correspondent, the one set on the document type, the one set on the first tag. When the field says **Automatic: ...**, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumCloud takes it without asking.
+Which storage path applies is decided in this order: the one chosen on the document, a rule's suggestion, the one set on the correspondent, the one set on the document type, the one set on the first tag. When the field says **Automatic: ...**, you can see which one it turned out to be. If you are only allowed to use a single storage path anyway, FerrumNix takes it without asking.
 
 ### Shared or private
 
 Like tags, storage paths come in two kinds. **Shared** ones are visible to and usable by everyone; only they can be set as a default on correspondents, document types, shared tags and shared rules, and used for **Grant access**. **Private** ones are visible only to their owner, who can choose them on their documents, private tags and own rules. While there is no shared storage path yet, the column **Default storage path** and the rule dialog show **Only shared storage paths possible** with a link to the storage paths instead of an empty list.
 
-Accounts without admin rights only create private storage paths. An administrator switches with the **private** checkbox while editing: one of your own private storage paths becomes a shared one that then belongs to everyone. The other way round, a shared storage path only becomes private when nothing else uses it any more: no correspondent, document type, someone else's tag, someone else's or shared rule, no access grant and no document outside your own area. Otherwise FerrumCloud lists what still uses it; remove those references first.
+Accounts without admin rights only create private storage paths. An administrator switches with the **private** checkbox while editing: one of your own private storage paths becomes a shared one that then belongs to everyone. The other way round, a shared storage path only becomes private when nothing else uses it any more: no correspondent, document type, someone else's tag, someone else's or shared rule, no access grant and no document outside your own area. Otherwise FerrumNix lists what still uses it; remove those references first.
 
 ### Documents follow along
 
-The nice thing about storage paths is that a filed document stays where its details say it belongs. If you later change the correspondent, document type, title, date, tags or storage path of a document, it is moved or renamed right away. If you change the template of a storage path or the name of a correspondent or document type, FerrumCloud first shows how many documents are affected, with an example, and then moves them in the background.
+The nice thing about storage paths is that a filed document stays where its details say it belongs. If you later change the correspondent, document type, title, date, tags or storage path of a document, it is moved or renamed right away. If you change the template of a storage path or the name of a correspondent or document type, FerrumNix first shows how many documents are affected, with an example, and then moves them in the background.
 
 If you move a document somewhere else by hand, though, it stays there.
 
@@ -173,7 +173,7 @@ With exactly one document selected, the details panel on the right shows its pre
 
 The buttons **Open**, **Download**, **Show in folder**, **Create an event for this document**, **Available offline**, **Share link** and **Send by mail** act on this document. Administrators see under **Access** the categories through which they can share it.
 
-The panel is available in **All documents**, in saved views, in filtered lists from the side bar and in inboxes shown as **Tiles**. The **Details** button at the top shows and hides it, and FerrumCloud remembers your choice. Drag the left edge of the panel to change its width. With several documents selected it only shows how many; change them with the action bar. On a phone the panel slides up from the bottom as soon as you select a document while **Details** is switched on.
+The panel is available in **All documents**, in saved views, in filtered lists from the side bar and in inboxes shown as **Tiles**. The **Details** button at the top shows and hides it, and FerrumNix remembers your choice. Drag the left edge of the panel to change its width. With several documents selected it only shows how many; change them with the action bar. On a phone the panel slides up from the bottom as soon as you select a document while **Details** is switched on.
 
 ### Several documents at once
 
@@ -201,15 +201,15 @@ You can share a document with people without an account right from Documents: **
 
 ### Saved views
 
-A combination of filters, sorting and layout you use often can be saved under **Views** with **Save view**. If you like, it then appears in the side bar with its number of results. If you later change the filters, FerrumCloud asks **Filters changed: update the view?**. **Manage**, **Views** (or **Manage views** in the **Views** menu) lets you rename views, reorder them and choose which ones appear **In sidebar**. Saved views are private.
+A combination of filters, sorting and layout you use often can be saved under **Views** with **Save view**. If you like, it then appears in the side bar with its number of results. If you later change the filters, FerrumNix asks **Filters changed: update the view?**. **Manage**, **Views** (or **Manage views** in the **Views** menu) lets you rename views, reorder them and choose which ones appear **In sidebar**. Saved views are private.
 
 ## Duplicates
 
-Before text recognition starts, FerrumCloud compares the content of a new file with the existing documents. If the same content already exists, the card is marked **Duplicate**, with **Open existing** and **Delete duplicate**. If you file it anyway, FerrumCloud asks once more.
+Before text recognition starts, FerrumNix compares the content of a new file with the existing documents. If the same content already exists, the card is marked **Duplicate**, with **Open existing** and **Delete duplicate**. If you file it anyway, FerrumNix asks once more.
 
 ## Mail into your inbox
 
-FerrumCloud can pick up mail from a folder of your mailbox and turn it into PDF files that look as close to the original as possible: with a header (From, To, Cc, Date, Subject), tables, colors and embedded pictures. All attachments land as separate files next to it in the inbox.
+FerrumNix can pick up mail from a folder of your mailbox and turn it into PDF files that look as close to the original as possible: with a header (From, To, Cc, Date, Subject), tables, colors and embedded pictures. All attachments land as separate files next to it in the inbox.
 
 Manage mailboxes under **Manage**, **Mailboxes** (or in Mail under **Manage mailboxes**; it is the same content). For fetching, these fields matter:
 
@@ -222,8 +222,8 @@ Manage mailboxes under **Manage**, **Mailboxes** (or in Mail under **Manage mail
 | **Store in inbox** | **My inbox** or a shared inbox |
 | **Load images from the internet** | Makes the PDF look like the original mail; the sender may notice that it was opened |
 
-**Test connection** checks access, **Fetch now** fetches right away. Otherwise FerrumCloud checks every 10 minutes. If fetching fails, you get a notification at most once an hour.
+**Test connection** checks access, **Fetch now** fetches right away. Otherwise FerrumNix checks every 10 minutes. If fetching fails, you get a notification at most once an hour.
 
 > **Tip:** Set up a filter with your mail provider that moves invoices from certain senders straight into the `Consume` folder. They then land in your inbox without you lifting a finger, and with the condition **Sender is** in a rule they get the right correspondent too.
 
-FerrumCloud stores passwords encrypted, and they never leave the server. Everyone sees and changes only their own mailboxes, administrators included.
+FerrumNix stores passwords encrypted, and they never leave the server. Everyone sees and changes only their own mailboxes, administrators included.

@@ -5,7 +5,7 @@ description: Book folders, the library, the reader, bookmarks and highlights, an
 
 # Books
 
-In FerrumCloud your e-books open in a reader that remembers where you stopped, on every device. The books stay ordinary files in your files, with their permissions. The **Books** view turns them into a library with covers, authors and series.
+In FerrumNix your e-books open in a reader that remembers where you stopped, on every device. The books stay ordinary files in your files, with their permissions. The **Books** view turns them into a library with covers, authors and series.
 
 ![The library with the Continue reading row](images/books.png)
 
@@ -13,11 +13,11 @@ In FerrumCloud your e-books open in a reader that remembers where you stopped, o
 
 Just like music, the library only shows books from folders you choose for it. The first time you open it, it asks you to **Choose book folders**. That takes you to the **Book folders** page, which you'll find later under **Tools**. Folders an administrator has assigned to you appear there under **From the administrator**, and you can hide them for yourself.
 
-In your book folders, EPUB, MOBI, AZW3, FB2, CBZ and also PDF count as books. FerrumCloud can't open copy-protected books. PDF files open in the file viewer, without reading position or highlights.
+In your book folders, EPUB, MOBI, AZW3, FB2, CBZ and also PDF count as books. FerrumNix can't open copy-protected books. PDF files open in the file viewer, without reading position or highlights.
 
 ## The library
 
-At the top is the **Continue reading** row with the books you've started. Below come all books with cover, title, author and progress. FerrumCloud reads the title, author and series from the details inside the files; for PDF the cover is the first page.
+At the top is the **Continue reading** row with the books you've started. Below come all books with cover, title, author and progress. FerrumNix reads the title, author and series from the details inside the files; for PDF the cover is the first page.
 
 In the side bar you filter by state (**All books**, **Started**, **Unread**, **Finished**), by **Authors** and by **Series**. The search field at the top finds titles, authors and series. Under **Sort** choose **Title**, **Author and series**, **Recently added** or **Recently read**. Under **Tile size** you make the covers **Small**, **Medium**, **Large** or **Extra large**; this browser remembers your choice.
 
@@ -48,7 +48,7 @@ Under **Appearance** choose the **Colors** (**Like the app**, **Light**, **Sepia
 
 ### Reading position
 
-FerrumCloud saves where you are for your account. If you pick up on the tablet in the evening where you left off on your phone at lunchtime, the reader there asks about the same spot. Once you reach the end, the book counts as **Finished**.
+FerrumNix saves where you are for your account. If you pick up on the tablet in the evening where you left off on your phone at lunchtime, the reader there asks about the same spot. Once you reach the end, the book counts as **Finished**.
 
 Reading positions and highlights are private. Another account reading the same book has its own.
 

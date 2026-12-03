@@ -1,12 +1,12 @@
-<img src="branding/FerrumCloud_Banner.png" />
+<img src="branding/FerrumNix_Banner.png" />
 
-# FerrumCloud
+# FerrumNix
 
-Somewhere on a NAS in the hallway there is a folder called "Scans", another one called "Scans new", a wiki nobody updates, a bookmark export from 2019 and a backup script you hope still runs. FerrumCloud is my attempt to bring all of that together again.
+Somewhere on a NAS in the hallway there is a folder called "Scans", another one called "Scans new", a wiki nobody updates, a bookmark export from 2019 and a backup script you hope still runs. FerrumNix is my attempt to bring all of that together again.
 
 It is a small cloud for your own server: your files, your paperwork, your notes, your music, your mail and calendar, in one place, with one sign-in and one search. It runs in the browser, feels at home on the phone as much as on the desktop, and it belongs to you, not to a company somewhere.
 
-FerrumCloud is a sibling of [FerrumPix](https://github.com/Bitpainter75/FerrumPix) and [FerrumKix](https://github.com/Bitpainter75/FerrumKix). Like them it started as a private project, built exactly the way I wanted such a tool to work, for me, my family and a few friends. It is free and open source for anyone who finds it useful. It is also young, so expect rough edges.
+FerrumNix is a sibling of [FerrumPix](https://github.com/Bitpainter75/FerrumPix) and [FerrumKix](https://github.com/Bitpainter75/FerrumKix). Like them it started as a private project, built exactly the way I wanted such a tool to work, for me, my family and a few friends. It is free and open source for anyone who finds it useful. It is also young, so expect rough edges.
 
 ## What it feels like
 
@@ -18,7 +18,7 @@ FerrumCloud is a sibling of [FerrumPix](https://github.com/Bitpainter75/FerrumPi
 
 <p align="center"><img src="handbook/site/en/images/files.png" alt="Files with selection and details" width="900"></p>
 
-**Paper gets sorted almost by itself.** Drop a scan into your inbox, or let FerrumCloud pick up mails from a folder in your mailbox and turn them into a PDF that looks like the original. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, the date and where it belongs. You confirm with one click, and the document lands in a folder like `Insurance/2026/Car`. If you later change the sender's name, the files move along.
+**Paper gets sorted almost by itself.** Drop a scan into your inbox, or let FerrumNix pick up mails from a folder in your mailbox and turn them into a PDF that looks like the original. Text recognition makes everything searchable, and your rules suggest who sent it, which tags fit, the date and where it belongs. You confirm with one click, and the document lands in a folder like `Insurance/2026/Car`. If you later change the sender's name, the files move along.
 
 <p align="center"><img src="handbook/site/en/images/docs-inbox.png" alt="A document in the inbox with suggested sender, tags and storage path" width="900"></p>
 
@@ -38,7 +38,7 @@ FerrumCloud is a sibling of [FerrumPix](https://github.com/Bitpainter75/FerrumPi
 
 <p align="center"><img src="handbook/site/en/images/phone-overview.png" alt="Overview on the phone" width="250">&nbsp;&nbsp;<img src="handbook/site/en/images/phone-files.png" alt="Files on the phone" width="250">&nbsp;&nbsp;<img src="handbook/site/en/images/phone-mail.png" alt="Mail on the phone" width="250"></p>
 
-**Backups you can trust.** Administrators back up the server with Borg, to a Hetzner Storage Box, another SSH server or a local disk. FerrumCloud checks the backups regularly, tries a test restore now and then, and there is a step by step guide to get your data back even if FerrumCloud itself is gone.
+**Backups you can trust.** Administrators back up the server with Borg, to a Hetzner Storage Box, another SSH server or a local disk. FerrumNix checks the backups regularly, tries a test restore now and then, and there is a step by step guide to get your data back even if FerrumNix itself is gone.
 
 **From your files to your web server.** Administrators can transfer a folder, for example the files of a website, to a web server over SFTP with one click, see a preview of what changes first, or let it happen at a fixed interval.
 
@@ -46,11 +46,11 @@ It comes in English and German, in five themes with your choice of accent color.
 
 ## Manual
 
-A full manual in English and German, with a chapter for every part of FerrumCloud, is online at **[ferrumpix.app/cloud](https://ferrumpix.app/cloud)**
+A full manual in English and German, with a chapter for every part of FerrumNix, is online at **[ferrumpix.app/cloud](https://ferrumpix.app/cloud)**
 
 ## Getting started
 
-FerrumCloud runs as a single container. With Docker Compose:
+FerrumNix runs as a single container. With Docker Compose:
 
 ```
 docker compose pull
@@ -61,22 +61,31 @@ Then open `http://<server>:8080` and create the administrator account. Right aft
 
 A few things worth setting in `docker-compose.yml`:
 
-- `PUID` and `PGID`: the user and group FerrumCloud runs as, so new files belong to the right account.
-- Behind a reverse proxy with HTTPS (needed for push notifications, phone sync and installing it as an app): `FERRUMCLOUD_SECURE_COOKIES` and `FERRUMCLOUD_TRUST_PROXY` to `true`, and `FERRUMCLOUD_PUBLIC_URL` to the address people use from outside.
+- `PUID` and `PGID`: the user and group FerrumNix runs as, so new files belong to the right account.
+- Behind a reverse proxy with HTTPS (needed for push notifications, phone sync and installing it as an app): `FERRUMNIX_SECURE_COOKIES` and `FERRUMNIX_TRUST_PROXY` to `true`, and `FERRUMNIX_PUBLIC_URL` to the address people use from outside.
 
 Everything else, from the name of your installation to the trash and share links, is set in the app under Settings.
 
 ### On a Synology
 
-`docker-compose.synology.yml` is a ready template for the Container Manager: data under `/volume1/docker/ferrumcloud`, your shared folders mounted so you can add them in the app, and HTTPS through the reverse proxy of DSM. Set `PUID` and `PGID` to the account that owns your shared folders (`id <account>` on the NAS shows them). Under `dns`, enter the LAN address of your router or DNS server: if the NAS itself runs the DNS server, the container cannot reach it otherwise, and backups to a storage box, mail and update checks fail with a connection error.
+`docker-compose.synology.yml` is a ready template for the Container Manager: data under `/volume1/docker/ferrumnix`, your shared folders mounted so you can add them in the app, and HTTPS through the reverse proxy of DSM. Set `PUID` and `PGID` to the account that owns your shared folders (`id <account>` on the NAS shows them). Under `dns`, enter the LAN address of your router or DNS server: if the NAS itself runs the DNS server, the container cannot reach it otherwise, and backups to a storage box, mail and update checks fail with a connection error.
+
+### Switching from FerrumCloud
+
+Up to version 0.7.0 FerrumNix was called FerrumCloud. Your data, accounts, devices and backups stay as they are; only the names change:
+
+- In your compose file, change the image from `ghcr.io/bitpainter75/ferrumcloud` to `ghcr.io/bitpainter75/ferrumnix`, then `docker compose pull` and `docker compose up -d`. Renaming the service and container is optional; if you do, use the new name in commands like `docker compose exec`.
+- The data folder can stay where it is (for example `/volume1/docker/ferrumcloud/data`); just keep the volume line pointing to it.
+- The environment variables are now called `FERRUMNIX_*`. The old `FERRUMCLOUD_*` names keep working, a new name wins over an old one, and the log names old ones at start, so you can rename them whenever it suits you.
+- The program inside the container is now `ferrumnix`, for example `ferrumnix reset-access <username>`.
 
 ## Keeping your data safe
 
-FerrumCloud holds things you do not want to lose, so a few words on how it protects them.
+FerrumNix holds things you do not want to lose, so a few words on how it protects them.
 
-**Your files are never locked in.** They are ordinary files in ordinary folders. If FerrumCloud disappeared tomorrow, they would still be there.
+**Your files are never locked in.** They are ordinary files in ordinary folders. If FerrumNix disappeared tomorrow, they would still be there.
 
-**Back up `data/secret.key`.** Mail passwords, the secrets of the second factor and backup passphrases are encrypted with this key. Without it, they cannot be read after a restore. A backup plan with "Back up FerrumCloud itself" includes it. Every night FerrumCloud also writes a copy of its database (Settings, Backup).
+**Back up `data/secret.key`.** Mail passwords, the secrets of the second factor and backup passphrases are encrypted with this key. Without it, they cannot be read after a restore. A backup plan with "Back up FerrumNix itself" includes it. Every night FerrumNix also writes a copy of its database (Settings, Backup).
 
 **Updates carry your installation along.** To update:
 
@@ -85,24 +94,24 @@ docker compose pull
 docker compose up -d
 ```
 
-When a new version needs to change the database, FerrumCloud first saves a complete copy of it to `data/backup/pre-update/` and only then converts it. If that copy cannot be written, it does not start at all instead of risking anything. The last five copies are kept. An older version refuses to open a database that a newer version has already converted, so nothing is damaged by accident.
+When a new version needs to change the database, FerrumNix first saves a complete copy of it to `data/backup/pre-update/` and only then converts it. If that copy cannot be written, it does not start at all instead of risking anything. The last five copies are kept. An older version refuses to open a database that a newer version has already converted, so nothing is damaged by accident.
 
 **Going back to an older version** works with that copy: stop the container, replace `data/ferrumnix.db` with the copy from `data/backup/pre-update/` (and delete `ferrumnix.db-wal` and `ferrumnix.db-shm` next to it), pin the older image version in the compose file and start again. Changes made after the update are lost that way, so think of it as an emergency exit.
 
-While you are trying FerrumCloud out, it is a good idea to add folders from your NAS rather than moving your only copy into it, and to keep your usual backup running for a while.
+While you are trying FerrumNix out, it is a good idea to add folders from your NAS rather than moving your only copy into it, and to keep your usual backup running for a while.
 
 ## When something goes wrong
 
-**Something hangs?** FerrumCloud keeps an eye on itself: when it gets stuck it writes a report to `data/logs` and tells the administrators. You find these reports under System, and in the settings you can switch on a detailed log. If the page does not answer at all, `docker kill -s USR1 ferrumcloud` saves a report without stopping anything.
+**Something hangs?** FerrumNix keeps an eye on itself: when it gets stuck it writes a report to `data/logs` and tells the administrators. You find these reports under System, and in the settings you can switch on a detailed log. If the page does not answer at all, `docker kill -s USR1 ferrumnix` saves a report without stopping anything.
 
 **Locked out?** If the phone with the authenticator app is gone, sign in with one of your recovery codes. If the password is lost or no code is left, run this on the server, with your `PUID` and `PGID`:
 
 ```
-docker compose exec -u 1000:1000 ferrumcloud ferrumcloud reset-access <username>
+docker compose exec -u 1000:1000 ferrumnix ferrumnix reset-access <username>
 ```
 
 The account gets a new password, shown once, and sets up the second factor again on the next sign-in.
 
 ## License
 
-AGPL-3.0, see [LICENSE](LICENSE). If you run a changed version of FerrumCloud for others, you have to offer them its source code.
+AGPL-3.0, see [LICENSE](LICENSE). If you run a changed version of FerrumNix for others, you have to offer them its source code.

@@ -7,7 +7,7 @@ import (
 )
 
 // Die Sätze einer Push-Nachricht baut der Server, nicht der Service Worker: der Worker hat die
-// Texte der Oberfläche nicht, und eine Nachricht soll auch dann richtig dastehen, wenn FerrumCloud
+// Texte der Oberfläche nicht, und eine Nachricht soll auch dann richtig dastehen, wenn FerrumNix
 // gerade nicht offen ist. Gleicher Wortlaut wie in der Glocke der App (notify.* in den
 // Locale-Dateien). Sprache: die des Kontos, sonst die des Browsers beim Abonnieren; bekannt sind
 // Deutsch und Englisch, alles andere bekommt Englisch.
@@ -122,7 +122,7 @@ func MessageFor(lang, kind, title, body, link string) Message {
 			}
 		}
 	case "diag_hang":
-		m.Title = pick("FerrumCloud is stuck", "FerrumCloud hängt")
+		m.Title = pick("FerrumNix is stuck", "FerrumNix hängt")
 	case "recovery_code_used":
 		m.Title = pick("Recovery code used", "Wiederherstellungscode verwendet")
 		left, _ := strconv.Atoi(strings.TrimSpace(body))
@@ -157,11 +157,11 @@ func MessageFor(lang, kind, title, body, link string) Message {
 			}
 		}
 	case "test":
-		m.Title = "FerrumCloud"
+		m.Title = "FerrumNix"
 		m.Body = pick("Push notifications work on this device.", "Benachrichtigungen funktionieren auf diesem Gerät.")
 	}
 	if m.Link == "" || !strings.HasPrefix(m.Link, "/") || strings.HasPrefix(m.Link, "//") {
-		// Nur Adressen innerhalb von FerrumCloud; ein Klick soll nie woandershin führen.
+		// Nur Adressen innerhalb von FerrumNix; ein Klick soll nie woandershin führen.
 		m.Link = "/"
 	}
 	return m

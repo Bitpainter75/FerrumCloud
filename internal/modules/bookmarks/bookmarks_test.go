@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 type env struct {
@@ -747,7 +747,7 @@ func TestExportRoundTrip(t *testing.T) {
 	e.bookmark(e.anna, map[string]any{"url": "https://oben.example/", "title": "Oben"})
 
 	exp := e.must(e.anna, "GET", "/export", nil, 200)
-	if !strings.HasPrefix(exp.header.Get("Content-Disposition"), `attachment; filename="ferrumcloud-lesezeichen-20261129.html"`) {
+	if !strings.HasPrefix(exp.header.Get("Content-Disposition"), `attachment; filename="ferrumnix-lesezeichen-20261129.html"`) {
 		t.Fatalf("disposition %q", exp.header.Get("Content-Disposition"))
 	}
 	body := string(exp.body)

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Letzter Besuch je Abschnitt der Navigation (auth.NavSeen). Die Oberfläche fragt die Werte mit

@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
-	"github.com/Bitpainter75/FerrumCloud/internal/server"
+	"github.com/Bitpainter75/FerrumNix/internal/netguard"
+	"github.com/Bitpainter75/FerrumNix/internal/server"
 )
 
 // Wetter von Open-Meteo (Daten unter CC BY 4.0, die Kachel nennt die Quelle). Es fragt nur der
@@ -111,7 +111,7 @@ func (m *Module) userAgent() string {
 	if v == "" {
 		v = "dev"
 	}
-	return "FerrumCloud/" + v + " ( " + server.SourceURL + " )"
+	return "FerrumNix/" + v + " ( " + server.SourceURL + " )"
 }
 
 var errRemote = errors.New("weather service failed")

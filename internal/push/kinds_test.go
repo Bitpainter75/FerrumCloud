@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/notify"
+	"github.com/Bitpainter75/FerrumNix/internal/notify"
 )
 
 // Beispielangaben je Art, so wie die Module sie anlegen.

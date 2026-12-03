@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // restoreFolderName ist der Name des neuen Ordners einer Wiederherstellung. Zeichen, die auf

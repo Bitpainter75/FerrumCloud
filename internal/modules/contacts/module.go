@@ -1,4 +1,4 @@
-// Package contacts sind die Kontakte von FerrumCloud: Adressbücher je Konto, teilbar mit anderen
+// Package contacts sind die Kontakte von FerrumNix: Adressbücher je Konto, teilbar mit anderen
 // Konten, abgeglichen mit Handy und Thunderbird über CardDAV (internal/dav). Ein Kontakt ist die
 // rohe vCard samt abgeleiteten Feldern für Anzeige, Suche und Geburtstage.
 package contacts
@@ -18,8 +18,8 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
 )
 
 const (

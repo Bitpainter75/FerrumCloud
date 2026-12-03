@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wiki and publishing: FerrumCloud Manual</title>
+<title>Wiki and publishing: FerrumNix Manual</title>
 <meta name="description" content="Folders as wikis, the page tree, writing and linking, callouts, broken links and a wiki as a website of its own">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../assets/icon.png" type="image/png">
@@ -13,12 +13,12 @@
 <nav class="top"><div class="bar">
   <button class="burger" type="button" aria-label="Chapters"><span></span><span></span><span></span></button>
   <a class="logo" href="index.html"><img src="../assets/icon.png" alt="" width="34" height="34"><span>Ferrum<b>Cloud</b></span><em class="kicker">Manual</em></a>
-  <div class="links"><a class="appback" href="/" hidden>Back to FerrumCloud</a><a class="repo" href="https://github.com/Bitpainter75/FerrumCloud">Source code on GitHub</a></div>
+  <div class="links"><a class="appback" href="/" hidden>Back to FerrumNix</a><a class="repo" href="https://github.com/Bitpainter75/FerrumNix">Source code on GitHub</a></div>
   <div class="lang"><a href="../de/07-wiki.html" hreflang="de" lang="de">DE</a><a class="on" href="../en/07-wiki.html" hreflang="en" lang="en">EN</a></div>
 </div></nav>
 <div class="layout">
 <aside class="side"><div class="sidein">
-  <a class="appback" href="/" hidden>Back to FerrumCloud</a>
+  <a class="appback" href="/" hidden>Back to FerrumNix</a>
   <p class="kicker">Contents</p>
   <ol class="chap"><li><a href="index.html">Start page</a></li><li><a href="01-welcome.html"><span class="num">01</span>Welcome</a></li><li><a href="02-overview.html"><span class="num">02</span>The overview</a></li><li><a href="03-files.html"><span class="num">03</span>Files</a></li><li><a href="04-documents.html"><span class="num">04</span>Documents</a></li><li><a href="05-mail.html"><span class="num">05</span>Mail</a></li><li><a href="06-contacts-calendar.html"><span class="num">06</span>Contacts and calendar</a></li><li><a class="on" href="07-wiki.html"><span class="num">07</span>Wiki and publishing</a></li><li><a href="08-books.html"><span class="num">08</span>Books</a></li><li><a href="09-music.html"><span class="num">09</span>Music</a></li><li><a href="10-bookmarks-watch.html"><span class="num">10</span>Bookmarks and watch</a></li><li><a href="11-passwords.html"><span class="num">11</span>Passwords</a></li><li><a href="12-mobile.html"><span class="num">12</span>On the go</a></li><li><a href="13-administration.html"><span class="num">13</span>Administration</a></li><li><a href="14-shortcuts.html"><span class="num">14</span>Keyboard shortcuts</a></li></ol>
 </div></aside>
@@ -34,7 +34,7 @@
 <p>The wiki then appears on the rail under <strong>Wikis</strong> for everyone who can read the folder. At first its display name is the folder name. <strong>More</strong> and <strong>Display name of the wiki</strong> let you give it a nicer one without renaming the folder.</p>
 <p>The pages stay ordinary <code>.md</code> files with the permissions of their folder. What you change in your files you see in the wiki and the other way round. <strong>Remove wiki mark</strong> turns the wiki back into a plain folder; the pages stay where they are.</p>
 <blockquote>
-<p><strong>Tip:</strong> Wikis created with LeafWiki can simply be added: FerrumCloud reads its file format, order and attachments without rewriting any files.</p>
+<p><strong>Tip:</strong> Wikis created with LeafWiki can simply be added: FerrumNix reads its file format, order and attachments without rewriting any files.</p>
 </blockquote>
 <h2 id="how-the-wiki-view-is-laid-out">How the wiki view is laid out</h2>
 <p>The wiki view has three columns:</p>
@@ -51,7 +51,7 @@
 <p>To edit, press <kbd>E</kbd> or click <strong>Edit</strong>. The page turns into the editor right where it is, with <strong>Write</strong>, <strong>Side by side</strong> and <strong>Preview</strong> and the same toolbar as in your files. Paste pictures from the clipboard or drop them in; they are saved as files in an <code>assets</code> folder next to the page and linked relatively. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/wiki-edit.png" alt="A wiki page in the editor with preview">
 
-<p>As soon as you type <code>[</code> for a link, the editor suggests matching pages of the wiki. If you later rename or move a page, FerrumCloud updates the links in every page that points to it.</p>
+<p>As soon as you type <code>[</code> for a link, the editor suggests matching pages of the wiki. If you later rename or move a page, FerrumNix updates the links in every page that points to it.</p>
 <p>Every saved state stays in the <strong>Version history</strong>, see <a href="03-files.html#editing-and-versions">Editing and versions</a>.</p>
 <h3 id="callouts">Callouts</h3>
 <p>For notes, tips and warnings there are callout boxes. They sit between two lines of three colons:</p>
@@ -94,10 +94,10 @@ The key hangs next to the door.
 <td>Expandable: your own styles for the website, see below</td>
 </tr>
 </tbody></table></div>
-<p><strong>Public</strong> means anyone who knows the address. <strong>With password</strong> asks for a password but no account. <strong>Accounts only</strong> lets in only people signed in to FerrumCloud who may also read the folder there.</p>
+<p><strong>Public</strong> means anyone who knows the address. <strong>With password</strong> asks for a password but no account. <strong>Accounts only</strong> lets in only people signed in to FerrumNix who may also read the folder there.</p>
 <img loading="lazy" decoding="async" width="1600" height="1000" src="images/site.png" alt="A published wiki in the reading layout">
 
-<p>The published website looks like the reading view of the wiki: page tree on the left in the same order, page in the middle, table of contents on the right, plus a search and <strong>Previous</strong> and <strong>Next</strong> at the end of every page. It reads well on a phone too. Anyone who is signed in and may write also sees <strong>Edit</strong> there, which takes them straight to the same page in FerrumCloud.</p>
+<p>The published website looks like the reading view of the wiki: page tree on the left in the same order, page in the middle, table of contents on the right, plus a search and <strong>Previous</strong> and <strong>Next</strong> at the end of every page. It reads well on a phone too. Anyone who is signed in and may write also sees <strong>Edit</strong> there, which takes them straight to the same page in FerrumNix.</p>
 <p>Published wikis carry a small globe in the list of wikis. The <strong>More</strong> menu then offers <strong>Open published site</strong>, <strong>Copy public link</strong>, <strong>Edit publication</strong> and <strong>Take offline</strong>. Only the person who published it can change or end the publication.</p>
 <p>A few things worth knowing:</p>
 <ul>
@@ -147,10 +147,10 @@ html.site[data-theme] {
 <td>Table of contents on the right</td>
 </tr>
 </tbody></table></div>
-<p>Because strangers read the website, the CSS may not load anything from elsewhere or run anything. FerrumCloud rejects it on saving, with a note, if it contains <code>@import</code>, <code>@font-face</code>, <code>image-set()</code>, the character <code>&lt;</code> or a <code>url()</code> with an address. <code>url()</code> is allowed only with embedded images (<code>data:image/png</code>, <code>jpeg</code>, <code>gif</code> or <code>webp</code>, no SVG). Fonts installed on the reader&#39;s device are chosen with <code>font-family</code>. At most 64 KB.</p>
+<p>Because strangers read the website, the CSS may not load anything from elsewhere or run anything. FerrumNix rejects it on saving, with a note, if it contains <code>@import</code>, <code>@font-face</code>, <code>image-set()</code>, the character <code>&lt;</code> or a <code>url()</code> with an address. <code>url()</code> is allowed only with embedded images (<code>data:image/png</code>, <code>jpeg</code>, <code>gif</code> or <code>webp</code>, no SVG). Fonts installed on the reader&#39;s device are chosen with <code>font-family</code>. At most 64 KB.</p>
 </article>
 <div class="pager"><a class="pn prev" href="06-contacts-calendar.html"><span>Previous</span><b>Contacts and calendar</b></a><a class="pn next" href="08-books.html"><span>Next</span><b>Books</b></a></div>
-<footer><span>FerrumCloud is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumCloud">GitHub</a></footer>
+<footer><span>FerrumNix is free software under the AGPL-3.0.</span> <a href="https://github.com/Bitpainter75/FerrumNix">GitHub</a></footer>
 </main>
 <aside class="onpage"><div class="sidein"><p class="kicker">On this page</p><ul><li><a href="#turning-a-folder-into-a-wiki">Turning a folder into a wiki</a></li><li><a href="#how-the-wiki-view-is-laid-out">How the wiki view is laid out</a></li><li><a href="#creating-and-writing-pages">Creating and writing pages</a></li><li class="sub"><a href="#callouts">Callouts</a></li><li class="sub"><a href="#broken-links">Broken links</a></li><li><a href="#publishing-a-wiki">Publishing a wiki</a></li><li class="sub"><a href="#custom-css">Custom CSS</a></li></ul></div></aside>
 </div>

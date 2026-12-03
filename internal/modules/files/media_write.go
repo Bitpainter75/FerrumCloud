@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Schreibende Hilfen für die Musik (Tags bearbeiten, Umwandeln). Wie bei den übrigen Hilfen

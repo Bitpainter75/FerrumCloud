@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // TestDocsWithRowsFromBeforeMigration29 legt Dokumente nur mit den Spalten von vor Migration 29

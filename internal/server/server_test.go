@@ -14,11 +14,11 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/diag"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/notify"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/diag"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/notify"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 type testEnv struct {
@@ -87,7 +87,7 @@ func newEnv(t *testing.T) *testEnv {
 		Modules:  reg,
 		Notify:   env.notify,
 		Static: fstest.MapFS{
-			"index.html":            {Data: []byte("<!doctype html><title>FerrumCloud</title>")},
+			"index.html":            {Data: []byte("<!doctype html><title>FerrumNix</title>")},
 			"assets/app-1.js":       {Data: []byte("console.log(1)")},
 			"manifest.webmanifest":  {Data: []byte("{}")},
 			"help/index.html":       {Data: []byte("<!doctype html><title>chooser</title>")},
@@ -240,7 +240,7 @@ func TestAdminMustSetUpTOTP(t *testing.T) {
 	}
 	_, body := e.call("POST", "/api/me/totp/setup", nil)
 	secret, _ := body["secret"].(string)
-	if secret == "" || !strings.HasPrefix(body["uri"].(string), "otpauth://totp/FerrumCloud:admin?") {
+	if secret == "" || !strings.HasPrefix(body["uri"].(string), "otpauth://totp/FerrumNix:admin?") {
 		t.Fatalf("totp setup: %v", body)
 	}
 	if st, _ := e.call("POST", "/api/me/totp/enable", map[string]string{"code": "000000"}); st != 400 {
@@ -446,10 +446,10 @@ func TestStaticFilesAndSPAFallback(t *testing.T) {
 		return resp, string(b)
 	}
 
-	if resp, body := get("/"); resp.StatusCode != 200 || !strings.Contains(body, "<title>FerrumCloud") {
+	if resp, body := get("/"); resp.StatusCode != 200 || !strings.Contains(body, "<title>FerrumNix") {
 		t.Fatalf("index: %d %q", resp.StatusCode, body)
 	}
-	if resp, body := get("/m/system"); resp.StatusCode != 200 || !strings.Contains(body, "<title>FerrumCloud") {
+	if resp, body := get("/m/system"); resp.StatusCode != 200 || !strings.Contains(body, "<title>FerrumNix") {
 		t.Fatalf("spa fallback: %d %q", resp.StatusCode, body)
 	}
 	resp, body := get("/assets/app-1.js")

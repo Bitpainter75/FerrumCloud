@@ -1,4 +1,4 @@
-// Package files ist die Ablage von FerrumCloud: Bereiche (persönlich, gemeinsam, eingebunden),
+// Package files ist die Ablage von FerrumNix: Bereiche (persönlich, gemeinsam, eingebunden),
 // Rechte für Konten und Gruppen, Ordner und Dateien, Papierkorb und Volltextsuche. Auf ihr
 // bauen später die Sichten Wiki und Dokumente auf.
 package files
@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules"
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // TrashRetention ist die Vorgabe, wie lange Gelöschtes im Papierkorb bleibt; gültig ist die

@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
 )
 
 var (

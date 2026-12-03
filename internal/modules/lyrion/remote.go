@@ -6,7 +6,7 @@ import (
 	"strconv"
 )
 
-// Fernbedienung eines Lyrion-Geräts. Das Gerät spielt selbst; FerrumCloud schickt nur Befehle und
+// Fernbedienung eines Lyrion-Geräts. Das Gerät spielt selbst; FerrumNix schickt nur Befehle und
 // fragt den Zustand ab (die Oberfläche etwa jede Sekunde, solange die Seite sichtbar ist).
 
 var playerPattern = regexp.MustCompile(`^[0-9A-Za-z:._-]{1,64}$`)

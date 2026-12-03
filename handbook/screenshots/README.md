@@ -5,7 +5,7 @@ Handbuchs automatisch und wiederholbar:
 
 1. `make build` (überspringen mit `NO_BUILD=1`).
 2. Je Sprache (`de`, `en`) nacheinander:
-   1. ein frischer Temp-Ordner (`mktemp -d`) als Datenordner, Server `bin/ferrumcloud` auf
+   1. ein frischer Temp-Ordner (`mktemp -d`) als Datenordner, Server `bin/ferrumnix` auf
       `127.0.0.1` mit freiem Port;
    2. `shots.mjs --phase setup`: die Ersteinrichtung, solange es noch kein Konto gibt;
    3. `seed.mjs --lang <sprache>`: legt Demodaten dieser Sprache über die normale HTTP-API an,
@@ -78,7 +78,7 @@ und Symbol.
   `handbook/screenshots/node_modules` geholt. Es ist bewusst keine Abhängigkeit von `web/`.
 - Für die Bilder `office-sheet` und `office-doc` die Dateien des Office-Editors: einmal mit
   `docker/eurooffice/prepare.sh` zusammenstellen (oder aus dem Abbild kopieren,
-  `/usr/local/share/ferrumcloud/eurooffice`) und `FERRUMCLOUD_EUROOFFICE=/pfad` setzen. Ohne sie
+  `/usr/local/share/ferrumnix/eurooffice`) und `FERRUMNIX_EUROOFFICE=/pfad` setzen. Ohne sie
   fehlen Beispieltabelle, Textdokument und diese Bilder; die übrigen entstehen wie sonst.
 
 ## Einzelne Bilder

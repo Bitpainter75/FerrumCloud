@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Werte aus den Einstellungen der Installation, wie die Ablage sie braucht. Gelesen wird bei

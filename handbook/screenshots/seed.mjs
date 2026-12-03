@@ -1,4 +1,4 @@
-// Füllt einen frischen FerrumCloud-Server (FC_BASE, aus run.sh) mit Demodaten, so wie es
+// Füllt einen frischen FerrumNix-Server (FC_BASE, aus run.sh) mit Demodaten, so wie es
 // Benutzer über die Oberfläche täten: nur über die HTTP-API. Alle Dateien erzeugt assets.mjs
 // selbst; Namen, Firmen und Adressen sind erfunden.
 //
@@ -160,12 +160,12 @@ async function files() {
 }
 
 // Tabelle für den Office-Editor: als XLSX erzeugt (assets.mjs) und hochgeladen. Ohne die Dateien
-// des Editors (FERRUMCLOUD_EUROOFFICE) entfällt sie.
+// des Editors (FERRUMNIX_EUROOFFICE) entfällt sie.
 async function sheet() {
   const S = D.files.sheet
   const tools = await anna.get(F + '/office/tools')
   if (!tools.sheet) {
-    log('Tabelle übersprungen: Office-Editor fehlt (FERRUMCLOUD_EUROOFFICE setzen)')
+    log('Tabelle übersprungen: Office-Editor fehlt (FERRUMNIX_EUROOFFICE setzen)')
     return
   }
   const file = path.join(work, 'haushalt.xlsx')
@@ -622,9 +622,10 @@ async function overview() {
   const tiles = ['search', 'inbox', 'calendar', 'mail', 'clock', 'weather', 'recent', 'books', 'watch', 'note', 'backup', 'system', 'calc']
   await anna.post('/api/me/settings', { dashboard: tiles.map((id) => ({ id, on: id !== 'calc' })), dashboardColumns: 0 })
   log('Übersicht fertig')
-  // Bereiche des Kontos: clara nutzt Musik, Beobachten und Passwörter nicht (Bild account-sections).
+  // Bereiche des Kontos: clara nutzt Musik und Beobachten nicht (Bild account-sections). Passwörter
+  // bleiben an, weil clara die Einrichtung des Tresors zeigt (Bilder vault-setup, vault-recovery).
   // Erst ganz am Ende, damit die übrigen Schritte alles anlegen können.
-  await anna.put(`/api/m/accounts/users/${state.ids.users.clara}/sections`, { disabled: ['music', 'watch', 'vault'] })
+  await anna.put(`/api/m/accounts/users/${state.ids.users.clara}/sections`, { disabled: ['music', 'watch'] })
 }
 
 async function resume() {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 func TestPasswordRoundTrip(t *testing.T) {
@@ -94,11 +94,11 @@ func TestVerifyTOTPWindow(t *testing.T) {
 }
 
 func TestTOTPURI(t *testing.T) {
-	uri := TOTPURI("FerrumCloud", "admin", "ABCDEF")
-	if !strings.HasPrefix(uri, "otpauth://totp/FerrumCloud:admin?") {
+	uri := TOTPURI("FerrumNix", "admin", "ABCDEF")
+	if !strings.HasPrefix(uri, "otpauth://totp/FerrumNix:admin?") {
 		t.Fatalf("unexpected uri: %s", uri)
 	}
-	for _, part := range []string{"secret=ABCDEF", "issuer=FerrumCloud", "digits=6", "period=30"} {
+	for _, part := range []string{"secret=ABCDEF", "issuer=FerrumNix", "digits=6", "period=30"} {
 		if !strings.Contains(uri, part) {
 			t.Errorf("uri lacks %s: %s", part, uri)
 		}

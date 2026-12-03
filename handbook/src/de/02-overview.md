@@ -27,7 +27,7 @@ Jede Kachel fasst einen Bereich zusammen. Ein Klick auf einen Eintrag öffnet ih
 
 Kacheln für Bereiche, die deine Installation nicht anbietet, erscheinen gar nicht erst. Oben rechts neben dem Suchfeld lädt **Neu laden** alle Kacheln frisch.
 
-> **Tipp:** Die Kachel **Backup** warnt deutlich, solange kein Plan FerrumCloud selbst sichert. Wie du das änderst, steht unter [Backup](13-administration.html#backup).
+> **Tipp:** Die Kachel **Backup** warnt deutlich, solange kein Plan FerrumNix selbst sichert. Wie du das änderst, steht unter [Backup](13-administration.html#backup).
 
 ## Überall suchen
 
@@ -37,7 +37,7 @@ Das Suchfeld **Überall suchen** steht oben in der Kopfleiste der Übersicht, au
 
 **Alle anzeigen** öffnet den jeweiligen Bereich mit demselben Suchwort. Mit <kbd>Esc</kbd> leerst du die Suche wieder, und mit <kbd>/</kbd> springst du von überall auf der Übersicht in das Suchfeld.
 
-Gefunden wird nur, was du auch lesen darfst. In Dateien sucht FerrumCloud nicht nur im Namen, sondern auch im Text: in Markdown- und Textdateien direkt, in PDF über die Textebene oder die Texterkennung.
+Gefunden wird nur, was du auch lesen darfst. In Dateien sucht FerrumNix nicht nur im Namen, sondern auch im Text: in Markdown- und Textdateien direkt, in PDF über die Textebene oder die Texterkennung.
 
 ## Anpassen
 
@@ -54,7 +54,7 @@ Unter **Spalten** wählst du, wie die Kacheln verteilt werden:
 - **Automatisch** (Vorgabe): so viele Spalten, wie in die Breite des Fensters passen.
 - **1** bis **4**: eine feste Zahl von Spalten. Für jede Kachel wählst du dann unter **Spalte der Kachel**, in welcher Spalte sie steht, und die Reihenfolge gilt je Spalte.
 
-Ist das Fenster für deine feste Zahl zu schmal, legt FerrumCloud Spalten zusammen, statt Kacheln abzuschneiden.
+Ist das Fenster für deine feste Zahl zu schmal, legt FerrumNix Spalten zusammen, statt Kacheln abzuschneiden.
 
 ## Die Helfer-Kacheln
 

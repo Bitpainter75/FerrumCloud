@@ -6,7 +6,7 @@ import (
 	"errors"
 )
 
-// ErrLastAdmin: die Änderung ließe FerrumCloud ohne Administratorkonto zurück.
+// ErrLastAdmin: die Änderung ließe FerrumNix ohne Administratorkonto zurück.
 var ErrLastAdmin = errors.New("last administrator")
 
 // List gibt alle Konten nach Benutzernamen sortiert zurück.

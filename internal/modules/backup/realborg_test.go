@@ -117,7 +117,7 @@ func TestRealBorg(t *testing.T) {
 	}
 }
 
-// TestRealBorgSelfCheckTestRestore sichert FerrumCloud selbst mit echtem Borg: die laufende
+// TestRealBorgSelfCheckTestRestore sichert FerrumNix selbst mit echtem Borg: die laufende
 // Datenbank samt -wal bleibt draußen, secret.key und der Schnappschuss sind drin. Danach
 // borg check und eine Probe-Wiederherstellung.
 func TestRealBorgSelfCheckTestRestore(t *testing.T) {

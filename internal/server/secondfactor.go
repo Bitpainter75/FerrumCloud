@@ -9,7 +9,7 @@ import (
 
 	"rsc.io/qr"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // lowRecoveryCodes: ab so wenigen offenen Codes schlägt die Oberfläche neue vor.

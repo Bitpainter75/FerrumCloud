@@ -11,13 +11,13 @@ import (
 	"github.com/emersion/go-webdav"
 	"github.com/emersion/go-webdav/carddav"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/dav"
+	"github.com/Bitpainter75/FerrumNix/internal/dav"
 )
 
 // CardDAV ist das Backend für internal/dav. Pfade: /dav/addressbooks/<benutzer>/<id>/ für ein
 // Adressbuch, darunter <href> (meist <uid>.vcf) für einen Kontakt. Geteilte Adressbücher
-// erscheinen unter dem eigenen Benutzernamen. Neue Adressbücher legt man in FerrumCloud an,
-// nicht per MKCOL: die Nummern vergibt FerrumCloud.
+// erscheinen unter dem eigenen Benutzernamen. Neue Adressbücher legt man in FerrumNix an,
+// nicht per MKCOL: die Nummern vergibt FerrumNix.
 type CardDAV struct {
 	m *Module
 }
@@ -146,7 +146,7 @@ func (b *CardDAV) GetAddressBook(ctx context.Context, p string) (*carddav.Addres
 }
 
 func (b *CardDAV) CreateAddressBook(ctx context.Context, ab *carddav.AddressBook) error {
-	return httpErr(http.StatusForbidden, "address books are created in FerrumCloud")
+	return httpErr(http.StatusForbidden, "address books are created in FerrumNix")
 }
 
 func (b *CardDAV) DeleteAddressBook(ctx context.Context, p string) error {

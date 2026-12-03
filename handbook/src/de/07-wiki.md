@@ -18,7 +18,7 @@ Danach erscheint das Wiki in der Symbolleiste unter **Wikis**, für alle, die de
 
 Die Seiten bleiben dabei gewöhnliche `.md`-Dateien mit den Rechten ihres Ordners. Was du in der Ablage änderst, siehst du im Wiki und umgekehrt. **Wiki-Markierung entfernen** macht aus dem Wiki wieder einen einfachen Ordner; die Seiten bleiben, wo sie sind.
 
-> **Tipp:** Wikis, die mit LeafWiki angelegt wurden, kannst du einfach einbinden: FerrumCloud liest dessen Dateiformat, Reihenfolge und Anhänge, ohne die Dateien umzuschreiben.
+> **Tipp:** Wikis, die mit LeafWiki angelegt wurden, kannst du einfach einbinden: FerrumNix liest dessen Dateiformat, Reihenfolge und Anhänge, ohne die Dateien umzuschreiben.
 
 ## Aufbau der Wiki-Ansicht
 
@@ -42,7 +42,7 @@ Zum Bearbeiten drückst du <kbd>E</kbd> oder klickst auf **Bearbeiten**. Die Sei
 
 ![Eine Wiki-Seite im Editor mit Vorschau](images/wiki-edit.png)
 
-Sobald du für einen Link `[` tippst, schlägt dir der Editor passende Seiten des Wikis vor. Benennst du eine Seite später um oder verschiebst sie, passt FerrumCloud die Links in allen Seiten an, die darauf zeigen.
+Sobald du für einen Link `[` tippst, schlägt dir der Editor passende Seiten des Wikis vor. Benennst du eine Seite später um oder verschiebst sie, passt FerrumNix die Links in allen Seiten an, die darauf zeigen.
 
 Jeder gespeicherte Stand bleibt im **Versionsverlauf**, siehe [Bearbeiten und Versionen](03-files.html#bearbeiten-und-versionen).
 
@@ -76,11 +76,11 @@ Aus einem Wiki wird mit wenigen Klicks eine eigene Website, etwa für ein Reiset
 | **Wer darf lesen** | **Öffentlich**, **Mit Kennwort** oder **Nur Konten** |
 | **Eigenes CSS** | Aufklappbar: eigene Stile für die Website, siehe unten |
 
-**Öffentlich** heißt: jeder, der die Adresse kennt. **Mit Kennwort** verlangt ein Kennwort, aber kein Konto. **Nur Konten** lässt nur angemeldete Personen lesen, die den Ordner auch in FerrumCloud lesen dürfen.
+**Öffentlich** heißt: jeder, der die Adresse kennt. **Mit Kennwort** verlangt ein Kennwort, aber kein Konto. **Nur Konten** lässt nur angemeldete Personen lesen, die den Ordner auch in FerrumNix lesen dürfen.
 
 ![Ein veröffentlichtes Wiki im Leselayout](images/site.png)
 
-Die veröffentlichte Website sieht aus wie die Lesesicht des Wikis: Seitenbaum links in derselben Reihenfolge, Seite in der Mitte, Inhaltsverzeichnis rechts, dazu eine Suche und **Zurück** und **Weiter** am Ende jeder Seite. Sie ist auch auf dem Handy gut lesbar. Wer angemeldet ist und schreiben darf, sieht dort zusätzlich **Bearbeiten** und landet damit direkt auf derselben Seite in FerrumCloud.
+Die veröffentlichte Website sieht aus wie die Lesesicht des Wikis: Seitenbaum links in derselben Reihenfolge, Seite in der Mitte, Inhaltsverzeichnis rechts, dazu eine Suche und **Zurück** und **Weiter** am Ende jeder Seite. Sie ist auch auf dem Handy gut lesbar. Wer angemeldet ist und schreiben darf, sieht dort zusätzlich **Bearbeiten** und landet damit direkt auf derselben Seite in FerrumNix.
 
 Veröffentlichte Wikis tragen in der Liste der Wikis eine kleine Weltkugel. Im Menü **Mehr** findest du dann **Veröffentlichte Seite öffnen**, **Öffentlichen Link kopieren**, **Veröffentlichung bearbeiten** und **Veröffentlichung beenden**. Ändern und beenden kann nur, wer die Veröffentlichung angelegt hat.
 
@@ -117,4 +117,4 @@ Beginne jeden Selektor mit `html.site`, dann gewinnen deine Stile gegen die eing
 | `.site-content` | Spalte in der Mitte, darin `.site-crumbs` (Brotkrumen), `.site-article` bzw. `.md-content` (der Text der Seite) und `.site-pager` (Zurück und Weiter) |
 | `.site-toc` | Inhaltsverzeichnis rechts |
 
-Weil fremde Leute die Website lesen, darf das CSS nichts von außen laden und nichts ausführen. FerrumCloud weist es beim Speichern mit einem Hinweis ab, wenn es `@import`, `@font-face`, `image-set()`, das Zeichen `<` oder ein `url()` mit einer Adresse enthält. Erlaubt ist `url()` nur mit eingebetteten Bildern (`data:image/png`, `jpeg`, `gif` oder `webp`, kein SVG). Schriften, die auf dem Gerät des Lesers vorhanden sind, wählst du mit `font-family`. Höchstens 64 KB.
+Weil fremde Leute die Website lesen, darf das CSS nichts von außen laden und nichts ausführen. FerrumNix weist es beim Speichern mit einem Hinweis ab, wenn es `@import`, `@font-face`, `image-set()`, das Zeichen `<` oder ein `url()` mit einer Adresse enthält. Erlaubt ist `url()` nur mit eingebetteten Bildern (`data:image/png`, `jpeg`, `gif` oder `webp`, kein SVG). Schriften, die auf dem Gerät des Lesers vorhanden sind, wählst du mit `font-family`. Höchstens 64 KB.

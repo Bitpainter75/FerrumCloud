@@ -30,7 +30,7 @@ const (
 	lwRootID   = 1
 	lwRootName = "Floccus"
 	// lwVersion meldet Floccus eine Linkwarden-Fassung vor 2.17: dann gleicht es die
-	// Reihenfolge nicht ab und fragt weder /users/me noch /links/{id}/order. FerrumCloud kennt
+	// Reihenfolge nicht ab und fragt weder /users/me noch /links/{id}/order. FerrumNix kennt
 	// keine Reihenfolge der Lesezeichen.
 	lwVersion = "2.16.0"
 	// lwPageSize Lesezeichen je Seite der Suche; Floccus blättert mit cursor weiter.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Volume ist ein Ort, dessen Platz die Systemkachel zeigt. AreaID 0 ist die Datenablage

@@ -1,6 +1,6 @@
 // Package eurooffice findet und liefert die Dateien des Office-Editors (Euro-Office):
 // Editoren (sdkjs, web-apps), x2t als WebAssembly, Schriften. Sie liegen als Ordner neben dem
-// Programm (im Abbild /usr/local/share/ferrumcloud/eurooffice, sonst FERRUMCLOUD_EUROOFFICE),
+// Programm (im Abbild /usr/local/share/ferrumnix/eurooffice, sonst FERRUMNIX_EUROOFFICE),
 // zusammengestellt von docker/eurooffice/prepare.sh, und werden unter
 // /office/eo/<Fassung>/<Schlüssel>/ ausgeliefert. Fehlt der Ordner, gibt es den Editor nicht.
 //
@@ -28,7 +28,7 @@ import (
 // Prefix ist der Anfang aller Adressen der Editor-Dateien.
 const Prefix = "/office/eo/"
 
-const defaultDir = "/usr/local/share/ferrumcloud/eurooffice"
+const defaultDir = "/usr/local/share/ferrumnix/eurooffice"
 
 var (
 	once    sync.Once
@@ -50,7 +50,7 @@ func Base() string {
 }
 
 func find() {
-	d := os.Getenv("FERRUMCLOUD_EUROOFFICE")
+	d := os.Getenv("FERRUMNIX_EUROOFFICE")
 	if d == "" {
 		d = defaultDir
 	}
@@ -66,7 +66,7 @@ func find() {
 }
 
 // Reset liest den Ordner der Editor-Dateien beim nächsten Aufruf neu (für Tests anderer Pakete,
-// nach t.Setenv("FERRUMCLOUD_EUROOFFICE", ...)).
+// nach t.Setenv("FERRUMNIX_EUROOFFICE", ...)).
 func Reset() {
 	once = sync.Once{}
 	dir, version = "", ""

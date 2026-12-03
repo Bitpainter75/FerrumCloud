@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
+	"github.com/Bitpainter75/FerrumNix/internal/netguard"
 )
 
 // Bilder aus dem Netz lädt der Server, nicht der Browser, und bettet sie als data-Adressen in
@@ -96,7 +96,7 @@ func (f *imageFetcher) fetch(ctx context.Context, u string) ([]byte, string, err
 	if err != nil {
 		return nil, "", err
 	}
-	req.Header.Set("User-Agent", "FerrumCloud-Mail")
+	req.Header.Set("User-Agent", "FerrumNix-Mail")
 	req.Header.Set("Accept", "image/*")
 	resp, err := f.client.Do(req)
 	if err != nil {

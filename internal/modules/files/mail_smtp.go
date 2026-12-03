@@ -151,7 +151,7 @@ func (m *Module) smtpSession(ctx context.Context, c smtpConn) (*smtp.Client, net
 
 // helloName ist der Name im EHLO. Ohne eigenen Rechnernamen nehmen manche Server "localhost"
 // übel; ein Platzhalter mit Domain genügt allen gängigen Submission-Servern.
-func helloName(string) string { return "ferrumcloud.localdomain" }
+func helloName(string) string { return "ferrumnix.localdomain" }
 
 // sendSMTP sendet eine fertige Nachricht.
 func (m *Module) sendSMTP(ctx context.Context, c smtpConn, from string, rcpts []string, msg []byte) error {

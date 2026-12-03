@@ -5,7 +5,7 @@ description: Every keyboard shortcut to look up, sorted by section
 
 # Keyboard shortcuts
 
-Here are all of FerrumCloud's keyboard shortcuts to look up. On a Mac, use the Command key instead of <kbd>Ctrl</kbd>. While you are typing in a text field, the plain letter keys don't apply; they simply end up as text in the field.
+Here are all of FerrumNix's keyboard shortcuts to look up. On a Mac, use the Command key instead of <kbd>Ctrl</kbd>. While you are typing in a text field, the plain letter keys don't apply; they simply end up as text in the field.
 
 ## Everywhere
 

@@ -368,7 +368,7 @@ export async function deleteItem(id) {
 export async function importEntries(list, groupId = '', onprogress) {
 	const s = requireSession()
 	let done = 0
-	// Anhänge aus einem verschlüsselten Export von FerrumCloud: nach dem Anlegen hochladen.
+	// Anhänge aus einem verschlüsselten Export von FerrumNix: nach dem Anlegen hochladen.
 	const withFiles = []
 	for (let i = 0; i < list.length; i += 200) {
 		const chunk = list.slice(i, i + 200)
@@ -673,7 +673,7 @@ export async function registerPasskey(password, label) {
 		const begin = await post(base + '/passkeys/register/begin', {})
 		let cred
 		try {
-			cred = await createPasskey(begin, rpId(), 'FerrumCloud')
+			cred = await createPasskey(begin, rpId(), 'FerrumNix')
 		} catch (err) {
 			throw codeError(passkeyError(err))
 		}

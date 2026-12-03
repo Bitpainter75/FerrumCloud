@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Umwandlung einer Mail in PDF und Anhänge über das Hilfsprogramm mail2pdf.py (docker/), das
@@ -20,9 +20,9 @@ import (
 // Dateien entstanden sind. Aufgerufen ohne Shell und mit Zeitlimit.
 
 // EnvMail2PDF nennt einen anderen Ort für das Hilfsprogramm (sonst mail2pdfDefault).
-const EnvMail2PDF = "FERRUMCLOUD_MAIL2PDF"
+const EnvMail2PDF = "FERRUMNIX_MAIL2PDF"
 
-const mail2pdfDefault = "/usr/local/lib/ferrumcloud/mail2pdf.py"
+const mail2pdfDefault = "/usr/local/lib/ferrumnix/mail2pdf.py"
 
 const mailConvertTimeout = 3 * time.Minute
 

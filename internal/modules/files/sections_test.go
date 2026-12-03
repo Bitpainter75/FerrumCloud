@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Abruf in Eingänge gehört zu den Dokumenten: ist der Bereich für den Besitzer aus, ruht sein

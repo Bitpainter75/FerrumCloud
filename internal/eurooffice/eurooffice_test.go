@@ -30,8 +30,8 @@ func setup(t *testing.T, ver string) (string, string) {
 	write(t, filepath.Join(d, "sdkjs", "common", "sdk.js.br"), "brotli")
 	write(t, filepath.Join(d, "sdkjs", "common", "AllFonts.js"), "built list")
 	write(t, filepath.Join(d, "fonts", "fonts", "a.ttf"), "font")
-	t.Setenv("FERRUMCLOUD_EUROOFFICE", d)
-	t.Setenv("FERRUMCLOUD_EUROOFFICE_FONTTOOL", filepath.Join(d, "tool"))
+	t.Setenv("FERRUMNIX_EUROOFFICE", d)
+	t.Setenv("FERRUMNIX_EUROOFFICE_FONTTOOL", filepath.Join(d, "tool"))
 	once = sync.Once{}
 	dir, version = "", ""
 	data := t.TempDir()

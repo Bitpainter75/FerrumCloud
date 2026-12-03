@@ -10,7 +10,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Verweise eines Termins auf Mails: eigene Eigenschaft X-FERRUMNIX-MAIL am Haupteintrag, je

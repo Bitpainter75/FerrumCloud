@@ -17,7 +17,7 @@ const (
 	KindMailFailed = "mail_failed" // Betreff: Postfach, Angabe: kurze Fehlermeldung
 )
 
-// Kinds nennt alle Arten, die FerrumCloud anlegt. Jede braucht einen Satz in der Glocke
+// Kinds nennt alle Arten, die FerrumNix anlegt. Jede braucht einen Satz in der Glocke
 // (web/src/lib/docs.js, notificationText) und im Push (internal/push, MessageFor); ein Test in
 // internal/push prüft beides gegen die Aufrufe im Quelltext. Eine neue Art kommt hier dazu.
 var Kinds = []string{

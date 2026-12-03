@@ -22,9 +22,9 @@ import (
 
 	"golang.org/x/crypto/hkdf"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 func mustB64(t *testing.T, s string) []byte {

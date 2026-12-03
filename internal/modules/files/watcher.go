@@ -14,7 +14,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Dateiwächter: meldet das Betriebssystem eine Änderung in einem Bereich (Dateimanager, SMB auf
@@ -27,7 +27,7 @@ import (
 // nicht. Der Wächter löst nur Abgleiche aus; was in den Index kommt, entscheidet wie immer
 // Indexer.Scan über os.Root, der selbst keinem Symlink folgt. Der Indexer schreibt nichts in die
 // Bereiche, ein Kreislauf aus eigenen Meldungen kann also nicht entstehen; Schreibvorgänge von
-// FerrumCloud selbst führen höchstens zu einem zweiten, billigen Abgleich desselben Pfads.
+// FerrumNix selbst führen höchstens zu einem zweiten, billigen Abgleich desselben Pfads.
 
 // Vorgaben: Meldungen werden gesammelt und frühestens nach watchDelay abgearbeitet; Liste der
 // Bereiche und Einstellung werden alle watchResync neu geprüft.

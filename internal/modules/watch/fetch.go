@@ -17,7 +17,7 @@ import (
 	"github.com/andybalholm/cascadia"
 	"golang.org/x/net/html"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
+	"github.com/Bitpainter75/FerrumNix/internal/netguard"
 )
 
 // Grenzen für Abrufe.
@@ -28,7 +28,7 @@ const (
 	maxPageBytes    = 5 << 20
 	maxAPIBytes     = 4 << 20
 	maxRedirects    = 5
-	userAgent       = "FerrumCloud-Watch"
+	userAgent       = "FerrumNix-Watch"
 )
 
 // newClient baut den Client für alle Abrufe: keine Cookies, kein Proxy aus der Umgebung,

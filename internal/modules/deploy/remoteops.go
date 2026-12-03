@@ -9,7 +9,7 @@ import (
 
 	"github.com/pkg/sftp"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Löschen und Verschieben auf dem Server im Hintergrund: mit "background": true laufen

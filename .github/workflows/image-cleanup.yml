@@ -1,4 +1,4 @@
-# Räumt die Container-Ablage (ghcr.io/bitpainter75/ferrumcloud) auf: löscht Versionen ohne Tag,
+# Räumt die Container-Ablage (ghcr.io/bitpainter75/ferrumnix) auf: löscht Versionen ohne Tag,
 # die zu keinem getaggten Abbild gehören. Teile getaggter Abbilder (Plattform-Abbild,
 # Herkunftsnachweis) bleiben, danach wird geprüft, dass jedes Abbild vollständig ist.
 # Läuft nach jedem erfolgreichen Bau des Abbilds und von Hand (wahlweise als Probelauf).
@@ -30,7 +30,7 @@ jobs:
       # Feste Fassung über den Commit (v1.2.2).
       - uses: dataaxiom/ghcr-cleanup-action@d52806a0dc70b430571a37da1fde39733ffd640f
         with:
-          package: ferrumcloud
+          package: ferrumnix
           delete-untagged: true
           validate: true
           dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || false }}

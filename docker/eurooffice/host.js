@@ -1,7 +1,7 @@
-// Rahmen des Euro-Office-Editors in FerrumCloud. Läuft in einem iframe mit
+// Rahmen des Euro-Office-Editors in FerrumNix. Läuft in einem iframe mit
 // sandbox="allow-scripts allow-downloads allow-modals allow-popups" ohne allow-same-origin, also
 // mit opaker Herkunft: kein Zugriff auf Cookies, Speicher des Browsers oder die API von
-// FerrumCloud. Datei hinein und hinaus nur über postMessage mit der Office-Seite (EoEngine.svelte).
+// FerrumNix. Datei hinein und hinaus nur über postMessage mit der Office-Seite (EoEngine.svelte).
 //
 // Aufbau im Rahmen:
 //  - dieses Dokument (host.html) lädt api.js der Editoren (Build von CryptPad), spielt den Server
@@ -187,7 +187,7 @@
 
   function create(editable) {
     const o = doc.opts
-    const me = { id: String(o.user?.id || 1), name: o.user?.name || 'FerrumCloud' }
+    const me = { id: String(o.user?.id || 1), name: o.user?.name || 'FerrumNix' }
     let ready = false
     const config = {
       document: {
@@ -539,7 +539,7 @@
       const res = await x2tConvert({ fileName: 'document.bin', outputFormat: to, data: r.bin, media: r.media, type: binKind[doc.opts.kind], csv })
       if (to !== 'csv') return res.data
       // x2t im Browser schreibt CSV trotz Angabe UTF-8 mit einem Byte je Zeichen (Windows-1252,
-      // ausprobiert); hier wird es UTF-8, wie FerrumCloud es speichert.
+      // ausprobiert); hier wird es UTF-8, wie FerrumNix es speichert.
       try {
         new TextDecoder('utf-8', { fatal: true }).decode(res.data)
         return res.data

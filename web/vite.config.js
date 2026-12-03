@@ -38,7 +38,7 @@ function offlineShell() {
   let assets = []
   let outDir = 'dist'
   return {
-    name: 'ferrumcloud-offline-shell',
+    name: 'ferrumnix-offline-shell',
     apply: 'build',
     configResolved(cfg) {
       outDir = resolve(cfg.root, cfg.build.outDir)
@@ -66,7 +66,7 @@ function handbook() {
   let outDir = 'dist'
   let root = '.'
   return {
-    name: 'ferrumcloud-handbook',
+    name: 'ferrumnix-handbook',
     apply: 'build',
     configResolved(cfg) {
       root = cfg.root

@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Typen von Einstellungen.
@@ -144,8 +144,8 @@ func validateRelPath(v string) error {
 
 // Schema ist die vollständige Liste der Einstellungen.
 var Schema = []Def{
-	{Key: InstanceName, Section: SectionGeneral, Type: TypeString, Default: "FerrumCloud", Env: "FERRUMCLOUD_NAME", validate: validateName},
-	{Key: PublicURL, Section: SectionGeneral, Type: TypeString, Default: "", Env: "FERRUMCLOUD_PUBLIC_URL", validate: validatePublicURL},
+	{Key: InstanceName, Section: SectionGeneral, Type: TypeString, Default: "FerrumNix", Env: "FERRUMNIX_NAME", validate: validateName},
+	{Key: PublicURL, Section: SectionGeneral, Type: TypeString, Default: "", Env: "FERRUMNIX_PUBLIC_URL", validate: validatePublicURL},
 	{Key: DefaultLanguage, Section: SectionGeneral, Type: TypeEnum, Default: "", Options: []string{"", "en", "de"}},
 	{Key: DefaultTheme, Section: SectionGeneral, Type: TypeEnum, Default: "dark", Options: []string{"dark", "light", "gray-dark", "gray-light", "blue-gray"}},
 	// Die neun Akzentfarben aus FerrumPix, wie in auth.AccentColors.

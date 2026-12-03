@@ -11,7 +11,7 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
 )
 
 // Härtung des zweiten Faktors: TOTP-Geheimnisse verschlüsselt speichern und

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
 )
 
 // setupWithCodes richtet wie setupAdminWithTOTP ein, mit Box, und liefert Geheimnis und Codes.

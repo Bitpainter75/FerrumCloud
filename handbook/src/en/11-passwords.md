@@ -16,15 +16,15 @@ The vault is encrypted and decrypted only in your browser. On the server, in the
 
 ## Setting up the vault
 
-When you open **Passwords** for the first time, FerrumCloud asks for your **sign-in password**. There is no separate vault password: the vault opens with the same password you sign in with. The server checks it once, so the vault really is bound to your sign-in password.
+When you open **Passwords** for the first time, FerrumNix asks for your **sign-in password**. There is no separate vault password: the vault opens with the same password you sign in with. The server checks it once, so the vault really is bound to your sign-in password.
 
 ![Setting up the vault](images/vault-setup.png)
 
-Right after that FerrumCloud shows your **recovery key**: 32 characters in groups of four. It is shown only this once. Copy it, keep it with **Save as file** or **Print** it, and store it away from your devices, for example printed with your papers. Only once you have saved it one of these ways and ticked the box can you continue to the vault.
+Right after that FerrumNix shows your **recovery key**: 32 characters in groups of four. It is shown only this once. Copy it, keep it with **Save as file** or **Print** it, and store it away from your devices, for example printed with your papers. Only once you have saved it one of these ways and ticked the box can you continue to the vault.
 
 ![The recovery key after setting up](images/vault-recovery.png)
 
-What the key is for: if an administrator resets your password, for example because you forgot it, the vault no longer opens with the new password, only with the recovery key. After that FerrumCloud binds it to your current password again. You can create a new key at any time under **Tools**, **Settings**; the old one then stops working.
+What the key is for: if an administrator resets your password, for example because you forgot it, the vault no longer opens with the new password, only with the recovery key. After that FerrumNix binds it to your current password again. You can create a new key at any time under **Tools**, **Settings**; the old one then stops working.
 
 ## Unlocking and locking
 
@@ -54,13 +54,13 @@ How it works: when you confirm, the device produces a secret value that never le
 
 ![Editing an entry](images/vault-edit.png)
 
-The list shows the title and username of each entry, and for entries with a one-time code the current code with a small ring that shows the time left. On the right you see the selected entry with buttons to **Copy** the username, password, code and address. Passwords stay hidden until you click the eye. FerrumCloud clears what you copied from the clipboard after 30 seconds, as long as the page is still in front then. When a password changes, the last five are kept as **Previous passwords**.
+The list shows the title and username of each entry, and for entries with a one-time code the current code with a small ring that shows the time left. On the right you see the selected entry with buttons to **Copy** the username, password, code and address. Passwords stay hidden until you click the eye. FerrumNix clears what you copied from the clipboard after 30 seconds, as long as the page is still in front then. When a password changes, the last five are kept as **Previous passwords**.
 
 On the left you find **All**, **Favorites**, **With TOTP** and **Notes**, below them your **Groups**, what is **Shared with me**, and your **Tags**. The search field at the top searches titles, usernames, addresses and tags, never passwords. The arrow keys move through the list.
 
 ### Quick copy
 
-You can copy the username, password and one-time code straight from the list without opening the entry. On the computer three small buttons appear as soon as the mouse is over a row or the row is selected; on the phone they always sit on the right of the row. The keyboard is even faster: in the list, <kbd>U</kbd> copies the username, <kbd>P</kbd> the password and <kbd>C</kbd> the one-time code of the selected entry. A right click, or a long press on the phone, opens a menu with the same commands. Here too FerrumCloud clears the clipboard after 30 seconds. Shared entries work just the same, since copying is only reading.
+You can copy the username, password and one-time code straight from the list without opening the entry. On the computer three small buttons appear as soon as the mouse is over a row or the row is selected; on the phone they always sit on the right of the row. The keyboard is even faster: in the list, <kbd>U</kbd> copies the username, <kbd>P</kbd> the password and <kbd>C</kbd> the one-time code of the selected entry. A right click, or a long press on the phone, opens a menu with the same commands. Here too FerrumNix clears the clipboard after 30 seconds. Shared entries work just the same, since copying is only reading.
 
 ![Quick copy in the list](images/vault-quickcopy.png)
 
@@ -68,7 +68,7 @@ You can copy the username, password and one-time code straight from the list wit
 
 You can attach files to an entry, such as the scan of an ID card, a recovery file or a photo of the router with its Wi-Fi password. The right panel and the **Edit** dialog have **Attach file** for this; on the computer you can also drop files on the area or paste them there with <kbd>Ctrl</kbd>+<kbd>V</kbd>, on the phone **Take photo** takes a picture right away. **View** opens pictures and PDF in the viewer, anything else you download.
 
-Attachments are encrypted in your browser like the entries, each with a key of its own. On the server they are only encrypted files in the data folder; name, type and size are encrypted as well. They are part of the backup of FerrumCloud itself. Each file may be at most 25 MB (less if the installation limits uploads further), each entry can have 20 attachments and each account 1 GB in total. Whoever an entry is shared with can view and download its attachments, but cannot add or delete any.
+Attachments are encrypted in your browser like the entries, each with a key of its own. On the server they are only encrypted files in the data folder; name, type and size are encrypted as well. They are part of the backup of FerrumNix itself. Each file may be at most 25 MB (less if the installation limits uploads further), each entry can have 20 attachments and each account 1 GB in total. Whoever an entry is shared with can view and download its attachments, but cannot add or delete any.
 
 ### Duplicating entries
 
@@ -83,7 +83,7 @@ Many services offer a second factor with one-time codes. You add its secret key 
 - on the computer, paste a screenshot into the field with <kbd>Ctrl</kbd>+<kbd>V</kbd> or drop a picture onto it,
 - on the phone, tap **Camera** and simply hold the QR code in view.
 
-If the QR code also names the service and your account, FerrumCloud fills in the title and username right away. Your browser calculates the codes itself; the server never sees them. The secret key is usually given in Base32 (letters and the digits 2 to 7). Some services give it as hex or as a plain string, though: then the field offers **Key format** with **Base32 (default)**, **Hex** and **Text** and suggests one that fits the input. The preview next to it shows the code before you apply it, so compare it with the service. Imports convert such keys too, and the preview says how many there were. **Settings** in the field lets you adjust the algorithm, digits and seconds in case a service uses something other than the usual six digits every 30 seconds.
+If the QR code also names the service and your account, FerrumNix fills in the title and username right away. Your browser calculates the codes itself; the server never sees them. The secret key is usually given in Base32 (letters and the digits 2 to 7). Some services give it as hex or as a plain string, though: then the field offers **Key format** with **Base32 (default)**, **Hex** and **Text** and suggests one that fits the input. The preview next to it shows the code before you apply it, so compare it with the service. Imports convert such keys too, and the preview says how many there were. **Settings** in the field lets you adjust the algorithm, digits and seconds in case a service uses something other than the usual six digits every 30 seconds.
 
 ## Generator
 
@@ -120,7 +120,7 @@ Under **Tools**, **Import** you bring in passwords from a file:
 
 - JSON export of Bitwarden or Vaultwarden (export without encryption), with folders as tags, notes, custom fields and one-time codes,
 - CSV from Bitwarden, Chrome, Firefox or KeePassXC,
-- an encrypted export from FerrumCloud (with its password).
+- an encrypted export from FerrumNix (with its password).
 
 The file is read only in your browser and encrypted before anything goes to the server. Beforehand you see how many entries were recognized and can choose a group as the target. Delete an unencrypted export file afterwards.
 
@@ -129,13 +129,13 @@ From an authenticator app you bring in many accounts at once: export them there 
 **Export** writes your own entries to a file; entries others shared with you are not included.
 
 - **Encrypted** is the recommended way: the file is protected by a password of its own, includes the attachments and can be imported here again.
-- **Unencrypted (Bitwarden JSON)** is meant for moving to another program. It holds all passwords in plain text, so FerrumCloud asks twice. This format cannot carry attachments, they are missing from it (the page points this out). An import from Bitwarden brings no attachments either, they are separate files there.
+- **Unencrypted (Bitwarden JSON)** is meant for moving to another program. It holds all passwords in plain text, so FerrumNix asks twice. This format cannot carry attachments, they are missing from it (the page points this out). An import from Bitwarden brings no attachments either, they are separate files there.
 
-For the curious, the format of the encrypted file: a JSON object with `format` (`ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 with SHA-256, `iterations` and `salt` in base64url), `cipher` (AES-256-GCM), `aad`, `iv` and `data` (both base64url). Decrypted, `data` is JSON with `items`, each with `type`, `entry` and, if present, `attachments` (each with `name`, `type` and the content in `data` as base64).
+For the curious, the format of the encrypted file: a JSON object with `format` (`ferrumnix-vault-export`, in exports from before version 0.8.0 `ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 with SHA-256, `iterations` and `salt` in base64url), `cipher` (AES-256-GCM), `aad`, `iv` and `data` (both base64url). Decrypted, `data` is JSON with `items`, each with `type`, `entry` and, if present, `attachments` (each with `name`, `type` and the content in `data` as base64).
 
 ## Moving to a new server
 
-The vault depends only on your password and your recovery key, not on the server and not on the `secret.key` file. If you move FerrumCloud with its database to another machine, your vault opens there as usual, even if `secret.key` should be missing (unlike stored mail passwords, for example).
+The vault depends only on your password and your recovery key, not on the server and not on the `secret.key` file. If you move FerrumNix with its database to another machine, your vault opens there as usual, even if `secret.key` should be missing (unlike stored mail passwords, for example).
 
 If an older backup of the database is restored, the state of that backup applies: the vault then opens with the password you had back then, or with the recovery key that was valid back then.
 
@@ -147,6 +147,6 @@ If you lost both your password and your recovery key, nobody can get at the entr
 
 On the phone the list and the entry alternate as in Mail and Contacts: a tap opens the entry, the cross takes you back to the list. The quick copy buttons sit on the right of every row. New one-time codes are easiest to add with **Camera**, attachments with **Take photo**.
 
-If you installed FerrumCloud as an app, a long press on the app icon offers **Passwörter**, which leads straight into the vault. Unlocked with your fingerprint, it is open within seconds.
+If you installed FerrumNix as an app, a long press on the app icon offers **Passwörter**, which leads straight into the vault. Unlocked with your fingerprint, it is open within seconds.
 
 ![The vault on the phone](images/phone-vault.png)

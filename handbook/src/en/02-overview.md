@@ -27,7 +27,7 @@ Each tile sums up one section. Click an entry to open it right where it lives; t
 
 Tiles for sections your installation doesn't offer don't appear at all. **Reload** at the top right, next to the search field, refreshes every tile.
 
-> **Tip:** The **Backup** tile shows a clear warning as long as no plan backs up FerrumCloud itself. How to fix that is explained under [Backup](13-administration.html#backup).
+> **Tip:** The **Backup** tile shows a clear warning as long as no plan backs up FerrumNix itself. How to fix that is explained under [Backup](13-administration.html#backup).
 
 ## Search everywhere
 
@@ -37,7 +37,7 @@ The **Search everywhere** field sits in the top bar of the overview, on a phone 
 
 **Show all** opens that section with the same search term. <kbd>Esc</kbd> clears the search, and <kbd>/</kbd> takes you to the search field from anywhere on the overview.
 
-You only ever find what you are allowed to read. In files FerrumCloud doesn't just search names but also the text inside: Markdown and text files directly, PDF through their text layer or text recognition.
+You only ever find what you are allowed to read. In files FerrumNix doesn't just search names but also the text inside: Markdown and text files directly, PDF through their text layer or text recognition.
 
 ## Customizing
 
@@ -54,7 +54,7 @@ Under **Columns** you choose how the tiles are arranged:
 - **Automatic** (the default): as many columns as fit the width of the window.
 - **1** to **4**: a fixed number of columns. For each tile you then pick its column under **Column of the tile**, and the order applies within each column.
 
-If the window is too narrow for your fixed number, FerrumCloud merges columns rather than cutting tiles off.
+If the window is too narrow for your fixed number, FerrumNix merges columns rather than cutting tiles off.
 
 ## The helper tiles
 

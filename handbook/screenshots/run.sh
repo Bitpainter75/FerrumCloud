@@ -46,7 +46,7 @@ trap cleanup EXIT
 export TZ="${TZ:-Europe/Berlin}"
 
 # Der Office-Editor braucht seine Dateien (docker/eurooffice/prepare.sh, etwa aus dem Abbild
-# kopiert): FERRUMCLOUD_EUROOFFICE (und für eigene Schriften FERRUMCLOUD_EUROOFFICE_FONTTOOL)
+# kopiert): FERRUMNIX_EUROOFFICE (und für eigene Schriften FERRUMNIX_EUROOFFICE_FONTTOOL)
 # setzen; ohne sie entfallen Tabelle, Textdokument und die Bilder office-sheet und office-doc.
 
 # Je Sprache ein eigener frischer Server mit eigenem Temp-Ordner und eigenen Demodaten in
@@ -54,7 +54,7 @@ export TZ="${TZ:-Europe/Berlin}"
 for l in $langs; do
   # Freier Port: der Kern vergibt ihn, Python ist im Aufbau ohnehin nötig (WeasyPrint).
   port="${PORT:-$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')}"
-  tmp="$(mktemp -d -t "ferrumcloud-handbook-$l-XXXXXX")"
+  tmp="$(mktemp -d -t "ferrumnix-handbook-$l-XXXXXX")"
   tmps+=("$tmp")
   data="$tmp/data"
   mkdir -p "$data"
@@ -66,8 +66,8 @@ for l in $langs; do
   echo "[$l] Server auf $FC_BASE, Daten in $data"
   # Ohne Netz für ausgehende Abrufe: kein Proxy, und die Demo legt nichts an, was das Netz
   # braucht, außer Einträgen, deren Antworten shots.mjs vortäuscht.
-  FERRUMCLOUD_MAIL2PDF="$repo/docker/mail2pdf.py" FERRUMCLOUD_PDFKIT="$repo/docker/pdfkit.py" \
-    "$repo/bin/ferrumcloud" -listen "127.0.0.1:$port" -data "$data" >"$tmp/server.log" 2>&1 &
+  FERRUMNIX_MAIL2PDF="$repo/docker/mail2pdf.py" FERRUMNIX_PDFKIT="$repo/docker/pdfkit.py" \
+    "$repo/bin/ferrumnix" -listen "127.0.0.1:$port" -data "$data" >"$tmp/server.log" 2>&1 &
   server_pid=$!
 
   for _ in $(seq 1 100); do

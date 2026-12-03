@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Erzeugt die Symbole für Startbildschirm und Browser aus branding/FerrumCloud_Icon.svg, wie in
+# Erzeugt die Symbole für Startbildschirm und Browser aus branding/FerrumNix_Icon.svg, wie in
 # FerrumPix: deckend quadratisch auf dem App-Hintergrund, das Logo mittig. Bemessen wird der
 # sichtbare Inhalt (Pixel mit Deckung, ohne den durchsichtigen Rand der Zeichenfläche): seine
 # längere Seite nimmt bei "any" 86 % der Kante ein, bei "maskable" 72 % (Android schneidet rund
@@ -7,7 +7,7 @@
 # ImageMagick.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SRC=branding/FerrumCloud_Icon.svg
+SRC=branding/FerrumNix_Icon.svg
 OUT=web/public
 BG='#0B0E11'
 TMP=$(mktemp -d)

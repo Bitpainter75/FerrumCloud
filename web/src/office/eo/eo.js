@@ -1,6 +1,6 @@
 // Euro-Office-Editor ohne Document Server. Die Editoren laufen abgeschottet in
 // einem iframe mit sandbox ohne allow-same-origin (opake Herkunft: kein Zugriff auf Cookies,
-// Speicher des Browsers oder die API von FerrumCloud), siehe docker/eurooffice/host.js. Diese
+// Speicher des Browsers oder die API von FerrumNix), siehe docker/eurooffice/host.js. Diese
 // Seite holt die Datei über die API, reicht die Bytes per postMessage hinein und bekommt beim
 // Speichern die neue Datei zurück; gespeichert wird über die vorhandenen Wege (Versionen,
 // Konfliktschutz).

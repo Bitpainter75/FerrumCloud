@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/netguard"
+	"github.com/Bitpainter75/FerrumNix/internal/netguard"
 )
 
 // Grenzen für den Abruf von Titel und Symbol.
@@ -23,7 +23,7 @@ const (
 	maxHTMLBytes  = 1 << 20
 	maxIconBytes  = 256 << 10
 	maxIconTries  = 3
-	userAgent     = "FerrumCloud-Bookmarks"
+	userAgent     = "FerrumNix-Bookmarks"
 	acceptHeader  = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5"
 	iconAcceptHdr = "image/png,image/x-icon,image/vnd.microsoft.icon,image/gif,image/jpeg,image/webp;q=0.9,*/*;q=0.1"
 )

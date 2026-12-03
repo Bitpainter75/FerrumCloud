@@ -39,7 +39,7 @@ export function recoveryHint(me) {
 }
 
 // recoveryFileText baut den Inhalt der Textdatei zum Aufbewahren.
-export function recoveryFileText(codes, { username = '', instance = 'FerrumCloud', date = new Date(), heading = '', note = '' } = {}) {
+export function recoveryFileText(codes, { username = '', instance = 'FerrumNix', date = new Date(), heading = '', note = '' } = {}) {
   const day = date.toISOString().slice(0, 10)
   const lines = [heading || 'Recovery codes', `${instance}${username ? ' / ' + username : ''} / ${day}`, '']
   for (const c of codes) lines.push(formatRecoveryCode(c))
@@ -50,5 +50,5 @@ export function recoveryFileText(codes, { username = '', instance = 'FerrumCloud
 // recoveryFileName: Name der Textdatei, ohne Zeichen, die Dateisysteme stören.
 export function recoveryFileName(username = '', date = new Date()) {
   const safe = String(username).replace(/[^A-Za-z0-9._-]/g, '_')
-  return `ferrumcloud-recovery-codes${safe ? '-' + safe : ''}-${date.toISOString().slice(0, 10)}.txt`
+  return `ferrumnix-recovery-codes${safe ? '-' + safe : ''}-${date.toISOString().slice(0, 10)}.txt`
 }

@@ -166,7 +166,7 @@ export function hostOf(url) {
 
 // linkHref: die Adresse als Ziel eines Links, nur für http und https. Über Floccus kommen auch
 // javascript: (Bookmarklets) und ftp:; die werden nie anklickbar, damit ein Bookmarklet nie
-// im Zusammenhang von FerrumCloud läuft.
+// im Zusammenhang von FerrumNix läuft.
 export function linkHref(url) {
   return isHttpUrl(url) ? url : undefined
 }

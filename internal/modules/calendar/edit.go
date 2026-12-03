@@ -11,7 +11,7 @@ import (
 )
 
 // Bearbeiten aus der Oberfläche: Eingaben (Item) werden in den vorhandenen iCalendar-Text
-// eingearbeitet, nicht neu geschrieben. Eigenschaften, die FerrumCloud nicht kennt (von
+// eingearbeitet, nicht neu geschrieben. Eigenschaften, die FerrumNix nicht kennt (von
 // CalDAV-Programmen), bleiben so erhalten.
 
 // Rule ist eine Wiederholung in der Form der Oberfläche. Freq "custom" heißt: eine Regel, die

@@ -16,9 +16,9 @@ In der linken Leiste stehen **Alle Lesezeichen**, **Ohne Ordner**, deine **Ordne
 
 ### Ein Lesezeichen anlegen
 
-**Neu** öffnet den Dialog. Du gibst die **Adresse** ein, und FerrumCloud holt **Titel**, **Beschreibung** und Symbol der Seite selbst, auch von Geräten in deinem Heimnetz wie NAS oder Router. Dazu kannst du einen **Ordner**, **Schlagworte** und eine **Notiz** vergeben, die nur du siehst, etwa warum du die Seite gespeichert hast.
+**Neu** öffnet den Dialog. Du gibst die **Adresse** ein, und FerrumNix holt **Titel**, **Beschreibung** und Symbol der Seite selbst, auch von Geräten in deinem Heimnetz wie NAS oder Router. Dazu kannst du einen **Ordner**, **Schlagworte** und eine **Notiz** vergeben, die nur du siehst, etwa warum du die Seite gespeichert hast.
 
-Hast du die Adresse schon einmal gespeichert, fragt FerrumCloud nach: **Neues verwerfen, vorhandenes öffnen** oder **Beide behalten**. **Neu laden** im Kontextmenü holt Titel, Beschreibung und Symbol später frisch; was du selbst geändert hast, bleibt dabei stehen.
+Hast du die Adresse schon einmal gespeichert, fragt FerrumNix nach: **Neues verwerfen, vorhandenes öffnen** oder **Beide behalten**. **Neu laden** im Kontextmenü holt Titel, Beschreibung und Symbol später frisch; was du selbst geändert hast, bleibt dabei stehen.
 
 Ein Klick wählt ein Lesezeichen aus, auch auf seinen Titel. Geöffnet wird es mit einem Doppelklick, mit <kbd>Enter</kbd> oder mit **Öffnen** in der Leiste oben; ein Klick mit der mittleren Maustaste öffnet es gleich in einem neuen Tab. Mehrere Lesezeichen wählst du wie Dateien aus und kannst sie dann gemeinsam verschieben, mit Schlagworten versehen oder löschen. Ordner lassen sich per Rechtsklick umbenennen, verschachteln und löschen. Am Rechner stehen in jeder Zeile und Kachel vor **...** kleine Symbole für **Öffnen**, **Adresse kopieren** und **Lesezeichen bearbeiten**; der Name steht im Tooltip. Alle Befehle mit Beschriftung findest du weiter unter **...** und im Kontextmenü (auf dem Handy: lange drücken).
 
@@ -28,7 +28,7 @@ Das Zahnrad der Lesezeichen heißt **Importieren, Exportieren und mehr**. **Impo
 
 ### Mit Browsern abgleichen (Floccus)
 
-Mit der Erweiterung Floccus gleichen sich deine Lesezeichen in beide Richtungen mit Firefox, Chrome, Edge und anderen Browsern ab, und mit der Floccus-App auch mit dem Handy. FerrumCloud spricht dafür die Sprache eines Linkwarden-Servers. Abgeglichen wird immer das ganze Konto mit allen Ordnern und Schlagworten.
+Mit der Erweiterung Floccus gleichen sich deine Lesezeichen in beide Richtungen mit Firefox, Chrome, Edge und anderen Browsern ab, und mit der Floccus-App auch mit dem Handy. FerrumNix spricht dafür die Sprache eines Linkwarden-Servers. Abgeglichen wird immer das ganze Konto mit allen Ordnern und Schlagworten.
 
 Unter **Werkzeuge** (oder unter dem Zahnrad) öffnet **Mit Browsern abgleichen (Floccus)** eine Seite mit einer Anleitung in drei Schritten:
 
@@ -48,14 +48,14 @@ Unter **Werkzeuge** (oder unter dem Zahnrad) öffnet **Mit Browsern abgleichen (
 
 Im Browser wählst du den Ordner, der abgeglichen werden soll, etwa alle Lesezeichen, speicherst das Profil und startest den ersten Abgleich. Floccus führt vorhandene Lesezeichen auf beiden Seiten zusammen.
 
-> **Tipp:** Die Reihenfolge der Lesezeichen wird nicht abgeglichen; jeder Browser behält seine eigene. Und weil das App-Kennwort sonst unverschlüsselt durchs Netz ginge, sollte FerrumCloud dafür über HTTPS laufen.
+> **Tipp:** Die Reihenfolge der Lesezeichen wird nicht abgeglichen; jeder Browser behält seine eigene. Und weil das App-Kennwort sonst unverschlüsselt durchs Netz ginge, sollte FerrumNix dafür über HTTPS laufen.
 
 ### Bookmarklet und Teilen vom Handy
 
 Ohne Erweiterung geht es auch. Beides erklärt der Eintrag **Vom Browser und vom Handy** unter dem Zahnrad:
 
-- **Am Desktop: Bookmarklet.** Blende die Lesezeichenleiste deines Browsers ein und ziehe den Knopf **In FerrumCloud merken** von der Seite **Vom Browser und vom Handy** hinein. Auf einer Seite, die du dir merken willst, klickst du ihn an, und ein kleines Fenster zum Speichern öffnet sich.
-- **Auf dem Handy: Teilen.** Installiere FerrumCloud auf dem Startbildschirm (siehe [Unterwegs](12-mobile.html#als-app-installieren)). Danach erscheint FerrumCloud im Teilen-Menü jeder App, und eine geteilte Seite öffnet direkt den Dialog zum Anlegen.
+- **Am Desktop: Bookmarklet.** Blende die Lesezeichenleiste deines Browsers ein und ziehe den Knopf **In FerrumNix merken** von der Seite **Vom Browser und vom Handy** hinein. Auf einer Seite, die du dir merken willst, klickst du ihn an, und ein kleines Fenster zum Speichern öffnet sich.
+- **Auf dem Handy: Teilen.** Installiere FerrumNix auf dem Startbildschirm (siehe [Unterwegs](12-mobile.html#als-app-installieren)). Danach erscheint FerrumNix im Teilen-Menü jeder App, und eine geteilte Seite öffnet direkt den Dialog zum Anlegen.
 
 ## Beobachten
 
@@ -76,26 +76,26 @@ Neue Releases und Änderungen erscheinen in der Glocke, als Benachrichtigung auf
 - **Passende Dateien in die Ablage laden**: Unter **Dateien nach Muster** schreibst du je Zeile ein Muster, etwa `*linux-amd64.tar.gz`. `*` steht für beliebig viele Zeichen, `?` für eines. Die Vorschau zeigt, wie viele Dateien passen. Dann wählst du den Zielordner, in den du schreiben darfst, und auf Wunsch **Je Version ein Unterordner**.
 - **Den neuesten Release gleich jetzt laden** holt die Dateien schon beim Anlegen.
 
-Bei jedem neuen Release meldet sich FerrumCloud, und die passenden Dateien liegen schon in deinem Ordner, wenn du nachsiehst.
+Bei jedem neuen Release meldet sich FerrumNix, und die passenden Dateien liegen schon in deinem Ordner, wenn du nachsiehst.
 
 #### Wenn keine Datei mehr passt
 
-Benennt ein Projekt seine Dateien um, passen deine Muster plötzlich nicht mehr, und es würde still nichts geladen. Deshalb meldet FerrumCloud in diesem Fall statt der neuen Version **Keine passende Datei** mit der Version und den Namen der vorhandenen Dateien, in der Glocke und als Benachrichtigung, einmal je Release. Im Verlauf steht beim Release deutlich **Keine Datei passt zu den Mustern, nichts geladen.**, und oben im Detail ein Hinweis, solange das für den neuesten Release gilt.
+Benennt ein Projekt seine Dateien um, passen deine Muster plötzlich nicht mehr, und es würde still nichts geladen. Deshalb meldet FerrumNix in diesem Fall statt der neuen Version **Keine passende Datei** mit der Version und den Namen der vorhandenen Dateien, in der Glocke und als Benachrichtigung, einmal je Release. Im Verlauf steht beim Release deutlich **Keine Datei passt zu den Mustern, nichts geladen.**, und oben im Detail ein Hinweis, solange das für den neuesten Release gilt.
 
 - **Muster anpassen** öffnet den Dialog gleich mit der Vorschau des neuesten Releases.
 - Ein Klick auf einen Dateinamen im Verlauf übernimmt ihn als Vorlage für ein neues Muster: Version und Versionsnummern werden dabei zu `*`, aus `app-1.4.0-linux-amd64.tar.gz` wird also `app-*-linux-amd64.tar.gz`. Auch in der Vorschau des Dialogs lässt sich jede noch nicht passende Datei so anklicken. Prüfe das Muster und speichere.
 
-Hast du mehrere Muster und findet nur eines nichts, lädt FerrumCloud den Rest wie gewohnt; der Verlauf nennt dann das Muster **Ohne Treffer**. Ein Release ganz ohne Dateien gilt nicht als dieser Fall.
+Hast du mehrere Muster und findet nur eines nichts, lädt FerrumNix den Rest wie gewohnt; der Verlauf nennt dann das Muster **Ohne Treffer**. Ein Release ganz ohne Dateien gilt nicht als dieser Fall.
 
 ### Seiten vergleichen
 
-Für die Art **Seite** gibst du die **Adresse** an. Unter **Bereich (CSS-Selektor)** kannst du den Vergleich auf einen Teil der Seite beschränken, etwa `#version` oder `main .price`. Das hält Werbung und wechselnde Teile heraus. Leer vergleicht die ganze Seite. Die **Vorschau** zeigt dir den Text, den FerrumCloud vergleichen wird.
+Für die Art **Seite** gibst du die **Adresse** an. Unter **Bereich (CSS-Selektor)** kannst du den Vergleich auf einen Teil der Seite beschränken, etwa `#version` oder `main .price`. Das hält Werbung und wechselnde Teile heraus. Leer vergleicht die ganze Seite. Die **Vorschau** zeigt dir den Text, den FerrumNix vergleichen wird.
 
 Mit einem **Stichwort** wird es gezielter. Unter **Wann melden** wählst du **Bei jeder Änderung**, **Wenn es auftaucht** oder **Wenn es verschwindet**, etwa wenn bei einem Artikel "lieferbar" erscheint.
 
 Jeder neue Stand wird gespeichert. In einer geöffneten Beobachtung vergleichst du unter **Stände** zwei beliebige Stände; was weggefallen ist und was neu ist, ist farbig hervorgehoben.
 
-Seiten, die erst im Browser per JavaScript entstehen, kann FerrumCloud nicht vergleichen; es sieht nur, was der Server der Seite ausliefert.
+Seiten, die erst im Browser per JavaScript entstehen, kann FerrumNix nicht vergleichen; es sieht nur, was der Server der Seite ausliefert.
 
 ### Abstand und Verwaltung
 

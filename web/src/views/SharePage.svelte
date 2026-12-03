@@ -98,7 +98,7 @@
 
 <div class="page">
   <header>
-    <span class="brand"><img src={logoUrl(instance.logo, '/icon-192.png')} alt="" />{instance.name || 'FerrumCloud'}</span>
+    <span class="brand"><img src={logoUrl(instance.logo, '/icon-192.png')} alt="" />{instance.name || 'FerrumNix'}</span>
     {#if phase === 'ready'}
       <span class="dim who">{t('share.sharedBy', { name: info.owner })}</span>
     {/if}

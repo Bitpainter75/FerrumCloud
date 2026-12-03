@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { bySection, changedValues, toggleMulti, shortKey } from './adminsettings.js'
 
 const items = [
-  { key: 'cfg.instance.name', section: 'general', value: 'FerrumCloud', locked: false },
+  { key: 'cfg.instance.name', section: 'general', value: 'FerrumNix', locked: false },
   { key: 'cfg.instance.publicUrl', section: 'general', value: 'https://a', locked: true },
   { key: 'cfg.files.trashDays', section: 'limits', value: '30', locked: false },
 ]

@@ -7,10 +7,10 @@ import (
 	"syscall"
 )
 
-// fsErrorCode übersetzt Fehler des Dateisystems, die nicht an FerrumCloud liegen, sondern an
+// fsErrorCode übersetzt Fehler des Dateisystems, die nicht an FerrumNix liegen, sondern an
 // den Rechten oder dem Zustand des Datenträgers auf dem Server, in verständliche Codes statt
 // "internal". Typisch: Ordner, die ein anderes Programm (etwa ein Container als root) angelegt
-// hat und in die FerrumCloud mit PUID/PGID nicht schreiben darf, oder ein schreibgeschützt
+// hat und in die FerrumNix mit PUID/PGID nicht schreiben darf, oder ein schreibgeschützt
 // eingehängter Ordner.
 func fsErrorCode(err error) (int, string, bool) {
 	switch {

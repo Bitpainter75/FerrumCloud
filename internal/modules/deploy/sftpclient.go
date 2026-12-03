@@ -148,7 +148,7 @@ func (m *Module) dialRemote(ctx context.Context, spec remoteSpec) (*remoteClient
 		Auth:            methods,
 		HostKeyCallback: cb,
 		Timeout:         dialTimeout,
-		ClientVersion:   "SSH-2.0-FerrumCloud",
+		ClientVersion:   "SSH-2.0-FerrumNix",
 	}
 	dctx, cancel := context.WithTimeout(ctx, dialTimeout)
 	defer cancel()

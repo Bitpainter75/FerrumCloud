@@ -150,16 +150,16 @@ type Schedule struct {
 	TestRestore bool `json:"testRestore"`
 }
 
-// Selection: die Quellen eines Plans. FerrumCloud nimmt zusätzlich das Datenverzeichnis von
-// FerrumCloud selbst auf (Ablage, secret.key, frischer Datenbank-Schnappschuss; ohne die laufende
+// Selection: die Quellen eines Plans. FerrumNix nimmt zusätzlich das Datenverzeichnis von
+// FerrumNix selbst auf (Ablage, secret.key, frischer Datenbank-Schnappschuss; ohne die laufende
 // Datenbank, Zwischenspeicher und Logs).
 type Selection struct {
-	Mode        string   `json:"mode"`
-	Paths       []string `json:"paths"`
-	Root        string   `json:"root"`
-	Names       []string `json:"names"`
-	Depth       int      `json:"depth"`
-	FerrumCloud bool     `json:"ferrumnix"`
+	Mode      string   `json:"mode"`
+	Paths     []string `json:"paths"`
+	Root      string   `json:"root"`
+	Names     []string `json:"names"`
+	Depth     int      `json:"depth"`
+	FerrumNix bool     `json:"ferrumnix"`
 }
 
 // PlanBase ist der Zugang für Repositorys im Modus perFolder. Die Passphrase kommt nur beim
@@ -482,8 +482,8 @@ func validSourcePath(p string) bool {
 func validateSelection(s *Selection) error {
 	switch s.Mode {
 	case "list":
-		// Ohne eigene Pfade geht es nur, wenn FerrumCloud selbst gesichert wird.
-		if (len(s.Paths) == 0 && !s.FerrumCloud) || len(s.Paths) > 200 {
+		// Ohne eigene Pfade geht es nur, wenn FerrumNix selbst gesichert wird.
+		if (len(s.Paths) == 0 && !s.FerrumNix) || len(s.Paths) > 200 {
 			return badRequest("invalid_selection")
 		}
 		for _, p := range s.Paths {

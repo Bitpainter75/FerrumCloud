@@ -17,10 +17,10 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/jobs"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/jobs"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Schreiben (Etappe 2): Senden über den SMTP-Zugang des Postfachs (im Modul files, das

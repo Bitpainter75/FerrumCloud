@@ -1,4 +1,4 @@
-// Projekte, auf denen FerrumCloud aufbaut, für die Seite "Über FerrumCloud". Aufgebaut wie die Seite
+// Projekte, auf denen FerrumNix aufbaut, für die Seite "Über FerrumNix". Aufgebaut wie die Seite
 // Technologie in FerrumPix: je Projekt Name, Zweck (Textschlüssel about.purpose.<id>), Lizenz,
 // Projektseite und Lizenztext. Versionen der Go-Module liefert der Server aus dem laufenden
 // Programm, die der Oberfläche stammen aus package.json; so veraltet die Liste nicht.
@@ -78,7 +78,7 @@ export const webProjects = [
   { id: 'vite', name: 'Vite', package: 'vite', license: 'MIT', url: 'https://vite.dev', buildOnly: true },
 ]
 
-// Externe Programme, die FerrumCloud aufruft (im Container-Abbild enthalten). tool ist der Name,
+// Externe Programme, die FerrumNix aufruft (im Container-Abbild enthalten). tool ist der Name,
 // unter dem der Server nachsieht, ob es vorhanden ist.
 export const toolProjects = [
   { id: 'poppler', name: 'Poppler', tool: 'pdftotext', license: 'GPL-2.0-or-later', url: 'https://poppler.freedesktop.org' },
@@ -97,7 +97,7 @@ export const toolProjects = [
   { id: 'openssh', name: 'OpenSSH', tool: 'ssh', license: 'SSH-OpenSSH', licenseName: 'BSD (OpenSSH)', url: 'https://www.openssh.com' },
 ]
 
-// Dienste im Netz, deren Daten FerrumCloud anzeigt (nur der Server fragt dort an). license ist die
+// Dienste im Netz, deren Daten FerrumNix anzeigt (nur der Server fragt dort an). license ist die
 // Lizenz der Daten; die Kachel nennt die Quelle zusätzlich selbst.
 export const serviceProjects = [
   { id: 'open-meteo', name: 'Open-Meteo', license: 'CC-BY-4.0', licenseName: 'CC BY 4.0 (Daten)', url: 'https://open-meteo.com', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },

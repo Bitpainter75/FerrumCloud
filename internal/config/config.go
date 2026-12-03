@@ -1,6 +1,7 @@
 // Package config liest die Einstellungen beim Start: aus Startparametern und aus
-// Umgebungsvariablen FERRUMCLOUD_*. Ein Startparameter gewinnt gegen die Umgebung, die Umgebung
-// gegen den eingebauten Wert. Die Umgebung ist der Weg für Container und Dienste.
+// Umgebungsvariablen FERRUMNIX_* (die früheren Namen FERRUMCLOUD_* gelten als Rückfall, siehe
+// legacy.go). Ein Startparameter gewinnt gegen die Umgebung, die Umgebung gegen den eingebauten
+// Wert. Die Umgebung ist der Weg für Container und Dienste.
 package config
 
 import (
@@ -20,7 +21,7 @@ type Config struct {
 	// DataDir ist der Ordner für Datenbank und alle Daten der Module.
 	DataDir string
 	// SecureCookies setzt das Secure-Merkmal am Sitzungs-Cookie. Muss an sein, sobald
-	// FerrumCloud über HTTPS erreicht wird, auch hinter einem Reverse Proxy.
+	// FerrumNix über HTTPS erreicht wird, auch hinter einem Reverse Proxy.
 	SecureCookies bool
 	// TrustProxy lässt die Absenderadresse aus X-Forwarded-For gelten. Nur einschalten, wenn
 	// ein Reverse Proxy davor steht; sonst kann jeder Aufrufer seine Adresse fälschen und die
@@ -31,19 +32,20 @@ type Config struct {
 // Load liest die Einstellungen. getenv wird hineingereicht, damit Tests ohne echte Umgebung
 // auskommen.
 func Load(args []string, getenv func(string) string) (Config, error) {
+	getenv = WithLegacy(getenv)
 	c := Config{
-		Listen:  envString(getenv, "FERRUMCLOUD_LISTEN", ":8080"),
-		DataDir: envString(getenv, "FERRUMCLOUD_DATA", "./data"),
+		Listen:  envString(getenv, "FERRUMNIX_LISTEN", ":8080"),
+		DataDir: envString(getenv, "FERRUMNIX_DATA", "./data"),
 	}
 	var err error
-	if c.SecureCookies, err = envBool(getenv, "FERRUMCLOUD_SECURE_COOKIES", false); err != nil {
+	if c.SecureCookies, err = envBool(getenv, "FERRUMNIX_SECURE_COOKIES", false); err != nil {
 		return Config{}, err
 	}
-	if c.TrustProxy, err = envBool(getenv, "FERRUMCLOUD_TRUST_PROXY", false); err != nil {
+	if c.TrustProxy, err = envBool(getenv, "FERRUMNIX_TRUST_PROXY", false); err != nil {
 		return Config{}, err
 	}
 
-	fs := flag.NewFlagSet("ferrumcloud", flag.ContinueOnError)
+	fs := flag.NewFlagSet("ferrumnix", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&c.Listen, "listen", c.Listen, "address to listen on")
 	fs.StringVar(&c.DataDir, "data", c.DataDir, "data directory")

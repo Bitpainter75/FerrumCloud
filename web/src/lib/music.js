@@ -103,7 +103,7 @@ export function opusSupported(audio = globalThis.Audio ? new globalThis.Audio() 
 
 // streamUrl: Adresse zum Abspielen; umzuwandelnde Titel mit dem Format, das der Browser kann.
 export function streamUrl(track, opusOk = true) {
-  // Lyrion-Titel kommen ohne Umwandlung über den Server von FerrumCloud.
+  // Lyrion-Titel kommen ohne Umwandlung über den Server von FerrumNix.
   if (track && track.source === 'lyrion') return lyrionStreamUrl(track.server, track.trackId)
   const p = new URLSearchParams({ area: String(track.area), path: track.path })
   if (playableOf(track) === 'transcode') p.set('format', opusOk ? 'opus' : 'mp3')

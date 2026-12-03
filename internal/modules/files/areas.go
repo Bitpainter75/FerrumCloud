@@ -149,7 +149,7 @@ func (s *Areas) CreateShared(ctx context.Context, name string) (Area, error) {
 }
 
 // CreateMount bindet einen vorhandenen Ordner des Servers ein. Der Pfad muss absolut sein und
-// auf einen Ordner zeigen; er darf nicht im Datenverzeichnis von FerrumCloud liegen.
+// auf einen Ordner zeigen; er darf nicht im Datenverzeichnis von FerrumNix liegen.
 func (s *Areas) CreateMount(ctx context.Context, name, root string) (Area, error) {
 	name = strings.TrimSpace(name)
 	if err := validAreaName(name); err != nil {
@@ -190,7 +190,7 @@ func (s *Areas) Rename(ctx context.Context, id int64, name string) error {
 	return nil
 }
 
-// Delete entfernt einen gemeinsamen oder eingebundenen Bereich aus FerrumCloud. Die Dateien auf
+// Delete entfernt einen gemeinsamen oder eingebundenen Bereich aus FerrumNix. Die Dateien auf
 // der Platte bleiben liegen; Rechte, Index und Papierkorbeinträge gehen mit.
 func (s *Areas) Delete(ctx context.Context, id int64) error {
 	res, err := s.db.ExecContext(ctx, "DELETE FROM areas WHERE id = ? AND kind <> 'personal'", id)

@@ -191,7 +191,7 @@ export function isToday(sec, now = new Date()) {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
 }
 
-// mailDragType ist der Typ beim Ziehen von Mails auf einen Ordner (nur innerhalb von FerrumCloud).
+// mailDragType ist der Typ beim Ziehen von Mails auf einen Ordner (nur innerhalb von FerrumNix).
 export const mailDragType = 'application/x-ferrumnix-mail'
 
 // --- Schreiben (Etappe 2) ---

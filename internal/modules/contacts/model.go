@@ -17,8 +17,8 @@ import (
 )
 
 // Ein Kontakt wird als rohe vCard gespeichert, damit Programme wie DAVx5 oder iOS nichts von
-// dem verlieren, was FerrumCloud selbst nicht anzeigt. Die Oberfläche bekommt und schickt die
-// bekannten Felder als JSON (Fields); beim Speichern ersetzt FerrumCloud nur diese Felder in der
+// dem verlieren, was FerrumNix selbst nicht anzeigt. Die Oberfläche bekommt und schickt die
+// bekannten Felder als JSON (Fields); beim Speichern ersetzt FerrumNix nur diese Felder in der
 // vorhandenen vCard und lässt alle übrigen stehen.
 
 // MaxCardBytes begrenzt eine vCard samt Foto, MaxPhotoBytes das Foto selbst.
@@ -52,7 +52,7 @@ type Address struct {
 	Country    string `json:"country"`
 }
 
-// Fields sind die Felder, die FerrumCloud bearbeitet.
+// Fields sind die Felder, die FerrumNix bearbeitet.
 type Fields struct {
 	FormattedName string    `json:"formattedName"`
 	Prefix        string    `json:"prefix"`
@@ -396,7 +396,7 @@ func etagOf(s string) string {
 }
 
 // photoOf liefert das Foto einer vCard als Bytes mit Typ, nur eingebettete Bilder (nie eine
-// Adresse im Netz, die FerrumCloud sonst abrufen müsste) und nur bekannte Formate.
+// Adresse im Netz, die FerrumNix sonst abrufen müsste) und nur bekannte Formate.
 func photoOf(c vcard.Card) ([]byte, string, bool) {
 	f := c.Get(vcard.FieldPhoto)
 	if f == nil || f.Value == "" {

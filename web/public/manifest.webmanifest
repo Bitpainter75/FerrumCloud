@@ -1,6 +1,6 @@
 {
-  "name": "FerrumCloud",
-  "short_name": "FerrumCloud",
+  "name": "FerrumNix",
+  "short_name": "FerrumNix",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0B0E11",

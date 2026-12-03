@@ -6,7 +6,7 @@ description: Areas, folders, uploading, views, tabs, two panes, the viewer, the 
 
 # Files
 
-Files are the heart of FerrumCloud and the page you land on after signing in. Here your files live in ordinary folders, exactly as they do on disk. Documents and wiki pages are nothing but files in these folders; the **Documents** and **Wikis** views just show them in their own way.
+Files are the heart of FerrumNix and the page you land on after signing in. Here your files live in ordinary folders, exactly as they do on disk. Documents and wiki pages are nothing but files in these folders; the **Documents** and **Wikis** views just show them in their own way.
 
 ![Files with folder tree, list and details panel](images/files.png)
 
@@ -43,7 +43,7 @@ The quickest way to upload is to drag files from your file manager into the wind
 
 ### When a name is already taken
 
-If the destination already has a file with the same name, FerrumCloud asks, whether you are uploading, copying or moving. The dialog shows both versions side by side with a preview, size and modification time, with the differences highlighted. You choose:
+If the destination already has a file with the same name, FerrumNix asks, whether you are uploading, copying or moving. The dialog shows both versions side by side with a preview, size and modification time, with the differences highlighted. You choose:
 
 | Choice | Result |
 |---|---|
@@ -59,7 +59,7 @@ If the destination already has a file with the same name, FerrumCloud asks, whet
 
 When something takes a while, a status display appears at the bottom right: while uploading, when copying, moving or deleting many files (also between areas and in the trash) and for everything that happens on a server. It says what is running, for example "Copying 1,234 of 5,000 files", shows a bar, the name of the current file and, when copying, the amount transferred. Anything that finishes quickly does not show up at all.
 
-The display stays put while you keep working in the files area, switch folders or use the two-pane view; the operation keeps running on the server even if you leave the page. The button on the right cancels: FerrumCloud stops after the current file. Whatever is finished stays at its new place; an entry that was being copied or moved is rolled back, so the source stays complete. At the end the display says how much was done, what was skipped and what failed; without errors it disappears after a few seconds, otherwise close it with the cross. Each account can run at most three such operations at once.
+The display stays put while you keep working in the files area, switch folders or use the two-pane view; the operation keeps running on the server even if you leave the page. The button on the right cancels: FerrumNix stops after the current file. Whatever is finished stays at its new place; an entry that was being copied or moved is rolled back, so the source stays complete. At the end the display says how much was done, what was skipped and what failed; without errors it disappears after a few seconds, otherwise close it with the cross. Each account can run at most three such operations at once.
 
 ### Selecting, context menu and dragging
 
@@ -75,7 +75,7 @@ You can also drag items with the mouse: onto a folder in the list, in the tree o
 
 On the right of the bar you switch between a **grid** with thumbnails and a compact **list**. Under **Sort** you choose name, modified or size; clicking the same field again reverses the order.
 
-FerrumCloud remembers the view and sorting for every folder separately, on every device. A folder without its own choice inherits it from the nearest parent. The **Sort** menu also has **Use this view for subfolders** and **Reset view to default**.
+FerrumNix remembers the view and sorting for every folder separately, on every device. A folder without its own choice inherits it from the nearest parent. The **Sort** menu also has **Use this view for subfolders** and **Reset view to default**.
 
 ### Details
 
@@ -106,7 +106,7 @@ A click puts the cursor on an item. <kbd>Ctrl</kbd> marks single items, <kbd>Shi
 | <kbd>Backspace</kbd> | One level up |
 | <kbd>Esc</kbd> | Clear marks |
 
-With <kbd>F5</kbd> and <kbd>F6</kbd> FerrumCloud asks briefly first; the folder of the other half is already in the field and can still be changed. The key bar at the bottom shows the same keys to click. Dragging between the halves works too, of course, and files from your file manager land in the half you drop them on.
+With <kbd>F5</kbd> and <kbd>F6</kbd> FerrumNix asks briefly first; the folder of the other half is already in the field and can still be changed. The key bar at the bottom shows the same keys to click. Dragging between the halves works too, of course, and files from your file manager land in the half you drop them on.
 
 ### Working with a server
 
@@ -137,7 +137,7 @@ A double-click opens a file in the viewer. <kbd>Left arrow</kbd> and <kbd>Right 
 | Pictures | Large, turned the right way round according to the camera; **Edit image** rotates, crops and resizes. Camera RAW files, HEIC from phones and TIFF are shown through a large preview; downloading always gives you the original |
 | PDF | In the browser's own frame; on the phone as page images with **Open in PDF app** |
 | Text and Markdown | Nicely set for reading, Markdown with a table of contents on the right |
-| Video and audio | With the browser's controls; music plays in FerrumCloud's player |
+| Video and audio | With the browser's controls; music plays in FerrumNix's player |
 | E-books | In the built-in reader, see [Books](08-books.html) |
 | ZIP and TAR | As a tree of their contents, without extracting them |
 
@@ -161,7 +161,7 @@ For Markdown and text, **Reading width** sets the text **Narrow**, **Normal** or
 
 If someone else saved the file while you were editing it, the editor asks: **Load their version** or **Save mine**.
 
-Before anything is overwritten, FerrumCloud keeps the old state. Open the **Version history** in the editor. It lists every earlier version with time and account and highlights what changed compared to now. **Restore this version** brings an old state back; the current one stays in the history.
+Before anything is overwritten, FerrumNix keeps the old state. Open the **Version history** in the editor. It lists every earlier version with time and account and highlights what changed compared to now. **Restore this version** brings an old state back; the current one stays in the history.
 
 ![The version history comparing two versions](images/files-versions.png)
 
@@ -179,9 +179,9 @@ In the viewer, the **Edit image** button (crop symbol) opens a simple image edit
 
 The steps can be combined; <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo and redo them. Below the preview you see how big the result will be. Nothing is written until **Save**: **As a new file** (such as "Sunset (edited).jpg") or **Replace original (old version goes to the trash)**. When replacing, the file keeps its place, its permissions, shares and tags.
 
-FerrumCloud rotates and flips photos (JPEG) **lossless** where possible, without touching the image quality; the line below the preview tells you whether the result stays **lossless** or **will be re-encoded**. It works losslessly when the image edges fit whole blocks of the file, and for cropping also when the crop starts on these blocks at the left and top: for this, cropping offers the **Lossless** checkbox, which extends the frame a few pixels to the top left. As soon as you resize, the image is re-encoded; you then set the **JPEG quality** (default 90). Camera data and colour profile are kept either way, and the orientation from the camera is applied the way you saw the picture.
+FerrumNix rotates and flips photos (JPEG) **lossless** where possible, without touching the image quality; the line below the preview tells you whether the result stays **lossless** or **will be re-encoded**. It works losslessly when the image edges fit whole blocks of the file, and for cropping also when the crop starts on these blocks at the left and top: for this, cropping offers the **Lossless** checkbox, which extends the frame a few pixels to the top left. As soon as you resize, the image is re-encoded; you then set the **JPEG quality** (default 90). Camera data and colour profile are kept either way, and the orientation from the camera is applied the way you saw the picture.
 
-PNG and BMP stay in their format, PNG without any loss. FerrumCloud cannot write GIF and WebP; they are saved as PNG under a new name. Animated GIFs cannot be edited.
+PNG and BMP stay in their format, PNG without any loss. FerrumNix cannot write GIF and WebP; they are saved as PNG under a new name. Animated GIFs cannot be edited.
 
 ## Editing PDF files
 
@@ -211,29 +211,29 @@ You can edit spreadsheets, text documents and presentations right in the browser
 
 The editor offers the familiar tools of an office program in tabs (Home, Insert, Draw, Layout, References, Formula, Data, View and so on): formulas, charts, images, shapes, tables, filters, conditional formatting, comments, tracked changes, headers and footers, footnotes, tables of contents, slides with transitions and much more. The spell check knows German and English; new text gets the language of the interface when the document does not set one itself. **Print** in the editor creates a PDF and shows it in a new tab, where you print through the browser.
 
-- **Save** or <kbd>Ctrl</kbd>+<kbd>S</kbd> writes the file back to the files, in the same format. As long as something is unsaved, **Unsaved** appears next to the name, and FerrumCloud asks before you leave the page.
-- Before every overwrite FerrumCloud keeps the old state, as with text files. **Versions** (clock icon) shows the earlier states; **Restore** brings one back, the current one is kept as a version.
+- **Save** or <kbd>Ctrl</kbd>+<kbd>S</kbd> writes the file back to the files, in the same format. As long as something is unsaved, **Unsaved** appears next to the name, and FerrumNix asks before you leave the page.
+- Before every overwrite FerrumNix keeps the old state, as with text files. **Versions** (clock icon) shows the earlier states; **Restore** brings one back, the current one is kept as a version.
 - If someone else saved the file while you had it open, the editor asks: **Reload** discards your changes, **Save anyway** overwrites the others (they are kept as a version).
 - Without write access to the file but with write access to the folder, **Edit as copy** unlocks editing; it saves to a new file next to it (such as "Report (Copy).xlsx").
 - The cross at the top right closes the editor and takes you back to the folder, as in the viewer.
 
-The editor runs entirely in your browser and is sealed off from FerrumCloud: it only gets the opened file and only hands that back when saving. It does not reach out to the network. FerrumCloud brings fonts along (among them fonts with the same widths as Arial, Times New Roman, Calibri and Cambria, so lines and pages break as in the original); an administrator adds own fonts to the folder `fonts` in the data directory (see chapter 12).
+The editor runs entirely in your browser and is sealed off from FerrumNix: it only gets the opened file and only hands that back when saving. It does not reach out to the network. FerrumNix brings fonts along (among them fonts with the same widths as Arial, Times New Roman, Calibri and Cambria, so lines and pages break as in the original); an administrator adds own fonts to the folder `fonts` in the data directory (see chapter 12).
 
 ### Old formats
 
 The editor also opens older files: DOC and RTF (text documents), XLS and CSV (spreadsheets) and PPT (presentations). It never writes back to the old format: it saves a new file in the modern format next to it, such as "Letter.docx" for "Letter.doc" (if the name is taken, "Letter (2).docx"). The original stays unchanged; a note above the editor names the new file, and the editor asks once before the first save. After that the new file is open, further saves go into it, with versions as usual.
 
-For **CSV** you can choose **Overwrite as CSV** instead of the new XLSX file when saving for the first time. Then only the first sheet is saved, as plain UTF-8 text with the separator of the file; formatting, formulas (the values remain), further sheets and number formats are lost, and decimals are written with a point afterwards. FerrumCloud keeps the previous state as a version. The editor detects the character set (UTF-8 or Windows-1252) and the separator (semicolon, comma, tab) on its own when opening.
+For **CSV** you can choose **Overwrite as CSV** instead of the new XLSX file when saving for the first time. Then only the first sheet is saved, as plain UTF-8 text with the separator of the file; formatting, formulas (the values remain), further sheets and number formats are lost, and decimals are written with a point afterwards. FerrumNix keeps the previous state as a version. The editor detects the character set (UTF-8 or Windows-1252) and the separator (semicolon, comma, tab) on its own when opening.
 
 When converting old formats some things may not be taken over exactly, such as very old drawing objects, embedded objects of other programs or macros; the new file may differ, the original is kept after all.
 
-> **Note:** On the phone FerrumCloud shows office files in a slim read-only view where you page through pages, sheets and slides. For editing use a computer or a tablet with a keyboard.
+> **Note:** On the phone FerrumNix shows office files in a slim read-only view where you page through pages, sheets and slides. For editing use a computer or a tablet with a keyboard.
 
 ## Archives
 
 You open ZIP and TAR files like any other file: the viewer shows their contents as a tree, and you can look at single files without extracting everything. **Extract here** in the context menu puts the contents into a new folder next to the archive. The other way round, **Save as ZIP** packs your selection into a ZIP file in your files.
 
-FerrumCloud only extracts what is safe: it skips entries with suspicious paths or links and tells you how many there were.
+FerrumNix only extracts what is safe: it skips entries with suspicious paths or links and tells you how many there were.
 
 ## Sharing
 
@@ -265,13 +265,13 @@ Permissions apply to the folder and everything below it. The dialog shows separa
 
 ## The trash
 
-Deleted items go to the **Trash** first. By default they stay there for 30 days, after which FerrumCloud removes them for good. The trash is a page of its own in your files; you open it from the side bar. It shows the trash of the area you were just in; if there are several areas, you switch to another one at the top of the bar.
+Deleted items go to the **Trash** first. By default they stay there for 30 days, after which FerrumNix removes them for good. The trash is a page of its own in your files; you open it from the side bar. It shows the trash of the area you were just in; if there are several areas, you switch to another one at the top of the bar.
 
 The list shows each item's name, **Original location**, when and by whom it was deleted and its **Size**. Clicking the location opens the folder. Each row has **Restore** and **Delete forever**. Select several items with the check boxes and the same actions appear at the top for all of them. **Empty trash** asks first and then permanently deletes everything in this area's trash.
 
 ![The trash](images/files-trash.png)
 
-If the name is taken at the old location by now, the item comes back as "Name (2)". Restoring brings back everything that belonged to the item: permissions, share links with their old address, versions and document details. A published site only comes back if its address hasn't been taken in the meantime; otherwise FerrumCloud tells you so.
+If the name is taken at the old location by now, the item comes back as "Name (2)". Restoring brings back everything that belonged to the item: permissions, share links with their old address, versions and document details. A published site only comes back if its address hasn't been taken in the meantime; otherwise FerrumNix tells you so.
 
 ## Searching
 
@@ -284,4 +284,4 @@ Above the results are chips for the kind: **Images**, **Videos**, **Audio** and 
 
 Put names with spaces in quotes, like `from:"City Utility Company"`. Both show up as chips above the results and can be removed with a click.
 
-> **Tip:** FerrumCloud notices changes you make outside of it, directly on the NAS for example. On network drives this can take until the next regular scan, 15 minutes by default.
+> **Tip:** FerrumNix notices changes you make outside of it, directly on the NAS for example. On network drives this can take until the next regular scan, 15 minutes by default.

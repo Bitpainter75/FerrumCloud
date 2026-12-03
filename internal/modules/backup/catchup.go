@@ -30,7 +30,7 @@ func emptyDir(p string) bool {
 }
 
 // sourcesUnavailable: fehlt eine Quelle des Plans oder ist sie leer? Im Modus Liste zählt jeder
-// Pfad, sonst der Wurzelordner. FerrumCloud selbst liegt immer vor.
+// Pfad, sonst der Wurzelordner. FerrumNix selbst liegt immer vor.
 func sourcesUnavailable(sel Selection) bool {
 	if sel.Mode == "list" {
 		for _, p := range sel.Paths {
@@ -123,7 +123,7 @@ func (m *Module) afterBackup(p Plan) {
 	}
 }
 
-// waitRun wartet, bis ein Lauf beendet ist oder FerrumCloud beendet wird.
+// waitRun wartet, bis ein Lauf beendet ist oder FerrumNix beendet wird.
 func (m *Module) waitRun(id int64) {
 	ctx := m.runContext()
 	for {

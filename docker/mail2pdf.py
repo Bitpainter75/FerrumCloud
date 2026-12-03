@@ -2,8 +2,8 @@
 """
 mail2pdf: eine Mail (RFC 822 auf stdin) als PDF mit Kopf und ihre Anhänge als eigene Dateien.
 
-Die Umwandlung stammt aus mail-pdf-bridge (MIT, Patrick Becher) und ist für FerrumCloud angepasst:
-FerrumCloud holt die Mails selbst per IMAP und ruft dieses Programm je Mail auf.
+Die Umwandlung stammt aus mail-pdf-bridge (MIT, Patrick Becher) und ist für FerrumNix angepasst:
+FerrumNix holt die Mails selbst per IMAP und ruft dieses Programm je Mail auf.
 
     python3 mail2pdf.py --out <ordner> [--remote-images] < mail.eml
 

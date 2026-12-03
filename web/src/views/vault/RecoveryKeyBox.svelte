@@ -13,7 +13,7 @@
 
   function fileText() {
     return [
-      t('vault.recoveryFileTitle', { name: instance.name || 'FerrumCloud' }),
+      t('vault.recoveryFileTitle', { name: instance.name || 'FerrumNix' }),
       '',
       t('vault.recoveryFileAccount', { user: username }),
       t('vault.recoveryFileDate', { date: new Date().toLocaleDateString() }),
@@ -39,7 +39,7 @@
     const blob = new Blob([fileText()], { type: 'text/plain;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `ferrumcloud-recovery-key-${username || 'vault'}.txt`
+    a.download = `ferrumnix-recovery-key-${username || 'vault'}.txt`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     saved = true
@@ -59,7 +59,7 @@
 </script>
 
 <div class="box recovery-print">
-  <p class="print-only"><strong>{t('vault.recoveryFileTitle', { name: instance.name || 'FerrumCloud' })}</strong><br />{t('vault.recoveryFileAccount', { user: username })}</p>
+  <p class="print-only"><strong>{t('vault.recoveryFileTitle', { name: instance.name || 'FerrumNix' })}</strong><br />{t('vault.recoveryFileAccount', { user: username })}</p>
   <p class="warn"><Icon name="alert" size={18} /> {t('vault.recoveryWarn')}</p>
   <div class="key mono" data-testid="recovery-key">{text}</div>
   <p class="print-only">{t('vault.recoveryFileHint')}</p>

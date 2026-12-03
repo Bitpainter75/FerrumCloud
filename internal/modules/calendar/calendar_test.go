@@ -19,10 +19,10 @@ import (
 	"github.com/emersion/go-webdav"
 	"github.com/emersion/go-webdav/caldav"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/dav"
-	"github.com/Bitpainter75/FerrumCloud/internal/modules/files"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/dav"
+	"github.com/Bitpainter75/FerrumNix/internal/modules/files"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 var berlin = func() *time.Location {

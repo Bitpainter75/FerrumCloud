@@ -17,7 +17,7 @@ import (
 
 // Zwischenspeicher der Archivlisten und Archivinhalte (Patrick, 2026-12-03). Jeder Abruf bei
 // einer Storage Box kostet eine SSH-Verbindung und oft Sekunden bis Minuten; ändern kann sich
-// die Liste aber nur durch einen Lauf von FerrumCloud (create, prune, delete, init) oder von
+// die Liste aber nur durch einen Lauf von FerrumNix (create, prune, delete, init) oder von
 // außen (ein anderer Rechner sichert in dasselbe Repository).
 //
 // Ablage unter <data>/backup/listcache/<hash der Adresse>/ (von der Selbstsicherung

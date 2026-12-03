@@ -5,7 +5,7 @@ description: Alle Tastenkürzel zum Nachschlagen, nach Bereichen geordnet
 
 # Tastenkürzel
 
-Hier stehen alle Tastenkürzel von FerrumCloud zum Nachschlagen. Auf einem Mac nimmst du statt <kbd>Strg</kbd> die Befehlstaste. Solange du in einem Eingabefeld tippst, gelten die einfachen Buchstabentasten nicht; sie landen dann als Text im Feld.
+Hier stehen alle Tastenkürzel von FerrumNix zum Nachschlagen. Auf einem Mac nimmst du statt <kbd>Strg</kbd> die Befehlstaste. Solange du in einem Eingabefeld tippst, gelten die einfachen Buchstabentasten nicht; sie landen dann als Text im Feld.
 
 ## Überall
 

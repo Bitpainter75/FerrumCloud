@@ -6,7 +6,7 @@ import (
 	"os"
 )
 
-// Links mitziehen: verschiebt oder benennt FerrumCloud innerhalb eines Bereichs etwas um, werden
+// Links mitziehen: verschiebt oder benennt FerrumNix innerhalb eines Bereichs etwas um, werden
 // relative Links in Markdown-Dateien angepasst, damit sie wieder auf dieselben Dateien zeigen.
 // Betroffen sind Dateien außerhalb des verschobenen Teilbaums, die hineinverlinken, und die
 // verschobenen Markdown-Dateien selbst, deren Links nach außen sich verschieben. Jede geänderte

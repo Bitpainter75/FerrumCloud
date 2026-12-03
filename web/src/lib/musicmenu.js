@@ -2,7 +2,7 @@
 // Einträge von FerrumKix in dessen Reihenfolge und Wortlaut (Titel: Abspielen, Konvertieren...,
 // Tags bearbeiten...; Album: Album abspielen, Album konvertieren..., Tags bearbeiten..., Auf- oder
 // zuklappen), "Aus Liste entfernen" wie dort nach einem Trenner ganz unten. Dazwischen, durch
-// einen Trenner abgesetzt, was es nur in FerrumCloud gibt (Zufall, Warteschlange,
+// einen Trenner abgesetzt, was es nur in FerrumNix gibt (Zufall, Warteschlange,
 // Wiedergabeliste, Album öffnen, Ordner, Cover speichern unter). Objekte für
 // files/ContextMenu.svelte.
 import { t } from './i18n.js'

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Baut das Benutzerhandbuch von FerrumCloud aus handbook/src nach handbook/site.
+// Baut das Benutzerhandbuch von FerrumNix aus handbook/src nach handbook/site.
 //
 // Quelle: handbook/src/<sprache>/*.md, je Kapitel eine Datei mit Kopfzeile (title, description).
 // index.md ist die Startseite, die übrigen Kapitel folgen in der Reihenfolge ihrer Dateinamen.
@@ -26,7 +26,7 @@ if (!fs.existsSync(markedPath)) {
 const { Marked } = await import(pathToFileURL(markedPath).href)
 
 const version = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim()
-const repoUrl = 'https://github.com/Bitpainter75/FerrumCloud'
+const repoUrl = 'https://github.com/Bitpainter75/FerrumNix'
 
 // Texte des Rahmens je Sprache.
 const ui = {
@@ -42,8 +42,8 @@ const ui = {
     menu: 'Kapitel',
     close: 'Schließen',
     repo: 'Quelltext auf GitHub',
-    app: 'Zurück zu FerrumCloud',
-    footer: 'FerrumCloud ist freie Software unter AGPL-3.0.',
+    app: 'Zurück zu FerrumNix',
+    footer: 'FerrumNix ist freie Software unter AGPL-3.0.',
     missing: 'Bild folgt',
     tableChapter: 'Kapitel',
     tableAbout: 'Worum es geht',
@@ -60,8 +60,8 @@ const ui = {
     menu: 'Chapters',
     close: 'Close',
     repo: 'Source code on GitHub',
-    app: 'Back to FerrumCloud',
-    footer: 'FerrumCloud is free software under the AGPL-3.0.',
+    app: 'Back to FerrumNix',
+    footer: 'FerrumNix is free software under the AGPL-3.0.',
     missing: 'Screenshot to come',
     tableChapter: 'Chapter',
     tableAbout: 'What it covers',
@@ -208,7 +208,7 @@ function page(lang, chapter, chapters, rendered) {
   const i = chapters.indexOf(chapter)
   const prev = chapters[i - 1]
   const next = chapters[i + 1]
-  const title = chapter.slug === 'index' ? `FerrumCloud ${t.manual}` : `${chapter.nav}: FerrumCloud ${t.manual}`
+  const title = chapter.slug === 'index' ? `FerrumNix ${t.manual}` : `${chapter.nav}: FerrumNix ${t.manual}`
   const side = chapters
     .map((c) => {
       const on = c === chapter ? ' class="on"' : ''
@@ -271,7 +271,7 @@ function rootIndex() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FerrumCloud Handbuch / Manual</title>
+<title>FerrumNix Handbuch / Manual</title>
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="stylesheet" href="assets/docs.css">
@@ -321,7 +321,7 @@ fs.mkdirSync(path.join(outDir, 'assets', 'fonts'), { recursive: true })
 fs.copyFileSync(path.join(here, 'src', 'docs.css'), path.join(outDir, 'assets', 'docs.css'))
 fs.copyFileSync(path.join(here, 'src', 'docs.js'), path.join(outDir, 'assets', 'docs.js'))
 fs.copyFileSync(path.join(here, 'src', 'lang.js'), path.join(outDir, 'assets', 'lang.js'))
-fs.copyFileSync(path.join(root, 'branding', 'FerrumCloud_Icon.png'), path.join(outDir, 'assets', 'icon.png'))
+fs.copyFileSync(path.join(root, 'branding', 'FerrumNix_Icon.png'), path.join(outDir, 'assets', 'icon.png'))
 const fontDir = path.join(root, 'web/node_modules/@fontsource')
 for (const [pkg, weights] of [
   ['ibm-plex-sans', [400, 500, 600, 700]],
@@ -351,7 +351,7 @@ const movedChapters = {
 
 // redirectPage ist eine kleine Seite ohne Skript, die per meta refresh weiterleitet.
 function redirectPage(target) {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${target}"><link rel="canonical" href="${target}"><title>FerrumCloud</title></head><body><a href="${target}">${target}</a></body></html>\n`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${target}"><link rel="canonical" href="${target}"><title>FerrumNix</title></head><body><a href="${target}">${target}</a></body></html>\n`
 }
 
 const counts = {}

@@ -21,7 +21,7 @@ import (
 )
 
 // Verschlüsselung und Anmeldung für Web-Push ohne fremde Bibliothek, nur mit der
-// Standardbibliothek und golang.org/x/crypto (das FerrumCloud ohnehin für Argon2 nutzt):
+// Standardbibliothek und golang.org/x/crypto (das FerrumNix ohnehin für Argon2 nutzt):
 //   - RFC 8291 (Message Encryption for Web Push) mit dem Inhaltsformat aes128gcm aus RFC 8188,
 //   - RFC 8292 (VAPID): ein JWT mit ES256, das der Push-Dienst gegen den öffentlichen
 //     Schlüssel prüft, den der Browser beim Abonnieren bekommen hat.

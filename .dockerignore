@@ -4,6 +4,6 @@ bin
 data
 web/node_modules
 web/dist
-ferrumcloud
+ferrumnix
 docker/__pycache__
 handbook/screenshots/node_modules

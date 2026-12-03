@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
 )
 
 // Zwischenspeicher für Titel, die im Browser spielen. Lyrion beantwortet Teilanfragen nicht immer
 // so, wie Browser sie stellen (etwa "bytes=-128" mit der ganzen Datei). Browser bleiben dann
-// stehen oder springen zum nächsten Titel. Deshalb holt FerrumCloud einen Titel einmal ganz und
+// stehen oder springen zum nächsten Titel. Deshalb holt FerrumNix einen Titel einmal ganz und
 // liefert ihn selbst über http.ServeContent aus, wie Titel aus der Ablage.
 
 const (

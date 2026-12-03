@@ -7,8 +7,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/settings"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/settings"
 )
 
 // Einstellungen der Installation im Server: was sie bei Anmeldung und Sitzungen bewirken, der
@@ -65,7 +65,7 @@ func (s *Server) passwordLongEnough(ctx context.Context, pw string) bool {
 func (s *Server) handleInstance(w http.ResponseWriter, r *http.Request) {
 	st := s.o.Settings
 	if st == nil {
-		writeJSON(w, http.StatusOK, map[string]any{"name": "FerrumCloud", "publicUrl": "", "defaultLanguage": "", "defaultTheme": "dark", "defaultAccent": "#F08A1A", "sharesEnabled": true, "shareMaxDays": 0, "watchDefaultMinutes": 360, "trashDays": 30, "minPasswordLength": auth.MinPasswordLength, "logo": ""})
+		writeJSON(w, http.StatusOK, map[string]any{"name": "FerrumNix", "publicUrl": "", "defaultLanguage": "", "defaultTheme": "dark", "defaultAccent": "#F08A1A", "sharesEnabled": true, "shareMaxDays": 0, "watchDefaultMinutes": 360, "trashDays": 30, "minPasswordLength": auth.MinPasswordLength, "logo": ""})
 		return
 	}
 	ctx := r.Context()
@@ -83,7 +83,7 @@ func (s *Server) handleInstance(w http.ResponseWriter, r *http.Request) {
 		"trashDays": st.IntValue(ctx, settings.TrashDays),
 		// Mindestlänge neuer Kennwörter (Seite "Kennwort ändern").
 		"minPasswordLength": st.IntValue(ctx, settings.MinPasswordLength),
-		// Version des eigenen Logos (leer: FerrumCloud-Logo); die Oberfläche hängt sie an die Adresse.
+		// Version des eigenen Logos (leer: FerrumNix-Logo); die Oberfläche hängt sie an die Adresse.
 		"logo": s.logoVersion(ctx),
 	})
 }

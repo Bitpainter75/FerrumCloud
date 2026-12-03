@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bitpainter75/FerrumCloud/internal/auth"
-	"github.com/Bitpainter75/FerrumCloud/internal/secrets"
-	"github.com/Bitpainter75/FerrumCloud/internal/store"
+	"github.com/Bitpainter75/FerrumNix/internal/auth"
+	"github.com/Bitpainter75/FerrumNix/internal/secrets"
+	"github.com/Bitpainter75/FerrumNix/internal/store"
 )
 
 type note struct {
@@ -700,7 +700,7 @@ func TestSchedulerStartsDuePlans(t *testing.T) {
 	e := newEnv(t)
 	repo := e.localRepo("docs", "/srv/borg/docs", "pw")
 	plan := e.singlePlan(repo.ID, e.srcDir())
-	// Ein verpasster Termin (FerrumCloud lief nicht) wird einmal nachgeholt.
+	// Ein verpasster Termin (FerrumNix lief nicht) wird einmal nachgeholt.
 	past := time.Now().Add(-3 * 24 * time.Hour).Unix()
 	e.db.Exec(`UPDATE backup_plans SET schedule = '{"kind":"daily","time":"03:00"}', next_run = ? WHERE id = ?`, past, plan.ID)
 	msg, err := e.m.runDue(context.Background())
