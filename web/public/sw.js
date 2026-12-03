@@ -201,6 +201,9 @@ async function handleApi(request) {
       await clearAllData()
       return res
     }
+    // Server vorübergehend nicht bereit (etwa 503, wenn die Datenbank die Sitzung nicht
+    // nachschlagen konnte): wie ohne Netz der gespeicherte Stand, nie Abmelden oder Löschen.
+    if (res.status === 502 || res.status === 503 || res.status === 504) return fromStore(stored)
     if (res.ok && !request.headers.has('Range')) await cache.put(key, res.clone())
     return res
   } catch {

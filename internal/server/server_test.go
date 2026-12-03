@@ -3,12 +3,14 @@ package server
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -32,6 +34,7 @@ type testEnv struct {
 	s      *Server
 	// from setzt X-Forwarded-For (nur mit TrustProxy wirksam).
 	from string
+	db   *sql.DB
 }
 
 type echoModule struct {
@@ -76,7 +79,7 @@ func newEnv(t *testing.T) *testEnv {
 	}
 	t.Cleanup(func() { db.Close() })
 
-	env := &testEnv{t: t, users: auth.NewUsers(db), now: time.Unix(1_800_000_000, 0), notify: notify.New(db)}
+	env := &testEnv{t: t, users: auth.NewUsers(db), now: time.Unix(1_800_000_000, 0), notify: notify.New(db), db: db}
 	env.diag = diag.New(t.TempDir(), db, slog.DiscardHandler)
 	reg := modules.NewRegistry()
 	reg.Add(echoModule{id: "notes"})
@@ -347,6 +350,47 @@ func TestModulesAndRights(t *testing.T) {
 	}
 	if st, _ := e.call("GET", "/api/m/notes/hello", nil); st != 200 {
 		t.Fatalf("module for guest: %d", st)
+	}
+}
+
+// Scheitert das Nachschlagen der Sitzung an der Datenbank, ist das kein "abgemeldet": 503 statt
+// 401, sonst löschte die Oberfläche alle Offline-Daten. Ein abgebrochener Kontext ergibt 499.
+func TestSessionLookupFailureIsNotUnauthorized(t *testing.T) {
+	e := newEnv(t)
+	if st, _ := e.call("POST", "/api/setup", credentials{Username: "anna", Password: "kennwort-1234"}); st != http.StatusCreated {
+		t.Fatalf("setup: %d", st)
+	}
+	if st, _ := e.call("POST", "/api/login", credentials{Username: "anna", Password: "kennwort-1234"}); st != http.StatusOK {
+		t.Fatalf("login: %d", st)
+	}
+	u, _ := url.Parse(e.srv.URL)
+	var token string
+	for _, c := range e.client.Jar.Cookies(u) {
+		if c.Name == sessionCookie {
+			token = c.Value
+		}
+	}
+	if token == "" {
+		t.Fatal("no session cookie")
+	}
+
+	// Abgebrochene Anfrage: 499, kein 401.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest("GET", "/api/me", nil).WithContext(ctx)
+	req.AddCookie(&http.Cookie{Name: sessionCookie, Value: token})
+	rec := httptest.NewRecorder()
+	e.s.Handler().ServeHTTP(rec, req)
+	if rec.Code != 499 {
+		t.Fatalf("canceled lookup: %d", rec.Code)
+	}
+
+	// Datenbank kaputt: 503.
+	if _, err := e.db.Exec("ALTER TABLE sessions RENAME TO sessions_gone"); err != nil {
+		t.Fatal(err)
+	}
+	if st, body := e.call("GET", "/api/me", nil); st != http.StatusServiceUnavailable || body["error"] != "unavailable" {
+		t.Fatalf("broken lookup: %d %v", st, body)
 	}
 }
 

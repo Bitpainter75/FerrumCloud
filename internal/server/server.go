@@ -3,6 +3,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -230,10 +231,18 @@ func (s *Server) requireUser(allowWithoutTOTP bool, next http.Handler) http.Hand
 		}
 		u, err := s.o.Sessions.Lookup(r.Context(), c.Value)
 		if err != nil {
-			if !errors.Is(err, auth.ErrNotFound) {
-				s.o.Log.Error("session lookup failed", "error", err)
+			switch {
+			case errors.Is(err, auth.ErrNotFound):
+				writeError(w, http.StatusUnauthorized, "unauthorized")
+			case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+				// Der Browser hat abgebrochen bzw. die Frist lief ab: kein Fehler der Sitzung.
+				// Ein 401 hieße für die Oberfläche "abgemeldet" und löschte die Offline-Daten.
+				w.WriteHeader(499)
+			default:
+				// Die Datenbank antwortet nicht (etwa belegt): vorübergehend, nicht abgemeldet.
+				s.o.Log.Warn("session lookup failed", "error", err)
+				writeError(w, http.StatusServiceUnavailable, "unavailable")
 			}
-			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
 		if !allowWithoutTOTP && s.totpRequired(r.Context(), u) {
