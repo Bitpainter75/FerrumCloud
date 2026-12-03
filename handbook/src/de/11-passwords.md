@@ -131,7 +131,7 @@ Aus einer Authenticator-App übernimmst du viele Konten auf einmal: exportiere s
 - **Verschlüsselt** ist der empfohlene Weg: die Datei ist mit einem eigenen Kennwort geschützt, enthält auch die Anhänge und lässt sich hier wieder importieren.
 - **Ohne Verschlüsselung (Bitwarden-JSON)** ist für den Umzug in ein anderes Programm gedacht. Darin stehen alle Kennwörter im Klartext; FerrumNix fragt deshalb zweimal nach. Anhänge kann dieses Format nicht tragen, sie fehlen darin (die Seite weist darauf hin). Auch beim Import aus Bitwarden kommen keine Anhänge mit, dort sind es eigene Dateien.
 
-Für Neugierige das Format der verschlüsselten Datei: ein JSON-Objekt mit `format` (`ferrumnix-vault-export`, in Exporten vor Version 0.8.0 `ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 mit SHA-256, `iterations` und `salt` in Base64url), `cipher` (AES-256-GCM), `aad`, `iv` und `data` (beide Base64url). Entschlüsselt ergibt `data` ein JSON mit `items`, je Eintrag `type`, `entry` und gegebenenfalls `attachments` (je Anhang `name`, `type` und der Inhalt in `data` als Base64).
+Für Neugierige das Format der verschlüsselten Datei: ein JSON-Objekt mit `format` (`ferrumnix-vault-export`), `version` (1), `kdf` (PBKDF2 mit SHA-256, `iterations` und `salt` in Base64url), `cipher` (AES-256-GCM), `aad`, `iv` und `data` (beide Base64url). Entschlüsselt ergibt `data` ein JSON mit `items`, je Eintrag `type`, `entry` und gegebenenfalls `attachments` (je Anhang `name`, `type` und der Inhalt in `data` als Base64).
 
 ## Umzug auf einen neuen Server
 

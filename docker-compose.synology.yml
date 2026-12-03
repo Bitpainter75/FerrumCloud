@@ -10,10 +10,6 @@
 #
 # Abbild: ghcr.io/bitpainter75/ferrumnix, öffentlich, ohne Anmeldung zu ziehen.
 #
-# Umstieg von FerrumCloud (bis 0.7.0): nur das Abbild oben ändern. Der bisherige Datenordner
-# (etwa /volume1/docker/ferrumcloud/data) kann bleiben, dann die Zeile unter volumes so lassen;
-# die früheren Umgebungsvariablen FERRUMCLOUD_* gelten weiter.
-#
 # Update: Projekt anhalten, Abbild neu ziehen ("docker compose pull"), Projekt starten. Ändert
 # eine neue Fassung die Datenbank, legt FerrumNix vorher selbst eine Kopie unter
 # data/backup/pre-update an und stellt die Datenbank dann um. Zurück auf eine ältere Fassung

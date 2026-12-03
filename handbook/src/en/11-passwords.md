@@ -131,7 +131,7 @@ From an authenticator app you bring in many accounts at once: export them there 
 - **Encrypted** is the recommended way: the file is protected by a password of its own, includes the attachments and can be imported here again.
 - **Unencrypted (Bitwarden JSON)** is meant for moving to another program. It holds all passwords in plain text, so FerrumNix asks twice. This format cannot carry attachments, they are missing from it (the page points this out). An import from Bitwarden brings no attachments either, they are separate files there.
 
-For the curious, the format of the encrypted file: a JSON object with `format` (`ferrumnix-vault-export`, in exports from before version 0.8.0 `ferrumcloud-vault-export`), `version` (1), `kdf` (PBKDF2 with SHA-256, `iterations` and `salt` in base64url), `cipher` (AES-256-GCM), `aad`, `iv` and `data` (both base64url). Decrypted, `data` is JSON with `items`, each with `type`, `entry` and, if present, `attachments` (each with `name`, `type` and the content in `data` as base64).
+For the curious, the format of the encrypted file: a JSON object with `format` (`ferrumnix-vault-export`), `version` (1), `kdf` (PBKDF2 with SHA-256, `iterations` and `salt` in base64url), `cipher` (AES-256-GCM), `aad`, `iv` and `data` (both base64url). Decrypted, `data` is JSON with `items`, each with `type`, `entry` and, if present, `attachments` (each with `name`, `type` and the content in `data` as base64).
 
 ## Moving to a new server
 

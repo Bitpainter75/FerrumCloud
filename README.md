@@ -70,15 +70,6 @@ Everything else, from the name of your installation to the trash and share links
 
 `docker-compose.synology.yml` is a ready template for the Container Manager: data under `/volume1/docker/ferrumnix`, your shared folders mounted so you can add them in the app, and HTTPS through the reverse proxy of DSM. Set `PUID` and `PGID` to the account that owns your shared folders (`id <account>` on the NAS shows them). Under `dns`, enter the LAN address of your router or DNS server: if the NAS itself runs the DNS server, the container cannot reach it otherwise, and backups to a storage box, mail and update checks fail with a connection error.
 
-### Switching from FerrumCloud
-
-Up to version 0.7.0 FerrumNix was called FerrumCloud. Your data, accounts, devices and backups stay as they are; only the names change:
-
-- In your compose file, change the image from `ghcr.io/bitpainter75/ferrumcloud` to `ghcr.io/bitpainter75/ferrumnix`, then `docker compose pull` and `docker compose up -d`. Renaming the service and container is optional; if you do, use the new name in commands like `docker compose exec`.
-- The data folder can stay where it is (for example `/volume1/docker/ferrumcloud/data`); just keep the volume line pointing to it.
-- The environment variables are now called `FERRUMNIX_*`. The old `FERRUMCLOUD_*` names keep working, a new name wins over an old one, and the log names old ones at start, so you can rename them whenever it suits you.
-- The program inside the container is now `ferrumnix`, for example `ferrumnix reset-access <username>`.
-
 ## Keeping your data safe
 
 FerrumNix holds things you do not want to lose, so a few words on how it protects them.

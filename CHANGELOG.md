@@ -2,7 +2,6 @@
 
 ## 0.8.0
 
-- Renamed to FerrumNix (the name FerrumCloud was already taken). The image is now `ghcr.io/bitpainter75/ferrumnix` and the program `ferrumnix`; change the image name in your compose file. Environment variables are now called `FERRUMNIX_*`; the old `FERRUMCLOUD_*` names keep working as a fallback (the new name wins) and the log mentions them once at start. Data, database, sign-ins, devices and backups stay as they are; the data folder can stay where it is. Encrypted password exports made before 0.8.0 can still be imported.
 - Office: spreadsheets, text documents and presentations open in an office editor in the browser (Euro-Office): XLSX, DOCX, PPTX and ODS, ODT, ODP, with the full toolbar (formulas, charts, pictures, comments, tracked changes, slides and more), versions, conflict check, Ctrl+S and printing as PDF. Double-click opens the editor; "New" offers new spreadsheets, text documents and presentations.
 - Office: the editor runs sealed off in a frame without access to cookies, browser storage or the FerrumNix API; files go in and out only through the office page. Nothing is loaded from the network.
 - Office: old formats (DOC, RTF, XLS, CSV, PPT) open as well and are saved as a new file in the modern format next to the original ("Name.docx", "Name (2).docx"); the original stays unchanged. CSV can optionally be overwritten as CSV (first sheet only); character set and separator are detected.
@@ -133,11 +132,11 @@
 - Whoever opens a link sees just what was shared, with previews and the viewer, and nothing else.
 - Select several files and folders with checkboxes, select all or invert the selection, and download, copy, move or delete them together. A selection downloads as one ZIP file.
 - Drag files and folders onto a folder, the folder tree or the path above the list to move them; hold CTRL to copy.
-- Choose the language in the account menu. It follows you to every device, and without a choice FerrumCloud speaks the language of the browser.
+- Choose the language in the account menu. It follows you to every device, and without a choice FerrumNix speaks the language of the browser.
 - A lost password or authenticator can be reset on the server.
-- Every night FerrumCloud writes a consistent copy of its database into a folder you choose and keeps it for 7 days, so the backup of your server always has a clean copy.
+- Every night FerrumNix writes a consistent copy of its database into a folder you choose and keeps it for 7 days, so the backup of your server always has a clean copy.
 - Documents: everyone gets an inbox folder, and shared inboxes can be added for the household. Files dropped into an inbox are made searchable with text recognition in German and English.
-- FerrumCloud suggests title, date, correspondent, tags and target folder from your rules and the text of the document; you check the suggestion and file the document with one click.
+- FerrumNix suggests title, date, correspondent, tags and target folder from your rules and the text of the document; you check the suggestion and file the document with one click.
 - Tags for everyone and private tags only you can see, correspondents, and rules with conditions on the text and the file name.
 - The Documents view lists all documents with their correspondent, date and tags, with filters and sorting, and the details of any file show and edit its document data.
 - A bell in the top bar tells you about new documents in your inboxes.
@@ -146,10 +145,10 @@
 - Every published page has a table of contents and a search, reads well on the phone, and takes its title, date, order and tags from optional lines at the top of the Markdown file.
 - New icons for settings, areas and the theme menu.
 - Appearance per account like in FerrumPix: four themes, nine accent colors and five levels of accent strength, the same on every device.
-- About FerrumCloud shows the version, the license, a link to the source code and every project FerrumCloud builds on, with its license.
+- About FerrumNix shows the version, the license, a link to the source code and every project FerrumNix builds on, with its license.
 - Settings for administrators: name and public address of the installation, default language and theme, trash and session times, upload limit, versions per file, text recognition, second factor for everyone, password length, share links, and the folder and retention of the nightly database copy.
 - Ready for a Synology: the container runs as the user and group you set with PUID and PGID, and a template for the Container Manager is included.
-- Mail: each person adds their own IMAP mailboxes. Every 10 minutes FerrumCloud collects the mails from a folder of your choice, turns each into a PDF that looks like the original, puts it with all attachments into your inbox and moves the mail to a done folder. Passwords are stored encrypted.
+- Mail: each person adds their own IMAP mailboxes. Every 10 minutes FerrumNix collects the mails from a folder of your choice, turns each into a PDF that looks like the original, puts it with all attachments into your inbox and moves the mail to a done folder. Passwords are stored encrypted.
 - Notifications on the phone: switch them on in the account menu, and new documents or failed mail fetching show up as a push message.
 - Markdown pages in the viewer get a table of contents next to the text.
 - Share link right in the selection bar when one item is selected.
@@ -169,7 +168,7 @@
 - Set up the second factor by scanning a QR code; the key to type in and the app link stay.
 - Recovery codes: ten one-time codes to sign in when your phone is not at hand, shown once to copy or save as a text file, renewable at any time from the account menu.
 - Secrets of the second factor are now stored encrypted.
-- Changes made outside FerrumCloud, for example in a file manager, show up right away instead of after a few minutes.
+- Changes made outside FerrumNix, for example in a file manager, show up right away instead of after a few minutes.
 - Restoring from the trash brings back the permissions, share links and published sites that were set on the item; while it lies in the trash, none of them work.
 - When an account is deleted, administrators choose to keep its files as a shared area or to delete them for good; folders left behind by earlier deletions can be taken over or removed.
 - When a name is already taken while moving, copying or uploading, a dialog shows both files side by side and lets you skip, replace, rename or keep both, also for all remaining conflicts at once.
@@ -180,11 +179,11 @@
 - Wiki view: mark a folder as a wiki with its own name, read it with a page tree, contents and attached media, jump to any page with Ctrl+Alt+P, edit in place with link suggestions, sort pages by dragging and see broken links. Wikis from LeafWiki keep their titles, order and pictures.
 - Markdown reads better everywhere: larger text, more space between lines, code blocks set apart with a copy button, info, tip and warning boxes, and adjustable widths for the page tree and contents.
 - Drag the edge of the side panels, details panel and tables of contents to make them wider or narrower; the width is remembered.
-- Diagnostics for administrators: a diagnostic log you can switch on in the settings, and a watchdog that always runs and saves a report when FerrumCloud gets stuck, with a notification.
+- Diagnostics for administrators: a diagnostic log you can switch on in the settings, and a watchdog that always runs and saves a report when FerrumNix gets stuck, with a notification.
 - The system page lists log, hang and crash reports to download or delete, and saves a report on request.
-- Backup: one switch backs up FerrumCloud itself, with all files, the key for its secrets and a fresh copy of the database; the overview warns as long as no plan does it.
+- Backup: one switch backs up FerrumNix itself, with all files, the key for its secrets and a fresh copy of the database; the overview warns as long as no plan does it.
 - Backup: repositories are checked regularly after scheduled backups, by hand also thoroughly, and a test restore proves that the newest backup can be read. Keep all archives of the last days on top of daily, weekly, monthly and yearly ones.
-- Backup: a guide shows step by step how to restore with Borg alone, without FerrumCloud.
+- Backup: a guide shows step by step how to restore with Borg alone, without FerrumNix.
 - Documents: tags and correspondents in the side panel with counts, a date range filter (this year, last year, last 30 days or your own), bulk editing of many documents at once, and rules that match exact phrases, regular expressions or the sender of a mail. In the search, tag:Name and from:Name narrow the results.
 - Mailboxes inside your home network only connect on the usual mail ports, unless an administrator sets them up.
 - PDF editor: insert pages from other PDF files and pictures, duplicate pages and add blank pages, swap odd and even pages, reverse the order or interleave double-sided scans, select odd, even or a range, undo and redo every step, and zoom the page tiles.
