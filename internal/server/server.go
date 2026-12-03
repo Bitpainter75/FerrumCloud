@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 	"time"
 
@@ -191,6 +192,18 @@ func appCSP() string {
 	return "default-src 'self'; script-src 'self'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 }
 
+// argon2Worker erkennt die gebaute Datei des Workers für Argon2 (web/src/workers/argon2.worker.js,
+// Name fest in web/vite.config.js). Nur sie bekommt workerCSP.
+var argon2Worker = regexp.MustCompile(`^assets/argon2-worker-[A-Za-z0-9_-]+\.js$`)
+
+// workerCSP ist die Richtlinie der App mit zusätzlich 'wasm-unsafe-eval': ein dedizierter Worker
+// bekommt die Richtlinie aus den Kopfzeilen seiner eigenen Antwort, so rechnet nur er Argon2 als
+// WebAssembly (KeePass-Dateien im Passwort-Tresor). Seiten der App bleiben ohne WebAssembly;
+// Abrufe gehen wie dort nur an die eigene Herkunft.
+func workerCSP() string {
+	return strings.Replace(appCSP(), "script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';", 1)
+}
+
 func csrf(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -311,6 +324,9 @@ func spaHandler(fsys fs.FS) http.Handler {
 			if strings.HasPrefix(p, "assets/") {
 				// Vite hängt einen Inhaltshash an diese Dateinamen; sie ändern sich nie.
 				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				if argon2Worker.MatchString(p) {
+					w.Header().Set("Content-Security-Policy", workerCSP())
+				}
 			} else {
 				w.Header().Set("Cache-Control", "no-cache")
 			}

@@ -364,7 +364,10 @@ export async function deleteItem(id) {
 	vault.attachments = rest
 }
 
-// importEntries legt viele Einträge an (je Anfrage höchstens 500).
+// importEntries legt viele Einträge an (je Anfrage höchstens 500). Anhänge kommen als Base64
+// (verschlüsselter Export von FerrumNix, data) oder als Bytes (KeePass, bytes); was die Grenzen
+// des Servers überschreitet oder scheitert, zählt failed statt den Import abzubrechen.
+// Ergebnis {n, attachments, failed}.
 export async function importEntries(list, groupId = '', onprogress) {
 	const s = requireSession()
 	let done = 0
@@ -385,14 +388,23 @@ export async function importEntries(list, groupId = '', onprogress) {
 		done += chunk.length
 		onprogress?.(done)
 	}
+	let attachments = 0
+	let failed = 0
 	for (const w of withFiles) {
 		for (const f of w.files) {
-			const bytes = base64ToBytes(f.data || '')
-			await uploadAttachmentBytes(w.id, bytes, { name: f.name, type: f.type })
+			try {
+				const bytes = f.bytes instanceof Uint8Array ? f.bytes : base64ToBytes(f.data || '')
+				await uploadAttachmentBytes(w.id, bytes, { name: f.name, type: f.type })
+				attachments++
+			} catch (err) {
+				// Ohne Verbindung hilft Weitermachen nicht.
+				if (err?.code === 'server_unreachable') throw err
+				failed++
+			}
 		}
 	}
 	await reloadAll()
-	return done
+	return { n: done, attachments, failed }
 }
 
 // --- Gruppen ---
@@ -900,10 +912,15 @@ export async function deleteAttachment(att) {
 
 // exportAttachments: Anhänge eigener Einträge für den verschlüsselten Export (Base64).
 export async function exportAttachments(itemId) {
+	return (await exportAttachmentBytes(itemId)).map((a) => ({ name: a.name, type: a.type, data: bytesToBase64(a.bytes) }))
+}
+
+// exportAttachmentBytes: dasselbe als Bytes (Export als KeePass-Datei).
+export async function exportAttachmentBytes(itemId) {
 	const out = []
 	for (const a of vault.attachments[itemId] || []) {
 		if (a.broken) continue
-		out.push({ name: a.name, type: a.type, data: bytesToBase64(await attachmentBytes(a)) })
+		out.push({ name: a.name, type: a.type, bytes: await attachmentBytes(a) })
 	}
 	return out
 }

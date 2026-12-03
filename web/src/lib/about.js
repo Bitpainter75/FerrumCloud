@@ -52,8 +52,12 @@ export const webProjects = [
   // eine Fremdkopie); version steht deshalb hier.
   { id: 'foliate', name: 'foliate-js', version: '78914ae', license: 'MIT', url: 'https://github.com/johnfactotum/foliate-js' },
   { id: 'zipjs', name: 'zip.js', version: '2.7', license: 'BSD-3-Clause', url: 'https://github.com/gildas-lormeau/zip.js' },
-  { id: 'fflate', name: 'fflate', version: '0.8', license: 'MIT', url: 'https://github.com/101arrowz/fflate' },
+  { id: 'fflate', name: 'fflate', version: '0.8, 0.7', license: 'MIT', url: 'https://github.com/101arrowz/fflate' },
   { id: 'jsqr', name: 'jsQR', package: 'jsqr', license: 'Apache-2.0', url: 'https://github.com/cozmo/jsQR' },
+  // KeePass-Dateien im Passwort-Tresor (nur bei Bedarf geladen); kdbxweb bringt fflate 0.7 mit,
+  // Argon2 läuft über hash-wasm in einem eigenen Worker.
+  { id: 'kdbxweb', name: 'kdbxweb', package: 'kdbxweb', license: 'MIT', url: 'https://github.com/keeweb/kdbxweb' },
+  { id: 'hash-wasm', name: 'hash-wasm', package: 'hash-wasm', license: 'MIT', url: 'https://github.com/Daninet/hash-wasm' },
   // Wortliste der Passphrasen im Generator des Passwort-Tresors (web/src/lib/wordlist.js).
   { id: 'eff-wordlist', name: 'EFF Short Wordlist 1', version: '2016', license: 'CC-BY-3.0', licenseName: 'CC BY 3.0 US', url: 'https://www.eff.org/dice', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/' },
   // Tabelleneditor (nur auf der Seite des Office-Editors geladen).

@@ -108,6 +108,27 @@ export default defineConfig({
       },
     },
   },
+  // kdbxweb (KeePass-Dateien im Passwort-Tresor) braucht 'crypto' und '@xmldom/xmldom' nur unter
+  // Node; im Browser ersetzt ein leeres Modul sie. Die Tests (Vitest, Node) nehmen die echten.
+  resolve: {
+    alias: process.env.VITEST
+      ? {}
+      : {
+          crypto: fileURLToPath(new URL('./src/lib/nodestub.js', import.meta.url)),
+          '@xmldom/xmldom': fileURLToPath(new URL('./src/lib/nodestub.js', import.meta.url)),
+        },
+  },
+  // Worker (nur Argon2 für KeePass-Dateien) als ES-Modul unter festem Namensmuster: der Server
+  // erkennt assets/argon2-worker-*.js und erlaubt nur dort WebAssembly ('wasm-unsafe-eval').
+  worker: {
+    format: 'es',
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/argon2-worker-[hash].js',
+        chunkFileNames: 'assets/argon2-worker-chunk-[hash].js',
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.js'],

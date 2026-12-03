@@ -71,3 +71,37 @@ func TestOfficePageFramedOnlyBySelf(t *testing.T) {
 		}
 	}
 }
+
+// TestArgon2WorkerCSP: nur die gebaute Datei des Argon2-Workers darf WebAssembly ausführen; die
+// Seiten der App, andere Dateien und ähnlich benannte Pfade bleiben bei der strengen Richtlinie.
+func TestArgon2WorkerCSP(t *testing.T) {
+	fsys := fstest.MapFS{
+		"index.html":                       {Data: []byte("APP")},
+		"assets/argon2-worker-AbC_12-x.js": {Data: []byte("WORKER")},
+		"assets/main-AbC123.js":            {Data: []byte("MAIN")},
+		"assets/argon2-worker-AbC.js.map":  {Data: []byte("MAP")},
+		"assets/sub/argon2-worker-AbC.js":  {Data: []byte("SUB")},
+		"argon2-worker-AbC.js":             {Data: []byte("ROOT")},
+	}
+	h := securityHeaders(spaHandler(fsys))
+	get := func(p string) (string, string) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
+		return rec.Body.String(), rec.Header().Get("Content-Security-Policy")
+	}
+	body, csp := get("/assets/argon2-worker-AbC_12-x.js")
+	if body != "WORKER" || !strings.Contains(csp, "script-src 'self' 'wasm-unsafe-eval';") {
+		t.Fatalf("worker: %q %q", body, csp)
+	}
+	if strings.Contains(csp, "'unsafe-eval'") || strings.Contains(csp, "*") || strings.Contains(csp, "http") {
+		t.Errorf("worker csp too wide: %q", csp)
+	}
+	if strings.Replace(csp, " 'wasm-unsafe-eval'", "", 1) != appCSP() {
+		t.Errorf("worker csp differs from the app beyond wasm: %q", csp)
+	}
+	for _, p := range []string{"/", "/m/vault", "/m/vault/import", "/assets/main-AbC123.js", "/assets/argon2-worker-AbC.js.map", "/assets/sub/argon2-worker-AbC.js", "/argon2-worker-AbC.js", "/assets/argon2-worker-fehlt.js"} {
+		if _, csp := get(p); strings.Contains(csp, "wasm") {
+			t.Errorf("%s: %q", p, csp)
+		}
+	}
+}

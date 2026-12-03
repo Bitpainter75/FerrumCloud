@@ -1,5 +1,6 @@
 // Import und Export des Passwort-Tresors ohne Verschlüsselung: JSON-Export von Bitwarden bzw.
-// Vaultwarden (unverschlüsselt) und CSV aus Bitwarden, Chrome, Firefox und KeePassXC.
+// Vaultwarden (unverschlüsselt) und CSV aus Bitwarden, Chrome, Firefox und KeePassXC. KeePass-
+// Dateien (.kdbx) liest und schreibt lib/kdbx.js, hier steht nur die Erkennung.
 // Ergebnis ist eine Liste von {type, entry} in der Form aus lib/vault.js.
 import { normalizeEntry, normalizeTags } from './vault.js'
 import { parseOtpauth, totpFromInput, buildOtpauth } from './totp.js'
@@ -217,6 +218,18 @@ function hostTitle(url) {
 	} catch {
 		return url || ''
 	}
+}
+
+// kdbxKind sieht an den ersten Bytes, ob eine Datei eine KeePass-Datenbank ist: 'kdbx'
+// (KDBX 3.1 und 4.x, gelesen über lib/kdbx.js), 'kdb' (KeePass 1, nicht unterstützt) oder ''.
+export function kdbxKind(bytes) {
+	const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+	if (b.length < 8) return ''
+	const u32 = (i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0
+	if (u32(0) !== 0x9aa2d903) return ''
+	if (u32(4) === 0xb54bfb67) return 'kdbx'
+	if (u32(4) === 0xb54bfb65) return 'kdb'
+	return ''
 }
 
 // parseImport erkennt JSON oder CSV am Inhalt.
