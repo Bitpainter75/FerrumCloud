@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
 - Mail: new messages arrive right away instead of at the next check. FerrumNix keeps a connection open to each mailbox (IMAP IDLE): mail fetched into an inbox is picked up a few seconds after it arrives, and the mail client, the unread counts and the overview tile update within about 15 seconds while the app is in use. Servers without IDLE keep the interval as before. New setting "Report new mail immediately" (on by default) under Documents and text recognition.
 - Backup: a stale Borg lock left behind by an interrupted run (for example after restarting the container) no longer makes the next backup fail with "Failed to create/acquire the lock ... (timeout)"; FerrumNix breaks the lock and retries once. The same applies to loading the archive list.
