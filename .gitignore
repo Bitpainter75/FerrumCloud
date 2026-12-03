@@ -11,7 +11,7 @@
 __pycache__/
 # Nur lokal, nicht im öffentlichen Repository: Arbeitsnotizen, Doku und Verträge der Schnittstellen.
 /CLAUDE.md
-/doku/
-/docs/
+/doku
+/docs
 /scripts/backup-repo.sh
 .claude/
