@@ -256,6 +256,14 @@
   let paneTokens = $state([0, 0])
   let paneCursors = $state([null, null])
 
+  // Der Office-Editor (Ebene über der App) hat gespeichert: Ansicht neu laden (neue Datei bei
+  // alten Formaten, Größe und Zeit).
+  onMount(() => {
+    const onchanged = () => (dualShown ? refreshPanes() : load())
+    window.addEventListener('fnx-files-changed', onchanged)
+    return () => window.removeEventListener('fnx-files-changed', onchanged)
+  })
+
   onMount(() => {
     if (typeof matchMedia === 'undefined') return
     const mq = matchMedia('(max-width: 900px)')

@@ -329,6 +329,12 @@ func spaHandler(fsys fs.FS) http.Handler {
 		if p == "office" || strings.HasPrefix(p, "office/") {
 			if data, err = fs.ReadFile(fsys, "office.html"); err != nil {
 				data = nil
+			} else {
+				// Die App zeigt den Editor als Ebene in einem Rahmen (damit der Player
+				// weiterläuft); deshalb darf nur diese Seite von der eigenen Herkunft eingebettet
+				// werden.
+				w.Header().Set("Content-Security-Policy", strings.Replace(appCSP(), "frame-ancestors 'none'", "frame-ancestors 'self'", 1))
+				w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 			}
 		}
 		if data == nil {

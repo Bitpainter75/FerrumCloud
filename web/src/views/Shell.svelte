@@ -30,6 +30,7 @@
   import Music from './modules/Music.svelte'
   import Account from './modules/Account.svelte'
   import PlayerHost from './music/PlayerHost.svelte'
+  import OfficeOverlay from './OfficeOverlay.svelte'
   import WikiPage from './wiki/WikiPage.svelte'
   import { backupPages, backupPath, pageOf } from '../lib/backup.js'
   import SectionOff from './SectionOff.svelte'
@@ -179,6 +180,8 @@
 
 <!-- Der Player lebt über allen Seiten und läuft beim Blättern weiter (nur mit Musik). -->
 {#if hasSection('music')}<PlayerHost />{/if}
+<!-- Office-Editor als Ebene über der App, damit der Player weiterläuft. -->
+<OfficeOverlay />
 
 <style>
   .nav {

@@ -53,3 +53,21 @@ func TestAppCSPHasNoWasm(t *testing.T) {
 		}
 	}
 }
+
+// TestOfficePageFramedOnlyBySelf: nur die Office-Seite darf (von der eigenen Herkunft) in einem
+// Rahmen stehen, die App selbst nie.
+func TestOfficePageFramedOnlyBySelf(t *testing.T) {
+	fsys := fstest.MapFS{"index.html": {Data: []byte("APP")}, "office.html": {Data: []byte("OFFICE")}}
+	h := securityHeaders(spaHandler(fsys))
+	for p, self := range map[string]bool{"/office/edit": true, "/": false, "/m/files": false} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
+		csp, xfo := rec.Header().Get("Content-Security-Policy"), rec.Header().Get("X-Frame-Options")
+		if self && (!strings.Contains(csp, "frame-ancestors 'self'") || xfo != "SAMEORIGIN") {
+			t.Errorf("%s: %q %q", p, csp, xfo)
+		}
+		if !self && (!strings.Contains(csp, "frame-ancestors 'none'") || xfo != "DENY") {
+			t.Errorf("%s: %q %q", p, csp, xfo)
+		}
+	}
+}

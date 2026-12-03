@@ -13,6 +13,7 @@
   import { fileUrl, routeFor, parentPath } from '../lib/files.js'
   import { formatDateTime, formatBytes } from '../lib/format.js'
   import { listVersions, restoreVersion } from '../lib/wiki.js'
+  import { officeMsg, embeddedOffice } from '../lib/officemsg.js'
   import { parseOfficeQuery, officeInfo, officePath, editState, saveOffice, copyName, officeIcon, officeSaveAs } from '../lib/office.js'
   import Icon from '../views/Icon.svelte'
   import AskHost from '../views/AskHost.svelte'
@@ -31,6 +32,9 @@
   }
 
   const place = parseOfficeQuery(location.search)
+  // Als Ebene in der App (Rahmen): Schließen und Speichern meldet die Seite der App.
+  const embedded = embeddedOffice()
+  const tell = (type) => embedded && window.parent.postMessage({ type }, location.origin)
 
   let phase = $state('loading') // loading, login, error, ready
   let fatal = $state('')
@@ -156,6 +160,7 @@
         etag = res.etag
       }
       dirty = false
+      tell('fnx-office-saved')
       message = t('office.saved')
       setTimeout(() => {
         if (message === t('office.saved')) message = ''
@@ -192,7 +197,20 @@
   async function back() {
     if (dirty && !(await askConfirm(t('office.discard'), { danger: true }))) return
     leaving = true
-    location.href = folderUrl()
+    if (embedded) tell('fnx-office-close')
+    else location.href = folderUrl()
+  }
+
+  // Zurück-Taste in der App: schließen, bei ungespeicherten Änderungen nach Rückfrage; sonst
+  // bleibt der Editor offen und die App legt ihren Verlaufseintrag neu an.
+  async function onmessage(e) {
+    if (!embedded || e.source !== window.parent || officeMsg(e, location.origin) !== 'fnx-office-request-close') return
+    if (dirty && !(await askConfirm(t('office.discard'), { danger: true }))) {
+      tell('fnx-office-stay')
+      return
+    }
+    leaving = true
+    tell('fnx-office-close')
   }
 
   async function showVersions() {
@@ -248,7 +266,7 @@
   })
 </script>
 
-<svelte:window {onbeforeunload} />
+<svelte:window {onbeforeunload} {onmessage} />
 
 {#if phase === 'loading'}
   <div class="center"><p class="dim">{t('app.loading')}</p></div>
@@ -256,7 +274,7 @@
   <div class="center">
     <div class="card">
       <p>{t('office.login')}</p>
-      <a class="btn accent" href="/">{t('office.toLogin')}</a>
+      <a class="btn accent" href="/" target={embedded ? '_top' : undefined}>{t('office.toLogin')}</a>
     </div>
   </div>
 {:else if phase === 'error'}

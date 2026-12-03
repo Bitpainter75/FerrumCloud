@@ -2,6 +2,7 @@
 // (eigener Einstieg office.html); der Editor ist der Euro-Office-Editor (src/office/).
 
 import { api, ApiError } from './api.js'
+import { showOffice } from './officehost.svelte.js'
 
 // Endung zu Art. Muss zu officeKinds im Server (internal/modules/files/office.go) passen; alte
 // Formate speichert der Editor als neue Datei im modernen Format (officeSaveAs).
@@ -83,8 +84,10 @@ export function officeTools() {
   return toolsPromise
 }
 
-// openOffice öffnet den Editor. Eigene Seite (eigener Einstieg), also ein echter Seitenwechsel.
+// openOffice öffnet den Editor: in der App als Ebene über der Seite (der Player läuft weiter),
+// sonst als eigene Seite (eigener Einstieg), also ein echter Seitenwechsel.
 export function openOffice(area, path) {
+  if (showOffice(officePath(area, path))) return
   location.assign(officePath(area, path))
 }
 
