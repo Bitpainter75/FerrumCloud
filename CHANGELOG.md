@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.3
 
 - Security: a session now remembers whether its sign-in was confirmed with the second factor. Setting up the authenticator app keeps only the session it was set up in and ends all other sessions of the account; resetting the second factor ends all sessions of the account. Sessions that were not confirmed with the second factor no longer count for accounts that have one. After the update, accounts with a second factor sign in once more.
 - Security: failed sign-in attempts are now also counted per account across all senders, and a successful sign-in only clears its own attempt instead of all failures of the sender. This applies to signing in, codes and recovery codes, changing the password, new recovery codes, unlocking the password vault (code and passkey), CardDAV/CalDAV and the bookmark sync. Locks still end on their own after 15 minutes.
