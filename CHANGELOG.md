@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.8
 
 - Fix (Watch): the red dot at "Watch" in the navigation no longer stays forever after a watch failed. It now shows only for failures that started since your last visit to Watch and disappears when you open it, like the numbers at the other sections. Paused watches never count, neither for the dot nor for the error count on the overview. The failure stays visible at the watch itself.
 - The navigation now asks Watch only for its numbers instead of also loading the latest events every minute.
