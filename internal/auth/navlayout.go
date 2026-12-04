@@ -43,6 +43,23 @@ func cleanNavList(list []string) []string {
 	return out
 }
 
+// pinOverview setzt die Übersicht an die erste Stelle der Reihenfolge (Patrick, 2026-12-04: sie
+// steht immer oben und lässt sich nicht verschieben). Eine andere Stelle wird still korrigiert,
+// damit ältere Stände gültig bleiben; fehlt sie in einer eigenen Reihenfolge, kommt sie davor.
+// Eine leere Reihenfolge (Vorgabe) bleibt leer.
+func pinOverview(order []string) []string {
+	if len(order) == 0 {
+		return order
+	}
+	out := []string{SectionOverview}
+	for _, id := range order {
+		if id != SectionOverview {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // ValidateNavLayout prüft eine neue Anordnung: nur bekannte Bereiche, keiner doppelt, und
 // mindestens ein eingeschalteter Bereich des Kontos bleibt sichtbar.
 func ValidateNavLayout(u User, l NavLayout) error {
@@ -85,7 +102,7 @@ func (s *Users) NavLayout(ctx context.Context, u User) (NavLayout, error) {
 	if json.Unmarshal([]byte(raw), &st) != nil || st.Owner != u.CreatedAt.Unix() {
 		return out, nil
 	}
-	out.Order = cleanNavList(st.Layout.Order)
+	out.Order = pinOverview(cleanNavList(st.Layout.Order))
 	out.Hidden = cleanNavList(st.Layout.Hidden)
 	return out, nil
 }
@@ -95,7 +112,7 @@ func (s *Users) SetNavLayout(ctx context.Context, u User, l NavLayout) (NavLayou
 	if err := ValidateNavLayout(u, l); err != nil {
 		return NavLayout{}, err
 	}
-	l.Order = cleanNavList(l.Order)
+	l.Order = pinOverview(cleanNavList(l.Order))
 	l.Hidden = cleanNavList(l.Hidden)
 	if len(l.Order) == 0 && len(l.Hidden) == 0 {
 		_, err := s.db.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", navLayoutKey(u.ID))

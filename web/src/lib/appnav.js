@@ -90,7 +90,12 @@ export function railEntries(mods, wikis = [], enabled = null) {
 // Eigene Anordnung der Symbolleiste je Konto (GET/PUT /api/me/nav-layout): order nennt die
 // Kennungen der Einträge in der gewünschten Reihenfolge, hidden die ausgeblendeten. Die
 // Kennungen sind die Bereiche (lib/sections.js); "Einstellungen" (admin) steht immer zuletzt und
-// lässt sich weder verschieben noch ausblenden. Die Wikis sind ein Eintrag (die Liste als Block).
+// lässt sich weder verschieben noch ausblenden. Die Übersicht (overview) steht immer zuerst und
+// lässt sich nicht verschieben, wohl aber ausblenden (Patrick, 2026-12-04); dann steht der
+// nächste Eintrag oben. Die Wikis sind ein Eintrag (die Liste als Block).
+
+// pinnedNav: die Kennung, die immer an erster Stelle steht.
+export const pinnedNav = 'overview'
 
 // emptyNavLayout ist die Vorgabe.
 export function emptyNavLayout() {
@@ -105,10 +110,12 @@ export function normalizeNavLayout(l) {
 
 // orderRail ordnet die Einträge nach order. Einträge ohne Platz in order (neue Bereiche späterer
 // Fassungen, eben erst eingeschaltete) kommen an ihre Stelle aus der Vorgabe: direkt hinter den
-// nächsten Vorgänger der Vorgabe, der schon steht, sonst an den Anfang. "Einstellungen" zuletzt.
+// nächsten Vorgänger der Vorgabe, der schon steht, sonst an den Anfang. Die Übersicht immer
+// zuerst, "Einstellungen" zuletzt, egal was in order steht.
 export function orderRail(entries, layout) {
-  const list = (entries || []).filter((e) => e.id !== 'admin')
+  const list = (entries || []).filter((e) => e.id !== 'admin' && e.id !== pinnedNav)
   const admin = (entries || []).filter((e) => e.id === 'admin')
+  const first = (entries || []).filter((e) => e.id === pinnedNav)
   const order = layout?.order || []
   const out = order.map((id) => list.find((e) => e.id === id)).filter(Boolean)
   list.forEach((e, i) => {
@@ -123,7 +130,7 @@ export function orderRail(entries, layout) {
     }
     out.splice(at, 0, e)
   })
-  return [...out, ...admin]
+  return [...first, ...out, ...admin]
 }
 
 // visibleRail: die Einträge, die in Symbolleiste, unterer Leiste und Schublade stehen. Wäre kein
@@ -136,13 +143,16 @@ export function visibleRail(entries, layout) {
 }
 
 // moveNavEntry verschiebt in der Liste ids den Eintrag id an die Stelle to und liefert die neue
-// Liste (für Ziehen und die Pfeilknöpfe der Seite "Navigation").
+// Liste (für Ziehen und die Pfeilknöpfe der Seite "Navigation"). Übersicht und "Einstellungen"
+// bewegen sich nicht, nichts kommt vor die Übersicht und nichts hinter die Einstellungen.
 export function moveNavEntry(ids, id, to) {
   const from = ids.indexOf(id)
-  if (from < 0) return ids.slice()
+  if (from < 0 || id === pinnedNav || id === 'admin') return ids.slice()
   const out = ids.slice()
   out.splice(from, 1)
-  out.splice(Math.max(0, Math.min(to, out.length)), 0, id)
+  const min = out[0] === pinnedNav ? 1 : 0
+  const max = out[out.length - 1] === 'admin' ? out.length - 1 : out.length
+  out.splice(Math.max(min, Math.min(to, max)), 0, id)
   return out
 }
 

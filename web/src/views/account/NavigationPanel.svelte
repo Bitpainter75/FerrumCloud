@@ -6,7 +6,7 @@
   import { onDestroy } from 'svelte'
   import Icon from '../Icon.svelte'
   import { t } from '../../lib/i18n.js'
-  import { moveNavEntry, orderRail, railEntries, visibleRail } from '../../lib/appnav.js'
+  import { moveNavEntry, orderRail, pinnedNav, railEntries, visibleRail } from '../../lib/appnav.js'
   import { nav, ensureNav, flushNavLayout, updateNavLayout } from '../../lib/navstate.svelte.js'
   import { wikiData } from '../../lib/wikistore.svelte.js'
 
@@ -62,6 +62,7 @@
   function onDrag(ev) {
     if (!dragId || !listEl) return
     // Neue Stelle: so viele andere Zeilen, wie ihre Mitte über dem Zeiger liegt.
+    // Die Übersicht steht fest oben und zählt mit (moveNavEntry setzt nichts vor sie).
     const rows = [...listEl.querySelectorAll('li[data-id]')].filter((r) => r.dataset.id !== dragId)
     const to = rows.filter((r) => {
       const b = r.getBoundingClientRect()
@@ -82,7 +83,11 @@
   <ul class="list" bind:this={listEl}>
     {#each entries as e, i (e.id)}
       {@const off = hidden.includes(e.id)}
+      {@const pinned = e.id === pinnedNav}
       <li data-id={e.id} class="card row" class:off class:dragging={dragId === e.id}>
+        {#if pinned}
+          <span class="grip"></span>
+        {:else}
         <button
           class="grip"
           aria-label={t('navlayout.drag')}
@@ -95,17 +100,25 @@
         >
           <Icon name="grip" size={18} />
         </button>
+        {/if}
         <span class="ico"><Icon name={e.icon} size={20} /></span>
         <span class="name">
           {t(e.label)}
+          {#if pinned}<span class="tag dim">{t('navlayout.alwaysFirst')}</span>{/if}
           {#if !off && tabIds.includes(e.id)}<span class="tag dim">{t('navlayout.bottomBar')}</span>{/if}
         </span>
         <label class="show">
           <input type="checkbox" checked={!off} disabled={!off && visibleCount <= 1} onchange={() => toggle(e.id)} aria-label={t('navlayout.show') + ': ' + t(e.label)} />
           <span>{t('navlayout.show')}</span>
         </label>
-        <button class="icon-btn" disabled={i === 0} onclick={() => move(e.id, -1)} aria-label={t('navlayout.up') + ': ' + t(e.label)} title={t('navlayout.up')}><Icon name="chevron-up" size={18} /></button>
+        {#if pinned}
+          <!-- Platzhalter, damit "Anzeigen" mit den anderen Zeilen fluchtet. -->
+          <button class="icon-btn spacer" tabindex="-1" aria-hidden="true" disabled><Icon name="chevron-up" size={18} /></button>
+          <button class="icon-btn spacer" tabindex="-1" aria-hidden="true" disabled><Icon name="chevron-down" size={18} /></button>
+        {:else}
+        <button class="icon-btn" disabled={i === 0 || (i === 1 && entries[0].id === pinnedNav)} onclick={() => move(e.id, -1)} aria-label={t('navlayout.up') + ': ' + t(e.label)} title={t('navlayout.up')}><Icon name="chevron-up" size={18} /></button>
         <button class="icon-btn" disabled={i === entries.length - 1} onclick={() => move(e.id, 1)} aria-label={t('navlayout.down') + ': ' + t(e.label)} title={t('navlayout.down')}><Icon name="chevron-down" size={18} /></button>
+        {/if}
       </li>
     {/each}
     {#if admin}
@@ -201,6 +214,10 @@
     margin: 0;
     width: 18px;
     height: 18px;
+  }
+
+  .spacer {
+    visibility: hidden;
   }
 
   .fixed {

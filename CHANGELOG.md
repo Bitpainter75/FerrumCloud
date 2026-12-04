@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The logo at the top left now opens the first visible menu entry after the overview, in your own order.
+- Navigation: the overview now always stays at the top of the main menu and can no longer be moved; it can still be hidden, then the next entry is on top. "Settings" for administrators stays fixed at the bottom; no entry can be dragged below it. Saved orders with the overview elsewhere stay valid and are corrected.
 
 ## 0.8.9
 

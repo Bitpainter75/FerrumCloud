@@ -43,13 +43,14 @@ func TestNavLayoutRoutes(t *testing.T) {
 	}
 	layout := map[string]any{"order": []string{"mail", "files"}, "hidden": []string{"watch"}}
 	st, body = e.call("PUT", "/api/me/nav-layout", layout)
-	if st != 200 || body["order"].([]any)[0] != "mail" || body["hidden"].([]any)[0] != "watch" {
+	// Die Übersicht steht immer zuerst, auch wenn sie fehlt oder woanders steht.
+	if st != 200 || body["order"].([]any)[0] != "overview" || body["order"].([]any)[1] != "mail" || body["hidden"].([]any)[0] != "watch" {
 		t.Fatalf("put: %d %v", st, body)
 	}
 	// GET /api/me liefert die Anordnung mit.
 	st, me := e.call("GET", "/api/me", nil)
 	nl, _ := me["navLayout"].(map[string]any)
-	if st != 200 || nl == nil || nl["order"].([]any)[1] != "files" {
+	if st != 200 || nl == nil || nl["order"].([]any)[2] != "files" {
 		t.Fatalf("me: %d %v", st, me["navLayout"])
 	}
 	for _, bad := range []map[string]any{

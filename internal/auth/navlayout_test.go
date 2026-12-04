@@ -26,8 +26,10 @@ func TestNavLayout(t *testing.T) {
 	if _, err := users.SetNavLayout(ctx, u, want); err != nil {
 		t.Fatal(err)
 	}
+	// Die Übersicht wird still an die erste Stelle gesetzt.
+	wantOrder := []string{"overview", "mail", "files"}
 	got, err := users.NavLayout(ctx, u)
-	if err != nil || !slices.Equal(got.Order, want.Order) || !slices.Equal(got.Hidden, want.Hidden) {
+	if err != nil || !slices.Equal(got.Order, wantOrder) || !slices.Equal(got.Hidden, want.Hidden) {
 		t.Fatalf("stored: %v %v", got, err)
 	}
 
@@ -63,8 +65,20 @@ func TestNavLayout(t *testing.T) {
 	if _, err := users.db.ExecContext(ctx, "UPDATE settings SET value = ? WHERE key = ?", raw, navLayoutKey(u.ID)); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := users.NavLayout(ctx, u); !slices.Equal(got.Order, []string{"mail"}) || len(got.Hidden) != 0 {
+	if got, _ := users.NavLayout(ctx, u); !slices.Equal(got.Order, []string{"overview", "mail"}) || len(got.Hidden) != 0 {
 		t.Fatalf("unknown ids kept: %v", got)
+	}
+
+	// Ein älterer Stand mit der Übersicht weiter hinten gilt weiter, die Übersicht kommt nach oben.
+	raw = `{"owner":` + strconv.FormatInt(u.CreatedAt.Unix(), 10) + `,"layout":{"order":["mail","overview","files"],"hidden":["overview"]}}`
+	if _, err := users.db.ExecContext(ctx, "UPDATE settings SET value = ? WHERE key = ?", raw, navLayoutKey(u.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := users.NavLayout(ctx, u); !slices.Equal(got.Order, wantOrder) || !slices.Equal(got.Hidden, []string{"overview"}) {
+		t.Fatalf("old state: %v", got)
+	}
+	if got, err := users.SetNavLayout(ctx, u, NavLayout{Order: []string{"files", "overview"}}); err != nil || !slices.Equal(got.Order, []string{"overview", "files"}) {
+		t.Fatalf("set moved overview: %v %v", got, err)
 	}
 
 	// Wiederverwendete Kontonummer erbt nichts.

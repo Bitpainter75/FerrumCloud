@@ -62,15 +62,27 @@ describe('nav layout', () => {
     expect(ids(visibleRail(all, null))).toEqual(ids(all))
   })
 
-  it('orders by the layout and keeps settings last', () => {
+  it('orders by the layout, keeps the overview first and settings last', () => {
     const l = { order: ['mail', 'files', 'overview', 'docs', 'calendar', 'books', 'music', 'watch'], hidden: [] }
-    expect(ids(orderRail(all, l))).toEqual(['mail', 'files', 'overview', 'docs', 'calendar', 'books', 'music', 'watch', 'admin'])
+    expect(ids(orderRail(all, l))).toEqual(['overview', 'mail', 'files', 'docs', 'calendar', 'books', 'music', 'watch', 'admin'])
+    // Auch wenn order die Einstellungen nennt, bleiben sie zuletzt.
+    expect(ids(orderRail(all, { order: ['admin', 'watch', 'overview'] })).at(-1)).toBe('admin')
+    expect(ids(orderRail(all, { order: ['admin', 'watch', 'overview'] }))[0]).toBe('overview')
+  })
+
+  it('shows the next entry on top when the overview is hidden', () => {
+    const l = { order: ['mail', 'overview', 'files'], hidden: ['overview'] }
+    expect(ids(visibleRail(all, l))[0]).toBe('mail')
+  })
+
+  it('keeps settings visible even when hidden', () => {
+    expect(ids(visibleRail(all, { hidden: ['admin'] })).at(-1)).toBe('admin')
   })
 
   it('puts entries missing from order at their default place', () => {
     // docs und calendar fehlen (etwa neu eingeschaltet): hinter ihren Vorgänger der Vorgabe.
     const l = { order: ['watch', 'music', 'books', 'mail', 'files', 'overview'], hidden: [] }
-    expect(ids(orderRail(all, l))).toEqual(['watch', 'music', 'books', 'mail', 'calendar', 'files', 'docs', 'overview', 'admin'])
+    expect(ids(orderRail(all, l))).toEqual(['overview', 'watch', 'music', 'books', 'mail', 'calendar', 'files', 'docs', 'admin'])
     // Ohne Vorgänger an den Anfang, in der Reihenfolge der Vorgabe.
     expect(ids(orderRail(all, { order: ['watch'] }))).toEqual(['overview', 'files', 'docs', 'mail', 'calendar', 'books', 'music', 'watch', 'admin'])
     // Unbekannte und nicht verfügbare Kennungen stören nicht.
@@ -87,12 +99,14 @@ describe('nav layout', () => {
   it('takes the first four visible for the bottom bar', () => {
     const l = { order: ['music', 'mail', 'overview', 'files', 'docs', 'calendar', 'books', 'watch'], hidden: ['overview'] }
     expect(ids(bottomTabs(visibleRail(all, l)))).toEqual(['music', 'mail', 'files', 'docs'])
+    expect(ids(bottomTabs(visibleRail(all, { ...l, hidden: [] })))).toEqual(['overview', 'music', 'mail', 'files'])
     expect(ids(bottomTabs(visibleRail(railEntries(['settings'], [], ['overview']), null)))).toEqual(['overview'])
   })
 
   it('starts at the next visible entry when files is hidden', () => {
     expect(startPath(visibleRail(all, { hidden: ['files'] }), null)).toBe('/overview')
-    expect(startPath(visibleRail(all, { order: ['calendar', 'overview', 'files'], hidden: ['files'] }), null)).toBe('/calendar')
+    expect(startPath(visibleRail(all, { order: ['calendar', 'overview', 'files'], hidden: ['files'] }), null)).toBe('/overview')
+    expect(startPath(visibleRail(all, { order: ['calendar', 'overview', 'files'], hidden: ['files', 'overview'] }), null)).toBe('/calendar')
     expect(startPath(visibleRail(all, { order: ['mail', 'overview', 'files', 'docs'], hidden: ['files', 'overview'] }), null)).toBe('/mail')
   })
 
@@ -100,6 +114,14 @@ describe('nav layout', () => {
     expect(moveNavEntry(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b'])
     expect(moveNavEntry(['a', 'b', 'c'], 'a', 9)).toEqual(['b', 'c', 'a'])
     expect(moveNavEntry(['a', 'b', 'c'], 'x', 0)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('never moves the overview or settings and nothing past them', () => {
+    const list = ['overview', 'files', 'mail', 'admin']
+    expect(moveNavEntry(list, 'overview', 2)).toEqual(list)
+    expect(moveNavEntry(list, 'admin', 0)).toEqual(list)
+    expect(moveNavEntry(list, 'mail', 0)).toEqual(['overview', 'mail', 'files', 'admin'])
+    expect(moveNavEntry(list, 'files', 9)).toEqual(['overview', 'mail', 'files', 'admin'])
   })
 
   it('normalizes server answers', () => {
