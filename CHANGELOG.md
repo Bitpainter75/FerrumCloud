@@ -1,11 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.8.9
 
 - The logo at the top left now opens the first visible menu entry after the overview, in your own order.
 - Navigation: the overview now always stays at the top of the main menu and can no longer be moved; it can still be hidden, then the next entry is on top. "Settings" for administrators stays fixed at the bottom; no entry can be dragged below it. Saved orders with the overview elsewhere stay valid and are corrected.
-
-## 0.8.9
 
 - Navigation per account: under Account, the new page "Navigation" lets everyone choose the order of the main menu and hide entries they do not use. Drag an entry by its handle (mouse or finger) or use the up and down buttons; "Reset to default" brings back the standard menu. Changes apply at once and follow you to every device. Only the sections an administrator enabled for the account are listed; hidden sections stay usable through search, links and the overview, they just leave the menu (with their numbers). At least one entry stays visible, "Settings" for administrators always stays last.
 - On a phone the bottom bar shows the first four visible entries in your order, "More" lists all visible ones.
