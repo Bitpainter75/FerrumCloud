@@ -258,7 +258,7 @@ func (m *Module) setPassword(w http.ResponseWriter, r *http.Request) {
 		m.userError(w, "set password", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	writeSessionsEnded(w, r, id)
 }
 
 func (m *Module) setAdmin(w http.ResponseWriter, r *http.Request) {
@@ -294,7 +294,15 @@ func (m *Module) resetTOTP(w http.ResponseWriter, r *http.Request) {
 		m.userError(w, "reset totp", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	writeSessionsEnded(w, r, id)
+}
+
+// writeSessionsEnded antwortet nach einer Aktion, die alle Sitzungen des Kontos id beendet hat
+// (Kennwort setzen, zweiten Faktor zurücksetzen). loggedOut sagt der Oberfläche, dass auch die
+// Sitzung der Anfrage selbst nicht mehr gilt: sie wechselt dann zur Anmeldung, statt die Listen
+// neu zu laden (die bekämen nur noch 401).
+func writeSessionsEnded(w http.ResponseWriter, r *http.Request, id int64) {
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true, "loggedOut": isSelf(r, id)})
 }
 
 // resetVault löscht den Passwort-Tresor eines anderen Kontos unwiderruflich (alle Einträge,

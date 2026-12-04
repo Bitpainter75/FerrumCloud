@@ -1,7 +1,7 @@
 <script>
   // Seite des Moduls "Accounts": Benutzer und Gruppen. Nur für Administratoren.
   import { untrack } from 'svelte'
-  import { get, post, api } from '../../lib/api.js'
+  import { get, post, api, sessionEnded } from '../../lib/api.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import DeleteUserDialog from '../DeleteUserDialog.svelte'
@@ -103,7 +103,40 @@
     run(() => post(`/m/accounts/users/${u.id}/admin`, { isAdmin: !u.isAdmin }))
   }
 
+  // selfAction führt eine Aktion am eigenen Konto aus, die alle eigenen Sitzungen beendet
+  // (zweiten Faktor zurücksetzen, Kennwort setzen). Meldet der Server loggedOut, geht es ohne
+  // Neuladen der Listen (die bekämen nur 401) direkt zur Anmeldung.
+  async function selfAction(action, reason) {
+    error = ''
+    notice = ''
+    busy = true
+    try {
+      const res = await action()
+      if (res?.loggedOut) {
+        sessionEnded(reason)
+        return true
+      }
+      await load()
+      return true
+    } catch (err) {
+      error = errorText(err)
+      return false
+    } finally {
+      busy = false
+    }
+  }
+
   async function resetTotp(u) {
+    if (u.id === me.id) {
+      const ok = await askConfirm(t('accounts.confirmResetTotpSelf'), {
+        title: t('accounts.resetTotp'),
+        danger: true,
+        okLabel: t('accounts.resetTotpSelfOk'),
+      })
+      if (!ok) return
+      selfAction(() => post(`/m/accounts/users/${u.id}/totp-reset`), 'totpReset')
+      return
+    }
     if (!(await askConfirm(t('accounts.confirmResetTotp', { name: u.username })))) return
     run(() => post(`/m/accounts/users/${u.id}/totp-reset`))
   }
@@ -118,6 +151,17 @@
     // Passwort-Tresor: mit einem gesetzten Kennwort öffnet er sich nur noch mit dem
     // Wiederherstellungsschlüssel.
     if (u.hasVault && !u.vaultLocked && !(await askConfirm(t('accounts.vaultWarn', { name: u.username }), { danger: true, okLabel: t('accounts.vaultWarnOk') }))) return
+    // Eigenes Konto: alle eigenen Sitzungen enden, auch diese. Vorher deutlich sagen.
+    if (u.id === me.id) {
+      const ok = await askConfirm(t('accounts.confirmPasswordSelf'), {
+        title: t('accounts.setPassword'),
+        danger: true,
+        okLabel: t('accounts.passwordSelfOk'),
+      })
+      if (!ok) return
+      selfAction(() => post(`/m/accounts/users/${u.id}/password`, { password: passwordValue }), 'passwordSet')
+      return
+    }
     const ok = await run(
       () => post(`/m/accounts/users/${u.id}/password`, { password: passwordValue }),
       t('accounts.passwordSet'),

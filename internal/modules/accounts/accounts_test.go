@@ -201,3 +201,39 @@ func itoa(n int64) string {
 	b, _ := json.Marshal(n)
 	return string(b)
 }
+
+// TestSessionsEndedReportsSelf prüft das Feld loggedOut: nur wenn die Aktion das eigene Konto
+// trifft, endet auch die Sitzung der Anfrage, und die Oberfläche muss zur Anmeldung wechseln.
+func TestSessionsEndedReportsSelf(t *testing.T) {
+	e := newEnv(t)
+	a := &e.admin
+	st, body := e.do(a, "POST", "/users", `{"username":"gast","password":"kennwort-1234"}`)
+	if st != http.StatusCreated {
+		t.Fatalf("create: %d %s", st, body)
+	}
+	var created userResponse
+	json.Unmarshal([]byte(body), &created)
+	other := itoa(created.ID)
+	self := itoa(a.ID)
+
+	cases := []struct {
+		path, body string
+		want       bool
+	}{
+		{"/users/" + other + "/totp-reset", "", false},
+		{"/users/" + self + "/totp-reset", "", true},
+		{"/users/" + other + "/password", `{"password":"anderes-kennwort"}`, false},
+		{"/users/" + self + "/password", `{"password":"anderes-kennwort"}`, true},
+	}
+	for _, c := range cases {
+		st, body := e.do(a, "POST", c.path, c.body)
+		var res struct {
+			OK        bool  `json:"ok"`
+			LoggedOut *bool `json:"loggedOut"`
+		}
+		json.Unmarshal([]byte(body), &res)
+		if st != http.StatusOK || !res.OK || res.LoggedOut == nil || *res.LoggedOut != c.want {
+			t.Fatalf("%s: %d %s", c.path, st, body)
+		}
+	}
+}

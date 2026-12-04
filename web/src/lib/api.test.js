@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { api, get, post, ApiError } from './api.js'
+import { api, get, post, ApiError, endsSession, setSessionEndedHook } from './api.js'
 
 // fakeFetch merkt sich den Aufruf und antwortet mit dem vorgegebenen Status und Körper.
 function fakeFetch(status, body) {
@@ -87,5 +87,38 @@ describe('api behind a reverse proxy', () => {
   it('keeps the code of FerrumNix itself', async () => {
     const f = fakeFetch(503, { error: 'repository_busy' })
     await expect(get('/me', f)).rejects.toMatchObject({ code: 'repository_busy' })
+  })
+})
+
+describe('session ended', () => {
+  it('only treats 401 unauthorized on session routes as a lost session', () => {
+    expect(endsSession(401, 'unauthorized', '/m/accounts/users')).toBe(true)
+    expect(endsSession(401, 'unauthorized', '/me/settings')).toBe(true)
+    expect(endsSession(401, 'unauthorized', '/m/files/list?area=1')).toBe(true)
+    // App.svelte prüft Anmeldung, Einrichtung und /me selbst.
+    expect(endsSession(401, 'unauthorized', '/me')).toBe(false)
+    expect(endsSession(401, 'unauthorized', '/login')).toBe(false)
+    expect(endsSession(401, 'unauthorized', '/setup')).toBe(false)
+    // Öffentliche Wege und andere Bedeutungen von 401.
+    expect(endsSession(401, 'login_required', '/p/files/site/x')).toBe(false)
+    expect(endsSession(401, 'unauthorized', '/p/files/s/abc')).toBe(false)
+    expect(endsSession(401, 'invalid_confirmation', '/me/recovery-codes')).toBe(false)
+    expect(endsSession(401, 'invalid_password', '/m/vault/setup')).toBe(false)
+    expect(endsSession(401, 'totp_required', '/m/vault/unlock')).toBe(false)
+    expect(endsSession(401, 'invalid_credentials', '/login')).toBe(false)
+    expect(endsSession(403, 'unauthorized', '/m/files/list')).toBe(false)
+  })
+
+  it('calls the hook and still throws', async () => {
+    const reasons = []
+    setSessionEndedHook((r) => reasons.push(r))
+    try {
+      await expect(get('/m/accounts/users', fakeFetch(401, { error: 'unauthorized' }))).rejects.toMatchObject({ status: 401, code: 'unauthorized' })
+      await expect(post('/m/vault/setup', {}, fakeFetch(401, { error: 'invalid_password' }))).rejects.toMatchObject({ code: 'invalid_password' })
+      await expect(get('/me', fakeFetch(401, { error: 'unauthorized' }))).rejects.toMatchObject({ status: 401 })
+      expect(reasons).toEqual([''])
+    } finally {
+      setSessionEndedHook(null)
+    }
   })
 })

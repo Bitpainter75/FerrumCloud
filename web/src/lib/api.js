@@ -20,6 +20,31 @@ export function setOfflineHooks(onResponse, isReadOnly) {
   readOnly = isReadOnly
 }
 
+// Sitzung beendet: der Server antwortet auf einen Weg, der eine Anmeldung verlangt, mit 401
+// "unauthorized" (Sitzung abgelaufen, abgemeldet, von einem Administrator beendet). Dann soll
+// die Oberfläche zur Anmeldung wechseln statt "Etwas ist schiefgegangen" zu zeigen. Die Wurzel
+// (App.svelte) setzt den Haken; Seiten, die selbst wissen, dass ihre Sitzung endete (etwa nach
+// dem Zurücksetzen des eigenen zweiten Faktors), rufen sessionEnded mit einem Grund auf.
+let sessionEndedHook = null
+export function setSessionEndedHook(fn) {
+  sessionEndedHook = fn
+}
+export function sessionEnded(reason = '') {
+  if (sessionEndedHook) sessionEndedHook(reason)
+}
+
+// endsSession sagt, ob eine Fehlerantwort heißt, dass die Sitzung nicht mehr gilt. Andere
+// 401 bedeuten etwas anderes (falsches Kennwort, fehlender Code, invalid_confirmation,
+// login_required auf veröffentlichten Seiten) und tragen andere Codes. Anmeldung, Einrichtung
+// und /me prüft App.svelte selbst; öffentliche Wege unter /p/ haben keine Sitzung.
+export function endsSession(status, code, path) {
+  if (status !== 401 || code !== 'unauthorized') return false
+  const p = String(path || '').split('?')[0]
+  if (p === '/login' || p === '/logout' || p === '/setup' || p === '/me') return false
+  if (p.startsWith('/p/')) return false
+  return true
+}
+
 export async function api(method, path, body, fetchImpl = globalThis.fetch) {
   if (method !== 'GET' && readOnly()) throw new ApiError(0, 'offline_readonly')
   const init = {
@@ -55,6 +80,7 @@ export async function api(method, path, body, fetchImpl = globalThis.fetch) {
     // Ohne Fehlercode bei 502, 503, 504 antwortet nicht FerrumNix, sondern ein Reverse Proxy
     // davor (etwa der des NAS, wenn der Container nicht läuft).
     const code = (data && data.error) || ([502, 503, 504].includes(res.status) ? 'server_unreachable' : '')
+    if (endsSession(res.status, code, path)) sessionEnded()
     const err = new ApiError(res.status, code)
     // Zusätzliche Angaben des Servers (etwa die kurze Meldung bei send_failed).
     err.data = data

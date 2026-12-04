@@ -3,7 +3,7 @@
   // Einrichtung des zweiten Faktors oder die eigentliche Anwendung zu sehen ist. Ein
   // Freigabelink (/s/<token>) braucht nichts davon und zeigt sofort die öffentliche Seite.
   import { onMount } from 'svelte'
-  import { get, ApiError } from './lib/api.js'
+  import { get, ApiError, setSessionEndedHook } from './lib/api.js'
   import { t, setLanguage } from './lib/i18n.js'
   import { applyAppearance, appearanceOf } from './lib/theme.js'
   import { shareToken } from './lib/shares.js'
@@ -22,6 +22,24 @@
 
   let phase = $state('loading')
   let me = $state(null)
+  // Hinweis auf der Anmeldeseite, wenn die Sitzung mitten in der Arbeit endete.
+  let loginNotice = $state('')
+
+  const endedNotices = {
+    totpReset: 'login.totpResetSelf',
+    passwordSet: 'login.passwordSetSelf',
+  }
+
+  // Sitzung beendet (api.js meldet 401 "unauthorized", oder eine Seite weiß es selbst): Tresor
+  // sperren und über refresh zur Anmeldung. refresh fragt /me; dessen 401 lässt den Service
+  // Worker die Offline-Daten löschen wie beim Abmelden. Nur aus der laufenden App heraus, sonst
+  // lösten gleichzeitige Anfragen mehrere Wechsel aus.
+  setSessionEndedHook((reason) => {
+    if (phase !== 'app' && phase !== 'totp') return
+    loginNotice = t(endedNotices[reason] || 'login.sessionEnded')
+    lockVault()
+    refresh()
+  })
 
   async function refresh() {
     phase = 'loading'
@@ -45,6 +63,7 @@
       // hatte schon den zuletzt bekannten Stand gesetzt.
       applyAppearance(appearanceOf(me, instance.defaultTheme, instance.defaultAccent))
       phase = me.totpRequired ? 'totp' : 'app'
+      loginNotice = ''
     } catch (e) {
       phase = e instanceof ApiError && e.status === 401 ? 'login' : 'error'
       if (phase === 'login') lockVault()
@@ -74,7 +93,7 @@
 {:else if phase === 'setup'}
   <Setup onDone={refresh} />
 {:else if phase === 'login'}
-  <Login onDone={refresh} />
+  <Login onDone={refresh} notice={loginNotice} />
 {:else if phase === 'totp'}
   <TotpSetup onDone={refresh} />
 {:else if phase === 'app'}

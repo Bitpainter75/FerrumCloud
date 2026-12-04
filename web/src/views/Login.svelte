@@ -4,7 +4,8 @@
   import { t, errorText, currentLanguage } from '../lib/i18n.js'
   import { helpUrl } from '../lib/help.js'
 
-  let { onDone } = $props()
+  // notice: kurzer Hinweis, warum die Anmeldung erscheint (etwa Sitzung beendet).
+  let { onDone, notice = '' } = $props()
   let username = $state('')
   let password = $state('')
   let code = $state('')
@@ -39,6 +40,7 @@
   <form class="card" onsubmit={submit}>
     <div class="brand"><img src={logoUrl(instance.logo, '/icon-192.png')} alt="" />{instance.name}</div>
     <h1>{t('login.title')}</h1>
+    {#if notice && !error}<p class="notice">{notice}</p>{/if}
     {#if error}<p class="error">{error}</p>{/if}
     <label>{t('login.username')}<input bind:value={username} autocomplete="username" required /></label>
     <label>{t('login.password')}<input type="password" bind:value={password} autocomplete="current-password" required /></label>
@@ -59,6 +61,14 @@
 </div>
 
 <style>
+  .notice {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--input);
+    font-size: 0.9rem;
+  }
+
   .help {
     margin: 4px 0 0;
     text-align: center;
