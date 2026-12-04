@@ -47,8 +47,9 @@
         <!-- svelte-ignore a11y_autofocus -->
         <label>{t('login.recoveryCode')}<input bind:value={code} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" placeholder="xxxxx-xxxxx" autofocus required /></label>
       {:else}
+        <!-- Platz für 16 Zeichen: auch ein Wiederherstellungscode gilt hier und wird nicht abgeschnitten. -->
         <!-- svelte-ignore a11y_autofocus -->
-        <label>{t('login.code')}<input bind:value={code} inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus required /></label>
+        <label>{t('login.code')}<input bind:value={code} inputmode="numeric" autocomplete="one-time-code" maxlength="16" autofocus required /></label>
       {/if}
       <p><button type="button" class="link" onclick={() => { useRecovery = !useRecovery; code = '' }}>{useRecovery ? t('login.useApp') : t('login.useRecovery')}</button></p>
     {/if}

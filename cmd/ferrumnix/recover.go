@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"errors"
+	"database/sql"
 	"fmt"
 	"io"
 	"math/big"
@@ -25,31 +25,52 @@ import (
 // Administrator richtet ihn bei der nächsten Anmeldung neu ein) und alle Sitzungen enden.
 const recoverCommand = "reset-access"
 
-func runRecover(args []string, getenv func(string) string, out io.Writer) error {
+// reset2FACommand setzt nur den zweiten Faktor zurück, wenn das Kennwort noch bekannt ist, aber
+// weder die Authenticator-App noch ein Wiederherstellungscode hineinführt:
+//
+//	ferrumnix reset-2fa <benutzer> [-data <ordner>]
+//
+// Das Kennwort bleibt (der Passwort-Tresor öffnet sich also weiter damit), ebenso die
+// App-Kennwörter. Geheimnis, vorgemerktes Geheimnis, Zähler und Wiederherstellungscodes fallen
+// weg, alle Sitzungen des Kontos enden.
+const reset2FACommand = "reset-2fa"
+
+// openAccount öffnet die Datenbank im Datenverzeichnis aus args (wie beim Start, also auch mit
+// der Sicherungskopie vor einer Migration) und sucht das Konto. Der Aufrufer schließt db.
+func openAccount(command string, args []string, getenv func(string) string) (*sql.DB, *auth.Users, auth.User, error) {
 	if len(args) == 0 || args[0] == "" || args[0][0] == '-' {
-		return errors.New("usage: ferrumnix reset-access <username> [-data <dir>]")
+		return nil, nil, auth.User{}, fmt.Errorf("usage: ferrumnix %s <username> [-data <dir>]", command)
 	}
 	username := args[0]
 	cfg, err := config.Load(args[1:], getenv)
 	if err != nil {
-		return err
+		return nil, nil, auth.User{}, err
 	}
 	dbPath := filepath.Join(cfg.DataDir, "ferrumnix.db")
 	if _, err := os.Stat(dbPath); err != nil {
-		return fmt.Errorf("no FerrumNix database at %s", dbPath)
+		return nil, nil, auth.User{}, fmt.Errorf("no FerrumNix database at %s", dbPath)
 	}
 	db, err := store.Open(dbPath)
+	if err != nil {
+		return nil, nil, auth.User{}, err
+	}
+	users := auth.NewUsers(db)
+	u, err := users.ByName(context.Background(), username)
+	if err != nil {
+		db.Close()
+		return nil, nil, auth.User{}, fmt.Errorf("no account named %q", username)
+	}
+	return db, users, u, nil
+}
+
+func runRecover(args []string, getenv func(string) string, out io.Writer) error {
+	db, users, u, err := openAccount(recoverCommand, args, getenv)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
 	ctx := context.Background()
-	users := auth.NewUsers(db)
-	u, err := users.ByName(ctx, username)
-	if err != nil {
-		return fmt.Errorf("no account named %q", username)
-	}
 	password, err := randomPassword(20)
 	if err != nil {
 		return err
@@ -76,6 +97,26 @@ func runRecover(args []string, getenv func(string) string, out io.Writer) error 
 		fmt.Fprintln(out, "")
 		fmt.Fprintln(out, "WARNING: this account has a password vault. It no longer opens with the new password,")
 		fmt.Fprintln(out, "only with its recovery key. Without the recovery key the stored passwords are lost.")
+	}
+	return nil
+}
+
+// runReset2FA setzt den zweiten Faktor eines Kontos zurück und lässt das Kennwort stehen.
+func runReset2FA(args []string, getenv func(string) string, out io.Writer) error {
+	db, users, u, err := openAccount(reset2FACommand, args, getenv)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := users.ResetTOTP(context.Background(), u.ID); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "The second factor of account %q was reset and all its sessions were ended.\n", u.Username)
+	fmt.Fprintln(out, "The password, the password vault and app passwords are unchanged.")
+	if u.IsAdmin {
+		fmt.Fprintln(out, "Sign in with the password and set up the authenticator app again right away.")
+	} else {
+		fmt.Fprintln(out, "Sign in with the password; the authenticator app can be set up again under the account.")
 	}
 	return nil
 }

@@ -83,3 +83,67 @@ func TestRandomPassword(t *testing.T) {
 		t.Fatalf("bad passwords %q %q", a, b)
 	}
 }
+
+// reset-2fa nimmt nur den zweiten Faktor: Kennwort und App-Kennwörter bleiben, Sitzungen und
+// Wiederherstellungscodes enden.
+func TestReset2FAKeepsPassword(t *testing.T) {
+	dir := t.TempDir()
+	db, err := store.Open(filepath.Join(dir, "ferrumnix.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	users := auth.NewUsers(db)
+	u, _ := users.CreateFirstAdmin(ctx, "admin", "altes-kennwort-123")
+	users.SetPendingTOTP(ctx, u.ID, "GEZDGNBVGY3TQOJQ")
+	users.EnableTOTP(ctx, u.ID, 99, "")
+	users.SetPendingTOTP(ctx, u.ID, "JBSWY3DPEHPK3PXP")
+	if _, err := users.NewRecoveryCodes(ctx, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, appPW, err := auth.NewAppPasswords(db).Create(ctx, u.ID, "Telefon")
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, _ := auth.NewSessions(db, auth.DefaultSessionTTL).CreateWithTTL(ctx, u.ID, auth.DefaultSessionTTL, true)
+	db.Close()
+
+	var out strings.Builder
+	noEnv := func(string) string { return "" }
+	if err := runReset2FA([]string{"admin", "-data", dir}, noEnv, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "second factor") || strings.Contains(out.String(), "new password") {
+		t.Fatalf("output: %s", out.String())
+	}
+
+	db, err = store.Open(filepath.Join(dir, "ferrumnix.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	users = auth.NewUsers(db)
+	u, _ = users.ByID(ctx, u.ID)
+	if !auth.VerifyPassword("altes-kennwort-123", u.PasswordHash) {
+		t.Fatal("password changed")
+	}
+	if u.TOTPEnabled || u.TOTPSecret != "" || u.TOTPPending != "" || u.TOTPLastCounter != 0 {
+		t.Fatalf("second factor not reset: %+v", u)
+	}
+	if left, total, _ := users.RecoveryStatus(ctx, u.ID); left != 0 || total != 0 {
+		t.Fatalf("recovery codes left: %d of %d", left, total)
+	}
+	if _, err := auth.NewSessions(db, auth.DefaultSessionTTL).Lookup(ctx, token); err == nil {
+		t.Fatal("old session still valid")
+	}
+	if err := auth.NewAppPasswords(db).Verify(ctx, u.ID, appPW); err != nil {
+		t.Fatalf("app password revoked: %v", err)
+	}
+
+	if err := runReset2FA(nil, noEnv, &out); err == nil || !strings.Contains(err.Error(), "reset-2fa") {
+		t.Fatalf("usage: %v", err)
+	}
+	if err := runReset2FA([]string{"niemand", "-data", dir}, noEnv, &out); err == nil {
+		t.Fatal("unknown user accepted")
+	}
+}

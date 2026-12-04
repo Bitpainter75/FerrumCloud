@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Emergency access: new server command `ferrumnix reset-2fa <username>` resets only the second factor of an account (authenticator app and recovery codes) and ends its sessions. Unlike `reset-access` the password stays, so the password vault keeps opening with it, and app passwords keep working. After signing in, set up the authenticator app again.
+- Sign-in: the field for the code from the authenticator app no longer cuts off a recovery code typed or pasted into it (it held only 7 characters); the server already accepted recovery codes there.
+
 ## 0.8.6
 
 - Markdown editor and wiki: the picture button now offers "From this device" (as before) and "From your files". The second opens a picker in the folder of the page that shows only pictures, also from other folders and areas. A picture in the folder of the page or below is just linked; one from anywhere else is copied to "assets" next to the page (a taken name becomes "Name (2)") and the link points to the copy, so wikis and published pages show it. The alt text is the file name without extension.

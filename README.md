@@ -103,6 +103,12 @@ docker compose exec -u 1000:1000 ferrumnix ferrumnix reset-access <username>
 
 The account gets a new password, shown once, and sets up the second factor again on the next sign-in.
 
+If you still know the password but neither the authenticator app nor a recovery code gets you in, reset only the second factor instead. The password and the password vault stay as they are:
+
+```
+docker compose exec -u 1000:1000 ferrumnix ferrumnix reset-2fa <username>
+```
+
 ## License
 
 AGPL-3.0, see [LICENSE](LICENSE). If you run a changed version of FerrumNix for others, you have to offer them its source code.
