@@ -8,6 +8,8 @@
   import QueueList from './QueueList.svelte'
   import Rating from './Rating.svelte'
   import DevicePicker from './DevicePicker.svelte'
+  import MusicLink from './MusicLink.svelte'
+  import { artistLink, albumPathOf } from '../../lib/artistlink.js'
   import { t } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { formatTime, albumDirOf } from '../../lib/music.js'
@@ -17,6 +19,9 @@
   let cur = $derived(currentTrack())
   let resume = $derived(!player.started && player.queue.length > 0 && !player.remote)
   let lyr = $derived(cur?.source === 'lyrion')
+  // Interpret und Album als Links unter dem Titel (zu den Alben des Interpreten bzw. zum Album).
+  let artist = $derived(artistLink(cur))
+  let albumHref = $derived(albumPathOf(cur))
 
   function toAlbum() {
     if (!cur) return
@@ -27,13 +32,24 @@
 
 <div class="pbar" role="region" aria-label={t('music.player')}>
   <div class="thin-top"><Progress thin /></div>
-  <button class="who" onclick={openFull} title={t('music.expand')}>
+  <!-- Die ganze Fläche klappt die Volldarstellung auf (per Tastatur über den Titel); Interpret und
+       Album sind eigene Links. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="who" onclick={openFull}>
     <span class="cv">{#if cur}<CoverArt area={cur.area} dir={lyr ? '' : albumDirOf(cur.path).dir} track={cur} size={128} />{/if}</span>
     <span class="txt">
-      <strong>{cur ? cur.title || cur.name : ''}</strong>
-      <span class="dim small">{cur ? [cur.artist, cur.album].filter(Boolean).join(' · ') : ''}</span>
+      <button class="ttl" title={t('music.expand')} onclick={(e) => (e.stopPropagation(), openFull())}><strong>{cur ? cur.title || cur.name : ''}</strong></button>
+      {#if cur}
+        <span class="dim small sub"
+          ><MusicLink href={artist.href} text={artist.name} title={artist.href ? t('music.showArtist', { name: artist.name }) : ''} />{#if artist.name && cur.album}{' · '}{/if}<MusicLink
+            href={albumHref}
+            text={cur.album || ''}
+            title={t('music.toAlbum')}
+          /></span
+        >
+      {/if}
     </span>
-  </button>
+  </div>
   {#if cur && !lyr}<span class="prate desk"><Rating rating={cur.rating || 0} favorite={!!cur.favorite} onrate={(n) => rateTrack(player.queue[player.index], { rating: n })} onfav={(v) => rateTrack(player.queue[player.index], { favorite: v })} /></span>{/if}
 
   <div class="center desk">
@@ -63,7 +79,7 @@
 {#if queueOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="qscrim" role="presentation" onclick={() => (queueOpen = false)}></div>
-  <div class="qpop card"><QueueList /></div>
+  <div class="qpop card"><QueueList onnav={() => (queueOpen = false)} /></div>
 {/if}
 
 <style>
@@ -102,11 +118,23 @@
     width: min(28%, 320px);
     min-width: 0;
     padding: 4px;
-    border: none;
     border-radius: 8px;
-    background: none;
     color: var(--text);
+    cursor: pointer;
+  }
+
+  .ttl {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
     text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .who:hover {

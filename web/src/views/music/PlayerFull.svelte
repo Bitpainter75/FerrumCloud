@@ -15,6 +15,8 @@
   import QueueList from './QueueList.svelte'
   import Rating from './Rating.svelte'
   import DevicePicker from './DevicePicker.svelte'
+  import MusicLink from './MusicLink.svelte'
+  import { artistLink } from '../../lib/artistlink.js'
   import { t } from '../../lib/i18n.js'
   import { panelWidth } from '../../lib/panels.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
@@ -23,6 +25,8 @@
 
   let cur = $derived(currentTrack())
   let lyr = $derived(cur?.source === 'lyrion')
+  // Interpret des laufenden Titels: führt zu seinen Alben (Ablage bzw. Lyrion-Server).
+  let artist = $derived(artistLink(cur))
   let tab = $state('now')
   let touchY = 0
 
@@ -118,7 +122,7 @@
       <span class="bigcover" oncontextmenu={coverMenu} use:longpress={() => coverMenu(null)}>{#if cur}<CoverArt area={cur.area} dir={lyr ? '' : albumDirOf(cur.path).dir} track={cur} size={512} />{/if}</span>
       {#if cur}
         <h2 class="title">{cur.title || cur.name}</h2>
-        <p class="artist">{cur.artist || ''}</p>
+        <p class="artist"><MusicLink href={artist.href} text={artist.name} title={artist.href ? t('music.showArtist', { name: artist.name }) : ''} onnav={closeFull} /></p>
         {#if !lyr}<span class="rate"><Rating rating={cur.rating || 0} favorite={!!cur.favorite} size={20} onrate={(n) => rateTrack(player.queue[player.index], { rating: n })} onfav={(v) => rateTrack(player.queue[player.index], { favorite: v })} /></span>{/if}
         <button class="album link" onclick={toAlbum}>{cur.album || ''}{cur.year ? ' (' + cur.year + ')' : ''}</button>
         <p class="tech dim small">{tech(cur).join(' · ')}</p>
@@ -131,7 +135,7 @@
       <Resizer name="player-cover" side="left" label={t('panel.resize')} />
     </section>
     <section class="queueside" class:hide={tab !== 'queue'}>
-      <QueueList />
+      <QueueList onnav={closeFull} />
     </section>
   </div>
 

@@ -6,6 +6,8 @@
   // (Rechtsklick, langes Drücken) gilt der Auswahl.
   import Icon from '../Icon.svelte'
   import Rating from './Rating.svelte'
+  import MusicLink from './MusicLink.svelte'
+  import { artistLink, albumPathOf } from '../../lib/artistlink.js'
   import ContextMenu from '../files/ContextMenu.svelte'
   import { longpress } from '../files/press.js'
   import { listnav, rangeOf } from '../../lib/listnav.js'
@@ -119,10 +121,11 @@
   <VirtualGrid items={items} key={(raw) => raw.area + ':' + raw.path} estimate={30}>
   {#snippet item(raw, i)}
     {@const tr = live(raw)}
+    {@const ar = artistLink(tr)}
     <div class="row" class:sel={sel.has(keyOf(raw))} oncontextmenu={(e) => menu(e, i)} use:longpress={() => menu(null, i)}>
       <button class="c title" data-nav={keyOf(raw)} onclick={(e) => click(e, i)} title={tr.path}>{tr.title || tr.name}</button>
-      <span class="c artist">{tr.artist || ''}</span>
-      <span class="c album">{tr.album || ''}</span>
+      <span class="c artist"><MusicLink href={ar.href} text={ar.name} title={ar.href ? t('music.showArtist', { name: ar.name }) : ''} /></span>
+      <span class="c album"><MusicLink href={albumPathOf(tr)} text={tr.album || ''} title={t('music.toAlbum')} /></span>
       <span class="c year dim">{tr.year || ''}</span>
       <span class="c duration dim">{tr.duration ? formatTime(tr.duration) : ''}</span>
       <span class="c plays dim">{tr.plays || ''}</span>
