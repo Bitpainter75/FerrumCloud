@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.7
 
 - Emergency access: new server command `ferrumnix reset-2fa <username>` resets only the second factor of an account (authenticator app and recovery codes) and ends its sessions. Unlike `reset-access` the password stays, so the password vault keeps opening with it, and app passwords keep working. After signing in, set up the authenticator app again.
 - Fix (accounts): resetting your own second factor, or setting your own password, in the account management no longer ends in "Something went wrong". Both end all sessions of the account, including the current one; the app now says so before (with "Reset and sign out" or "Set and sign out") and afterwards goes straight to the sign-in page with a short note instead of reloading the lists.
