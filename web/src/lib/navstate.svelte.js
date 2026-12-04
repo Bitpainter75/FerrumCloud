@@ -4,7 +4,8 @@
 // mail.unseen und watch.unseen sind das Offene (Statusleiste); fresh je Abschnitt ist, was seit
 // dem letzten Besuch neu ist (Zahlen an den Symbolen, lib/navseen.js), seen der letzte Besuch
 // je Abschnitt laut Server.
-import { get, post } from './api.js'
+import { api, get, post } from './api.js'
+import { emptyNavLayout, normalizeNavLayout } from './appnav.js'
 import { unreadCounts } from './mailclient.js'
 import { getSummaryCounts } from './watch.js'
 import { sectionVisits, sinceQuery } from './navseen.js'
@@ -14,7 +15,39 @@ import { CHANGES_POLL_MS, changesPath, readChanges } from './mailchanges.js'
 
 // sections: die für das Konto eingeschalteten Bereiche aus GET /api/me (lib/sections.js); null,
 // solange unbekannt (dann gilt alles als an).
-export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0, watchErrors: 0 }, sections: null })
+// layout: eigene Anordnung der Symbolleiste (Reihenfolge, ausgeblendet; lib/appnav.js).
+export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0, watchErrors: 0 }, sections: null, layout: emptyNavLayout() })
+
+// setNavLayout übernimmt die Anordnung aus GET /api/me (beim Start).
+export function setNavLayout(l) {
+  nav.layout = normalizeNavLayout(l)
+}
+
+// Speichern gedrosselt: viele schnelle Änderungen (Ziehen, Pfeilknöpfe) werden ein Aufruf.
+const LAYOUT_SAVE_MS = 600
+let layoutTimer = null
+let layoutSaving = Promise.resolve()
+
+// updateNavLayout setzt die Anordnung sofort (die Leisten folgen gleich) und speichert sie kurz
+// danach. Scheitert das Speichern, bleibt der Stand auf diesem Gerät bis zum Neuladen.
+export function updateNavLayout(l) {
+  nav.layout = normalizeNavLayout(l)
+  clearTimeout(layoutTimer)
+  layoutTimer = setTimeout(flushNavLayout, LAYOUT_SAVE_MS)
+}
+
+// flushNavLayout speichert sofort, was noch aussteht (beim Verlassen der Seite "Navigation").
+export function flushNavLayout() {
+  if (!layoutTimer) return layoutSaving
+  clearTimeout(layoutTimer)
+  layoutTimer = null
+  const body = { order: nav.layout.order, hidden: nav.layout.hidden }
+  layoutSaving = api('PUT', '/me/nav-layout', body).then(
+    () => true,
+    () => false,
+  )
+  return layoutSaving
+}
 
 // hasSection: ist der Bereich für das Konto an? Reaktiv, weil es nav.sections liest.
 export function hasSection(id) {

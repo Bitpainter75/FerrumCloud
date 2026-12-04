@@ -19,7 +19,7 @@
   import SearchField from './SearchField.svelte'
   import WorkbenchRail from './WorkbenchRail.svelte'
   import WorkbenchStatus from './WorkbenchStatus.svelte'
-  import { activeNav, railActive, railEntries } from '../lib/appnav.js'
+  import { activeNav, bottomTabs, railActive, railEntries, visibleRail } from '../lib/appnav.js'
   import { nav, enterSection } from '../lib/navstate.svelte.js'
   import { badgeCount, badgeText, moreCount } from '../lib/navseen.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
@@ -137,11 +137,13 @@
   let railHere = $derived(railActive(activeNav(route.current)))
   // Das Konto hat keinen Eintrag in der Symbolleiste, aber einen Namen über seiner Leiste.
   let sectionLabel = $derived(rail.find((e) => e.id === railHere)?.label || (railHere === 'account' ? 'account.title' : ''))
-  // Untere Leiste auf dem Handy: die ersten Abschnitte, dazu "Mehr" (Schublade mit allen).
-  const tabIds = ['overview', 'files', 'docs', 'mail']
-  let tabs = $derived(rail.filter((e) => tabIds.includes(e.id)))
-  // Zahl an "Mehr": was in Abschnitten neu ist, die nicht in der unteren Leiste stehen.
-  let moreN = $derived(moreCount(rail, tabIds, nav.fresh, railHere))
+  // Untere Leiste auf dem Handy: die ersten vier sichtbaren Abschnitte in der eigenen
+  // Reihenfolge (Seite "Navigation"), dazu "Mehr" (Schublade mit allen sichtbaren).
+  let shown = $derived(visibleRail(rail, nav.layout))
+  let tabs = $derived(bottomTabs(shown))
+  let tabIds = $derived(tabs.map((e) => e.id))
+  // Zahl an "Mehr": was in sichtbaren Abschnitten neu ist, die nicht in der unteren Leiste stehen.
+  let moreN = $derived(moreCount(shown, tabIds, nav.fresh, railHere))
 
   // Öffnen und Verlassen eines Abschnitts mit Zahl gilt als Besuch (lib/navseen.js).
   $effect(() => {

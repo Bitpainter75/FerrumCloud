@@ -122,6 +122,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/about", s.requireUser(false, http.HandlerFunc(s.handleAbout)))
 	mux.Handle("GET /api/me/nav-seen", s.requireUser(false, http.HandlerFunc(s.handleNavSeenGet)))
 	mux.Handle("POST /api/me/nav-seen", s.requireUser(false, http.HandlerFunc(s.handleNavSeenPost)))
+	mux.Handle("GET /api/me/nav-layout", s.requireUser(false, http.HandlerFunc(s.handleNavLayoutGet)))
+	mux.Handle("PUT /api/me/nav-layout", s.requireUser(false, http.HandlerFunc(s.handleNavLayoutPut)))
 	mux.Handle("POST /api/me/totp/setup", s.requireUser(true, http.HandlerFunc(s.handleTOTPSetup)))
 	mux.Handle("POST /api/me/totp/enable", s.requireUser(true, http.HandlerFunc(s.handleTOTPEnable)))
 	mux.Handle("POST /api/me/password", s.requireUser(false, http.HandlerFunc(s.handlePasswordChange)))

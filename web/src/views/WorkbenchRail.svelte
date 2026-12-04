@@ -9,8 +9,11 @@
   import Menu from './Menu.svelte'
   import { t } from '../lib/i18n.js'
   import { navigate, route } from '../lib/router.svelte.js'
-  import { activeNav, railActive, railEntries } from '../lib/appnav.js'
-  import { nav, ensureNav, startNavRefresh } from '../lib/navstate.svelte.js'
+  import ContextMenu from './files/ContextMenu.svelte'
+  import { activeNav, orderRail, railActive, railEntries, visibleRail } from '../lib/appnav.js'
+  import { nav, ensureNav, startNavRefresh, updateNavLayout } from '../lib/navstate.svelte.js'
+  import { startPath } from '../lib/sections.js'
+  import { accountPath } from '../lib/account.js'
   import { badgeCount, badgeDot, badgeText } from '../lib/navseen.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
   import { ensureDocData, startInboxRefresh } from '../lib/docstore.svelte.js'
@@ -25,9 +28,30 @@
     startInboxRefresh()
   })
 
-  let entries = $derived(railEntries(nav.modules, wikiData.list, nav.sections))
+  // Nur die sichtbaren Einträge in der eigenen Reihenfolge (Seite "Navigation" im Bereich Konto);
+  // ausgeblendete zeigen auch keine Zahl.
+  let entries = $derived(visibleRail(railEntries(nav.modules, wikiData.list, nav.sections), nav.layout))
   let active = $derived(railActive(activeNav(route.current)))
   let currentWiki = $derived(activeNav(route.current))
+  // Das Logo führt zur Startseite (die Ablage, sonst der nächste sichtbare Eintrag).
+  let home = $derived(startPath(entries, nav.sections) || '/')
+  let homeLabel = $derived(entries.find((e) => e.path === home)?.label || 'files.myFiles')
+
+  // Kontextmenü an einem Eintrag der Symbolleiste: ausblenden oder die Seite "Navigation" öffnen.
+  let ctx = $state(null)
+  function openCtx(ev, e) {
+    ev.preventDefault()
+    const items = []
+    if (e.id !== 'admin' && entries.filter((x) => x.id !== 'admin').length > 1) {
+      items.push({ icon: 'eye-slash', label: t('navlayout.hide'), action: () => hideEntry(e.id) })
+    }
+    items.push({ icon: 'sliders', label: t('navlayout.customize'), action: () => go(accountPath('navigation')) })
+    ctx = { x: ev.clientX, y: ev.clientY, title: t(e.label), items }
+  }
+  function hideEntry(id) {
+    const l = nav.layout
+    updateNavLayout({ order: orderRail(railEntries(nav.modules, wikiData.list, nav.sections), l).map((x) => x.id).filter((x) => x !== 'admin'), hidden: [...l.hidden.filter((x) => x !== id), id] })
+  }
 
   // Zahl am Symbol: nur was seit dem letzten Besuch des Abschnitts neu ist (lib/navseen.js); im
   // offenen Abschnitt keine.
@@ -69,19 +93,19 @@
   </div>
 {:else}
   <nav class="rail" aria-label={t('nav.all')}>
-    <a class="logo" href="/" onclick={(e) => { e.preventDefault(); go('/') }} aria-label={t('files.myFiles')}>
+    <a class="logo" href={home} onclick={(e) => { e.preventDefault(); go(home) }} aria-label={t(homeLabel)}>
       <img src={logoUrl()} alt="" />
     </a>
     {#each entries as e (e.id)}
       {@const n = countOf(e)}
       {#if e.menu && e.menu.length > 1}
-        <div class="slot" class:here={active === e.id} title={t(e.label)}>
+        <div class="slot" class:here={active === e.id} title={t(e.label)} role="presentation" oncontextmenu={(ev) => openCtx(ev, e)}>
           <Menu items={wikiItems(e)} label={t(e.label)} header={t(e.label)}>
             {#snippet trigger()}<span class="btn"><Icon name={e.icon} size={20} /></span>{/snippet}
           </Menu>
         </div>
       {:else}
-        <div class="slot" class:here={active === e.id}>
+        <div class="slot" class:here={active === e.id} role="presentation" oncontextmenu={(ev) => openCtx(ev, e)}>
           <button class="btn" title={t(e.label)} aria-label={t(e.label)} onclick={() => go(e.path)}>
             <Icon name={e.icon} size={20} />
             {#if n > 0}<span class="badge">{badgeText(n)}</span>{/if}
@@ -91,6 +115,9 @@
       {/if}
     {/each}
   </nav>
+  {#if ctx}
+    <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />
+  {/if}
 {/if}
 
 <style>

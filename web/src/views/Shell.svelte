@@ -2,7 +2,7 @@
   // Verteilt auf die Seiten. Die Ablage ist die Startseite und bringt ihre eigene linke Leiste
   // mit, ebenso Übersicht, Lesezeichen und Beobachten; Verwaltungsseiten (Konten, System) bekommen eine schlichte
   // Leiste mit dem Weg zurück.
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { get } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { route, navigate } from '../lib/router.svelte.js'
@@ -35,7 +35,7 @@
   import { backupPages, backupPath, pageOf } from '../lib/backup.js'
   import SectionOff from './SectionOff.svelte'
   import { routeSection, startPath } from '../lib/sections.js'
-  import { railEntries } from '../lib/appnav.js'
+  import { railEntries, visibleRail } from '../lib/appnav.js'
   import { nav, hasSection } from '../lib/navstate.svelte.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
 
@@ -78,7 +78,24 @@
   // Ist die Ablage aus, führt die Startseite (/) auf die Übersicht oder den ersten
   // freigeschalteten Bereich; ist gar nichts frei, steht dort der Hinweis ohne Bereich.
   let needed = $derived(routeSection(current))
-  let start = $derived(startPath(railEntries(nav.modules, wikiData.list, nav.sections), nav.sections))
+  let start = $derived(startPath(visibleRail(railEntries(nav.modules, wikiData.list, nav.sections), nav.layout), nav.sections))
+  // Hat das Konto die Ablage in der Navigation ausgeblendet, beginnt die App beim nächsten
+  // sichtbaren Eintrag. Nur beim Einstieg über / (die Ablage bleibt eingeschaltet und über / bzw.
+  // Links weiter erreichbar); gewartet wird auf die Module, damit der Eintrag feststeht.
+  let enteredHome = !!untrack(() => current.view === 'home')
+  $effect(() => {
+    if (!enteredHome) return
+    if (current.view !== 'home') {
+      enteredHome = false
+      return
+    }
+    if (!hasSection('files') || nav.modules === null) return
+    enteredHome = false
+    if (start && start !== '/') {
+      history.replaceState(history.state, '', start)
+      navigate(start)
+    }
+  })
   let homeElsewhere = $derived(current.view === 'home' && !hasSection('files'))
   let blocked = $derived(!!needed && !hasSection(needed) && !homeElsewhere)
   $effect(() => {

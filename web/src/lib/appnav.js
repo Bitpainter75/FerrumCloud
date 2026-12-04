@@ -87,6 +87,71 @@ export function railEntries(mods, wikis = [], enabled = null) {
   return out
 }
 
+// Eigene Anordnung der Symbolleiste je Konto (GET/PUT /api/me/nav-layout): order nennt die
+// Kennungen der Einträge in der gewünschten Reihenfolge, hidden die ausgeblendeten. Die
+// Kennungen sind die Bereiche (lib/sections.js); "Einstellungen" (admin) steht immer zuletzt und
+// lässt sich weder verschieben noch ausblenden. Die Wikis sind ein Eintrag (die Liste als Block).
+
+// emptyNavLayout ist die Vorgabe.
+export function emptyNavLayout() {
+  return { order: [], hidden: [] }
+}
+
+// normalizeNavLayout macht aus einer Antwort des Servers (oder nichts) eine gültige Anordnung.
+export function normalizeNavLayout(l) {
+  const list = (v) => (Array.isArray(v) ? v.filter((x, i) => typeof x === 'string' && v.indexOf(x) === i) : [])
+  return { order: list(l?.order), hidden: list(l?.hidden) }
+}
+
+// orderRail ordnet die Einträge nach order. Einträge ohne Platz in order (neue Bereiche späterer
+// Fassungen, eben erst eingeschaltete) kommen an ihre Stelle aus der Vorgabe: direkt hinter den
+// nächsten Vorgänger der Vorgabe, der schon steht, sonst an den Anfang. "Einstellungen" zuletzt.
+export function orderRail(entries, layout) {
+  const list = (entries || []).filter((e) => e.id !== 'admin')
+  const admin = (entries || []).filter((e) => e.id === 'admin')
+  const order = layout?.order || []
+  const out = order.map((id) => list.find((e) => e.id === id)).filter(Boolean)
+  list.forEach((e, i) => {
+    if (out.includes(e)) return
+    let at = 0
+    for (let j = i - 1; j >= 0; j--) {
+      const k = out.indexOf(list[j])
+      if (k >= 0) {
+        at = k + 1
+        break
+      }
+    }
+    out.splice(at, 0, e)
+  })
+  return [...out, ...admin]
+}
+
+// visibleRail: die Einträge, die in Symbolleiste, unterer Leiste und Schublade stehen. Wäre kein
+// Eintrag außer "Einstellungen" mehr sichtbar, gilt hidden nicht (mindestens einer bleibt).
+export function visibleRail(entries, layout) {
+  const ordered = orderRail(entries, layout)
+  const hidden = layout?.hidden || []
+  const shown = ordered.filter((e) => e.id === 'admin' || !hidden.includes(e.id))
+  return shown.some((e) => e.id !== 'admin') ? shown : ordered
+}
+
+// moveNavEntry verschiebt in der Liste ids den Eintrag id an die Stelle to und liefert die neue
+// Liste (für Ziehen und die Pfeilknöpfe der Seite "Navigation").
+export function moveNavEntry(ids, id, to) {
+  const from = ids.indexOf(id)
+  if (from < 0) return ids.slice()
+  const out = ids.slice()
+  out.splice(from, 1)
+  out.splice(Math.max(0, Math.min(to, out.length)), 0, id)
+  return out
+}
+
+// bottomTabs: die Einträge der unteren Leiste auf dem Handy, die ersten vier sichtbaren ohne
+// "Einstellungen" (die stehen in der Schublade).
+export function bottomTabs(visible, n = 4) {
+  return (visible || []).filter((e) => e.id !== 'admin').slice(0, n)
+}
+
 // Module der Verwaltung, die unter dem Eintrag "Einstellungen" liegen ("deploy" ist die Seite
 // "Auf Server übertragen", "areas" die Seite Bereiche ohne eigenes Modul unter /m/areas).
 const adminIds = ['settings', 'accounts', 'areas', 'system', 'backup', 'deploy']

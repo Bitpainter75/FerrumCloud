@@ -93,10 +93,14 @@ export function offlineKindSection(kind) {
 
 // startPath ist die Startseite: die Ablage, wenn an, sonst die Übersicht, sonst der erste Eintrag
 // der Symbolleiste (railEntries, Verwaltung zuletzt). '' heißt: gar nichts ist freigeschaltet.
+// entries sind die sichtbaren Einträge (visibleRail in lib/appnav.js): hat das Konto die Ablage
+// bzw. die Übersicht ausgeblendet, gilt der nächste sichtbare Eintrag.
 export function startPath(entries, enabled) {
-  if (sectionOn(enabled, 'files')) return '/'
   const list = entries || []
   const byId = (id) => list.find((e) => e.id === id)
+  if (sectionOn(enabled, 'files') && byId('files')) return '/'
+  // Ablage an, aber ausgeblendet: der erste sichtbare Eintrag in der eigenen Reihenfolge.
+  if (sectionOn(enabled, 'files') && list.some((e) => e.id !== 'admin')) return list.find((e) => e.id !== 'admin').path
   if (sectionOn(enabled, 'overview') && byId('overview')) return byId('overview').path
   const first = list.find((e) => e.id !== 'admin') || byId('admin')
   return first ? first.path : ''

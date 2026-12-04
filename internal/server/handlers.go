@@ -33,6 +33,8 @@ type meResponse struct {
 	// Sections sind die für das Konto wirksam eingeschalteten Bereiche (auth.Sections,
 	// Abhängigkeiten eingerechnet); die Oberfläche blendet alles andere aus.
 	Sections []string `json:"sections"`
+	// NavLayout ist die eigene Anordnung der Symbolleiste (Reihenfolge, ausgeblendet).
+	NavLayout *auth.NavLayout `json:"navLayout,omitempty"`
 }
 
 func toMe(u auth.User) meResponse {

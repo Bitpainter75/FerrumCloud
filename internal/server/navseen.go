@@ -40,3 +40,34 @@ func (s *Server) handleNavSeenPost(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, seen)
 }
+
+// Anordnung der Symbolleiste je Konto (auth.NavLayout): Reihenfolge und ausgeblendete Einträge.
+// GET /api/me liefert sie ebenfalls mit, damit die Leiste beim Start gleich stimmt.
+
+func (s *Server) handleNavLayoutGet(w http.ResponseWriter, r *http.Request) {
+	u, _ := auth.UserFrom(r.Context())
+	l, err := s.o.Users.NavLayout(r.Context(), u)
+	if err != nil {
+		s.internal(w, "nav layout", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, l)
+}
+
+func (s *Server) handleNavLayoutPut(w http.ResponseWriter, r *http.Request) {
+	u, _ := auth.UserFrom(r.Context())
+	var req auth.NavLayout
+	if !readJSON(w, r, &req) {
+		return
+	}
+	l, err := s.o.Users.SetNavLayout(r.Context(), u, req)
+	if errors.Is(err, auth.ErrInvalidNavLayout) {
+		writeError(w, http.StatusBadRequest, "invalid_nav_layout")
+		return
+	}
+	if err != nil {
+		s.internal(w, "nav layout", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, l)
+}

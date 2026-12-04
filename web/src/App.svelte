@@ -10,7 +10,7 @@
   import { instance, loadInstance } from './lib/instance.svelte.js'
   import { offline, startOffline } from './lib/offlinestore.svelte.js'
   import { lockVault, sessionUserId } from './lib/vaultstore.svelte.js'
-  import { setSections } from './lib/navstate.svelte.js'
+  import { setNavLayout, setSections } from './lib/navstate.svelte.js'
   import Setup from './views/Setup.svelte'
   import Login from './views/Login.svelte'
   import TotpSetup from './views/TotpSetup.svelte'
@@ -52,6 +52,7 @@
       me = await get('/me')
       // Bereiche je Konto: was abgeschaltet ist, blendet die Oberfläche aus.
       setSections(me.sections)
+      setNavLayout(me.navLayout)
       // Passwort-Tresor: ein anderes Konto sieht nie den entsperrten Tresor des vorigen.
       if (sessionUserId() && sessionUserId() !== me.id) lockVault()
       // Offline lesen: Konto merken, gespeicherte Einträge laden, Warteschlange senden. Kam die

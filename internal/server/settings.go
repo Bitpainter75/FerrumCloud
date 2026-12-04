@@ -39,6 +39,11 @@ func (s *Server) me(ctx context.Context, u auth.User) meResponse {
 			s.o.Log.Error("recovery status", "error", err)
 		}
 	}
+	if l, err := s.o.Users.NavLayout(ctx, u); err == nil {
+		m.NavLayout = &l
+	} else {
+		s.o.Log.Error("nav layout", "error", err)
+	}
 	return m
 }
 

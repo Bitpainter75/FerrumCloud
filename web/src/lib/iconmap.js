@@ -9,6 +9,8 @@
 // Gewicht regular, außer der Eintrag nennt ausdrücklich ein anderes (`name:fill`).
 export const iconMap = {
   'eye-slash': 'eye-slash',
+  sliders: 'sliders-horizontal',
+  sidebar: 'sidebar-simple',
   'lock-open': 'lock-open',
   'lock-key': 'lock-key',
   qr: 'qr-code',

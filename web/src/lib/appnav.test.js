@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { activeNav, railEntries, railActive } from './appnav.js'
+import { activeNav, bottomTabs, moveNavEntry, normalizeNavLayout, orderRail, railEntries, railActive, visibleRail } from './appnav.js'
+import { startPath } from './sections.js'
 import { parseRoute } from './routes.js'
 
 describe('activeNav', () => {
@@ -48,5 +49,60 @@ describe('railEntries', () => {
     expect(railActive('accounts')).toBe('admin')
     expect(railActive(activeNav(parseRoute('/m/deploy?area=1&path=x')))).toBe('admin')
     expect(railActive('')).toBe('')
+  })
+})
+
+describe('nav layout', () => {
+  const mods = ['mail', 'calendar', 'music', 'watch', 'settings']
+  const all = railEntries(mods, [], null)
+  const ids = (list) => list.map((e) => e.id)
+
+  it('keeps the default without a layout', () => {
+    expect(ids(orderRail(all, normalizeNavLayout(null)))).toEqual(ids(all))
+    expect(ids(visibleRail(all, null))).toEqual(ids(all))
+  })
+
+  it('orders by the layout and keeps settings last', () => {
+    const l = { order: ['mail', 'files', 'overview', 'docs', 'calendar', 'books', 'music', 'watch'], hidden: [] }
+    expect(ids(orderRail(all, l))).toEqual(['mail', 'files', 'overview', 'docs', 'calendar', 'books', 'music', 'watch', 'admin'])
+  })
+
+  it('puts entries missing from order at their default place', () => {
+    // docs und calendar fehlen (etwa neu eingeschaltet): hinter ihren Vorgänger der Vorgabe.
+    const l = { order: ['watch', 'music', 'books', 'mail', 'files', 'overview'], hidden: [] }
+    expect(ids(orderRail(all, l))).toEqual(['watch', 'music', 'books', 'mail', 'calendar', 'files', 'docs', 'overview', 'admin'])
+    // Ohne Vorgänger an den Anfang, in der Reihenfolge der Vorgabe.
+    expect(ids(orderRail(all, { order: ['watch'] }))).toEqual(['overview', 'files', 'docs', 'mail', 'calendar', 'books', 'music', 'watch', 'admin'])
+    // Unbekannte und nicht verfügbare Kennungen stören nicht.
+    expect(ids(orderRail(all, { order: ['vault', 'x', 'mail'] }))[0]).toBe('overview')
+  })
+
+  it('hides entries but never all of them', () => {
+    const l = { order: [], hidden: ['files', 'watch', 'admin'] }
+    expect(ids(visibleRail(all, l))).toEqual(['overview', 'docs', 'mail', 'calendar', 'books', 'music', 'admin'])
+    const allHidden = { order: [], hidden: ids(all) }
+    expect(ids(visibleRail(all, allHidden))).toEqual(ids(all))
+  })
+
+  it('takes the first four visible for the bottom bar', () => {
+    const l = { order: ['music', 'mail', 'overview', 'files', 'docs', 'calendar', 'books', 'watch'], hidden: ['overview'] }
+    expect(ids(bottomTabs(visibleRail(all, l)))).toEqual(['music', 'mail', 'files', 'docs'])
+    expect(ids(bottomTabs(visibleRail(railEntries(['settings'], [], ['overview']), null)))).toEqual(['overview'])
+  })
+
+  it('starts at the next visible entry when files is hidden', () => {
+    expect(startPath(visibleRail(all, { hidden: ['files'] }), null)).toBe('/overview')
+    expect(startPath(visibleRail(all, { order: ['calendar', 'overview', 'files'], hidden: ['files'] }), null)).toBe('/calendar')
+    expect(startPath(visibleRail(all, { order: ['mail', 'overview', 'files', 'docs'], hidden: ['files', 'overview'] }), null)).toBe('/mail')
+  })
+
+  it('moves entries', () => {
+    expect(moveNavEntry(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b'])
+    expect(moveNavEntry(['a', 'b', 'c'], 'a', 9)).toEqual(['b', 'c', 'a'])
+    expect(moveNavEntry(['a', 'b', 'c'], 'x', 0)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('normalizes server answers', () => {
+    expect(normalizeNavLayout({ order: ['a', 'a', 3], hidden: 'x' })).toEqual({ order: ['a'], hidden: [] })
   })
 })

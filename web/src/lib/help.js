@@ -27,6 +27,7 @@ const chapters = {
 // Seiten des Kontos (lib/account.js): beschrieben sind sie dort, wo die Funktion erklärt wird.
 const accountChapters = {
   appearance: '01-welcome.html',
+  navigation: '01-welcome.html',
   recovery: '01-welcome.html',
   notifications: '12-mobile.html',
   offline: '12-mobile.html',

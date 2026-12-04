@@ -29,3 +29,39 @@ func TestNavSeenRoutes(t *testing.T) {
 		t.Fatalf("without csrf: %d", st)
 	}
 }
+
+func TestNavLayoutRoutes(t *testing.T) {
+	e := newEnv(t)
+	if st, _ := e.call("GET", "/api/me/nav-layout", nil); st != 401 {
+		t.Fatalf("anonymous: %d", st)
+	}
+	e.setupAdminWithTOTP()
+
+	st, body := e.call("GET", "/api/me/nav-layout", nil)
+	if st != 200 || len(body["order"].([]any)) != 0 || len(body["hidden"].([]any)) != 0 {
+		t.Fatalf("get: %d %v", st, body)
+	}
+	layout := map[string]any{"order": []string{"mail", "files"}, "hidden": []string{"watch"}}
+	st, body = e.call("PUT", "/api/me/nav-layout", layout)
+	if st != 200 || body["order"].([]any)[0] != "mail" || body["hidden"].([]any)[0] != "watch" {
+		t.Fatalf("put: %d %v", st, body)
+	}
+	// GET /api/me liefert die Anordnung mit.
+	st, me := e.call("GET", "/api/me", nil)
+	nl, _ := me["navLayout"].(map[string]any)
+	if st != 200 || nl == nil || nl["order"].([]any)[1] != "files" {
+		t.Fatalf("me: %d %v", st, me["navLayout"])
+	}
+	for _, bad := range []map[string]any{
+		{"order": []string{"admin"}},
+		{"order": []string{"mail", "mail"}},
+		{"hidden": []string{"overview", "files", "docs", "wiki", "books", "music", "bookmarks", "watch", "mail", "contacts", "calendar", "vault"}},
+	} {
+		if st, body := e.call("PUT", "/api/me/nav-layout", bad); st != 400 || body["error"] != "invalid_nav_layout" {
+			t.Fatalf("bad %v: %d %v", bad, st, body)
+		}
+	}
+	if st, _ := e.raw("PUT", "/api/me/nav-layout", layout, false); st != 403 {
+		t.Fatalf("without csrf: %d", st)
+	}
+}

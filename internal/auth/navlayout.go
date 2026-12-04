@@ -1,0 +1,111 @@
+package auth
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strconv"
+)
+
+// Anordnung der Symbolleiste je Konto: Reihenfolge und ausgeblendete Einträge des Hauptmenüs.
+// Die Kennungen sind die Bereiche (Sections); "Einstellungen" der Administratoren steht immer
+// zuletzt und ist kein Bereich, kommt hier also nicht vor. Gespeichert je Konto ohne Migration
+// als JSON in settings unter nav.rail.<Konto>, mit dem Anlagezeitpunkt des Kontos (wie
+// nav.seen): eine wiederverwendete Kontonummer erbt nichts. Ausgeblendet heißt nur: nicht in der
+// Leiste; der Bereich bleibt an. Was ein Administrator abschaltet, bestimmt allein er.
+
+// NavLayout ist die Anordnung. Leere Listen heißen Vorgabe.
+type NavLayout struct {
+	Order  []string `json:"order"`
+	Hidden []string `json:"hidden"`
+}
+
+// ErrInvalidNavLayout: unbekannte oder doppelte Kennung oder alles ausgeblendet.
+var ErrInvalidNavLayout = errors.New("invalid nav layout")
+
+type navLayoutStored struct {
+	Owner  int64     `json:"owner"`
+	Layout NavLayout `json:"layout"`
+}
+
+func navLayoutKey(id int64) string { return "nav.rail." + strconv.FormatInt(id, 10) }
+
+// cleanNavList behält nur bekannte Bereiche, jeden einmal, in der gegebenen Reihenfolge.
+func cleanNavList(list []string) []string {
+	out := []string{}
+	for _, id := range list {
+		if slices.Contains(Sections, id) && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// ValidateNavLayout prüft eine neue Anordnung: nur bekannte Bereiche, keiner doppelt, und
+// mindestens ein eingeschalteter Bereich des Kontos bleibt sichtbar.
+func ValidateNavLayout(u User, l NavLayout) error {
+	for _, list := range [][]string{l.Order, l.Hidden} {
+		if len(list) > len(Sections) {
+			return ErrInvalidNavLayout
+		}
+		seen := map[string]bool{}
+		for _, id := range list {
+			if !slices.Contains(Sections, id) || seen[id] {
+				return ErrInvalidNavLayout
+			}
+			seen[id] = true
+		}
+	}
+	if len(l.Hidden) == 0 {
+		return nil
+	}
+	for _, s := range u.EnabledSections() {
+		if !slices.Contains(l.Hidden, s) {
+			return nil
+		}
+	}
+	return ErrInvalidNavLayout
+}
+
+// NavLayout liefert die gespeicherte Anordnung; Kennungen, die es nicht mehr gibt, fallen weg.
+// Ohne Eintrag (oder mit dem eines früheren Kontos derselben Nummer) leere Listen.
+func (s *Users) NavLayout(ctx context.Context, u User) (NavLayout, error) {
+	out := NavLayout{Order: []string{}, Hidden: []string{}}
+	var raw string
+	err := s.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", navLayoutKey(u.ID)).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return out, nil
+	}
+	if err != nil {
+		return out, err
+	}
+	var st navLayoutStored
+	if json.Unmarshal([]byte(raw), &st) != nil || st.Owner != u.CreatedAt.Unix() {
+		return out, nil
+	}
+	out.Order = cleanNavList(st.Layout.Order)
+	out.Hidden = cleanNavList(st.Layout.Hidden)
+	return out, nil
+}
+
+// SetNavLayout prüft und speichert die Anordnung; beide Listen leer entfernt den Eintrag.
+func (s *Users) SetNavLayout(ctx context.Context, u User, l NavLayout) (NavLayout, error) {
+	if err := ValidateNavLayout(u, l); err != nil {
+		return NavLayout{}, err
+	}
+	l.Order = cleanNavList(l.Order)
+	l.Hidden = cleanNavList(l.Hidden)
+	if len(l.Order) == 0 && len(l.Hidden) == 0 {
+		_, err := s.db.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", navLayoutKey(u.ID))
+		return l, err
+	}
+	b, err := json.Marshal(navLayoutStored{Owner: u.CreatedAt.Unix(), Layout: l})
+	if err != nil {
+		return NavLayout{}, err
+	}
+	_, err = s.db.ExecContext(ctx, `INSERT INTO settings(key, value) VALUES(?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, navLayoutKey(u.ID), string(b))
+	return l, err
+}
