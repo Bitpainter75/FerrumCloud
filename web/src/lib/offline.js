@@ -18,7 +18,11 @@
 //                                               ensureMailOffline automatisch an
 //       { kind: 'book', area, path, name, extraUrls } ein Buch; extraUrls für Lesestand o. ä.
 //   isOffline(item)                     ist der Eintrag gespeichert? (async)
-//   removeOffline(id | item)            Eintrag entfernen
+//   removeOffline(id | item)            Eintrag entfernen (bricht ein laufendes Laden ab)
+//   cancelOffline(id)                   laufendes Laden eines Eintrags beenden; was schon geholt
+//                                       ist, bleibt gespeichert (Mail: neue Auswahl)
+//   setOfflineHooks({ onRunning, onMailFolder })  Zustand für die Oberfläche: welche Einträge
+//                                       gerade laden, welcher Mail-Ordner mit welchem Fortschritt
 //   offlineItems()                      alle Einträge (async)
 //   refreshOffline(id?)                 aktualisieren (alle oder einen)
 //   offlineFetch(url, init)             Netz zuerst, sonst aus dem Speicher (auch ohne Service Worker)
@@ -60,6 +64,7 @@ import { stateOf } from './docviews.js'
 import { docFileUrl, docThumbUrl, docInfoUrl, docUrls } from './docs.js'
 import { streamUrl, opusSupported, coverUrl } from './music.js'
 import { messagesPath, messagePath, attachmentUrl } from './mailclient.js'
+import { inParallel, withTimeout } from './offlinerun.js'
 
 // Obergrenzen für Ordner und Ansichten.
 export const LIMITS = { folderFiles: 1000, folderBytes: 1024 * 1024 * 1024, viewDocs: 200, warnBytes: 200 * 1024 * 1024 }
@@ -142,25 +147,21 @@ export async function isOffline(item) {
 const JSON_TIMEOUT_MS = 60 * 1000
 const FILE_TIMEOUT_MS = 20 * 60 * 1000
 
-function timeoutSignal(ms) {
-  return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined
-}
-
-async function fetchJson(url) {
-  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: timeoutSignal(JSON_TIMEOUT_MS) })
+async function fetchJson(url, signal) {
+  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: withTimeout(JSON_TIMEOUT_MS, signal) })
   if (!res.ok) throw new Error('HTTP ' + res.status)
   return res.json()
 }
 
 // store holt eine Adresse und legt sie unter ihrem Schlüssel ab; Rückgabe: Größe in Byte. Was
 // laut offlinecore.js nicht gespeichert werden darf, wird abgewiesen, egal wer fragt.
-async function store(cache, url) {
-  return (await storeBlob(cache, url)).size
+async function store(cache, url, signal) {
+  return (await storeBlob(cache, url, signal)).size
 }
 
-async function storeBlob(cache, url) {
+async function storeBlob(cache, url, signal) {
   if (!isStorableUrl('GET', url, origin())) throw new Error('offline: not storable')
-  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: timeoutSignal(FILE_TIMEOUT_MS) })
+  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: withTimeout(FILE_TIMEOUT_MS, signal) })
   if (!res.ok) throw new Error('HTTP ' + res.status)
   const blob = await res.blob()
   await cache.put(key(url), new Response(blob, { status: 200, headers: res.headers }))
@@ -189,14 +190,14 @@ function docUrlsOf(docId, area, path, name) {
   return urls
 }
 
-async function walkFolder(area, path, out, depth = 0) {
-  if (depth > 20 || out.length > LIMITS.folderFiles * 2) return []
+async function walkFolder(area, path, out, depth = 0, signal) {
+  if (depth > 20 || out.length > LIMITS.folderFiles * 2 || signal?.aborted) return []
   const listUrl = `/api/m/files/list?${new URLSearchParams({ area: String(area), path })}`
-  const res = await fetchJson(listUrl)
+  const res = await fetchJson(listUrl, signal)
   const lists = [listUrl]
   for (const e of res.entries || []) {
     const p = joinPath(path, e.name)
-    if (e.isDir) lists.push(...(await walkFolder(area, p, out, depth + 1)))
+    if (e.isDir) lists.push(...(await walkFolder(area, p, out, depth + 1, signal)))
     else out.push({ area, path: p, name: e.name, size: e.size, mtime: e.mtime })
   }
   return lists
@@ -204,7 +205,7 @@ async function walkFolder(area, path, out, depth = 0) {
 
 // plan sammelt, was ein Eintrag braucht: Adressen, die immer neu geholt werden (Listen,
 // Angaben), Dateien mit Änderungszeit (nur bei Änderung neu) und eigene JSON-Einträge.
-export async function plan(item) {
+export async function plan(item, signal) {
   const out = { lists: [], files: [], json: {}, skipped: 0, bytes: 0 }
   switch (item.kind) {
     case 'file':
@@ -220,7 +221,7 @@ export async function plan(item) {
     }
     case 'folder': {
       const found = []
-      out.lists.push(...(await walkFolder(item.area, item.path, found)))
+      out.lists.push(...(await walkFolder(item.area, item.path, found, 0, signal)))
       const pick = pickFiles(found, LIMITS.folderFiles, LIMITS.folderBytes)
       out.skipped = pick.skipped
       out.bytes = pick.bytes
@@ -229,7 +230,7 @@ export async function plan(item) {
     }
     case 'wiki': {
       const treeUrl = `/api/m/files/wikis/${item.wikiId}/tree`
-      const tree = await fetchJson(treeUrl)
+      const tree = await fetchJson(treeUrl, signal)
       out.lists.push(treeUrl, `/api/m/files/wikis/${item.wikiId}`)
       const wiki = tree.wiki
       const nodes = flattenTree(tree.nodes)
@@ -237,11 +238,12 @@ export async function plan(item) {
       const pagePaths = pages.map((p) => p.page)
       const media = new Map()
       for (const p of pages) {
+        if (signal?.aborted) break
         const textUrl = `/api/m/files/text?${new URLSearchParams({ area: String(wiki.areaId), path: p.page })}`
         out.files.push({ urls: [textUrl], mtime: p.mtime || 0, size: 0 })
         // Bilder der Seite: aus dem Text, deshalb hier gleich lesen.
         try {
-          const t = await fetchJson(textUrl)
+          const t = await fetchJson(textUrl, signal)
           for (const m of attachedMedia(t.content, wiki.path, p.page, pagePaths)) media.set(m.path, m)
         } catch {
           // Seite ohne Text: ohne Bilder
@@ -251,7 +253,7 @@ export async function plan(item) {
       break
     }
     case 'view': {
-      const views = await fetchJson('/api/m/files/docs/views')
+      const views = await fetchJson('/api/m/files/docs/views', signal)
       const view = (Array.isArray(views) ? views : views.views || []).find((v) => v.id === item.viewId)
       if (!view) throw new Error('view not found')
       const st = stateOf(view)
@@ -267,7 +269,7 @@ export async function plan(item) {
       p.set('sort', st.sort)
       if (st.desc) p.set('desc', '1')
       p.set('limit', String(LIMITS.viewDocs))
-      const list = await fetchJson('/api/m/files/docs?' + p)
+      const list = await fetchJson('/api/m/files/docs?' + p, signal)
       out.json[VIEW_KEY_PREFIX + item.viewId] = { view, items: list.items || [], total: list.total || 0 }
       for (const d of list.items || []) {
         out.files.push({ urls: docUrlsOf(d.id, d.areaId, d.path, d.name || d.path), mtime: d.mtime || 0, size: d.size || 0 })
@@ -279,7 +281,7 @@ export async function plan(item) {
       // Album der Musik: Angaben, Cover und je Titel die Adresse, die der Player in diesem
       // Browser abspielt (Format der Umwandlung je nach Opus-Unterstützung).
       const albumUrl = `/api/m/music/albums/${encodeURIComponent(item.albumId)}`
-      const res = await fetchJson(albumUrl)
+      const res = await fetchJson(albumUrl, signal)
       out.lists.push(albumUrl)
       for (const size of [128, 256, 512]) out.lists.push(coverUrl(item.area, item.path, size))
       const opus = opusSupported()
@@ -289,7 +291,7 @@ export async function plan(item) {
     case 'bookmarks': {
       const all = []
       for (let offset = 0; offset < 20000; offset += 500) {
-        const page = await fetchJson(`/api/m/bookmarks/bookmarks?limit=500&offset=${offset}`)
+        const page = await fetchJson(`/api/m/bookmarks/bookmarks?limit=500&offset=${offset}`, signal)
         all.push(...(page.items || []))
         if (all.length >= (page.total || 0) || !(page.items || []).length) break
       }
@@ -303,20 +305,10 @@ export async function plan(item) {
   return out
 }
 
-async function inParallel(tasks, n) {
-  let i = 0
-  async function run() {
-    while (i < tasks.length) {
-      const t = tasks[i++]
-      await t()
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, run))
-}
-
 // apply holt, was plan gesammelt hat. Dateien, deren Änderungszeit sich seit dem letzten Mal
-// nicht geändert hat und die schon im Speicher liegen, werden nicht neu geholt.
-async function apply(item, p, previous, onProgress) {
+// nicht geändert hat und die schon im Speicher liegen, werden nicht neu geholt. Mit abgebrochenem
+// signal beginnt kein weiterer Abruf; das Ergebnis nennt, was bis dahin gespeichert ist.
+async function apply(item, p, previous, onProgress, signal) {
   const cache = await dataCache()
   const urls = new Set()
   const mtimes = {}
@@ -328,7 +320,7 @@ async function apply(item, p, previous, onProgress) {
   for (const u of [...BOOT_URLS, ...p.lists]) {
     tasks.push(async () => {
       try {
-        size += await store(cache, u)
+        size += await store(cache, u, signal)
         urls.add(u)
       } catch {
         // einzelne Angaben dürfen fehlen
@@ -345,7 +337,7 @@ async function apply(item, p, previous, onProgress) {
           if (have) {
             size += (await have.clone().blob()).size
           } else {
-            size += await store(cache, u)
+            size += await store(cache, u, signal)
           }
           urls.add(u)
           mtimes[u] = f.mtime || 0
@@ -356,7 +348,8 @@ async function apply(item, p, previous, onProgress) {
       })
     }
   }
-  await inParallel(tasks, PARALLEL)
+  await inParallel(tasks, PARALLEL, { signal })
+  if (signal?.aborted) return { urls: [...urls], mtimes, size }
   for (const [k, v] of Object.entries(p.json)) {
     const body = JSON.stringify(v)
     await cache.put(key(k), jsonResponse(v))
@@ -376,18 +369,46 @@ async function askShell() {
   }
 }
 
-// Je Eintrag läuft höchstens ein Speichern zur Zeit (etwa Aktualisieren und Mail-Seite).
+// Je Eintrag läuft höchstens ein Speichern zur Zeit (etwa Aktualisieren und Mail-Seite). Jeder Lauf
+// hat einen AbortController: cancelOffline beendet ihn ("restart": was geholt ist, wird
+// eingetragen), removeOffline ebenso ("remove": nichts eintragen, Geholtes wieder löschen).
 const running = new Map()
+let hooks = { onRunning: null, onMailFolder: null }
+
+export function setOfflineHooks(h) {
+  hooks = { ...hooks, ...h }
+}
+
+function noteRunning() {
+  if (hooks.onRunning) hooks.onRunning([...running.keys()])
+}
 
 export function makeOffline(item, onProgress, opts = {}) {
   const id = itemId(item)
-  if (running.has(id)) return running.get(id)
-  const p = makeOfflineNow(item, onProgress, opts).finally(() => running.delete(id))
-  running.set(id, p)
-  return p
+  if (running.has(id)) return running.get(id).promise
+  const controller = new AbortController()
+  const promise = makeOfflineNow(item, onProgress, opts, controller.signal).finally(() => {
+    if (running.get(id)?.controller === controller) running.delete(id)
+    noteRunning()
+  })
+  running.set(id, { promise, controller })
+  noteRunning()
+  return promise
 }
 
-async function makeOfflineNow(item, onProgress, opts) {
+// cancelOffline beendet das laufende Laden eines Eintrags und wartet, bis es abgeschlossen ist.
+export async function cancelOffline(id, reason = 'restart') {
+  const r = running.get(id)
+  if (!r) return
+  r.controller.abort(reason)
+  try {
+    await r.promise
+  } catch {
+    // ein abgebrochener Lauf darf scheitern
+  }
+}
+
+async function makeOfflineNow(item, onProgress, opts, signal) {
   if (!offlineSupported()) throw new Error('offline_unsupported')
   if (!userId) throw new Error('offline: no user')
   try {
@@ -401,13 +422,26 @@ async function makeOfflineNow(item, onProgress, opts) {
   let p = { skipped: 0 }
   let res
   if (item.kind === 'mail') {
-    res = await applyMail(item, previous, onProgress, opts.only)
+    res = await applyMail(item, previous, onProgress, opts.only, signal)
     p = { skipped: res.skipped }
   } else {
-    p = await plan(item)
-    res = await apply(item, p, previous, onProgress)
+    p = await plan(item, signal)
+    res = await apply(item, p, previous, onProgress, signal)
   }
   const others = index.items.filter((it) => it.id !== id)
+  if (signal.aborted && signal.reason === 'remove') {
+    // Der Eintrag wird gerade entfernt: nichts eintragen, Geholtes nicht liegen lassen.
+    const keep = previous ? [...others, previous] : others
+    await deleteUrls(staleUrls(res.urls, [], keep))
+    return null
+  }
+  if (signal.aborted && item.kind !== 'mail') {
+    // Nur Mail trägt einen halben Stand ein (je Ordner und Mail nachholbar); sonst bleibt der
+    // bisherige Eintrag, neu Geholtes ohne Eintrag fällt weg.
+    const keep = previous ? [...others, previous] : others
+    await deleteUrls(staleUrls(res.urls, [], keep))
+    return previous || null
+  }
   if (previous) await deleteUrls(staleUrls(previous.urls || [], res.urls, others))
   const entry = {
     id,
@@ -443,6 +477,7 @@ async function deleteUrls(list) {
 
 export async function removeOffline(idOrItem) {
   const id = typeof idOrItem === 'string' ? idOrItem : itemId(idOrItem)
+  await cancelOffline(id, 'remove')
   const index = await readIndex()
   const it = index.items.find((x) => x.id === id)
   if (!it) return
@@ -560,7 +595,15 @@ function sameFolders(a, b) {
 // applyMail holt die gewählten Ordner eines Postfachs. Mit only wird nur dieser Ordner
 // nachgezogen, die übrigen behalten ihren Stand. Ein Ordner, der gerade nicht erreichbar ist,
 // behält seinen alten Stand.
-async function applyMail(item, previous, onProgress, only = null) {
+async function applyMail(item, previous, onProgress, only = null, signal) {
+  try {
+    return await applyMailNow(item, previous, onProgress, only, signal)
+  } finally {
+    if (hooks.onMailFolder) hooks.onMailFolder(Number(item.accountId), null)
+  }
+}
+
+async function applyMailNow(item, previous, onProgress, only, signal) {
   const cache = await dataCache()
   const acc = Number(item.accountId)
   const prevMail = previous?.mail || {}
@@ -574,7 +617,7 @@ async function applyMail(item, previous, onProgress, only = null) {
     total += lists.length
     for (const u of lists) {
       try {
-        listSizes[u] = await store(cache, u)
+        listSizes[u] = await store(cache, u, signal)
       } catch {
         // einzelne Angaben dürfen fehlen
       }
@@ -584,13 +627,15 @@ async function applyMail(item, previous, onProgress, only = null) {
   const state = {}
   for (const folder of [...new Set(item.folders || [])]) {
     const prev = prevFolders[folder]
-    if (only && folder !== only) {
+    if ((only && folder !== only) || signal?.aborted) {
       if (prev) state[folder] = prev
       continue
     }
+    const folderTick = (d, n) => hooks.onMailFolder && hooks.onMailFolder(acc, folder, d, n)
+    folderTick(0, 0)
     let list
     try {
-      list = await fetchJson('/api' + messagesPath(acc, folder, 0, MAIL_LIMITS.messages))
+      list = await fetchJson('/api' + messagesPath(acc, folder, 0, MAIL_LIMITS.messages), signal)
     } catch {
       if (prev) state[folder] = prev
       continue
@@ -599,17 +644,19 @@ async function applyMail(item, previous, onProgress, only = null) {
     const msgs = {}
     for (const uid of p.keep) msgs[uid] = prev.msgs[String(uid)]
     total += p.fetch.length
+    let folderDone = 0
+    folderTick(0, p.fetch.length)
     const tasks = p.fetch.map((uid) => async () => {
       try {
         const url = '/api' + messagePath(acc, folder, uid)
-        const blob = await storeBlob(cache, url)
+        const blob = await storeBlob(cache, url, signal)
         const m = JSON.parse(await blob.text())
         const picks = mailAttachmentPicks(m)
         const entry = { urls: [url], size: blob.size, skipped: picks.skipped }
         for (const index of picks.pick) {
           const au = attachmentUrl(acc, folder, uid, index)
           try {
-            entry.size += await store(cache, au)
+            entry.size += await store(cache, au, signal)
             entry.urls.push(au)
           } catch {
             entry.skipped++
@@ -620,9 +667,13 @@ async function applyMail(item, previous, onProgress, only = null) {
         // fehlt diese Mail, wird sie beim nächsten Mal erneut versucht
       }
       tick()
+      folderTick(++folderDone, p.fetch.length)
     })
-    await inParallel(tasks, PARALLEL)
-    const listJson = { items: p.items, total: Number(list.total) || 0, uidValidity: Number(list.uidValidity) || 0, at: Math.floor(Date.now() / 1000) }
+    await inParallel(tasks, PARALLEL, { signal })
+    // Abgebrochen (neue Auswahl): die Liste nennt nur Mails, deren Inhalt gespeichert ist; der
+    // Rest kommt beim nächsten Lauf (die Gesamtzahl weicht dann ab, der Mail-Client zieht nach).
+    const items = signal?.aborted ? p.items.filter((i) => msgs[i.uid]) : p.items
+    const listJson = { items, total: Number(list.total) || 0, uidValidity: Number(list.uidValidity) || 0, at: Math.floor(Date.now() / 1000) }
     await cache.put(key(mailFolderKey(acc, folder)), jsonResponse(listJson))
     state[folder] = { uidValidity: listJson.uidValidity, msgs, listSize: JSON.stringify(listJson).length }
   }
@@ -777,6 +828,7 @@ export async function writeOrQueue(method, path, body) {
 // clearOffline löscht alles, was dieses Gerät offline hält: Speicher aller Konten, Verzeichnis,
 // Warteschlange. Beim Abmelden.
 export async function clearOffline() {
+  for (const id of [...running.keys()]) await cancelOffline(id, 'remove')
   try {
     if (globalThis.localStorage) {
       for (let i = localStorage.length - 1; i >= 0; i--) {

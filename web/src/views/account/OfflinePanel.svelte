@@ -10,7 +10,7 @@
   import { askConfirm } from '../../lib/ask.svelte.js'
   import { formatBytes, formatDateTime } from '../../lib/format.js'
   import { storageUsage } from '../../lib/offline.js'
-  import { offline, reloadItems, isMarked, toggleMark, unmark, refreshAll, forgetAll, setMailFolders } from '../../lib/offlinestore.svelte.js'
+  import { offline, reloadItems, isMarked, isLoading, toggleMark, unmark, refreshAll, forgetAll, setMailFolders } from '../../lib/offlinestore.svelte.js'
 
   let usage = $state({ used: 0, quota: 0 })
   const secure = typeof window !== 'undefined' && window.isSecureContext
@@ -68,7 +68,7 @@
     {#if offline.active}<p class="warn">{t('offline.readOnlyHint')}</p>{/if}
 
     <label class="switch">
-      <input type="checkbox" checked={bookmarksOn} disabled={!!offline.job || offline.active} onchange={toggleBookmarks} />
+      <input type="checkbox" checked={bookmarksOn} disabled={isLoading({ kind: 'bookmarks' }) || offline.active} onchange={toggleBookmarks} />
       {t('offline.bookmarksSwitch')}
     </label>
 
@@ -92,8 +92,8 @@
                 {#if it.skipped}· {t('offline.skipped', { n: it.skipped })}{/if}
               </span>
             </div>
-            <button class="icon" title={t('offline.refresh')} disabled={!!offline.job || offline.active} onclick={() => refresh(it.id)}><Icon name="refresh" size={16} /></button>
-            <button class="icon" title={t('offline.remove')} disabled={!!offline.job} onclick={() => remove(it)}><Icon name="trash" size={16} /></button>
+            <button class="icon" title={t('offline.refresh')} disabled={offline.refreshing || isLoading(it.id) || offline.active} onclick={() => refresh(it.id)}><Icon name="refresh" size={16} /></button>
+            <button class="icon" title={t('offline.remove')} onclick={() => remove(it)}><Icon name="trash" size={16} /></button>
           </li>
         {/each}
       </ul>
@@ -109,8 +109,8 @@
 
   {#if offline.items.length}
     <div class="page-actions">
-      <button onclick={() => refresh()} disabled={!!offline.job || offline.active}><Icon name="refresh" size={16} /> {t('offline.refreshAll')}</button>
-      <button onclick={removeAll} disabled={!!offline.job}>{t('offline.removeAll')}</button>
+      <button onclick={() => refresh()} disabled={offline.refreshing || offline.active}><Icon name="refresh" size={16} /> {t('offline.refreshAll')}</button>
+      <button onclick={removeAll}>{t('offline.removeAll')}</button>
     </div>
   {/if}
 </div>

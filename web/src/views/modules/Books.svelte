@@ -21,7 +21,7 @@
   import Viewer from '../files/Viewer.svelte'
   import { offlineSupported } from '../../lib/offline.js'
   import { listnav } from '../../lib/listnav.js'
-  import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
+  import { isMarked, isLoading, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
 
   let { me, onLogout, query = '' } = $props()
 
@@ -248,8 +248,8 @@
               tabindex="0"
               title={isMarked(itemOf(b)) ? t('books.offlineOn') : t('books.offline')}
               aria-label={t('books.offline')}
-              onclick={(e) => { e.stopPropagation(); if (!offline.job) toggleMark(itemOf(b)) }}
-              onkeydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); if (!offline.job) toggleMark(itemOf(b)) } }}
+              onclick={(e) => { e.stopPropagation(); if (!isLoading(itemOf(b))) toggleMark(itemOf(b)) }}
+              onkeydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); if (!isLoading(itemOf(b))) toggleMark(itemOf(b)) } }}
             ><Icon name="download" size={14} /></span>
           {/if}
           <strong class="bt">{b.title}</strong>

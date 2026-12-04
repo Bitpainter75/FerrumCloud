@@ -73,7 +73,7 @@
   import { offlineSupported } from '../../lib/offline.js'
   import { listnav, rangeOf } from '../../lib/listnav.js'
   import { createPager, nearEnd } from '../../lib/paging.js'
-  import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
+  import { isMarked, isLoading, toggleMark } from '../../lib/offlinestore.svelte.js'
 
   let { me, onLogout, query = '' } = $props()
 
@@ -807,7 +807,7 @@
             <button onclick={() => enqueue(albumTracks())}><Icon name="queue-music" size={16} /> {t('music.addQueue')}</button>
             <button onclick={() => addToList(albumTracks())}><Icon name="plus" size={16} /> {t('music.addList')}</button>
             {#if canOffline}
-              <button class:on={isMarked(offlineItem(a))} disabled={!!offline.job} onclick={() => toggleMark(offlineItem(a))}>
+              <button class:on={isMarked(offlineItem(a))} disabled={isLoading(offlineItem(a))} onclick={() => toggleMark(offlineItem(a))}>
                 <Icon name="download" size={16} /> {isMarked(offlineItem(a)) ? t('offline.unmark') : t('offline.mark')}
               </button>
             {/if}

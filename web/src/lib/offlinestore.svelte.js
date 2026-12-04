@@ -23,6 +23,8 @@ import {
   ensureMailOffline,
   mailOfflineFolders,
   setMailOfflineFolders,
+  cancelOffline,
+  setOfflineHooks as setLoadHooks,
 } from './offline.js'
 
 export const offline = $state({
@@ -33,7 +35,38 @@ export const offline = $state({
   // laufendes Herunterladen: Name, erledigt, gesamt
   job: null,
   error: '',
+  // Nummern der Einträge, die gerade laden (Knöpfe nur für diese sperren)
+  loading: [],
+  // Mail: je Postfach der Ordner, der gerade geholt wird ({folder, done, total})
+  mailLoad: {},
+  refreshing: false,
 })
+
+// Meldungen aus offline.js; der Fortschritt je Mail-Ordner kommt je Mail, deshalb gedrosselt.
+let mailLoadTimer = null
+let mailLoadNext = {}
+function flushMailLoad() {
+  mailLoadTimer = null
+  offline.mailLoad = { ...mailLoadNext }
+}
+setLoadHooks({
+  onRunning: (ids) => (offline.loading = ids),
+  onMailFolder: (accountId, folder, done, total) => {
+    if (folder === null) delete mailLoadNext[accountId]
+    else mailLoadNext[accountId] = { folder, done, total }
+    // Beginn und Ende eines Ordners sofort zeigen, Zwischenstände höchstens alle 200 ms.
+    if (folder === null || done === 0) {
+      if (mailLoadTimer) clearTimeout(mailLoadTimer)
+      flushMailLoad()
+    } else if (!mailLoadTimer) mailLoadTimer = setTimeout(flushMailLoad, 200)
+  },
+})
+
+// isLoading: lädt dieser Eintrag gerade?
+export function isLoading(item) {
+  const id = typeof item === 'string' ? item : itemId(item)
+  return offline.loading.includes(id)
+}
 
 const REFRESH_MS = 6 * 60 * 60 * 1000
 
@@ -132,10 +165,18 @@ export async function ensureMail() {
 }
 
 // setMailFolders speichert die Auswahl der Offline-Ordner eines Postfachs für dieses Gerät und
-// zieht den Speicher sofort nach: abgewählte Ordner fallen weg, neue werden geholt.
+// zieht den Speicher nach: abgewählte Ordner fallen weg, neue werden geholt. Ein laufendes Laden
+// dieses Postfachs wird beendet (Geholtes bleibt) und mit der neuen Auswahl neu begonnen. Die
+// Oberfläche wartet nicht darauf; der Fortschritt steht in offline.job und offline.mailLoad.
+const mailGen = new Map()
 export async function setMailFolders(accountId, name, folders) {
   setMailOfflineFolders(accountId, folders)
   const id = itemId({ kind: 'mail', accountId })
+  const gen = (mailGen.get(id) || 0) + 1
+  mailGen.set(id, gen)
+  await cancelOffline(id)
+  // Inzwischen neu gewählt: der spätere Aufruf übernimmt.
+  if (mailGen.get(id) !== gen) return true
   if (!folders.length) {
     await removeOffline(id)
     await reloadItems()
@@ -190,6 +231,7 @@ let refreshing = false
 export async function refreshAll(id = null) {
   if (refreshing) return
   refreshing = true
+  offline.refreshing = true
   const job = beginJob()
   try {
     if (!id && hasSection('mail')) await ensureMailOffline(job.progress).catch(() => {})
@@ -200,6 +242,7 @@ export async function refreshAll(id = null) {
     await reloadItems()
   } finally {
     refreshing = false
+    offline.refreshing = false
     job.end()
   }
 }

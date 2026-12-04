@@ -30,7 +30,7 @@
   } from '../../lib/books.js'
   import { offlineFetch, offlineSupported, writeOrQueue } from '../../lib/offline.js'
   import { rangeFill } from '../../lib/range.js'
-  import { isMarked, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
+  import { isMarked, isLoading, toggleMark } from '../../lib/offlinestore.svelte.js'
 
   let { area, path, name, mtime = 0, size = 0, onclose } = $props()
 
@@ -401,7 +401,7 @@
     <button class="btn" class:on={panel === 'search'} onclick={() => (panel = panel === 'search' ? null : 'search')} title={t('books.search')} aria-label={t('books.search')}><Icon name="search" /></button>
     <button class="btn" class:on={panel === 'settings'} onclick={() => (panel = panel === 'settings' ? null : 'settings')} title={t('books.settings')} aria-label={t('books.settings')}><Icon name="settings" /></button>
     {#if canOffline}
-      <button class="btn" class:on={markedOffline} onclick={() => toggleMark(offlineItem)} disabled={!!offline.job} title={markedOffline ? t('books.offlineOn') : t('books.offline')}><Icon name="download" /></button>
+      <button class="btn" class:on={markedOffline} onclick={() => toggleMark(offlineItem)} disabled={isLoading(offlineItem)} title={markedOffline ? t('books.offlineOn') : t('books.offline')}><Icon name="download" /></button>
     {/if}
     <button class="btn wide-only" onclick={fullscreen} title={t('books.fullscreen')} aria-label={t('books.fullscreen')}><Icon name="expand" /></button>
     <button class="btn" onclick={close} title={t('files.close')} aria-label={t('files.close')}><Icon name="close" /></button>

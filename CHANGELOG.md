@@ -4,6 +4,8 @@
 
 - Fix (Watch): the red dot at "Watch" in the navigation no longer stays forever after a watch failed. It now shows only for failures that started since your last visit to Watch and disappears when you open it, like the numbers at the other sections. Paused watches never count, neither for the dot nor for the error count on the overview. The failure stays visible at the watch itself.
 - The navigation now asks Watch only for its numbers instead of also loading the latest events every minute.
+- Fix (offline reading): ticking a mail folder under "Available offline" in the mailbox settings no longer locks the list until all its mails are downloaded. The choice applies at once and the folders stay clickable; next to the folder you see a spinner with "Loading ... 37 of 200" (other chosen folders show "Waiting ..."), afterwards the space it takes. Unticking a folder while it loads stops the download and removes what was already stored. Progress also shows in the header as before.
+- Offline reading in general: a download no longer greys out the offline buttons of everything else. Books, albums and the "Available offline" page only lock the entry that is loading, removing an entry stops its download, and the app takes a short break every few files so it stays responsive during long downloads.
 
 ## 0.8.7
 
