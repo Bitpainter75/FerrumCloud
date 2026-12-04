@@ -2,26 +2,60 @@
   import { imgready } from '../../lib/imgready.js'
   // Bibliothek "Bücher": alle E-Books, die das Konto lesen darf, mit Cover, Titel, Autor, Serie
   // und eigenem Fortschritt. Die Bücher bleiben gewöhnliche Dateien in ihren Ordnern; hier ist nur
-  // eine Sicht darauf. Oben eine Reihe "Weiterlesen", links Filter nach Stand, Autor und Serie.
+  // eine Sicht darauf. Oben eine Reihe "Weiterlesen", links eigene Kategorien und Filter nach
+  // Stand, Autor und Serie, rechts die Detailleiste.
+  // Bedienung wie in der Ablage: Klick wählt (Strg ergänzt, Umschalt bis hierher), Doppelklick
+  // oder Enter öffnet, der runde Knopf auf dem Cover öffnet direkt. Auf Geräten ohne Maus öffnet
+  // ein Tipp, solange nichts ausgewählt ist.
   import SortMenu from '../SortMenu.svelte'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import AppFrame from '../AppFrame.svelte'
   import Icon from '../Icon.svelte'
+  import SelectDot from '../SelectDot.svelte'
+  import SelectionBar from '../SelectionBar.svelte'
+  import ContextMenu from '../files/ContextMenu.svelte'
+  import BookDetails from '../books/BookDetails.svelte'
+  import CategoriesDialog from '../books/CategoriesDialog.svelte'
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { modulePath } from '../../lib/routes.js'
   import { thumbUrl, thumbSrcset } from '../../lib/files.js'
   import { sizesOf, edgeMax } from '../../lib/srcset.js'
   import { relativeTime } from '../../lib/backup.js'
-  import { getLibrary, percent, hasCoverThumb, bookTileSizes, bookTileWidth, libraryOfflineItem, getBookRoots, putBookRoots } from '../../lib/books.js'
+  import {
+    getLibrary,
+    percent,
+    hasCoverThumb,
+    bookTileSizes,
+    bookTileWidth,
+    libraryOfflineItem,
+    getBookRoots,
+    putBookRoots,
+    bookKey,
+    categoryFromQuery,
+    categoryPath,
+    clickSelection,
+    applyCategoryDelta,
+    moveId,
+    createBookCategory,
+    renameBookCategory,
+    deleteBookCategory,
+    orderBookCategories,
+    setItemCategories,
+    bulkItemCategories,
+  } from '../../lib/books.js'
   import RootsPage from '../music/RootsPage.svelte'
   import Viewer from '../files/Viewer.svelte'
   import { offlineSupported } from '../../lib/offline.js'
-  import { listnav } from '../../lib/listnav.js'
+  import { listnav, rangeOf } from '../../lib/listnav.js'
   import { isMarked, isLoading, toggleMark, offline } from '../../lib/offlinestore.svelte.js'
+  import { setHeaderActions } from '../../lib/headerbar.svelte.js'
+  import { askConfirm, askText } from '../../lib/ask.svelte.js'
+  import { runFileOp } from '../../lib/progress.svelte.js'
+  import { loadPref, savePref } from '../../lib/theme.js'
+  import { coarsePointer, longpress } from '../files/press.js'
 
   let { me, onLogout, query = '' } = $props()
 
@@ -29,12 +63,17 @@
   let items = $state([])
   let authors = $state([])
   let series = $state([])
+  let categories = $state([])
+  let uncategorized = $state(0)
   let loading = $state(true)
   let error = $state('')
   let q = $state('')
   let status = $state('')
   let author = $state('')
   let serie = $state('')
+  // Kategorie aus der Adresse (?category=<n> bzw. none), damit Zurück im Browser wirkt.
+  // svelte-ignore state_referenced_locally
+  let category = $state(categoryFromQuery(query))
   let sort = $state('title')
   let reading = $state([])
   let open = $state(null)
@@ -52,6 +91,42 @@
   // Breite für sizes: das Raster dehnt die Kacheln bis knapp zur doppelten Mindestbreite.
   let gridSizes = $derived(sizesOf(`(max-width: 600px) ${Math.round(tileW * 0.78 * 1.4)}px, ${Math.round(tileW * 1.3)}px`))
   let coverMax = $derived(edgeMax(offline.active))
+
+  // Auswahl (Schlüssel bookKey) und Anker für Umschalt.
+  let selected = $state(new Set())
+  let anchor = null
+  // Detailleiste: am Rechner Vorgabe an, auf schmalen Fenstern ein Blatt von unten nur mit Auswahl.
+  const sheetQuery = '(max-width: 1100px)'
+  const mq = typeof matchMedia !== 'undefined' ? matchMedia(sheetQuery) : null
+  let sheet = $state(!!mq?.matches)
+  let showDetails = $state(loadPref('bookDetails', !mq?.matches))
+  let ctx = $state(null)
+  let bulkCats = $state(false)
+  let dragCat = $state(null)
+
+  onMount(() => {
+    if (!mq) return
+    const on = () => (sheet = mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  })
+
+  function toggleDetails() {
+    showDetails = !showDetails
+    savePref('bookDetails', showDetails)
+  }
+
+  // Alle bekannten Bücher (Bibliothek und Weiterlesen) nach Schlüssel.
+  let byKey = $derived.by(() => {
+    const m = new Map()
+    for (const b of reading) m.set(bookKey(b), b)
+    for (const b of items) m.set(bookKey(b), b)
+    return m
+  })
+  let selectedBooks = $derived([...selected].map((k) => byKey.get(k)).filter(Boolean))
+  let detailsShown = $derived(rootsSet && !rootsPage && showDetails && (!sheet || selectedBooks.length > 0))
+  let currentCategory = $derived(category && category !== 'none' ? categories.find((c) => String(c.id) === category) : null)
+  let noFilter = $derived(!q && !author && !serie && !status && !category)
 
   function readTileSize() {
     try {
@@ -77,7 +152,7 @@
     loading = true
     try {
       const [res, cont] = await Promise.all([
-        getLibrary({ q, author, series: serie, status, sort }),
+        getLibrary({ q, author, series: serie, status, sort, category }),
         getLibrary({ status: 'reading', sort: 'read' }),
       ])
       if (n !== run) return
@@ -85,7 +160,12 @@
       rootsSet = res.rootsSet !== false
       authors = res.authors || []
       series = res.series || []
+      categories = res.categories || []
+      uncategorized = res.uncategorized || 0
       reading = (cont.items || []).slice(0, 8)
+      // Ausgewählte, die es nicht mehr gibt (gelöscht, aus dem Filter gefallen), fallen weg.
+      const keep = new Set([...items, ...reading].map(bookKey))
+      if ([...selected].some((k) => !keep.has(k))) selected = new Set([...selected].filter((k) => keep.has(k)))
       error = ''
     } catch (err) {
       if (n === run) error = errorText(err)
@@ -95,6 +175,19 @@
   }
 
   onMount(load)
+
+  // Andere Kategorie in der Adresse (Klick in der Leiste, Zurück im Browser): neu laden.
+  $effect(() => {
+    const c = categoryFromQuery(query)
+    untrack(() => {
+      if (c === category) return
+      category = c
+      if (c) {
+        status = ''
+      }
+      load()
+    })
+  })
 
   let timer
 
@@ -110,12 +203,25 @@
   }
 
   function pick(kind, value) {
-    if (rootsPage) navigate('/books')
-    if (kind === 'status') status = value
+    if (kind === 'status') {
+      status = value
+      // Ein Stand zeigt die ganze Bibliothek: Kategorie, Autor und Serie fallen weg.
+      if (category || rootsPage) {
+        drawer = false
+        navigate('/books')
+        return
+      }
+    }
+    if (rootsPage) navigate(categoryPath(category))
     if (kind === 'author') author = author === value ? '' : value
     if (kind === 'series') serie = serie === value ? '' : value
     drawer = false
     load()
+  }
+
+  function pickCategory(c) {
+    drawer = false
+    navigate(categoryPath(category === c && !rootsPage ? '' : c))
   }
 
   function openBook(b) {
@@ -132,9 +238,200 @@
     load()
   }
 
-  function go(path) {
-    drawer = false
-    navigate(path)
+  // --- Auswahl ---
+
+  function clickBook(e, b, list) {
+    const r = clickSelection(selected, list.map(bookKey), bookKey(b), {
+      ctrl: e.ctrlKey || e.metaKey,
+      shift: e.shiftKey,
+      coarse: coarsePointer(),
+      anchor,
+    })
+    if (r.open) {
+      openBook(b)
+      return
+    }
+    selected = r.selected
+    anchor = r.anchor
+  }
+
+  function toggleOne(b) {
+    const next = new Set(selected)
+    const k = bookKey(b)
+    next.has(k) ? next.delete(k) : next.add(k)
+    selected = next
+    anchor = k
+  }
+
+  function clearSelection() {
+    selected = new Set()
+  }
+
+  function selectAll() {
+    selected = new Set(items.map(bookKey))
+  }
+
+  // Pfeiltasten über lib/listnav.js: der Eintrag wird gewählt, Umschalt wählt einen Bereich,
+  // Enter öffnet.
+  const navOpts = {
+    grid: true,
+    activate: (el) => {
+      const k = el.dataset.key
+      if (!k) return
+      selected = new Set([k])
+      anchor = k
+    },
+    open: (el) => {
+      const b = byKey.get(el.dataset.key)
+      if (b) openBook(b)
+    },
+    range: (a, b, els) => {
+      selected = new Set(rangeOf(els, a, b).map((el) => el.dataset.key).filter(Boolean))
+    },
+    current: () => (anchor ? document.querySelector(`[data-nav][data-key="${CSS.escape(anchor)}"]`) : null),
+  }
+
+  function onkey(e) {
+    const el = e.target
+    if (el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.isContentEditable) return
+    if (document.querySelector('[role="dialog"], [role="menu"]') || open || pdf) return
+    if (e.key === 'Escape' && selected.size) {
+      clearSelection()
+    } else if (e.key === 'Delete' && selectedBooks.length && selectedBooks.every((b) => b.canDelete)) {
+      e.preventDefault()
+      removeBooks(selectedBooks)
+    }
+  }
+
+  function backgroundClick(e) {
+    if (e.target === e.currentTarget && selected.size && !coarsePointer()) clearSelection()
+  }
+
+  $effect(() => {
+    setHeaderActions('books', selected.size > 0 && !rootsPage ? selActions : null)
+    return () => setHeaderActions('books', null)
+  })
+
+  // --- Löschen über die Ablage (Papierkorb) ---
+
+  async function removeBooks(list) {
+    if (!list.length) return
+    const msg = list.length === 1 ? t('books.deleteOne', { name: list[0].title || list[0].name }) : t('books.deleteMany', { n: list.length })
+    if (!(await askConfirm(msg, { danger: true, okLabel: t('files.delete') }))) return
+    const byArea = new Map()
+    for (const b of list) {
+      if (!byArea.has(b.areaId)) byArea.set(b.areaId, [])
+      byArea.get(b.areaId).push(b.path)
+    }
+    let failed = 0
+    for (const [area, paths] of byArea) {
+      try {
+        const res = await runFileOp('/m/files/delete', { area, paths })
+        if (res?.errors?.length && !res.inCard) failed += res.errors.length
+      } catch (err) {
+        error = errorText(err)
+      }
+    }
+    if (failed) error = t('books.deleteFailed', { n: failed })
+    const gone = new Set(list.map(bookKey))
+    selected = new Set([...selected].filter((k) => !gone.has(k)))
+    load()
+  }
+
+  // --- Kategorien ---
+
+  async function createCategory(name) {
+    const c = await createBookCategory(name)
+    categories = [...categories, { ...c, count: 0 }]
+    return c
+  }
+
+  async function newCategory() {
+    const name = await askText(t('books.cat.new'))
+    if (!name?.trim()) return
+    try {
+      await createCategory(name.trim())
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function renameCategory(c) {
+    const name = await askText(t('books.cat.renameTitle'), c.name)
+    if (!name?.trim() || name.trim() === c.name) return
+    try {
+      const r = await renameBookCategory(c.id, name.trim())
+      categories = categories.map((x) => (x.id === c.id ? { ...x, name: r.name } : x))
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function removeCategory(c) {
+    if (!(await askConfirm(t('books.cat.confirmDelete', { name: c.name }), { danger: true, okLabel: t('books.cat.delete') }))) return
+    try {
+      await deleteBookCategory(c.id)
+      if (category === String(c.id)) navigate('/books')
+      else load()
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  function categoryMenu(e, c) {
+    e?.preventDefault()
+    ctx = {
+      x: e ? e.clientX : null,
+      y: e ? e.clientY : null,
+      title: c.name,
+      items: [
+        { icon: 'edit', label: t('books.cat.rename'), action: () => renameCategory(c) },
+        { icon: 'trash', label: t('books.cat.delete'), danger: true, action: () => removeCategory(c) },
+      ],
+    }
+  }
+
+  async function dropCategory(target) {
+    const from = dragCat
+    dragCat = null
+    if (from === null || from === target) return
+    const ids = moveId(categories.map((c) => c.id), from, target)
+    const counts = new Map(categories.map((c) => [c.id, c.count]))
+    categories = ids.map((id) => categories.find((c) => c.id === id))
+    try {
+      const r = await orderBookCategories(ids)
+      categories = (r.categories || []).map((c) => ({ ...c, count: counts.get(c.id) || 0 }))
+    } catch (err) {
+      error = errorText(err)
+      load()
+    }
+  }
+
+  async function setCategories(b, ids) {
+    const before = b.categories || []
+    try {
+      const r = await setItemCategories(b.areaId, b.path, ids)
+      const after = r.categoryIds || ids
+      const d = applyCategoryDelta(categories, uncategorized, before, after)
+      categories = d.categories
+      uncategorized = d.uncategorized
+      const k = bookKey(b)
+      items = items.map((x) => (bookKey(x) === k ? { ...x, categories: after } : x))
+      reading = reading.map((x) => (bookKey(x) === k ? { ...x, categories: after } : x))
+    } catch (err) {
+      error = errorText(err)
+    }
+  }
+
+  async function applyBulk(changes) {
+    bulkCats = false
+    try {
+      const res = await bulkItemCategories(selectedBooks, changes.add, changes.remove)
+      if (res.errors?.length) error = t('books.deleteFailed', { n: res.errors.length })
+    } catch (err) {
+      error = errorText(err)
+    }
+    load()
   }
 
   const statuses = ['', 'reading', 'unread', 'finished']
@@ -144,15 +441,43 @@
   const itemOf = (b) => libraryOfflineItem(b)
 </script>
 
+<svelte:window onkeydown={onkey} />
+
 <AppFrame {me} {onLogout} bind:drawer>
   {#snippet sidebar()}
     <nav class="side">
       <div class="section">{t('books.title')}</div>
       {#each statuses as s (s)}
-        <button class="item" class:here={status === s && !author && !serie && !rootsPage} onclick={() => ((author = ''), (serie = ''), pick('status', s))}>
+        <button class="item" class:here={status === s && !author && !serie && !category && !rootsPage} onclick={() => ((author = ''), (serie = ''), pick('status', s))}>
           <Icon name="book" size={18} /><span>{t('books.status.' + (s || 'all'))}</span>
         </button>
       {/each}
+      <div class="section row-head">
+        <span>{t('books.cat.title')}</span>
+        <button class="add" title={t('books.cat.new')} aria-label={t('books.cat.new')} onclick={newCategory}><Icon name="plus" size={14} /></button>
+      </div>
+      {#each categories as c (c.id)}
+        <button
+          class="item"
+          class:here={category === String(c.id) && !rootsPage}
+          class:dropping={dragCat !== null && dragCat !== c.id}
+          draggable="true"
+          ondragstart={(e) => ((dragCat = c.id), e.dataTransfer.setData('text/plain', String(c.id)), (e.dataTransfer.effectAllowed = 'move'))}
+          ondragend={() => (dragCat = null)}
+          ondragover={(e) => dragCat !== null && e.preventDefault()}
+          ondrop={(e) => (e.preventDefault(), dropCategory(c.id))}
+          oncontextmenu={(e) => categoryMenu(e, c)}
+          use:longpress={() => categoryMenu(null, c)}
+          onclick={() => pickCategory(String(c.id))}
+        >
+          <Icon name="tag" size={18} /><span>{c.name}</span><span class="count">{c.count}</span>
+        </button>
+      {/each}
+      {#if categories.length}
+        <button class="item" class:here={category === 'none' && !rootsPage} onclick={() => pickCategory('none')}>
+          <Icon name="tag" size={18} /><span class="dim">{t('books.cat.uncategorized')}</span><span class="count">{uncategorized}</span>
+        </button>
+      {/if}
       {#if authors.length}
         <div class="section">{t('books.authors')}</div>
         {#each authors as a (a)}
@@ -189,20 +514,35 @@
   {#snippet bookTools()}
     <SortMenu fields={['title', 'author', 'added', 'read'].map((id) => ({ id, label: t('books.sort.' + id) }))} key={sort} onpick={(id) => ((sort = id), load())} />
     <ToolMenu icon="grid" label={t('docs.tileSize')} items={Object.keys(bookTileSizes).map((k) => ({ label: t('docs.tileSize.' + k), active: tileSize === k, action: () => setTileSize(k) }))} />
+    <button title={t('files.details')} aria-label={t('files.details')} class:on={showDetails} onclick={toggleDetails}><Icon name="info" size={18} /></button>
   {/snippet}
-  <PageBar icon="book" title={author || serie || t('books.status.' + (status || 'all'))} tools={rootsSet ? bookTools : null} />
+  <PageBar
+    icon={category ? 'tag' : 'book'}
+    title={currentCategory?.name || (category === 'none' ? t('books.cat.uncategorized') : '') || author || serie || t('books.status.' + (status || 'all'))}
+    tools={rootsSet ? bookTools : null}
+  />
 
-  {#if error}<p class="error">{error}</p>{/if}
+  {#if error}<p class="error">{error} <button class="plain" onclick={() => (error = '')} aria-label={t('files.close')}><Icon name="close" size={14} /></button></p>{/if}
 
-  <!-- Pfeiltasten (lib/listnav.js): Weiterlesen und Bibliothek als ein Raster, nur Fokus, Enter
-       öffnet wie ein Klick. -->
-  <div use:listnav={{ grid: true, activate: false }}>
-  {#if reading.length && !q && !author && !serie && !status}
+  <div class="layout">
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <div class="main-col" role="presentation" onclick={backgroundClick}>
+  <!-- Pfeiltasten (lib/listnav.js): Weiterlesen und Bibliothek als ein Raster; der Eintrag wird
+       gewählt, Umschalt wählt einen Bereich, Enter öffnet. -->
+  <div use:listnav={navOpts} role="presentation" class:selecting={selected.size > 0} onclick={backgroundClick}>
+  {#if reading.length && noFilter}
     <section>
       <h2>{t('books.continue')}</h2>
       <div class="row">
-        {#each reading as b (b.areaId + ':' + b.path)}
-          <button class="cont card" data-nav onclick={() => openBook(b)}>
+        {#each reading as b (bookKey(b))}
+          <button
+            class="cont card"
+            class:picked={selected.has(bookKey(b))}
+            data-nav
+            data-key={bookKey(b)}
+            onclick={(e) => clickBook(e, b, reading)}
+            ondblclick={() => openBook(b)}
+          >
             <span class="cover small">
               {#if b.hasCover && hasCoverThumb(b.name)}<img use:imgready src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { min: 128, max: Math.min(512, coverMax), aspect: 0.67 })} sizes={sizesOf('64px')} alt="" loading="lazy" />{:else}<span class="ph">{b.title.slice(0, 1)}</span>{/if}
             </span>
@@ -212,6 +552,7 @@
               <span class="bar"><span style:width={percent(b.fraction) + '%'}></span></span>
               <span class="dim small">{percent(b.fraction)} % · {relativeTime(b.lastRead, lang)}</span>
             </span>
+            <span class="tread small-read" role="button" tabindex="-1" title={t('books.read')} aria-label={t('books.readNow', { name: b.title })} onclick={(e) => { e.stopPropagation(); openBook(b) }} onkeydown={() => {}}><Icon name="book-open" size={16} /></span>
           </button>
         {/each}
       </div>
@@ -230,38 +571,77 @@
   {:else if items.length === 0}
     <div class="empty card">
       <Icon name="book" size={44} />
-      <p>{q || author || serie || status ? t('books.noneFiltered') : t('books.none')}</p>
+      <p>{noFilter ? t('books.none') : t('books.noneFiltered')}</p>
     </div>
   {:else}
     <div class="grid" style="--tile: {tileW}px">
-      {#each items as b (b.areaId + ':' + b.path)}
-        <button class="book" data-nav onclick={() => openBook(b)} title={b.path}>
-          <span class="cover">
-            {#if b.hasCover && hasCoverThumb(b.name)}<img use:imgready src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { max: coverMax, aspect: 0.67 })} sizes={gridSizes} alt="" loading="lazy" />{:else}<span class="ph">{b.title}</span>{/if}
-            {#if b.finished}<span class="badge done"><Icon name="check" size={14} /></span>{:else if b.fraction > 0}<span class="bar on-cover"><span style:width={percent(b.fraction) + '%'}></span></span>{/if}
-          </span>
+      {#each items as b (bookKey(b))}
+        <div class="book sel-host" class:picked={selected.has(bookKey(b))} role="group">
+          <button class="cover-btn" data-nav data-key={bookKey(b)} onclick={(e) => clickBook(e, b, items)} ondblclick={() => openBook(b)} title={b.path}>
+            <span class="cover">
+              {#if b.hasCover && hasCoverThumb(b.name)}<img use:imgready src={thumbUrl(b.areaId, b.path, 256, b.mtime)} srcset={thumbSrcset(b.areaId, b.path, b.mtime, { max: coverMax, aspect: 0.67 })} sizes={gridSizes} alt="" loading="lazy" />{:else}<span class="ph">{b.title}</span>{/if}
+              {#if b.finished}<span class="badge done"><Icon name="check" size={14} /></span>{:else if b.fraction > 0}<span class="bar on-cover"><span style:width={percent(b.fraction) + '%'}></span></span>{/if}
+              <span class="tread" role="button" tabindex="-1" title={t('books.read')} aria-label={t('books.readNow', { name: b.title })} onclick={(e) => { e.stopPropagation(); openBook(b) }} ondblclick={(e) => e.stopPropagation()} onkeydown={() => {}}><Icon name="book-open" size={20} /></span>
+            </span>
+          </button>
+          <SelectDot on={selected.has(bookKey(b))} visible={selected.size > 0} label={t('books.select', { name: b.title })} onclick={() => toggleOne(b)} />
           {#if canOffline}
-            <span
+            <button
               class="off"
               class:on={isMarked(itemOf(b))}
-              role="button"
-              tabindex="0"
               title={isMarked(itemOf(b)) ? t('books.offlineOn') : t('books.offline')}
               aria-label={t('books.offline')}
               onclick={(e) => { e.stopPropagation(); if (!isLoading(itemOf(b))) toggleMark(itemOf(b)) }}
-              onkeydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); if (!isLoading(itemOf(b))) toggleMark(itemOf(b)) } }}
-            ><Icon name="download" size={14} /></span>
+            ><Icon name="download" size={14} /></button>
           {/if}
-          <strong class="bt">{b.title}</strong>
-          <span class="dim ba">{b.author}{#if b.series}<br />{b.series}{b.seriesIndex ? ' ' + b.seriesIndex : ''}{/if}</span>
-        </button>
+          <button class="info" tabindex="-1" onclick={(e) => clickBook(e, b, items)} ondblclick={() => openBook(b)}>
+            <strong class="bt">{b.title}</strong>
+            <span class="dim ba">{b.author}{#if b.series}<br />{b.series}{b.seriesIndex ? ' ' + b.seriesIndex : ''}{/if}</span>
+          </button>
+        </div>
       {/each}
     </div>
+  {/if}
+  </div>
+  </div>
+
+  {#if detailsShown}
+    <BookDetails
+      books={selectedBooks}
+      {categories}
+      onclose={toggleDetails}
+      onread={openBook}
+      ondelete={removeBooks}
+      onsetcategories={setCategories}
+      oncreate={createCategory}
+      onbulkcategories={() => (bulkCats = true)}
+    />
   {/if}
   </div>
   {/if}
 </AppFrame>
 
+{#snippet selActions()}
+  <SelectionBar label={t('files.selected', { n: selected.size })} onclear={clearSelection}>
+    {#if selectedBooks.length === 1}
+      <button data-prio="1" title={t('books.read')} onclick={() => openBook(selectedBooks[0])}><Icon name="book-open" size={16} /><span class="lbl">{t('books.read')}</span></button>
+    {/if}
+    <button data-prio="2" title={t('books.cat.title')} onclick={() => (bulkCats = true)}><Icon name="tag" size={16} /><span class="lbl">{t('books.cat.title')}</span></button>
+    {#if selectedBooks.length && selectedBooks.every((b) => b.canDelete)}
+      <button data-prio="2" data-write title={t('files.delete')} onclick={() => removeBooks(selectedBooks)}><Icon name="trash" size={16} /><span class="lbl">{t('files.delete')}</span></button>
+    {/if}
+    <span class="sep"></span>
+    <button data-prio="6" title={t('select.all')} onclick={selectAll}><Icon name="check-square" size={16} /><span class="lbl">{t('select.all')}</span></button>
+  </SelectionBar>
+{/snippet}
+
+{#if bulkCats && selectedBooks.length}
+  <CategoriesDialog books={selectedBooks} {categories} oncreate={createCategory} onapply={applyBulk} onclose={() => (bulkCats = false)} />
+{/if}
+
+{#if ctx}
+  <ContextMenu x={ctx.x} y={ctx.y} title={ctx.title} items={ctx.items} onclose={() => (ctx = null)} />
+{/if}
 
 {#if pdf}
   <Viewer items={[pdf]} index={0} onclose={() => (pdf = null)} onindex={() => {}} />
@@ -286,6 +666,18 @@
     text-align: center;
   }
 
+  .layout {
+    display: flex;
+    gap: var(--gap-edge, 14px);
+    align-items: flex-start;
+  }
+
+  .main-col {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+  }
+
   .side {
     display: flex;
     flex-direction: column;
@@ -298,6 +690,26 @@
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+
+  .row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .add {
+    display: inline-flex;
+    padding: 3px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-dim);
+  }
+
+  .add:hover {
+    background: var(--surface-2);
+    color: var(--accent);
   }
 
   .item {
@@ -318,12 +730,23 @@
     white-space: nowrap;
   }
 
+  .item .count {
+    margin-left: auto;
+    flex: none;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+  }
+
   .item.sub {
     padding-left: 40px;
   }
 
   .item:hover {
     background: var(--surface-2);
+  }
+
+  .item.dropping:hover {
+    outline: 2px dashed var(--accent);
   }
 
   .item.here {
@@ -351,12 +774,18 @@
   }
 
   .cont {
+    position: relative;
     display: flex;
     gap: 12px;
     padding: 10px;
     border: 1px solid var(--border);
     color: var(--text);
     text-align: left;
+  }
+
+  .cont.picked {
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
 
   .meta {
@@ -381,9 +810,18 @@
   }
 
   .book {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
+  }
+
+  .cover-btn,
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     padding: 0;
     border: none;
     background: none;
@@ -429,16 +867,53 @@
     -webkit-box-orient: vertical;
   }
 
-  .book {
-    position: relative;
+  /* Runder Knopf "Lesen" auf dem Cover, gestaltet wie der Abspielknopf der Alben. */
+  .tread {
+    position: absolute;
+    right: 8px;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .tread.small-read {
+    right: 10px;
+    bottom: 10px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .cover-btn:hover .tread,
+  .cover-btn:focus-visible .tread,
+  .cont:hover .tread,
+  .cont:focus-visible .tread {
+    opacity: 1;
+  }
+
+  /* Ohne Maus öffnet ein Tipp ohnehin (wie bei den Alben); erst während einer Auswahl, wenn ein
+     Tipp auswählt, erscheint der Knopf, damit Lesen weiter direkt geht. */
+  @media (hover: none) {
+    .selecting .tread {
+      opacity: 0.9;
+    }
   }
 
   .off {
     position: absolute;
     top: 6px;
     left: 6px;
+    z-index: 2;
     display: inline-flex;
     padding: 5px;
+    border: none;
     border-radius: 50%;
     background: rgb(0 0 0 / 0.5);
     color: #fff;
@@ -462,8 +937,13 @@
     }
   }
 
-  .book:hover .cover {
+  .cover-btn:hover .cover,
+  .book.picked .cover {
     outline: 2px solid var(--accent);
+  }
+
+  .book.picked .cover {
+    outline-width: 3px;
   }
 
   .bt,
@@ -501,10 +981,11 @@
     background: rgb(0 0 0 / 0.45);
   }
 
+  /* Gelesen: Haken unten links (oben rechts sitzt der Auswahlkreis). */
   .badge.done {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    left: 6px;
+    bottom: 6px;
     display: inline-flex;
     padding: 3px;
     border-radius: 50%;
@@ -530,6 +1011,5 @@
     .grid {
       grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--tile, 140px) * 0.78), 100%), 1fr));
     }
-
   }
 </style>

@@ -37,6 +37,12 @@ type Book struct {
 	Fraction    float64 `json:"fraction"`
 	Finished    bool    `json:"finished"`
 	LastRead    int64   `json:"lastRead"`
+	// Eigene Kategorien (Nummern), Zahl der eigenen Lesezeichen und Markierungen und ob das
+	// Konto das Buch löschen darf (Schreibrecht im Elternordner wie beim Löschen der Ablage).
+	Categories []int64 `json:"categories"`
+	Bookmarks  int     `json:"bookmarks"`
+	Highlights int     `json:"highlights"`
+	CanDelete  bool    `json:"canDelete"`
 }
 
 // BookProgress ist der Lesestand eines Kontos in einem Buch.
@@ -85,6 +91,7 @@ func (m *Module) routesBooks(mux *http.ServeMux) {
 	mux.HandleFunc("POST /books/annotations", m.handleAnnotationCreate)
 	mux.HandleFunc("PUT /books/annotations/{id}", m.handleAnnotationUpdate)
 	mux.HandleFunc("DELETE /books/annotations/{id}", m.handleAnnotationDelete)
+	m.routesBookCategories(mux)
 }
 
 // --- Bibliothek ---
@@ -105,15 +112,23 @@ func (m *Module) handleBooks(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
+	cats, err := m.bookCategories(r.Context(), v.User.ID)
+	if err != nil {
+		m.fail(w, err)
+		return
+	}
+	// Kategorien zählen über die ganze Bibliothek des Kontos, nicht nur über die Treffer.
+	cats, uncategorized := countCategories(cats, books)
 	q := r.URL.Query()
 	books = filterBooks(books, q.Get("q"), q.Get("author"), q.Get("series"), q.Get("status"))
+	books = filterCategory(books, q.Get("category"))
 	sortBooks(books, q.Get("sort"))
 	authors, series := bookFacets(books)
 	if books == nil {
 		books = []Book{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": books, "authors": authors, "series": series,
-		"rootsSet": rootsSet})
+		"rootsSet": rootsSet, "categories": cats, "uncategorized": uncategorized})
 }
 
 // libraryKind ist die Art einer Datei in der Bibliothek: die E-Book-Formate und PDF.
@@ -176,6 +191,7 @@ func (m *Module) library(ctx context.Context, v *Viewer) ([]Book, error) {
 			continue
 		}
 		b.Kind = libraryKind(b.Name)
+		b.CanDelete = v.Level(a, parentOf(b.Path)) >= Write
 		b.AreaName = a.Name
 		if a.Kind == "personal" && a.OwnerID == v.User.ID {
 			b.AreaName = ""
@@ -216,10 +232,24 @@ func (m *Module) library(ctx context.Context, v *Viewer) ([]Book, error) {
 	if err != nil {
 		return nil, err
 	}
+	cats, err := m.bookCategoryMap(ctx, v.User.ID)
+	if err != nil {
+		return nil, err
+	}
+	marks, err := m.annotationCounts(ctx, v.User.ID)
+	if err != nil {
+		return nil, err
+	}
 	for i := range books {
-		if p, ok := prog[bookKey(books[i].AreaID, books[i].Path)]; ok {
+		k := bookKey(books[i].AreaID, books[i].Path)
+		if p, ok := prog[k]; ok {
 			books[i].Fraction, books[i].Finished, books[i].LastRead = p.Fraction, p.Finished, p.UpdatedAt
 		}
+		books[i].Categories = cats[k]
+		if books[i].Categories == nil {
+			books[i].Categories = []int64{}
+		}
+		books[i].Bookmarks, books[i].Highlights = marks[k][0], marks[k][1]
 	}
 	return books, nil
 }
@@ -242,6 +272,34 @@ func (m *Module) progressMap(ctx context.Context, userID int64) (map[string]Book
 			return nil, err
 		}
 		out[bookKey(area, p)] = bp
+	}
+	return out, rows.Err()
+}
+
+// annotationCounts zählt je Buch die eigenen Lesezeichen [0] und Markierungen [1].
+func (m *Module) annotationCounts(ctx context.Context, userID int64) (map[string][2]int, error) {
+	rows, err := m.db.QueryContext(ctx, `SELECT area_id, path, kind, count(*) FROM book_annotations
+		WHERE user_id = ? AND trash_id IS NULL GROUP BY area_id, path, kind`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][2]int{}
+	for rows.Next() {
+		var area int64
+		var p, kind string
+		var n int
+		if err := rows.Scan(&area, &p, &kind, &n); err != nil {
+			return nil, err
+		}
+		k := bookKey(area, p)
+		c := out[k]
+		if kind == "bookmark" {
+			c[0] = n
+		} else {
+			c[1] = n
+		}
+		out[k] = c
 	}
 	return out, rows.Err()
 }

@@ -15,6 +15,8 @@ export const panelDefaults = {
   details: { width: 320, min: 260, max: 560 },
   // Detailleiste der Sicht Dokumente (eigene Breite, die Formularfelder brauchen etwas mehr).
   'doc-details': { width: 340, min: 280, max: 600 },
+  // Detailleiste der Bücher (Cover, Angaben, Lesestand, Kategorien).
+  'book-details': { width: 320, min: 260, max: 560 },
   'watch-detail': { width: 400, min: 300, max: 720 },
   // Detailleiste eines Backup-Plans (Übersicht und Pläne) mit Verlauf und Protokoll.
   'backup-detail': { width: 400, min: 300, max: 720 },
