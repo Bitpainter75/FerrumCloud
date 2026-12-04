@@ -1631,4 +1631,28 @@ ALTER TABLE users ADD COLUMN disabled_sections TEXT NOT NULL DEFAULT '[]';
 	`
 ALTER TABLE sessions ADD COLUMN second_factor INTEGER NOT NULL DEFAULT 0;
 `,
+	// 45: Kategorien der Bücher, privat je Konto (wie der Lesestand). name_key ist der Name in
+	// Kleinbuchstaben (in Go gerechnet, damit auch Umlaute ohne Groß/Klein eindeutig sind).
+	// book_category_items hängt wie book_progress an Bereich und Pfad: movePaths zieht mit,
+	// der Papierkorb parkt die Einträge über trash_id, endgültiges Löschen räumt sie ab.
+	`
+CREATE TABLE book_categories (
+	id         INTEGER PRIMARY KEY,
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	name       TEXT    NOT NULL,
+	name_key   TEXT    NOT NULL,
+	position   INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX book_categories_name ON book_categories(user_id, name_key);
+CREATE TABLE book_category_items (
+	id          INTEGER PRIMARY KEY,
+	category_id INTEGER NOT NULL REFERENCES book_categories(id) ON DELETE CASCADE,
+	area_id     INTEGER NOT NULL REFERENCES areas(id) ON DELETE CASCADE,
+	path        TEXT    NOT NULL,
+	trash_id    INTEGER
+);
+CREATE UNIQUE INDEX book_category_items_key ON book_category_items(category_id, area_id, path) WHERE trash_id IS NULL;
+CREATE INDEX book_category_items_path ON book_category_items(area_id, path);
+`,
 }

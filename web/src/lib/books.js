@@ -45,18 +45,121 @@ export function libraryOfflineItem(b) {
   return bookOfflineItem(b.areaId, b.path, b.name, b.mtime, b.size)
 }
 
-export function libraryQuery({ q = '', author = '', series = '', status = '', sort = '' } = {}) {
+export function libraryQuery({ q = '', author = '', series = '', status = '', sort = '', category = '' } = {}) {
   const p = new URLSearchParams()
   if (q.trim()) p.set('q', q.trim())
   if (author) p.set('author', author)
   if (series) p.set('series', series)
   if (status) p.set('status', status)
+  if (category !== '' && category !== null && category !== undefined) p.set('category', String(category))
   if (sort) p.set('sort', sort)
   const s = p.toString()
   return s ? '?' + s : ''
 }
 
 export const getLibrary = (opts) => get(base + libraryQuery(opts))
+
+// Kategorien je Konto (privat). Löschen nimmt nur die Zuordnung weg, nie die Bücher.
+export const getBookCategories = () => get(`${base}/categories`)
+export const createBookCategory = (name) => api('POST', `${base}/categories`, { name })
+export const renameBookCategory = (id, name) => api('PUT', `${base}/categories/${id}`, { name })
+export const deleteBookCategory = (id) => api('DELETE', `${base}/categories/${id}`)
+export const orderBookCategories = (ids) => api('PUT', `${base}/categories/order`, { ids })
+export const setItemCategories = (area, path, categoryIds) => api('PUT', `${base}/item-categories`, { area, path, categoryIds })
+export const bulkItemCategories = (books, add = [], remove = []) =>
+  api('POST', `${base}/item-categories/bulk`, { items: books.map((b) => ({ area: b.areaId, path: b.path })), add, remove })
+
+// bookKey ist der Schlüssel eines Buchs in Listen und Auswahl.
+export const bookKey = (b) => b.areaId + ':' + b.path
+
+// categoryFromQuery liest den Filter der Kategorie aus der Adresse: Nummer, 'none' oder ''.
+export function categoryFromQuery(query) {
+  const v = new URLSearchParams(query || '').get('category') || ''
+  if (v === 'none') return 'none'
+  return /^[1-9][0-9]{0,15}$/.test(v) ? v : ''
+}
+
+// categoryPath ist die Adresse der Bibliothek mit diesem Filter ('' ohne).
+export function categoryPath(category) {
+  return category ? `${booksPath}?category=${encodeURIComponent(category)}` : booksPath
+}
+
+// Formate der Bibliothek als Anzeige.
+export function formatLabel(kind) {
+  const k = String(kind || '').toLowerCase()
+  if (k === 'azw') return 'AZW'
+  return k ? k.toUpperCase() : ''
+}
+
+// clickSelection rechnet die Auswahl nach einem Klick wie in der Ablage: einfacher Klick wählt
+// genau diesen, Strg/Befehl schaltet ihn um, Umschalt wählt vom Anker bis hierher. Auf Geräten
+// ohne Maus öffnet ein Tipp, solange nichts ausgewählt ist (open: true), sonst schaltet er um.
+// keys: die Schlüssel der Liste in Reihenfolge. Rückgabe {selected, anchor, open}.
+export function clickSelection(selected, keys, key, { ctrl = false, shift = false, coarse = false, anchor = null } = {}) {
+  if (coarse && selected.size === 0) return { selected, anchor, open: true }
+  const next = new Set(selected)
+  if (shift && anchor !== null && keys.includes(anchor) && keys.includes(key)) {
+    const a = keys.indexOf(anchor)
+    const b = keys.indexOf(key)
+    for (const k of keys.slice(Math.min(a, b), Math.max(a, b) + 1)) next.add(k)
+    return { selected: next, anchor, open: false }
+  }
+  if (ctrl || coarse) {
+    next.has(key) ? next.delete(key) : next.add(key)
+    return { selected: next, anchor: key, open: false }
+  }
+  return { selected: new Set([key]), anchor: key, open: false }
+}
+
+// categoryState sagt, ob alle, einige oder keines der Bücher in der Kategorie stehen
+// ('all', 'some', 'none'), für die Auswahl mehrerer Bücher.
+export function categoryState(books, id) {
+  const n = books.filter((b) => (b.categories || []).includes(id)).length
+  if (n === 0) return 'none'
+  return n === books.length ? 'all' : 'some'
+}
+
+// categoryChanges vergleicht den Anfangszustand mit der Wahl im Dialog ({id: 'all'|'some'|'none'})
+// und nennt, was hinzukommt und was wegfällt ('some' bleibt, wie es ist).
+export function categoryChanges(before, after) {
+  const add = []
+  const remove = []
+  for (const [k, v] of Object.entries(after)) {
+    const id = Number(k)
+    if (v === before[k]) continue
+    if (v === 'all') add.push(id)
+    else if (v === 'none') remove.push(id)
+  }
+  return { add, remove }
+}
+
+// applyCategoryDelta passt die Zahlen der Leiste an, wenn ein Buch statt before nun after als
+// Kategorien hat, ohne die Bibliothek neu zu laden. Rückgabe {categories, uncategorized}.
+export function applyCategoryDelta(categories, uncategorized, before, after) {
+  const b = new Set(before || [])
+  const a = new Set(after || [])
+  const out = categories.map((c) => {
+    let n = c.count || 0
+    if (a.has(c.id) && !b.has(c.id)) n++
+    if (b.has(c.id) && !a.has(c.id)) n--
+    return { ...c, count: Math.max(0, n) }
+  })
+  let none = uncategorized || 0
+  if (b.size === 0 && a.size > 0) none--
+  if (b.size > 0 && a.size === 0) none++
+  return { categories: out, uncategorized: Math.max(0, none) }
+}
+
+// moveId verschiebt in einer Liste von Nummern from vor bzw. hinter to (Ziehen in der Leiste).
+export function moveId(ids, from, to) {
+  if (from === to) return ids
+  const out = ids.filter((x) => x !== from)
+  const j = out.indexOf(to)
+  if (j < 0) return ids
+  const after = ids.indexOf(from) < ids.indexOf(to)
+  out.splice(after ? j + 1 : j, 0, from)
+  return out
+}
 
 const fileQuery = (area, path) => new URLSearchParams({ area: String(area), path }).toString()
 

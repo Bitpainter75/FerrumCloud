@@ -992,9 +992,9 @@ func (m *Module) moveToTrash(ctx context.Context, root *os.Root, a Area, clean s
 		return err
 	}
 	trashID, _ := res.LastInsertId()
-	// Versionen, Dokumente und Lesestände von E-Books gehen mit in den Papierkorb und hängen ab
+	// Versionen, Dokumente, Lesestände und Kategorien von E-Books gehen mit in den Papierkorb und hängen ab
 	// jetzt an diesem Eintrag.
-	for _, table := range []string{"file_versions", "documents", "book_progress", "book_annotations"} {
+	for _, table := range []string{"file_versions", "documents", "book_progress", "book_annotations", "book_category_items"} {
 		if _, err := tx.ExecContext(ctx, "UPDATE "+table+" SET trash_id = ? WHERE trash_id IS NULL AND area_id = ? AND "+pathMatch,
 			trashID, a.ID, clean, clean, clean); err != nil {
 			tx.Rollback()
@@ -1245,7 +1245,11 @@ func (m *Module) removeTrashItem(ctx context.Context, a Area, it trashItem) erro
 	if _, err = m.db.ExecContext(ctx, "DELETE FROM book_progress WHERE trash_id = ?", it.ID); err != nil {
 		return err
 	}
-	_, err = m.db.ExecContext(ctx, "DELETE FROM book_annotations WHERE trash_id = ?", it.ID)
+	if _, err = m.db.ExecContext(ctx, "DELETE FROM book_annotations WHERE trash_id = ?", it.ID); err != nil {
+		return err
+	}
+	// Ebenso die Zuordnungen zu Kategorien der Bücher.
+	_, err = m.db.ExecContext(ctx, "DELETE FROM book_category_items WHERE trash_id = ?", it.ID)
 	return err
 }
 
@@ -1262,7 +1266,7 @@ func (m *Module) restoreRecords(ctx context.Context, areaID int64, it trashItem,
 		tx.Rollback()
 		return nil, err
 	}
-	for _, table := range []string{"file_versions", "documents", "book_progress", "book_annotations"} {
+	for _, table := range []string{"file_versions", "documents", "book_progress", "book_annotations", "book_category_items"} {
 		if _, err := tx.ExecContext(ctx, `UPDATE `+table+` SET trash_id = NULL, path = ? || substr(path, length(?) + 1)
 			WHERE trash_id = ?`, dst, it.OrigPath, it.ID); err != nil {
 			tx.Rollback()

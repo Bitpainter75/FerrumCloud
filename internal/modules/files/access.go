@@ -251,9 +251,9 @@ func movePaths(ctx context.Context, tx *sql.Tx, fromArea int64, from string, toA
 		WHERE area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {
 		return err
 	}
-	// Lesestand, Lesezeichen und Markierungen von E-Books wandern mit (im Papierkorb nicht);
+	// Lesestand, Lesezeichen, Markierungen und Kategorien von E-Books wandern mit (im Papierkorb nicht);
 	// die zwischengespeicherten Angaben aus der Datei ebenso.
-	for _, table := range []string{"book_progress", "book_annotations"} {
+	for _, table := range []string{"book_progress", "book_annotations", "book_category_items"} {
 		if _, err := tx.ExecContext(ctx, `UPDATE OR REPLACE `+table+` SET area_id = ?, path = ? || substr(path, length(?) + 1)
 			WHERE trash_id IS NULL AND area_id = ? AND `+match, toArea, to, from, fromArea, from, from, from); err != nil {
 			return err
@@ -407,6 +407,7 @@ func dropPaths(ctx context.Context, tx *sql.Tx, areaID int64, p string) error {
 	for _, q := range []string{
 		"DELETE FROM book_progress WHERE trash_id IS NULL AND area_id = ? AND " + match,
 		"DELETE FROM book_annotations WHERE trash_id IS NULL AND area_id = ? AND " + match,
+		"DELETE FROM book_category_items WHERE trash_id IS NULL AND area_id = ? AND " + match,
 		"DELETE FROM book_meta WHERE area_id = ? AND " + match,
 		// Angaben zu Musikdateien sind nur ein Zwischenspeicher; Einträge in Wiedergabelisten
 		// bleiben stehen und zeigen dann auf eine fehlende Datei.
