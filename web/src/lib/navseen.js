@@ -34,6 +34,14 @@ export function badgeCount(badge, fresh, active) {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
+// badgeDot: Punkt am Symbol von Beobachten, wenn seit dem letzten Besuch eine Beobachtung
+// (eingeschaltet) in Fehler geraten ist. Im geöffneten Abschnitt keiner, nach dem Besuch weg.
+export function badgeDot(badge, fresh, active) {
+  if (badge !== 'watch' || badge === active) return false
+  const n = fresh?.watchErrors
+  return Number.isFinite(n) && n > 0
+}
+
 // badgeText kürzt große Zahlen.
 export function badgeText(n) {
   return n > 99 ? '99+' : String(n)

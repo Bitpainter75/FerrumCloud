@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fix (Watch): the red dot at "Watch" in the navigation no longer stays forever after a watch failed. It now shows only for failures that started since your last visit to Watch and disappears when you open it, like the numbers at the other sections. Paused watches never count, neither for the dot nor for the error count on the overview. The failure stays visible at the watch itself.
+- The navigation now asks Watch only for its numbers instead of also loading the latest events every minute.
+
 ## 0.8.7
 
 - Emergency access: new server command `ferrumnix reset-2fa <username>` resets only the second factor of an account (authenticator app and recovery codes) and ends its sessions. Unlike `reset-access` the password stays, so the password vault keeps opening with it, and app passwords keep working. After signing in, set up the authenticator app again.

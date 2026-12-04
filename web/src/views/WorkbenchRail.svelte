@@ -11,7 +11,7 @@
   import { navigate, route } from '../lib/router.svelte.js'
   import { activeNav, railActive, railEntries } from '../lib/appnav.js'
   import { nav, ensureNav, startNavRefresh } from '../lib/navstate.svelte.js'
-  import { badgeCount, badgeText } from '../lib/navseen.js'
+  import { badgeCount, badgeDot, badgeText } from '../lib/navseen.js'
   import { wikiData } from '../lib/wikistore.svelte.js'
   import { ensureDocData, startInboxRefresh } from '../lib/docstore.svelte.js'
   import { logoUrl } from '../lib/instance.svelte.js'
@@ -85,7 +85,7 @@
           <button class="btn" title={t(e.label)} aria-label={t(e.label)} onclick={() => go(e.path)}>
             <Icon name={e.icon} size={20} />
             {#if n > 0}<span class="badge">{badgeText(n)}</span>{/if}
-            {#if e.badge === 'watch' && nav.watch?.errors > 0}<span class="dot"></span>{/if}
+            {#if badgeDot(e.badge, nav.fresh, active)}<span class="dot"></span>{/if}
           </button>
         </div>
       {/if}

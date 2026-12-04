@@ -424,33 +424,43 @@ func fetchFailed(err error) error {
 }
 
 // handleSummary: Zahl ungesehener und fehlerhafter Beobachtungen und die letzten zehn Ereignisse
-// (für die Leiste und die Übersicht).
+// (für die Leiste und die Übersicht). Pausierte Beobachtungen zählen bei den Fehlern nie. Mit
+// counts=1 nur die Zahlen ohne Ereignisse (die Leiste fragt jede Minute und braucht sie nicht).
 func (m *Module) handleSummary(w http.ResponseWriter, r *http.Request) {
 	uid := userID(r)
 	var unseen, errs int
-	if err := m.db.QueryRowContext(r.Context(), `SELECT IFNULL(SUM(unseen), 0), IFNULL(SUM(last_error != ''), 0)
+	if err := m.db.QueryRowContext(r.Context(), `SELECT IFNULL(SUM(unseen), 0), IFNULL(SUM(enabled != 0 AND last_error != ''), 0)
 		FROM watches WHERE user_id = ?`, uid).Scan(&unseen, &errs); err != nil {
 		m.fail(w, err)
 		return
 	}
 	out := map[string]any{"unseen": unseen, "errors": errs}
 	// since (Unix-Sekunden, letzter Besuch des Abschnitts): fresh zählt die ungesehenen
-	// Beobachtungen, deren Neuigkeit (Release oder Änderung) danach kam; für die Zahl am Symbol
-	// der Navigation.
+	// Beobachtungen, deren Neuigkeit (Release oder Änderung) danach kam; freshErrors die
+	// eingeschalteten Beobachtungen mit Fehler, deren Fehlerfolge danach begann. Beides für das
+	// Symbol der Navigation, das nach dem Besuch nichts mehr zeigen soll.
 	if q := r.URL.Query().Get("since"); q != "" {
 		since, err := strconv.ParseInt(q, 10, 64)
 		if err != nil || since < 0 {
 			m.fail(w, badRequest("invalid_since"))
 			return
 		}
-		var fresh int
-		if err := m.db.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM watches w WHERE w.user_id = ? AND w.unseen != 0
-			AND EXISTS (SELECT 1 FROM watch_events e WHERE e.watch_id = w.id AND e.kind IN (?, ?) AND e.at > ?)`,
-			uid, eventRelease, eventChange, since).Scan(&fresh); err != nil {
+		var fresh, freshErrs int
+		if err := m.db.QueryRowContext(r.Context(), `SELECT
+			(SELECT COUNT(*) FROM watches w WHERE w.user_id = ? AND w.enabled != 0 AND w.unseen != 0
+				AND EXISTS (SELECT 1 FROM watch_events e WHERE e.watch_id = w.id AND e.kind IN (?, ?) AND e.at > ?)),
+			(SELECT COUNT(*) FROM watches w WHERE w.user_id = ? AND w.enabled != 0 AND w.last_error != ''
+				AND EXISTS (SELECT 1 FROM watch_events e WHERE e.watch_id = w.id AND e.kind = ? AND e.at > ?))`,
+			uid, eventRelease, eventChange, since, uid, eventError, since).Scan(&fresh, &freshErrs); err != nil {
 			m.fail(w, err)
 			return
 		}
 		out["fresh"] = fresh
+		out["freshErrors"] = freshErrs
+	}
+	if r.URL.Query().Get("counts") == "1" {
+		writeJSON(w, http.StatusOK, out)
+		return
 	}
 	rows, err := m.db.QueryContext(r.Context(), `SELECT e.id, e.watch_id, e.at, e.kind, e.summary, e.data, w.name
 		FROM watch_events e JOIN watches w ON w.id = e.watch_id WHERE w.user_id = ? ORDER BY e.id DESC LIMIT 10`, uid)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badgeCount, badgeText, moreCount, sectionOf, sectionVisits, sinceQuery } from './navseen.js'
+import { badgeCount, badgeDot, badgeText, moreCount, sectionOf, sectionVisits, sinceQuery } from './navseen.js'
 
 describe('navseen', () => {
   it('knows the sections with a badge', () => {
@@ -40,5 +40,16 @@ describe('navseen', () => {
     const fresh = { docs: 2, mail: 5, watch: 3 }
     expect(moreCount(entries, ['overview', 'files', 'docs', 'mail'], fresh, '')).toBe(3)
     expect(moreCount(entries, ['overview', 'files', 'docs', 'mail'], fresh, 'watch')).toBe(0)
+  })
+
+  it('badgeDot zeigt Fehler von Beobachten nur ausserhalb des Abschnitts und nur neue', () => {
+    expect(badgeDot('watch', { watchErrors: 1 }, 'files')).toBe(true)
+    expect(badgeDot('watch', { watchErrors: 1 }, 'watch')).toBe(false)
+    expect(badgeDot('watch', { watchErrors: 0 }, 'files')).toBe(false)
+    expect(badgeDot('watch', {}, 'files')).toBe(false)
+    expect(badgeDot('mail', { watchErrors: 3 }, 'files')).toBe(false)
+  })
+  it('sinceQuery haengt since auch an Wege mit Abfrage', () => {
+    expect(sinceQuery('/m/watch/summary?counts=1', 5)).toBe('/m/watch/summary?counts=1&since=5')
   })
 })

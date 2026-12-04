@@ -6,7 +6,7 @@
 // je Abschnitt laut Server.
 import { get, post } from './api.js'
 import { unreadCounts } from './mailclient.js'
-import { getSummary } from './watch.js'
+import { getSummaryCounts } from './watch.js'
 import { sectionVisits, sinceQuery } from './navseen.js'
 import { refreshWikis, wikiData } from './wikistore.svelte.js'
 import { sectionOn } from './sections.js'
@@ -14,7 +14,7 @@ import { CHANGES_POLL_MS, changesPath, readChanges } from './mailchanges.js'
 
 // sections: die für das Konto eingeschalteten Bereiche aus GET /api/me (lib/sections.js); null,
 // solange unbekannt (dann gilt alles als an).
-export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0 }, sections: null })
+export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0, watchErrors: 0 }, sections: null })
 
 // hasSection: ist der Bereich für das Konto an? Reaktiv, weil es nav.sections liest.
 export function hasSection(id) {
@@ -45,9 +45,9 @@ async function loadCounts() {
       (u) => ({ unseen: u?.total || 0, accounts: u?.accounts?.length || 0, fresh: u?.fresh || 0 }),
       (err) => (err?.status === 404 ? null : { unseen: 0, accounts: 0, fresh: 0 }),
     ),
-    !hasSection('watch') ? null : getSummary(since.watch).then(
-      (s) => ({ unseen: s?.unseen || 0, errors: s?.errors || 0, fresh: s?.fresh || 0 }),
-      (err) => (err?.status === 404 ? null : { unseen: 0, errors: 0, fresh: 0 }),
+    !hasSection('watch') ? null : getSummaryCounts(since.watch).then(
+      (s) => ({ unseen: s?.unseen || 0, errors: s?.errors || 0, fresh: s?.fresh || 0, freshErrors: s?.freshErrors || 0 }),
+      (err) => (err?.status === 404 ? null : { unseen: 0, errors: 0, fresh: 0, freshErrors: 0 }),
     ),
     since.docs && hasSection('docs')
       ? get(sinceQuery('/m/files/docs/fresh', since.docs)).then(
@@ -58,7 +58,7 @@ async function loadCounts() {
   ])
   nav.mail = mail
   nav.watch = watch
-  if (gen === visitGen) nav.fresh = { docs, mail: mail?.fresh || 0, watch: watch?.fresh || 0 }
+  if (gen === visitGen) nav.fresh = { docs, mail: mail?.fresh || 0, watch: watch?.fresh || 0, watchErrors: watch?.freshErrors || 0 }
 }
 
 // Abschnitt der Navigation, der gerade offen ist (railActive). Liegt im Modul, nicht in einer
@@ -80,7 +80,8 @@ export function enterSection(railId) {
 
 async function markVisited(section) {
   visitGen++
-  nav.fresh = { ...nav.fresh, [section]: 0 }
+  // Der Punkt für Fehler bei Beobachten gehört zum Abschnitt und verschwindet mit dem Besuch.
+  nav.fresh = { ...nav.fresh, [section]: 0, ...(section === 'watch' ? { watchErrors: 0 } : {}) }
   try {
     nav.seen = await post('/me/nav-seen', { section })
   } catch {

@@ -20,6 +20,8 @@ export const previewPage = (page) => api('POST', `${base}/preview`, { page })
 export const previewRelease = (repo, prerelease) => api('POST', `${base}/releases/preview`, { repo, prerelease: !!prerelease })
 // since (Unix-Sekunden): zusätzlich fresh, die danach neu gewordenen (lib/navseen.js).
 export const getSummary = (since) => get(sinceQuery(`${base}/summary`, since))
+// getSummaryCounts: nur die Zahlen ohne Ereignisse (für die Navigation, die jede Minute fragt).
+export const getSummaryCounts = (since) => get(sinceQuery(`${base}/summary?counts=1`, since))
 
 // --- Adressen in der App ---
 

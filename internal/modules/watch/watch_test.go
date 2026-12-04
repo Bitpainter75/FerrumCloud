@@ -1053,3 +1053,43 @@ func TestNoMatchBodyShortens(t *testing.T) {
 		t.Fatalf("long name not cut: %d", len(got))
 	}
 }
+
+// Fehler am Symbol der Navigation: nur Fehlerfolgen nach dem letzten Besuch, nie pausierte
+// Beobachtungen; counts=1 liefert keine Ereignisse.
+func TestSummaryFreshErrors(t *testing.T) {
+	e := newEnv(t)
+	e.rem.set(func(r *remote) { r.page = pageHTML("1") })
+	w := e.create(e.anna, map[string]any{"kind": "page", "name": "Shop", "page": map[string]any{"url": e.rem.URL + "/page"}})
+	before := e.clock.now().Unix() - 1
+	e.rem.set(func(r *remote) { r.pageStatus = 500 })
+	e.check(w.ID)
+	type sumT struct {
+		Errors      int              `json:"errors"`
+		FreshErrors int              `json:"freshErrors"`
+		Recent      *json.RawMessage `json:"recent"`
+	}
+	var s sumT
+	e.do(e.anna, "GET", fmt.Sprintf("/summary?counts=1&since=%d", before), nil).decode(t, &s)
+	if s.Errors != 1 || s.FreshErrors != 1 || s.Recent != nil {
+		t.Fatalf("before visit %+v", s)
+	}
+	// Besuch nach dem Fehler: der Fehler bleibt an der Beobachtung, am Symbol nicht.
+	e.clock.add(time.Minute)
+	visit := e.clock.now().Unix()
+	e.clock.add(time.Minute)
+	e.check(w.ID)
+	s = sumT{}
+	e.do(e.anna, "GET", fmt.Sprintf("/summary?counts=1&since=%d", visit), nil).decode(t, &s)
+	if s.Errors != 1 || s.FreshErrors != 0 {
+		t.Fatalf("after visit %+v", s)
+	}
+	// Pausiert zählt gar nicht.
+	if r := e.do(e.anna, "PUT", fmt.Sprintf("/watches/%d", w.ID), map[string]any{"enabled": false}); r.code != 200 {
+		t.Fatalf("pause %d %s", r.code, r.body)
+	}
+	s = sumT{}
+	e.do(e.anna, "GET", fmt.Sprintf("/summary?counts=1&since=%d", before), nil).decode(t, &s)
+	if s.Errors != 0 || s.FreshErrors != 0 {
+		t.Fatalf("paused %+v", s)
+	}
+}
