@@ -165,3 +165,11 @@ export function railActive(active) {
   if (adminIds.includes(active)) return 'admin'
   return active
 }
+
+// logoPath: Ziel des Logos oben links (Patrick, 2026-12-04): der erste sichtbare Eintrag der
+// eigenen Reihenfolge, die Übersicht und die Einstellungen übersprungen. Gibt es keinen solchen,
+// der übergebene Rückfall (Startseite).
+export function logoPath(visible, fallback = '/') {
+  const e = (visible || []).find((x) => x.id !== 'overview' && x.id !== 'admin' && x.path)
+  return e ? e.path : fallback
+}

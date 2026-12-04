@@ -10,7 +10,7 @@
   import { t } from '../lib/i18n.js'
   import { navigate, route } from '../lib/router.svelte.js'
   import ContextMenu from './files/ContextMenu.svelte'
-  import { activeNav, orderRail, railActive, railEntries, visibleRail } from '../lib/appnav.js'
+  import { activeNav, logoPath, orderRail, railActive, railEntries, visibleRail } from '../lib/appnav.js'
   import { nav, ensureNav, startNavRefresh, updateNavLayout } from '../lib/navstate.svelte.js'
   import { startPath } from '../lib/sections.js'
   import { accountPath } from '../lib/account.js'
@@ -33,8 +33,8 @@
   let entries = $derived(visibleRail(railEntries(nav.modules, wikiData.list, nav.sections), nav.layout))
   let active = $derived(railActive(activeNav(route.current)))
   let currentWiki = $derived(activeNav(route.current))
-  // Das Logo führt zur Startseite (die Ablage, sonst der nächste sichtbare Eintrag).
-  let home = $derived(startPath(entries, nav.sections) || '/')
+  // Das Logo führt zum ersten sichtbaren Eintrag nach der Übersicht (eigene Reihenfolge).
+  let home = $derived(logoPath(entries, startPath(entries, nav.sections) || '/'))
   let homeLabel = $derived(entries.find((e) => e.path === home)?.label || 'files.myFiles')
 
   // Kontextmenü an einem Eintrag der Symbolleiste: ausblenden oder die Seite "Navigation" öffnen.

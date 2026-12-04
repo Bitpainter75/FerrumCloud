@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { activeNav, bottomTabs, moveNavEntry, normalizeNavLayout, orderRail, railEntries, railActive, visibleRail } from './appnav.js'
+import { activeNav, bottomTabs, logoPath, moveNavEntry, normalizeNavLayout, orderRail, railEntries, railActive, visibleRail } from './appnav.js'
 import { startPath } from './sections.js'
 import { parseRoute } from './routes.js'
 
@@ -104,5 +104,18 @@ describe('nav layout', () => {
 
   it('normalizes server answers', () => {
     expect(normalizeNavLayout({ order: ['a', 'a', 3], hidden: 'x' })).toEqual({ order: ['a'], hidden: [] })
+  })
+})
+
+describe('logoPath', () => {
+  const e = (id, path) => ({ id, path })
+  it('überspringt Übersicht und Einstellungen', () => {
+    expect(logoPath([e('overview', '/overview'), e('mail', '/mail'), e('files', '/')])).toBe('/mail')
+  })
+  it('nimmt den ersten Eintrag, wenn die Übersicht nicht oben steht', () => {
+    expect(logoPath([e('files', '/'), e('overview', '/overview')])).toBe('/')
+  })
+  it('fällt ohne passenden Eintrag auf die Startseite zurück', () => {
+    expect(logoPath([e('overview', '/overview'), e('admin', '/m/settings')], '/overview')).toBe('/overview')
   })
 })
