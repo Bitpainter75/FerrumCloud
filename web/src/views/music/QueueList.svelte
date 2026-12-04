@@ -11,12 +11,15 @@
   import { trackMenuItems, albumMenuItems } from '../../lib/musicmenu.js'
   import { selectClick, contextTargets } from '../../lib/musickix.js'
   import CoverArt from './CoverArt.svelte'
+  import MusicLink from './MusicLink.svelte'
+  import { artistLink } from '../../lib/artistlink.js'
   import { t, errorText } from '../../lib/i18n.js'
   import { askText, askConfirm } from '../../lib/ask.svelte.js'
   import { groupQueue, formatTime, createPlaylist } from '../../lib/music.js'
   import { player, infoOf, playIndex, moveQueue, toggleEnabled, removeAt, clearQueue } from '../../lib/player.svelte.js'
 
-  let { compact = false } = $props()
+  // onnav: ein Link (Interpret) führt zu einer Seite der App (Volldarstellung bzw. Liste schließen).
+  let { compact = false, onnav = null } = $props()
 
   let collapsed = $state({})
   let dragFrom = $state(-1)
@@ -36,6 +39,11 @@
     const el = listEl.querySelector(`[data-qi="${i}"]`)
     el?.scrollIntoView?.({ block: 'nearest' })
   })
+
+  // Interpret eines Titels bzw. einer Album-Gruppe als Link (Titel: Titelinterpret, Gruppe:
+  // Albuminterpret).
+  const merged = (i) => ({ ...(infoOf(player.queue[i]) || {}), ...player.queue[i] })
+  const groupArtist = (g) => artistLink(merged(g.items[0]), 'album')
 
   function toggleGroup(key) {
     collapsed = { ...collapsed, [key]: !collapsed[key] }
@@ -155,19 +163,25 @@
   {#if message}<p class="dim small msg">{message}</p>{/if}
   <div class="qlist" bind:this={listEl} use:listnav={nav}>
     {#each groups as g (g.key)}
+      {@const ga = groupArtist(g)}
       <div class="group">
-        <button class="ghead" onclick={() => toggleGroup(g.key)} oncontextmenu={(e) => groupMenu(e, g)} use:longpress={() => groupMenu(null, g)} aria-expanded={!collapsed[g.key]}>
+        <!-- Die Fläche klappt auf oder zu (per Tastatur über den Pfeil); der Interpret ist ein Link. -->
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="ghead" onclick={() => toggleGroup(g.key)} oncontextmenu={(e) => groupMenu(e, g)} use:longpress={() => groupMenu(null, g)}>
           <span class="gcover"><CoverArt area={g.area} dir={g.dir} track={g.cover} size={128} /></span>
           <span class="gtext">
             <strong>{g.title}</strong>
-            <span class="dim small">{g.artist}{g.artist ? ' · ' : ''}{t('music.tracksCount', { n: g.items.length })}{g.duration ? ' · ' + formatTime(g.duration) : ''}</span>
+            <span class="dim small"
+              >{#if ga.name}<MusicLink href={ga.href} text={ga.name} title={ga.href ? t('music.showArtist', { name: ga.name }) : ''} {onnav} />{' · '}{/if}{t('music.tracksCount', { n: g.items.length })}{g.duration ? ' · ' + formatTime(g.duration) : ''}</span
+            >
           </span>
-          <Icon name={collapsed[g.key] ? 'chevron-right' : 'chevron-down'} size={16} />
-        </button>
+          <button class="gtoggle" aria-expanded={!collapsed[g.key]} aria-label={g.title} onclick={(e) => (e.stopPropagation(), toggleGroup(g.key))}><Icon name={collapsed[g.key] ? 'chevron-right' : 'chevron-down'} size={16} /></button>
+        </div>
         {#if !collapsed[g.key]}
           {#each g.items as i, k (player.queue[i].area + ':' + player.queue[i].path + ':' + i)}
             {@const q = player.queue[i]}
             {@const info = infoOf(q)}
+            {@const ta = artistLink(merged(i))}
             {#if g.discs[k]}<div class="disc dim small">{t('music.discN', { n: g.discs[k] })}</div>{/if}
             <div
               class="row"
@@ -197,11 +211,15 @@
               ondragend={() => ((dragFrom = -1), (dropAt = -1))}
             >
               <input type="checkbox" checked={q.enabled !== false} onchange={() => toggleEnabled(i)} aria-label={t('music.enabled')} title={t('music.enabledHint')} />
-              <button class="title" data-nav={i} ondblclick={() => playIndex(i)} onclick={(e) => !rowClick(e, i) && compact && playIndex(i)} title={info.path}>
-                {#if i === player.index}<Icon name={player.playing ? 'play' : 'pause'} size={12} />{/if}
-                <span class="tt">{info.track ? info.track + '. ' : ''}{info.title || info.name}</span>
-                {#if info.artist && info.artist !== g.artist}<span class="dim small"> {info.artist}</span>{/if}
-              </button>
+              <!-- Freie Fläche neben dem Titel wirkt wie der Titel; der Interpret ist ein Link. -->
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+              <span class="tcell" ondblclick={(e) => e.target === e.currentTarget && playIndex(i)} onclick={(e) => e.target === e.currentTarget && !rowClick(e, i) && compact && playIndex(i)}>
+                <button class="title" data-nav={i} ondblclick={() => playIndex(i)} onclick={(e) => !rowClick(e, i) && compact && playIndex(i)} title={info.path}>
+                  {#if i === player.index}<Icon name={player.playing ? 'play' : 'pause'} size={12} />{/if}
+                  <span class="tt">{info.track ? info.track + '. ' : ''}{info.title || info.name}</span>
+                </button>
+                {#if ta.name && ta.name !== g.artist}<span class="dim small qa"><MusicLink href={ta.href} text={ta.name} title={ta.href ? t('music.showArtist', { name: ta.name }) : ''} {onnav} /></span>{/if}
+              </span>
               <span class="dur dim small">{info.duration ? formatTime(info.duration) : ''}</span>
               <span class="acts">
                 <button class="ib" title={t('music.play')} aria-label={t('music.play')} onclick={() => playIndex(i)}><Icon name="play" size={14} /></button>
@@ -280,6 +298,19 @@
     text-align: left;
   }
 
+  .ghead {
+    cursor: pointer;
+  }
+
+  .gtoggle {
+    display: inline-flex;
+    padding: 4px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text);
+  }
+
   .ghead:hover {
     background: var(--surface-2);
   }
@@ -341,11 +372,32 @@
     margin: 0;
   }
 
+  .tcell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .qa {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row.off .qa {
+    opacity: 0.45;
+  }
+
   .title {
     display: flex;
     align-items: center;
     gap: 4px;
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     padding: 6px 0;
     border: none;

@@ -4,6 +4,7 @@
 
 - Fix (Watch): the red dot at "Watch" in the navigation no longer stays forever after a watch failed. It now shows only for failures that started since your last visit to Watch and disappears when you open it, like the numbers at the other sections. Paused watches never count, neither for the dot nor for the error count on the overview. The failure stays visible at the watch itself.
 - The navigation now asks Watch only for its numbers instead of also loading the latest events every minute.
+- Music: the artist name is now a link to the albums of that artist wherever it appears: in the full player under the cover, the player bar, the mini player, the queue, album tiles (also random albums and the Discover categories), the album header, the track table and the track lists of albums and playlists. For a track the link goes to the artist of the track (on a compilation the one who sings), for an album to the album artist. On a Lyrion server the link stays on that server and filters its library by the artist; if the server has no artist of that name with albums of their own, a short note says so. Opening a link closes the full player and folds the mini player into the bar. The album name in the player bar and the album column of the track table now also lead to the album. Ctrl or middle click opens the page in a new tab.
 
 ## 0.8.7
 

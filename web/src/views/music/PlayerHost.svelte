@@ -129,6 +129,16 @@
             closePip()
             goBar()
           },
+          // Link aus dem Fenster: Hauptfenster nach vorn, dort die Seite, Miniplayer zur Leiste.
+          onleave: () => {
+            try {
+              window.focus()
+            } catch {
+              // ohne Fokus
+            }
+            closePip()
+            goBar()
+          },
         },
       })
       win.addEventListener('pagehide', () => {
@@ -221,7 +231,7 @@
 
 {#if showFloat}
   <div class="float" style={floatPos ? `left:${floatPos.x}px;top:${floatPos.y}px;right:auto;bottom:auto` : ''}>
-    <MiniPlayer onexpand={openFull} onclose={goBar} ondragstart={startDrag} />
+    <MiniPlayer onexpand={openFull} onclose={goBar} onleave={goBar} ondragstart={startDrag} />
   </div>
 {/if}
 

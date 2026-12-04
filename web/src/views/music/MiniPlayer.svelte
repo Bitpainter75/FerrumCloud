@@ -6,12 +6,16 @@
   import CoverArt from './CoverArt.svelte'
   import Progress from './Progress.svelte'
   import PlayerControls from './PlayerControls.svelte'
+  import MusicLink from './MusicLink.svelte'
+  import { artistLink } from '../../lib/artistlink.js'
   import { t } from '../../lib/i18n.js'
   import { formatTime, albumDirOf } from '../../lib/music.js'
   import { player, currentTrack } from '../../lib/player.svelte.js'
 
-  let { pip = false, onexpand, onclose, ondragstart = null } = $props()
+  // onleave: ein Link führt zu einer Seite der App (Miniplayer einklappen, Hauptfenster nach vorn).
+  let { pip = false, onexpand, onclose, ondragstart = null, onleave = null } = $props()
   let cur = $derived(currentTrack())
+  let artist = $derived(artistLink(cur))
 </script>
 
 <div class="mini" class:pip>
@@ -20,11 +24,13 @@
     {#if cur}<CoverArt area={cur.area} dir={cur.source === 'lyrion' ? '' : albumDirOf(cur.path).dir} track={cur} size={128} />{/if}
   </span>
   <PlayerControls parts={['transport']} />
-  <button class="who" onclick={() => onexpand?.()} title={t('music.expand')}>
-    <span class="tt">{cur ? cur.title || cur.name : ''}</span>
-    <span class="dim small tt">{cur ? cur.artist || '' : ''}</span>
+  <!-- Die Fläche klappt auf (per Tastatur über den Titel); der Interpret ist ein eigener Link. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="who" onclick={() => onexpand?.()}>
+    <button class="tt ttl" title={t('music.expand')} onclick={(e) => (e.stopPropagation(), onexpand?.())}>{cur ? cur.title || cur.name : ''}</button>
+    <span class="dim small tt"><MusicLink href={artist.href} text={artist.name} title={artist.href ? t('music.showArtist', { name: artist.name }) : ''} onnav={onleave} /></span>
     <Progress thin />
-  </button>
+  </div>
   <span class="time dim small">{formatTime(player.position)}</span>
   <span class="volw"><PlayerControls parts={['volume']} /></span>
   <button class="ib" title={t('music.expand')} aria-label={t('music.expand')} onclick={() => onexpand?.()}><Icon name="expand" size={16} /></button>
@@ -72,9 +78,16 @@
     flex: 1;
     min-width: 80px;
     padding: 2px 4px;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .ttl {
+    padding: 0;
     border: none;
     background: none;
-    color: var(--text);
+    color: inherit;
+    font: inherit;
     text-align: left;
   }
 

@@ -19,10 +19,14 @@
   import { player, playList, enqueue } from '../../lib/player.svelte.js'
   import { playAlbumOn, addAlbumOn } from '../../lib/lyrionremote.svelte.js'
   import DevicePicker from './DevicePicker.svelte'
+  import MusicLink from './MusicLink.svelte'
+  import { artistLink, findArtistByName } from '../../lib/artistlink.js'
   import VirtualGrid from '../VirtualGrid.svelte'
   import { listnav } from '../../lib/listnav.js'
 
-  let { server, albumId = '', artistId = '' } = $props()
+  // artistName (aname in der Adresse): Interpret nur mit Namen (etwa aus dem Player), wird in
+  // der Liste der Interpreten des Servers nachgeschlagen; ohne genauen Treffer ein Hinweis.
+  let { server, albumId = '', artistId = '', artistName = '' } = $props()
 
   const PAGE = 200
   let q = $state('')
@@ -31,6 +35,7 @@
   let fav = $state(false)
   let artist = $state('')
   let artists = $state([])
+  let unresolved = $state('') // Name ohne Treffer in der Liste der Interpreten
   let albums = $state([])
   let total = $state(0)
   let loading = $state(false)
@@ -62,6 +67,7 @@
   onDestroy(() => pager.stop())
 
   function load() {
+    unresolved = ''
     query = { q, sort: eff.sort, desc: eff.order === 'desc', fav, artist }
     error = ''
     pager.reset()
@@ -82,20 +88,43 @@
     const id = server.id
     const a = albumId
     const ar = artistId
+    const an = artistName
     untrack(() => {
       message = ''
       if (a) openAlbum(a)
       else {
         album = null
-        if (loadedFor !== id + ':' + ar) {
-          loadedFor = id + ':' + ar
-          artist = ar
+        const listed = getLyrionArtists(id).then(
+          (r) => (artists = r || []),
+          () => (artists = []),
+        )
+        const key = id + ':' + ar + ':' + an
+        if (loadedFor !== key) {
+          loadedFor = key
+          unresolved = ''
           albums = []
-          load()
+          if (!ar && an) {
+            // Nur der Name: erst die Nummer suchen, dann filtern.
+            pager.stop()
+            loading = true
+            listed.then((list) => {
+              if (loadedFor !== key) return
+              const hit = findArtistByName(list, an)
+              loading = false
+              if (hit) {
+                artist = hit.id
+                load()
+              } else {
+                artist = ''
+                total = 0
+                unresolved = an
+              }
+            })
+          } else {
+            artist = ar
+            load()
+          }
         }
-        getLyrionArtists(id)
-          .then((r) => (artists = r || []))
-          .catch(() => (artists = []))
       }
     })
   })
@@ -207,7 +236,7 @@
       <span class="acover"><CoverArt track={{ source: 'lyrion', server: server.id, coverId: a.coverId }} size={512} sizes="min(240px, 60vw)" /></span>
       <div class="ainfo">
         <h2>{a.title}</h2>
-        {#if a.artistId}<button class="link artist" onclick={() => go({ artist: a.artistId })}>{a.artist}</button>{:else}<p class="artist">{a.artist}</p>{/if}
+        <p class="artist"><MusicLink href={artistLink({ ...a, source: 'lyrion', server: server.id }, 'album').href} text={a.artist || ''} title={t('music.showArtist', { name: a.artist })} /></p>
         <p class="dim">{[a.year || '', t('music.tracksCount', { n: album.tracks.length }), formatTime(albumTotal), server.name].filter(Boolean).join(' · ')}</p>
         <div class="abtns">
           <button class="accent" onclick={() => play(a.id, 0)}><Icon name="play" size={16} /> {onDevice ? t('lyrion.playOnDevice', { name: player.remote.name }) : t('music.playAll')}</button>
@@ -221,10 +250,12 @@
       {#each album.tracks as tr, i (tr.trackId)}
         <div class="trow" class:cur={curId === tr.trackId}>
           <span class="no dim">{tr.disc && tr.disc > 1 ? tr.disc + '.' : ''}{tr.track || i + 1}</span>
-          <button class="tname" data-nav onclick={() => play(a.id, i)}>
-            <span>{tr.title}</span>
-            {#if tr.artist && tr.artist !== a.artist}<span class="dim small">{' '}{tr.artist}</span>{/if}
-          </button>
+          <!-- Freie Fläche neben dem Titel wirkt wie der Titel; der Interpret ist ein Link. -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <span class="tcell" onclick={(e) => e.target === e.currentTarget && play(a.id, i)}>
+            <button class="tname" data-nav onclick={() => play(a.id, i)}>{tr.title}</button>
+            {#if tr.artist && tr.artist !== a.artist}<span class="dim small ta"><MusicLink href={artistLink(tr).href} text={tr.artist} title={t('music.showArtist', { name: tr.artist })} /></span>{/if}
+          </span>
           <span class="tech dim small">{[tr.codec ? tr.codec.toUpperCase() : '', tr.sampleRate ? Math.round(tr.sampleRate / 100) / 10 + ' kHz' : ''].filter(Boolean).join(' · ')}</span>
           <span class="dur dim">{formatTime(tr.duration)}</span>
           {#if !onDevice}<button class="ib" title={t('music.addQueue')} aria-label={t('music.addQueue')} onclick={() => enqueue([tr])}><Icon name="plus" size={14} /></button>{/if}
@@ -251,7 +282,7 @@
   {#if loading && !albums.length}
     <p class="dim">{t('app.loading')}</p>
   {:else if !albums.length && !error}
-    <div class="empty card"><Icon name="disc" size={44} /><p>{q || fav || artist ? t('music.noneFiltered') : t('lyrion.noAlbums')}</p></div>
+    <div class="empty card"><Icon name="disc" size={44} /><p>{unresolved ? t('lyrion.artistNotFound', { name: unresolved }) : q || fav || artist ? t('music.noneFiltered') : t('lyrion.noAlbums')}</p></div>
   {:else if albums.length}
     <p class="dim small">{t('music.albumsCount', { n: total })}</p>
     <!-- Pfeiltasten (lib/listnav.js): nur Fokus, Enter öffnet das Album. -->
@@ -267,7 +298,7 @@
             <Icon name="star" weight={a.favorite ? 'fill' : 'regular'} size={16} />
           </button>
           <strong class="tt">{a.title}</strong>
-          <span class="dim small tt">{a.artist}{a.year ? ' · ' + a.year : ''}</span>
+          <span class="dim small tt"><MusicLink href={artistLink({ ...a, source: 'lyrion', server: server.id }, 'album').href} text={a.artist || ''} title={t('music.showArtist', { name: a.artist })} />{a.year ? ' · ' + a.year : ''}</span>
         </div>
       {/snippet}
       </VirtualGrid>
@@ -403,6 +434,7 @@
   .artist {
     margin: 0;
     align-self: flex-start;
+    color: var(--accent);
     font-size: 1.05rem;
   }
 
@@ -449,7 +481,24 @@
     text-align: right;
   }
 
+  .tcell {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ta {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .tname {
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     padding: 4px 0;

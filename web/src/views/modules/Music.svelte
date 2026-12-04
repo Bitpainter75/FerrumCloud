@@ -4,7 +4,8 @@
   // Favoriten) und Wiedergabelisten. Abgespielt wird über die Player-Leiste im Browser. Die
   // Abfrage der Adresse wählt, was offen ist: album=<id>, area und dir (ein Ordner der Ablage),
   // list=<id>, tab=<Kategorie>, dazu die Filter artist, genre, year, decade; lyrion=<Server> mit
-  // lalbum=<Album> und artist=<Interpret> zeigt die Bibliothek eines Lyrion-Servers;
+  // lalbum=<Album> und artist=<Interpret> (oder aname=<Name des Interpreten>) zeigt die
+  // Bibliothek eines Lyrion-Servers;
   // Eigene Seiten unter "Werkzeuge": tab=tags (Tag-Editor), tab=convert (Konverter, mit job=<id>
   // ein laufender oder fertiger Auftrag), tab=conversions (Konvertierungen), tab=roots
   // (Musikordner), tab=tagprefs (Tag-Einstellungen). Tag-Editor und Konverter nehmen eine Auswahl
@@ -20,6 +21,8 @@
   import CoverArt from '../music/CoverArt.svelte'
   import Rating from '../music/Rating.svelte'
   import TrackTable from '../music/TrackTable.svelte'
+  import MusicLink from '../music/MusicLink.svelte'
+  import { artistLink } from '../../lib/artistlink.js'
   import VirtualGrid from '../VirtualGrid.svelte'
   import MoveDialog from '../files/MoveDialog.svelte'
   import ContextMenu from '../files/ContextMenu.svelte'
@@ -153,6 +156,7 @@
   let lyrion = $state(0)
   let lyrionAlbum = $state('')
   let lyrionArtist = $state('')
+  let lyrionArtistName = $state('')
   let lyrionManage = $state(false)
   let lyrionServer = $derived(lyrionServers.find((s) => s.id === lyrion) || null)
   // Server für LyrionView: bleibt beim zuletzt gezeigten, wenn die Adresse die Lyrion-Ansicht
@@ -376,6 +380,7 @@
     lyrion = Number(p.get('lyrion')) || 0
     lyrionAlbum = p.get('lalbum') || ''
     lyrionArtist = p.get('artist') && lyrion ? p.get('artist') : ''
+    lyrionArtistName = lyrion ? p.get('aname') || '' : ''
     if (lyrion || !hasSection('files')) return
     tab = p.get('tab') || (p.get('list') ? 'lists' : 'albums')
     artist = p.get('artist') || ''
@@ -743,7 +748,7 @@
 
   {#if lyrion}
     {#if lyrionServer}
-      <LyrionView server={lyrionViewServer} albumId={lyrionAlbum} artistId={lyrionArtist} />
+      <LyrionView server={lyrionViewServer} albumId={lyrionAlbum} artistId={lyrionArtist} artistName={lyrionArtistName} />
     {:else if lyrionServers.length}
       <p class="dim">{t('lyrion.unknownServer')}</p>
     {/if}
@@ -798,7 +803,7 @@
         <span class="acover" oncontextmenu={albumHeadMenu} use:longpress={() => albumHeadMenu(null)}><CoverArt area={a.area} dir={a.dir} size={512} sizes="(max-width: 700px) 160px, 220px" /></span>
         <div class="ainfo">
           <h2>{a.title}</h2>
-          <button class="link artist" onclick={() => setQuery({ artist: a.artist })}>{a.artist}</button>
+          <span class="artist"><MusicLink href={artistLink(a, 'album').href} text={a.artist || ''} title={t('music.showArtist', { name: a.artist })} /></span>
           <p class="dim">{[a.year, t('music.tracksCount', { n: (album.tracks || []).length }), formatTime(albumTotal), a.plays ? t('music.playsCount', { n: a.plays }) : ''].filter(Boolean).join(' · ')}</p>
           <Rating rating={a.rating || 0} favorite={!!a.favorite} size={18} onrate={(n) => rateAlbum({ rating: n })} onfav={(v) => rateAlbum({ favorite: v })} />
           <div class="abtns">
@@ -825,10 +830,11 @@
           <div class="trow" role="listitem" class:off={off.has(tr.path)} class:sel={asel.has(tr.path)} oncontextmenu={(e) => albumTrackMenu(e, i)} use:longpress={() => albumTrackMenu(null, i)}>
             <input type="checkbox" checked={!off.has(tr.path)} onchange={() => toggleOff(tr.path)} aria-label={t('music.enabled')} />
             <span class="no dim">{tr.track || i + 1}</span>
-            <button class="tname" data-nav={tr.path} onclick={(e) => albumTrackClick(e, i)} title={tr.path}>
-              <span>{tr.title || tr.name}</span>
-              {#if tr.artist && tr.artist !== a.artist}<span class="dim small"> {tr.artist}</span>{/if}
-            </button>
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+            <span class="tcell" onclick={(e) => e.target === e.currentTarget && albumTrackClick(e, i)}>
+              <button class="tname" data-nav={tr.path} onclick={(e) => albumTrackClick(e, i)} title={tr.path}>{tr.title || tr.name}</button>
+              {#if tr.artist && tr.artist !== a.artist}<span class="dim small ta"><MusicLink href={artistLink(tr).href} text={tr.artist} title={t('music.showArtist', { name: tr.artist })} /></span>{/if}
+            </span>
             <span class="tech dim small">{[tr.codec ? String(tr.codec).toUpperCase() : '', tr.sampleRate ? Math.round(tr.sampleRate / 100) / 10 + ' kHz' : '', tr.bitDepth ? tr.bitDepth + ' bit' : ''].filter(Boolean).join(' · ')}</span>
             <span class="dur dim">{formatTime(tr.duration)}</span>
             <Rating rating={live.rating || 0} favorite={!!live.favorite} onrate={(n) => rateTrack(tr, { rating: n })} onfav={(v) => rateTrack(tr, { favorite: v })} />
@@ -852,7 +858,11 @@
           <div class="trow" role="listitem" class:off={it.enabled === false} oncontextmenu={(e) => listTrackMenu(e, i)} use:longpress={() => listTrackMenu(null, i)}>
             <input type="checkbox" checked={it.enabled !== false} aria-label={t('music.enabled')} onchange={() => saveList(list.items.map((x, j) => (j === i ? { ...x, enabled: x.enabled === false } : x)))} />
             <span class="no dim">{i + 1}</span>
-            <button class="tname" data-nav onclick={() => playList(listTracks(list), i)} title={it.path}><span>{info.title || info.name}</span>{#if info.artist}<span class="dim small"> {info.artist}</span>{/if}</button>
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+            <span class="tcell" onclick={(e) => e.target === e.currentTarget && playList(listTracks(list), i)}>
+              <button class="tname" data-nav onclick={() => playList(listTracks(list), i)} title={it.path}>{info.title || info.name}</button>
+              {#if info.artist}<span class="dim small ta"><MusicLink href={artistLink(info).href} text={info.artist} title={t('music.showArtist', { name: info.artist })} /></span>{/if}
+            </span>
             <span class="dur dim">{info.duration ? formatTime(info.duration) : ''}</span>
             <button class="ib" aria-label={t('music.moveUp')} disabled={i === 0} onclick={() => saveList(moveItem(list.items, i, i - 1))}><Icon name="chevron-up" size={14} /></button>
             <button class="ib" aria-label={t('music.moveDown')} disabled={i === list.items.length - 1} onclick={() => saveList(moveItem(list.items, i, i + 1))}><Icon name="chevron-down" size={14} /></button>
@@ -958,7 +968,7 @@
           <div class="tile" role="group" oncontextmenu={(e) => tileMenu(e, a)} use:longpress={() => tileMenu(null, a)}>
             <button class="tcover" data-nav onclick={() => openAlbum(a.id)} title={a.title}><CoverArt area={a.area} dir={a.dir} size={256} /></button>
             <strong class="tt">{a.title}</strong>
-            <span class="dim small tt">{a.artist}</span>
+            <span class="dim small tt"><MusicLink href={artistLink(a, 'album').href} text={a.artist || ''} title={t('music.showArtist', { name: a.artist })} /></span>
           </div>
         {/each}
       </div>
@@ -979,7 +989,7 @@
                 <span class="tplay" role="button" tabindex="-1" aria-label={t('music.play')} onclick={(e) => { e.stopPropagation(); getAlbum(a.id).then((r) => playList(r.tracks || [], 0)) }} onkeydown={() => {}}><Icon name="play" size={20} /></span>
               </button>
               <strong class="tt">{a.title}</strong>
-              <span class="dim small tt">{a.artist}{a.year ? ' · ' + a.year : ''}</span>
+              <span class="dim small tt"><MusicLink href={artistLink(a, 'album').href} text={a.artist || ''} title={t('music.showArtist', { name: a.artist })} />{a.year ? ' · ' + a.year : ''}</span>
               {#if a.rating || a.favorite || (a.plays && (tab === 'mostPlayed' || tab === 'recentPlayed'))}
                 <span class="tmeta"><Rating rating={a.rating || 0} favorite={!!a.favorite} heart={!!a.favorite} size={12} />{#if a.plays}<span class="dim small">{' '}{t('music.playsCount', { n: a.plays })}</span>{/if}</span>
               {/if}
@@ -1382,8 +1392,29 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .tname {
+  .tcell {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ta {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .trow.off .ta {
+    opacity: 0.45;
+  }
+
+  .tname {
+    flex: 0 1 auto;
     min-width: 0;
     padding: 8px 0;
     border: none;
