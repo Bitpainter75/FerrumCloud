@@ -33,10 +33,19 @@ export const getLyrionArtists = (server) => get(`${base}/servers/${server}/artis
 export const getLyrionAlbum = (server, id) => get(`${base}/servers/${server}/albums/${encodeURIComponent(id)}`)
 export const setLyrionFavorite = (server, albumId, on) => api('PUT', `${base}/servers/${server}/favorites`, { albumId: String(albumId), on: !!on })
 
+// isLyrionCoverId: taugt die Kennung für /cover? Der Server nimmt nur Buchstaben, Ziffern, "_" und
+// "-" (höchstens 64 Zeichen). Leer, "0" und Kennungen mit "-" vorn (Titel aus dem Netz, negative
+// Nummern) haben bei Lyrion kein Bild; dafür keine Adresse, damit kein Abruf mit 404 entsteht.
+export function isLyrionCoverId(coverId) {
+  const id = String(coverId ?? '').trim()
+  return /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/.test(id) && !/^0+$/.test(id)
+}
+
+// lyrionCoverUrl: Adresse des Covers, ohne gültige Kennung leer (Platzhalter wie ohne Cover).
 export function lyrionCoverUrl(server, coverId, size = 256) {
-  if (!server || !coverId) return ''
+  if (!server || !isLyrionCoverId(coverId)) return ''
   const s = size >= 1024 ? 1024 : size >= 512 ? 512 : size >= 256 ? 256 : 128
-  return `/api${base}/servers/${server}/cover/${encodeURIComponent(coverId)}?size=${s}`
+  return `/api${base}/servers/${server}/cover/${encodeURIComponent(String(coverId).trim())}?size=${s}`
 }
 
 export function lyrionStreamUrl(server, trackId) {

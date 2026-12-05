@@ -24,6 +24,66 @@ export async function inParallel(tasks, n, { signal, every = 8, yielder = yieldT
   await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, run))
 }
 
+// Mail-Abrufe je Postfach höchstens zwei gleichzeitig: der Server hat je Konto und Postfach nur
+// zwei Verbindungen zum IMAP-Server, mehr Abrufe warten dort ohnehin nur.
+export const MAIL_PARALLEL = 2
+
+// Pausen vor den Wiederholungen eines Abrufs, den der Server mit 429 (belegt) oder 503 ablehnt.
+export const BUSY_RETRY_DELAYS = [1000, 3000, 8000]
+const RETRY_AFTER_MAX_MS = 30 * 1000
+
+// isBusyStatus: lohnt es, den Abruf etwas später zu wiederholen?
+export function isBusyStatus(status) {
+  return status === 429 || status === 503
+}
+
+// sleep wartet ms Millisekunden; ein Abbruch über signal beendet das Warten sofort mit AbortError.
+export function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const abortError = () => {
+      const err = new Error('aborted')
+      err.name = 'AbortError'
+      return err
+    }
+    if (signal?.aborted) return reject(abortError())
+    const t = setTimeout(() => {
+      signal?.removeEventListener?.('abort', onAbort)
+      resolve()
+    }, ms)
+    function onAbort() {
+      clearTimeout(t)
+      reject(abortError())
+    }
+    signal?.addEventListener?.('abort', onAbort, { once: true })
+  })
+}
+
+// retryDelay: Pause vor Versuch n+1 (n ab 0); eine Angabe Retry-After in Sekunden gilt, wenn sie
+// länger ist (höchstens 30 s).
+export function retryDelay(n, res, delays = BUSY_RETRY_DELAYS) {
+  let ms = delays[Math.min(n, delays.length - 1)]
+  const after = Number(res?.headers?.get?.('Retry-After'))
+  if (Number.isFinite(after) && after > 0) ms = Math.max(ms, Math.min(after * 1000, RETRY_AFTER_MAX_MS))
+  return ms
+}
+
+// retryBusy führt run() aus (liefert eine Response) und wiederholt es nach 429 oder 503 mit
+// wachsender Pause, höchstens delays.length Mal. Die letzte Antwort geht unverändert zurück; ein
+// Abbruch über signal beendet auch das Warten (AbortError).
+export async function retryBusy(run, { signal, delays = BUSY_RETRY_DELAYS, wait = sleep } = {}) {
+  for (let n = 0; ; n++) {
+    const res = await run()
+    if (!isBusyStatus(res.status) || n >= delays.length) return res
+    // Den Körper der Ablehnung nicht offen lassen.
+    try {
+      res.body?.cancel?.()
+    } catch {
+      // egal
+    }
+    await wait(retryDelay(n, res, delays), signal)
+  }
+}
+
 // withTimeout verbindet eine Frist mit einem Abbruch von außen (beides optional).
 export function withTimeout(ms, signal) {
   const timeout = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined

@@ -633,9 +633,9 @@ type messageOut struct {
 
 // handleMessage liefert eine Mail zum Lesen. markSeen=1 markiert sie als gelesen, images=1 lädt
 // Bilder aus dem Netz (bei vertrauten Absendern ohnehin). prefetch=1 (Vorausladen im Browser)
-// nimmt eine Verbindung nur, wenn sie frei ist (sonst sofort 429 mail_busy), und holt nur Mails
-// bis prefetchMaxSize (sonst 413): so belegt Vorausladen nie beide Verbindungen und staut Liste
-// und Öffnen nicht.
+// nimmt eine Verbindung nur, wenn keine andere in Gebrauch ist (wartet darauf höchstens
+// poolWaitTimeout, sonst 429 mail_busy), und holt nur Mails bis prefetchMaxSize (sonst 413): so
+// belegt Vorausladen nie beide Verbindungen und staut Liste und Öffnen nicht.
 func (m *Module) handleMessage(w http.ResponseWriter, r *http.Request) {
 	key, _, err := m.account(r)
 	if err != nil {

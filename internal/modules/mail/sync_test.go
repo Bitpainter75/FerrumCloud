@@ -47,7 +47,8 @@ func (e *env) waitSyncs() {
 // TestPrefetchDoesNotBlockList stellt den Hänger vom 2026-12-03 nach (GET /messages lief über
 // 30 s): über eine langsame Leitung belegen zwei Abrufe großer Mails beide Verbindungen, und die
 // Liste wartet, bis einer fertig ist. Vorausladen (prefetch=1) nimmt dagegen nur eine freie
-// Verbindung und lässt die zweite immer für die Liste frei; ist keine frei, kommt sofort 429.
+// Verbindung und lässt die zweite immer für die Liste frei; ein zweites Vorausladen wartet, bis
+// die erste wieder frei ist.
 func TestPrefetchDoesNotBlockList(t *testing.T) {
 	e := newEnv(t)
 	const size = 2 << 20 // je Mail etwa 2 MB, bei 1 MB/s also etwa 2 s
@@ -91,8 +92,8 @@ func TestPrefetchDoesNotBlockList(t *testing.T) {
 	if free > 700*time.Millisecond || lr.Total != 3 {
 		t.Fatalf("list during prefetch took %v (total %d)", free, lr.Total)
 	}
-	if codes[0] != 200 || codes[1] != 429 {
-		t.Fatalf("prefetch codes = %v, want [200 429]", codes)
+	if codes[0] != 200 || codes[1] != 200 {
+		t.Fatalf("prefetch codes = %v, want [200 200]", codes)
 	}
 	// Vorausladen markiert nichts und lehnt markSeen ab.
 	if r := e.do(1, "GET", "/accounts/10/message?folder=INBOX&uid=3&prefetch=1&markSeen=1", nil); r.code != 400 {

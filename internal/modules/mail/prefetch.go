@@ -154,8 +154,8 @@ func (m *Module) prefetchRun(ctx context.Context, k prefetchKey) {
 			continue
 		}
 		var res *readResult
-		// Nur mit freier Verbindung (pool.go): Anfragen der Oberfläche gehen vor. Ist keine frei,
-		// endet der Lauf; was fehlt, holt das Öffnen. Große Mails kosten dank fetchmsg.go nur
+		// Nur mit freier Verbindung (pool.go): Anfragen der Oberfläche gehen vor. Wird in
+		// poolWaitTimeout keine frei, endet der Lauf; was fehlt, holt das Öffnen. Große Mails kosten dank fetchmsg.go nur
 		// ihren Text; prefetchMaxSize begrenzt, was je Mail übertragen wird.
 		err := m.withBackgroundConn(ctx, key, func(pc *pconn) (err error) {
 			res, err = readMessage(pc, readReq{folder: folder, uid: imap.UID(c.uid), mode: loadView, limit: prefetchMaxSize, knownSize: c.size})

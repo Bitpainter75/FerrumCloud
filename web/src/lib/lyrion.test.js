@@ -4,6 +4,7 @@ import {
   codecOf,
   bitrateOf,
   lyrionCoverUrl,
+  isLyrionCoverId,
   lyrionStreamUrl,
   repeatFromLyrion,
   repeatToLyrion,
@@ -12,7 +13,7 @@ import {
   estimatePosition,
   getLyrionAlbums,
 } from './lyrion.js'
-import { trackKey, queueItemOf, streamUrl, trackCoverUrl, groupQueue } from './music.js'
+import { trackKey, queueItemOf, streamUrl, trackCoverUrl, groupQueue, mediaArtwork } from './music.js'
 import { player, clearQueue, enqueue, stateBody, infoOf, rememberTracks, currentTrack, setRemoteControl, togglePlay, next, seek, setVolume, cycleRepeat } from './player.svelte.js'
 
 function memStorage() {
@@ -31,7 +32,12 @@ describe('lyrion helpers', () => {
 
   it('builds urls', () => {
     expect(lyrionStreamUrl(1, '11')).toBe('/api/m/lyrion/servers/1/stream/11')
-    expect(lyrionCoverUrl(1, 'a b', 300)).toBe('/api/m/lyrion/servers/1/cover/a%20b?size=256')
+    expect(lyrionCoverUrl(1, 'c5', 300)).toBe('/api/m/lyrion/servers/1/cover/c5?size=256')
+    // Ungültige Kennungen: keine Adresse (sonst 404 vom Server).
+    for (const bad of ['a b', '-', '-12345', '0', '00', ' ', null, undefined, 'x'.repeat(65), 'a/b', 'a.jpg']) expect(lyrionCoverUrl(1, bad, 256)).toBe('')
+    expect(lyrionCoverUrl(0, 'c5', 256)).toBe('')
+    expect(isLyrionCoverId('5f3a9c21')).toBe(true)
+    expect(isLyrionCoverId('-5')).toBe(false)
     expect(lyrionCoverUrl(1, '', 300)).toBe('')
   })
 
@@ -85,6 +91,16 @@ describe('mixed queue', () => {
     expect(queueItemOf(a)).toEqual({ source: 'lyrion', server: 1, trackId: '5', enabled: true })
     expect(streamUrl(a)).toBe('/api/m/lyrion/servers/1/stream/5')
     expect(trackCoverUrl(a, 128)).toBe('/api/m/lyrion/servers/1/cover/c5?size=128')
+    // Ohne gültige Kennung: kein Cover, auch nicht in der Media Session.
+    const bare = { ...a, coverId: '-' }
+    expect(trackCoverUrl(bare, 256)).toBe('')
+    expect(mediaArtwork(bare, 'https://x')).toEqual([])
+    expect(mediaArtwork({ ...a, coverId: '' }, 'https://x')).toEqual([])
+    expect(mediaArtwork(a, 'https://x').map((i) => i.src)).toEqual([
+      'https://x/api/m/lyrion/servers/1/cover/c5?size=128',
+      'https://x/api/m/lyrion/servers/1/cover/c5?size=256',
+      'https://x/api/m/lyrion/servers/1/cover/c5?size=512',
+    ])
     expect(trackCoverUrl({ area: 2, path: 'A/x.mp3' }, 128)).toContain('/api/m/music/cover?area=2&dir=A')
   })
 

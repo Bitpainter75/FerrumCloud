@@ -225,4 +225,18 @@ describe('prefetchMessages', () => {
     expect(cache.has(10, 'INBOX', 2, 3)).toBe(true)
     expect(cache.has(10, 'INBOX', 1, 3)).toBe(false)
   })
+  it('stops when the server reports busy instead of asking for the next at once', async () => {
+    const cache = createMailCache()
+    const list = [1, 2, 3, 4, 5].map((uid) => ({ account: 10, folder: 'INBOX', uid, validity: 3 }))
+    const calls = []
+    const n = await prefetchMessages(list, cache, {
+      fetchOne: async (e) => {
+        calls.push(e.uid)
+        if (e.uid === 2) throw Object.assign(new Error('mail_busy'), { status: 429 })
+        return { text: String(e.uid) }
+      },
+    })
+    expect(n).toBe(1)
+    expect(calls).toEqual([1, 2])
+  })
 })

@@ -134,6 +134,13 @@ export function trackCoverUrl(t, size = 256) {
   return coverUrl(t.area, albumDirOf(t.path).dir, size)
 }
 
+// mediaArtwork: Bilder für die Media Session; ohne Cover (etwa Lyrion-Titel ohne gültige Kennung)
+// keine, statt einer leeren Adresse, die auf die Startseite zeigte.
+export function mediaArtwork(t, origin = '') {
+  if (!trackCoverUrl(t, 128)) return []
+  return [96, 256, 512].map((s) => ({ src: origin + trackCoverUrl(t, s >= 256 ? (s >= 512 ? 512 : 256) : 128), sizes: `${s}x${s}` }))
+}
+
 // --- Zeit ---
 
 export function formatTime(sec) {

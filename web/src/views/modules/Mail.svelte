@@ -545,8 +545,9 @@
         const m = await getMessage(acc, f, n.uid, { signal: tok.signal, priority: 'low', prefetch: true })
         // Inzwischen entfernt: nie in den Speicher.
         if (prefetchReq.current(tok) && acc === account && !removed.has(f + ':' + n.uid)) mailCache.put(acc, f, n.uid, validityOf(f), m)
-      } catch {
-        // Vorausladen ist nur ein Angebot.
+      } catch (err) {
+        // Vorausladen ist nur ein Angebot; ist der Server belegt, nicht gleich weiter fragen.
+        if (err?.status === 429 || err?.status === 503) break
       }
     }
   }

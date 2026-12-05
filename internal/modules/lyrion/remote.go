@@ -89,7 +89,7 @@ func (m *Module) handlePlayerStatus(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, r, err)
 		return
 	}
-	res, err := m.rpc(r.Context(), userOf(r), s, p, "status", "-", "1", "tags:aledJ")
+	res, err := m.rpc(r.Context(), userOf(r), s, p, "status", "-", "1", "tags:aledjJ")
 	if err != nil {
 		m.fail(w, r, err)
 		return
@@ -125,7 +125,7 @@ func statusOf(res map[string]any) playerStatus {
 			Artist:  first(row, "artist", "albumartist"),
 			Album:   first(row, "album"),
 			AlbumID: str(row["album_id"]),
-			CoverID: first(row, "artwork_track_id", "coverid", "id"),
+			CoverID: trackCoverID(row),
 		}
 		st.Track = t
 	}
@@ -257,7 +257,7 @@ func (m *Module) handleControl(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	res, err := m.rpc(r.Context(), u, s, p, "status", "-", "1", "tags:aledJ")
+	res, err := m.rpc(r.Context(), u, s, p, "status", "-", "1", "tags:aledjJ")
 	if err != nil {
 		m.fail(w, r, err)
 		return

@@ -20,7 +20,7 @@ import {
   trackFromFile,
   getState,
   getTrack,
-  trackCoverUrl,
+  mediaArtwork,
   queueItemOf,
   shouldCount,
   setRating,
@@ -781,7 +781,7 @@ export function updateMediaSession() {
   if (!t) return
   try {
     const origin = globalThis.location?.origin || ''
-    const art = [96, 256, 512].map((s) => ({ src: origin + trackCoverUrl(t, s >= 256 ? (s >= 512 ? 512 : 256) : 128), sizes: `${s}x${s}` }))
+    const art = mediaArtwork(t, origin)
     ms.metadata = new globalThis.MediaMetadata({ title: t.title || t.name, artist: t.artist || '', album: t.album || '', artwork: art })
   } catch {
     // ohne MediaMetadata

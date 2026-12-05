@@ -72,8 +72,8 @@ export const getLatestMails = (limit = 8) => get(`${base}/latest?limit=${limit}`
 
 // messagePath: Adresse einer Mail. Ohne markSeen, images und prefetch ist es genau die Adresse,
 // unter der "Offline lesen" die Mail speichert. prefetch: Vorausladen im Hintergrund; der Server
-// nimmt dafür nur eine freie Verbindung (sonst sofort 429) und nur Mails bis 5 MB, damit es Liste
-// und Öffnen nie aufhält.
+// nimmt dafür nur eine Verbindung, wenn keine andere in Gebrauch ist (wartet darauf kurz, sonst
+// 429), und nur Mails bis 5 MB, damit es Liste und Öffnen nie aufhält.
 export function messagePath(id, folder, uid, { markSeen = false, images = false, prefetch = false } = {}) {
   const q = new URLSearchParams({ folder, uid: String(uid) })
   if (markSeen) q.set('markSeen', '1')

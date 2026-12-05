@@ -15,7 +15,7 @@
   let failed = $state('')
   let urlFor = $derived(track && track.source === 'lyrion' ? (e) => lyrionCoverUrl(track.server, track.coverId, e) : area ? (e) => coverUrl(area, dir, e) : null)
   let src = $derived(urlFor ? urlFor(size) : '')
-  let srcset = $derived(urlFor ? srcsetOf(urlFor, { min: size <= 128 ? 128 : 256, max: Math.min(edgeMax(offline.active), size <= 128 ? 512 : 1024) }) : '')
+  let srcset = $derived(src ? srcsetOf(urlFor, { min: size <= 128 ? 128 : 256, max: Math.min(edgeMax(offline.active), size <= 128 ? 512 : 1024) }) : '')
   let sizesAttr = $derived(sizesOf(sizes || (size <= 128 ? '48px' : size <= 256 ? '(max-width: 600px) 50vw, 200px' : '(max-width: 900px) 78vw, 400px')))
 </script>
 

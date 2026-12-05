@@ -346,11 +346,8 @@ func (m *Module) albumTracks(ctx context.Context, u auth.User, s server, albumID
 			Bitrate:    str(row["bitrate"]),
 			SampleRate: int(integer(row["samplerate"])),
 			Size:       integer(row["filesize"]),
-			CoverID:    first(row, "artwork_track_id", "coverid"),
+			CoverID:    trackCoverID(row),
 			url:        str(row["url"]),
-		}
-		if t.CoverID == "" {
-			t.CoverID = t.ID
 		}
 		if t.ID != "" {
 			out = append(out, t)
@@ -363,6 +360,23 @@ func (m *Module) albumTracks(ctx context.Context, u auth.User, s server, albumID
 		return out[i].TrackNum < out[j].TrackNum
 	})
 	return out, nil
+}
+
+// trackCoverID: Kennung des Covers eines Titels. Ohne eigene Angabe dient die Nummer des Titels,
+// aber nicht, wenn Lyrion meldet, dass der Titel kein Bild hat (coverart 0), und nicht für Titel
+// aus dem Netz (negative Nummer): dafür lieferte /cover nur 404. Leer heißt Platzhalter.
+func trackCoverID(row map[string]any) string {
+	if id := first(row, "artwork_track_id", "coverid"); id != "" && id != "0" {
+		return id
+	}
+	if v, ok := row["coverart"]; ok && integer(v) == 0 {
+		return ""
+	}
+	id := strings.TrimSpace(str(row["id"]))
+	if strings.HasPrefix(id, "-") || !coverPattern.MatchString(id) {
+		return ""
+	}
+	return id
 }
 
 var idPattern = regexp.MustCompile(`^[0-9]{1,18}$`)

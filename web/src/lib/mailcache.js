@@ -139,7 +139,7 @@ export function pickNewToPrefetch(items, cache, { account = 0, folder = 'INBOX',
 
 // prefetchMessages holt die gewählten Mails nacheinander (fetchOne(entry, signal) liefert die
 // Mail) und legt sie ab; keep(entry) sagt zuletzt, ob sie noch gilt. Fehler übergeht es, ein
-// Abbruch beendet es. Liefert die Zahl der abgelegten Mails.
+// Abbruch oder ein belegter Server (429, 503) beendet es. Liefert die Zahl der abgelegten Mails.
 export async function prefetchMessages(list, cache, { fetchOne, signal, keep = () => true }) {
   let n = 0
   for (const e of list) {
@@ -152,9 +152,11 @@ export async function prefetchMessages(list, cache, { fetchOne, signal, keep = (
         cache.put(e.account, e.folder, e.uid, e.validity, m)
         n++
       }
-    } catch {
+    } catch (err) {
       if (signal?.aborted) break
-      // Vorausladen ist nur ein Angebot.
+      // Vorausladen ist nur ein Angebot. Meldet der Server belegt (429, er hat schon gewartet),
+      // nicht gleich die nächste anfragen: sonst kamen mehrere Ablehnungen in einem Schub.
+      if (err?.status === 429 || err?.status === 503) break
     }
   }
   return n

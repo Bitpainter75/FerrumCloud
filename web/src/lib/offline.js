@@ -64,7 +64,7 @@ import { stateOf } from './docviews.js'
 import { docFileUrl, docThumbUrl, docInfoUrl, docUrls } from './docs.js'
 import { streamUrl, opusSupported, coverUrl } from './music.js'
 import { messagesPath, messagePath, attachmentUrl } from './mailclient.js'
-import { inParallel, withTimeout } from './offlinerun.js'
+import { inParallel, withTimeout, retryBusy, MAIL_PARALLEL } from './offlinerun.js'
 
 // Obergrenzen für Ordner und Ansichten.
 export const LIMITS = { folderFiles: 1000, folderBytes: 1024 * 1024 * 1024, viewDocs: 200, warnBytes: 200 * 1024 * 1024 }
@@ -147,8 +147,14 @@ export async function isOffline(item) {
 const JSON_TIMEOUT_MS = 60 * 1000
 const FILE_TIMEOUT_MS = 20 * 60 * 1000
 
+// fetchRetry holt eine Adresse; lehnt der Server sie als belegt ab (429, 503, etwa alle
+// Verbindungen eines Postfachs in Gebrauch), wird es nach einer Pause erneut versucht.
+function fetchRetry(url, ms, signal) {
+  return retryBusy(() => fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: withTimeout(ms, signal) }), { signal })
+}
+
 async function fetchJson(url, signal) {
-  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: withTimeout(JSON_TIMEOUT_MS, signal) })
+  const res = await fetchRetry(url, JSON_TIMEOUT_MS, signal)
   if (!res.ok) throw new Error('HTTP ' + res.status)
   return res.json()
 }
@@ -161,7 +167,7 @@ async function store(cache, url, signal) {
 
 async function storeBlob(cache, url, signal) {
   if (!isStorableUrl('GET', url, origin())) throw new Error('offline: not storable')
-  const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-FerrumNix': '1' }, signal: withTimeout(FILE_TIMEOUT_MS, signal) })
+  const res = await fetchRetry(url, FILE_TIMEOUT_MS, signal)
   if (!res.ok) throw new Error('HTTP ' + res.status)
   const blob = await res.blob()
   await cache.put(key(url), new Response(blob, { status: 200, headers: res.headers }))
@@ -669,7 +675,7 @@ async function applyMailNow(item, previous, onProgress, only, signal) {
       tick()
       folderTick(++folderDone, p.fetch.length)
     })
-    await inParallel(tasks, PARALLEL, { signal })
+    await inParallel(tasks, MAIL_PARALLEL, { signal })
     // Abgebrochen (neue Auswahl): die Liste nennt nur Mails, deren Inhalt gespeichert ist; der
     // Rest kommt beim nächsten Lauf (die Gesamtzahl weicht dann ab, der Mail-Client zieht nach).
     const items = signal?.aborted ? p.items.filter((i) => msgs[i.uid]) : p.items

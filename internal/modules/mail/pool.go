@@ -10,7 +10,8 @@ import (
 	"github.com/emersion/go-imap/v2/imapclient"
 )
 
-// Verbindungen zum IMAP-Server: höchstens zwei je Konto und Postfach, unbenutzte schließt der
+// Verbindungen zum IMAP-Server: höchstens zwei je Konto und Postfach (weitere Anfragen warten
+// höchstens poolWaitTimeout in einer Schlange, dann 429 mail_busy), unbenutzte schließt der
 // Hausmeister nach fünf Minuten. Ohne offene Mail-Seite gibt es also nach kurzer Zeit keine
 // Verbindung mehr. Eine Verbindung lebt höchstens acht Minuten, weil der Mailabruf ihr beim
 // Aufbau eine Frist von zehn Minuten setzt (mailRunTimeout im Modul files).
@@ -26,6 +27,7 @@ const (
 	poolMaxAge       = 8 * time.Minute
 	poolProbeAfter   = 60 * time.Second
 	poolProbeTimeout = 5 * time.Second
+	poolWaitTimeout  = 15 * time.Second
 )
 
 type poolKey struct {
@@ -45,8 +47,77 @@ type pconn struct {
 }
 
 type keyPool struct {
-	sem  chan struct{}
-	idle []*pconn
+	inUse   int // ausgeliehene Verbindungen (auch solche, die gerade aufgebaut werden)
+	idle    []*pconn
+	waiters []*poolWaiter // in der Reihenfolge des Eintreffens
+}
+
+// poolWaiter ist eine Anfrage, die auf einen freien Platz wartet. granted setzt grantLocked unter
+// connPool.mu, bevor es ch schließt.
+type poolWaiter struct {
+	ch         chan struct{}
+	background bool
+	granted    bool
+}
+
+// canTake: darf jetzt ein Platz vergeben werden? Arbeit im Hintergrund nur, wenn keine andere
+// Verbindung des Schlüssels in Gebrauch ist; so bleibt immer eine für die Oberfläche frei.
+func (kp *keyPool) canTake(background bool) bool {
+	if background {
+		return kp.inUse == 0
+	}
+	return kp.inUse < poolPerKey
+}
+
+// queuedAhead: wartet schon jemand, der vor einer neuen Anfrage dran wäre? Anfragen der
+// Oberfläche überholen wartende Hintergrundarbeit, aber keine andere Anfrage der Oberfläche.
+func (kp *keyPool) queuedAhead(background bool) bool {
+	for _, w := range kp.waiters {
+		if background || !w.background {
+			return true
+		}
+	}
+	return false
+}
+
+// grantLocked vergibt freie Plätze an Wartende: zuerst die der Oberfläche in ihrer Reihenfolge,
+// dann Hintergrundarbeit. Nur unter connPool.mu aufrufen.
+func (kp *keyPool) grantLocked() {
+	for {
+		idx := -1
+		for i, w := range kp.waiters {
+			if !w.background && kp.canTake(false) {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			for i, w := range kp.waiters {
+				if w.background && kp.canTake(true) {
+					idx = i
+					break
+				}
+			}
+		}
+		if idx < 0 {
+			return
+		}
+		w := kp.waiters[idx]
+		kp.waiters = append(kp.waiters[:idx], kp.waiters[idx+1:]...)
+		kp.inUse++
+		w.granted = true
+		close(w.ch)
+	}
+}
+
+// removeWaiter nimmt einen Wartenden aus der Schlange (Frist abgelaufen, Anfrage abgebrochen).
+func (kp *keyPool) removeWaiter(w *poolWaiter) {
+	for i, x := range kp.waiters {
+		if x == w {
+			kp.waiters = append(kp.waiters[:i], kp.waiters[i+1:]...)
+			return
+		}
+	}
 }
 
 type connPool struct {
@@ -57,10 +128,12 @@ type connPool struct {
 	closed bool
 	// probe prüft eine länger unbenutzte Verbindung (Tests ersetzen es).
 	probe func(c *imapclient.Client) error
+	// wait: so lange wartet eine Anfrage höchstens auf einen freien Platz (Tests verkürzen es).
+	wait time.Duration
 }
 
 func newConnPool(dial func(ctx context.Context, key poolKey) (*imapclient.Client, error)) *connPool {
-	return &connPool{keys: map[poolKey]*keyPool{}, dial: dial, now: time.Now, probe: probeConn}
+	return &connPool{keys: map[poolKey]*keyPool{}, dial: dial, now: time.Now, probe: probeConn, wait: poolWaitTimeout}
 }
 
 // probeConn schickt NOOP; antwortet der Server nicht in poolProbeTimeout, gilt die Leitung als tot.
@@ -78,48 +151,88 @@ func probeConn(c *imapclient.Client) error {
 	}
 }
 
-func (p *connPool) keyPool(key poolKey) *keyPool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
+// keyPoolLocked liefert den Vorrat eines Schlüssels; nur unter p.mu. Platz belegen und Vorrat
+// nachschlagen geschehen in derselben Sperre, damit sweep keinen Vorrat entfernt, auf den eine
+// Anfrage gerade zugreift.
+func (p *connPool) keyPoolLocked(key poolKey) *keyPool {
 	kp := p.keys[key]
 	if kp == nil {
-		kp = &keyPool{sem: make(chan struct{}, poolPerKey)}
+		kp = &keyPool{}
 		p.keys[key] = kp
 	}
 	return kp
 }
 
-// acquire liefert eine Verbindung; sind schon zwei unterwegs, wartet es (höchstens bis zum Ende
-// des Kontexts).
+// errPoolBusy: in poolWaitTimeout wurde keine Verbindung frei.
+var errPoolBusy = apiError{status: http.StatusTooManyRequests, code: "mail_busy"}
+
+// acquire liefert eine Verbindung. Sind schon zwei unterwegs, wartet es in einer Schlange, bis
+// eine frei wird: höchstens p.wait (dann errPoolBusy) und nie über das Ende des Kontexts hinaus.
+// Während des Wartens hält es keine Sperre. Eine Anfrage holt nie zwei Verbindungen zugleich
+// (sonst könnten sich zwei Anfragen gegenseitig blockieren).
 func (p *connPool) acquire(ctx context.Context, key poolKey) (*pconn, error) {
-	kp := p.keyPool(key)
+	return p.acquireSlot(ctx, key, false)
+}
+
+// acquireBackground ist acquire für Vorausladen: es nimmt eine Verbindung nur, wenn keine andere
+// des Schlüssels in Gebrauch ist, und lässt wartenden Anfragen der Oberfläche den Vortritt. So
+// bleibt immer eine für die Oberfläche frei (Liste, Öffnen), und Vorausladen staut sie nie (Hänger
+// am 2026-12-03: GET /messages wartete über 30 s). Es wartet wie acquire höchstens p.wait.
+func (p *connPool) acquireBackground(ctx context.Context, key poolKey) (*pconn, error) {
+	return p.acquireSlot(ctx, key, true)
+}
+
+func (p *connPool) acquireSlot(ctx context.Context, key poolKey, background bool) (*pconn, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	kp := p.keyPoolLocked(key)
+	if kp.canTake(background) && !kp.queuedAhead(background) {
+		kp.inUse++
+		p.mu.Unlock()
+		return p.take(ctx, key, kp)
+	}
+	w := &poolWaiter{ch: make(chan struct{}), background: background}
+	kp.waiters = append(kp.waiters, w)
+	p.mu.Unlock()
+
+	t := time.NewTimer(p.wait)
+	defer t.Stop()
+	var err error
 	select {
-	case kp.sem <- struct{}{}:
+	case <-w.ch:
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		err = ctx.Err()
+	case <-t.C:
+		err = errPoolBusy
+	}
+	if err != nil {
+		p.mu.Lock()
+		if !w.granted {
+			kp.removeWaiter(w)
+			p.mu.Unlock()
+			return nil, err
+		}
+		// Gleichzeitig mit dem Ende der Frist vergeben: bei abgebrochener Anfrage zurückgeben,
+		// sonst den Platz nutzen.
+		if ctx.Err() != nil {
+			kp.inUse--
+			kp.grantLocked()
+			p.mu.Unlock()
+			return nil, ctx.Err()
+		}
+		p.mu.Unlock()
 	}
 	return p.take(ctx, key, kp)
 }
 
-// errPoolBusy: für Arbeit im Hintergrund ist gerade keine Verbindung frei.
-var errPoolBusy = apiError{status: http.StatusTooManyRequests, code: "mail_busy"}
-
-// acquireBackground ist acquire für Vorausladen: es wartet nie und nimmt eine Verbindung nur,
-// wenn keine andere des Schlüssels in Gebrauch ist. So bleibt immer eine für Anfragen der
-// Oberfläche frei (Liste, Öffnen), und Vorausladen staut sie nie (Hänger am 2026-12-03:
-// GET /messages wartete über 30 s).
-func (p *connPool) acquireBackground(ctx context.Context, key poolKey) (*pconn, error) {
-	kp := p.keyPool(key)
-	select {
-	case kp.sem <- struct{}{}:
-	default:
-		return nil, errPoolBusy
-	}
-	if len(kp.sem) > 1 {
-		<-kp.sem
-		return nil, errPoolBusy
-	}
-	return p.take(ctx, key, kp)
+// giveBack gibt einen Platz ohne Verbindung zurück (Aufbau gescheitert) und weckt Wartende.
+func (p *connPool) giveBack(kp *keyPool) {
+	p.mu.Lock()
+	kp.inUse--
+	kp.grantLocked()
+	p.mu.Unlock()
 }
 
 // take liefert nach belegtem Platz eine unbenutzte oder neue Verbindung.
@@ -159,7 +272,7 @@ func (p *connPool) take(ctx context.Context, key poolKey, kp *keyPool) (*pconn, 
 		tr.add(&tr.dialNS, time.Since(start))
 	}
 	if err != nil {
-		<-kp.sem
+		p.giveBack(kp)
 		return nil, err
 	}
 	return &pconn{client: client, created: now, lastUsed: now, tr: tr}, nil
@@ -182,19 +295,19 @@ func (p *connPool) dropIdle(key poolKey) {
 
 // release gibt die Verbindung zurück; broken (Fehler auf der Leitung) schließt sie.
 func (p *connPool) release(key poolKey, pc *pconn, broken bool) {
-	kp := p.keyPool(key)
 	now := p.now()
 	p.mu.Lock()
+	kp := p.keyPoolLocked(key)
 	if broken || p.closed || now.Sub(pc.created) >= poolMaxAge {
-		p.mu.Unlock()
 		go pc.client.Close()
 	} else {
 		pc.lastUsed = now
 		pc.tr = nil
 		kp.idle = append(kp.idle, pc)
-		p.mu.Unlock()
 	}
-	<-kp.sem
+	kp.inUse--
+	kp.grantLocked()
+	p.mu.Unlock()
 }
 
 // sweep schließt unbenutzte und zu alte Verbindungen.
@@ -212,7 +325,7 @@ func (p *connPool) sweep() {
 			}
 		}
 		kp.idle = keep
-		if len(kp.idle) == 0 && len(kp.sem) == 0 {
+		if len(kp.idle) == 0 && kp.inUse == 0 && len(kp.waiters) == 0 {
 			delete(p.keys, key)
 		}
 	}
@@ -273,8 +386,8 @@ func (m *Module) withReadConn(ctx context.Context, key poolKey, fn func(pc *pcon
 	return err
 }
 
-// withBackgroundConn ist withConn für Vorausladen: ohne freie Verbindung sofort errPoolBusy
-// (acquireBackground).
+// withBackgroundConn ist withConn für Vorausladen: nimmt eine Verbindung nur, wenn keine andere in
+// Gebrauch ist, und wartet darauf höchstens poolWaitTimeout (acquireBackground).
 func (m *Module) withBackgroundConn(ctx context.Context, key poolKey, fn func(pc *pconn) error) error {
 	_, err := m.useConn(ctx, key, true, fn)
 	return err

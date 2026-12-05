@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inParallel, mailFolderSize, mailFolderStatus, withTimeout, yieldToMain } from './offlinerun.js'
+import { inParallel, isBusyStatus, mailFolderSize, mailFolderStatus, MAIL_PARALLEL, retryBusy, retryDelay, sleep, withTimeout, yieldToMain } from './offlinerun.js'
 
 describe('inParallel', () => {
   it('runs every task with at most n at once', async () => {
@@ -84,5 +84,66 @@ describe('mailFolderStatus', () => {
     // Gespeicherte Ordner zeigen während des Laufs ihren Platz, bis sie selbst dran sind.
     expect(mailFolderStatus('INBOX', ['INBOX', 'Archiv'], entry, { folder: 'Archiv', done: 0, total: 0 })).toEqual({ state: 'stored', size: 1124 })
     expect(mailFolderStatus('Archiv', ['Archiv'], undefined, null)).toEqual({ state: 'pending' })
+  })
+})
+
+describe('retryBusy', () => {
+  const res = (status, headers = {}) => ({ status, headers: { get: (k) => headers[k] ?? null } })
+
+  it('retries 429 and 503 with growing pauses and returns the first other answer', async () => {
+    const answers = [res(429), res(503), res(200)]
+    const waits = []
+    let calls = 0
+    const out = await retryBusy(async () => answers[calls++], { delays: [10, 20, 40], wait: async (ms) => waits.push(ms) })
+    expect(out.status).toBe(200)
+    expect(calls).toBe(3)
+    expect(waits).toEqual([10, 20])
+  })
+
+  it('gives up after the last pause and returns the busy answer', async () => {
+    let calls = 0
+    const waits = []
+    const out = await retryBusy(async () => (calls++, res(429)), { delays: [1, 2], wait: async (ms) => waits.push(ms) })
+    expect(out.status).toBe(429)
+    expect(calls).toBe(3)
+    expect(waits).toEqual([1, 2])
+  })
+
+  it('does not retry other errors', async () => {
+    let calls = 0
+    const out = await retryBusy(async () => (calls++, res(500)), { delays: [1], wait: async () => {} })
+    expect(out.status).toBe(500)
+    expect(calls).toBe(1)
+  })
+
+  it('honours Retry-After up to 30 s', () => {
+    expect(retryDelay(0, res(429, { 'Retry-After': '5' }), [1000])).toBe(5000)
+    expect(retryDelay(0, res(429, { 'Retry-After': '600' }), [1000])).toBe(30000)
+    expect(retryDelay(3, res(429), [1000, 3000])).toBe(3000)
+  })
+
+  it('stops waiting when aborted', async () => {
+    const ctrl = new AbortController()
+    let calls = 0
+    const p = retryBusy(async () => (calls++, res(429)), { signal: ctrl.signal, delays: [60000] })
+    await new Promise((r) => setTimeout(r, 5))
+    ctrl.abort()
+    await expect(p).rejects.toMatchObject({ name: 'AbortError' })
+    expect(calls).toBe(1)
+  })
+
+  it('knows which statuses are worth a retry', () => {
+    expect(isBusyStatus(429)).toBe(true)
+    expect(isBusyStatus(503)).toBe(true)
+    expect(isBusyStatus(404)).toBe(false)
+    expect(MAIL_PARALLEL).toBe(2)
+  })
+})
+
+describe('sleep', () => {
+  it('rejects at once for an aborted signal', async () => {
+    const ctrl = new AbortController()
+    ctrl.abort()
+    await expect(sleep(1000, ctrl.signal)).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
