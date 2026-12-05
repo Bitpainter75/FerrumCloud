@@ -146,14 +146,59 @@ func TestViewPrefsDeleteAndLimit(t *testing.T) {
 func TestViewPrefDocsInboxKey(t *testing.T) {
 	e := newEnv(t)
 	for _, k := range []string{"docs", "docs:inbox"} {
-		if r := e.do(e.anna, "PUT", "/viewpref", viewPref{Area: 0, Path: k, View: "grid", Sort: "name"}); r.code != 200 {
+		if r := e.do(e.anna, "PUT", "/viewpref", viewPref{Area: 0, Path: k, View: "grid", Sort: "date", Desc: true}); r.code != 200 {
 			t.Fatalf("%s: %d %s", k, r.code, r.body)
 		}
 	}
-	if r := e.do(e.anna, "PUT", "/viewpref", viewPref{Area: 0, Path: "docs:other", View: "grid", Sort: "name"}); r.code == 200 {
+	if r := e.do(e.anna, "PUT", "/viewpref", viewPref{Area: 0, Path: "docs:other", View: "grid", Sort: "date"}); r.code == 200 {
 		t.Fatal("unknown docs key accepted")
 	}
-	if got := e.prefsOf(t, 0, "anna"); len(got) != 2 {
+	if got := e.prefsOf(t, 0, "anna"); len(got) != 2 || got[0].Sort != "date" || !got[0].Desc {
 		t.Fatalf("prefs: %+v", got)
+	}
+}
+
+// Die Bereiche außerhalb der Ablage merken sich Sortierung und Ansicht unter festen Schlüsseln
+// mit eigenen Werten; fremde Werte und Schlüssel werden abgewiesen.
+func TestViewPrefSectionKeys(t *testing.T) {
+	e := newEnv(t)
+	for key, spec := range sectionViewKeys {
+		for _, sort := range spec.Sorts {
+			if r := e.do(e.anna, "PUT", "/viewpref", viewPref{Area: 0, Path: key, View: spec.Views[0], Sort: sort, Desc: true}); r.code != 200 {
+				t.Fatalf("%s %s: %d %s", key, sort, r.code, r.body)
+			}
+		}
+		for _, view := range spec.Views {
+			if r := e.do(e.anna, "PUT", "/viewpref", viewPref{Area: 0, Path: key, View: view, Sort: spec.Sorts[0]}); r.code != 200 {
+				t.Fatalf("%s view %s: %d %s", key, view, r.code, r.body)
+			}
+		}
+	}
+	got := e.prefsOf(t, 0, "anna")
+	if len(got) != len(sectionViewKeys) {
+		t.Fatalf("prefs: %d, want %d", len(got), len(sectionViewKeys))
+	}
+	for _, bad := range []viewPref{
+		{Area: 0, Path: "music:albums", View: "grid", Sort: "name"},
+		{Area: 0, Path: "music:albums", View: "list", Sort: "added"},
+		{Area: 0, Path: "watch", View: "list", Sort: "mtime"},
+		{Area: 0, Path: "music:genres", View: "list", Sort: "name"},
+		// Werte der Bereiche gelten nicht für Ordner der Ablage.
+		{Area: 0, Path: "search", View: "grid", Sort: "added"},
+	} {
+		if r := e.do(e.anna, "PUT", "/viewpref", bad); r.code < 400 {
+			t.Errorf("%+v accepted: %d", bad, r.code)
+		}
+	}
+	// Ein anderes Konto sieht nichts davon.
+	if got := e.prefsOf(t, 0, "ben"); len(got) != 0 {
+		t.Fatalf("ben sees: %+v", got)
+	}
+	// Löschen über den Schlüssel geht ebenfalls.
+	if r := e.do(e.anna, "DELETE", "/viewpref?area=0&path=watch", nil); r.code != 200 {
+		t.Fatalf("delete: %d %s", r.code, r.body)
+	}
+	if got := e.prefsOf(t, 0, "anna"); len(got) != len(sectionViewKeys)-1 {
+		t.Fatalf("after delete: %d", len(got))
 	}
 }

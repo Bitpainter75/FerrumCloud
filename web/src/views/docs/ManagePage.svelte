@@ -7,6 +7,7 @@
   import { onMount } from 'svelte'
   import PageBar from '../PageBar.svelte'
   import SortMenu from '../SortMenu.svelte'
+  import { useSectionViewPref, sectionViewKeys } from '../../lib/sectionviews.js'
   import Icon from '../Icon.svelte'
   import CategoryTable from './CategoryTable.svelte'
   import RulesTable from './RulesTable.svelte'
@@ -34,14 +35,25 @@
   // Suchfeld der App: sucht auf dieser Seite (Name, bei Speicherpfaden auch die Vorlage).
   $effect(() => useSectionSearch('docs-manage', () => t('search.in', { area: t('docmanage.' + kind) }), (v) => (query = v)))
 
-  // Beim Wechsel der Seite Suche und Sortierung zurücksetzen.
+  // Beim Wechsel der Seite die Suche zurücksetzen und die gemerkte Sortierung dieser Seite holen
+  // (viewprefs, Schlüssel docs:manage:<Art>, je Konto).
   let lastKind = ''
+  let sortPref = null
   $effect(() => {
     if (kind === lastKind) return
-    lastKind = kind
+    const k = kind
+    lastKind = k
     query = ''
     sort = 'name'
     desc = false
+    sortPref = null
+    const key = 'docs:manage:' + k
+    if (!sectionViewKeys[key]) return
+    sortPref = useSectionViewPref(key, { view: 'list', sort: 'name', desc: false }, (p) => {
+      if (lastKind !== k) return
+      sort = p.sort
+      desc = p.desc
+    })
   })
 
   let isCategory = $derived(categories.includes(kind))
@@ -66,6 +78,7 @@
       sort = id
       desc = id === 'count' || id === 'access'
     }
+    sortPref?.save({ sort, desc })
   }
 
   // "Neu": Typen und Korrespondenten nur Administratoren ändern, anlegen dürfen alle.

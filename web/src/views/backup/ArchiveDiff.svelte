@@ -10,6 +10,7 @@
   import BackupBar from './BackupBar.svelte'
   import ToolMenu from '../ToolMenu.svelte'
   import SortMenu from '../SortMenu.svelte'
+  import { useSectionViewPref } from '../../lib/sectionviews.js'
   import MoveDialog from '../files/MoveDialog.svelte'
   import RunDialog from './RunDialog.svelte'
   import { backupPath, backupError, restoreArchive, when, fmtDuration } from '../../lib/backup.js'
@@ -37,6 +38,11 @@
   let changes = $state([]) // gewählte Arten, leer heißt alle
   let sortKey = $state('path')
   let desc = $state(false)
+  // Sortierung je Konto gemerkt (viewprefs, Schlüssel backup:diff).
+  const sortPref = useSectionViewPref('backup:diff', { view: 'list', sort: 'path', desc: false }, (p) => {
+    sortKey = p.sort
+    desc = p.desc
+  })
   let query = $state('')
   let areas = $state([])
   let restoring = $state(null) // {archive, path}
@@ -168,6 +174,7 @@
       sortKey = id
       desc = id === 'size'
     }
+    sortPref.save({ sort: sortKey, desc })
   }
 
   async function askRestore(entry, which) {

@@ -5,6 +5,7 @@
   // dieses Servers gewählt ist, auf dem Gerät.
   import PageBar from '../PageBar.svelte'
   import SortMenu from '../SortMenu.svelte'
+  import { useSectionViewPref } from '../../lib/sectionviews.js'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import { untrack, onDestroy } from 'svelte'
@@ -65,6 +66,14 @@
     },
   })
   onDestroy(() => pager.stop())
+
+  // Sortierung je Konto gemerkt (viewprefs, Schlüssel lyrion, für alle Server gemeinsam).
+  const sortPref = useSectionViewPref('lyrion', { view: 'grid', sort: 'added', desc: false }, (p) => {
+    const changed = p.sort !== sort || p.desc !== desc
+    sort = p.sort
+    desc = p.desc
+    if (changed && loadedFor && !album && !unresolved) load()
+  })
 
   function load() {
     unresolved = ''
@@ -139,6 +148,7 @@
     }
     if (sort === id) desc = !desc
     else sort = id
+    sortPref.save({ sort, desc })
     load()
   }
 

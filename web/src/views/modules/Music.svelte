@@ -12,6 +12,7 @@
   // aus musicTask oder area mit dir bzw. file (Einstieg aus dem Kontextmenü der Ablage; die alte
   // Form action=tags|convert geht ebenso).
   import SortMenu from '../SortMenu.svelte'
+  import { useSectionViewPref } from '../../lib/sectionviews.js'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
   import ToolMenu from '../ToolMenu.svelte'
@@ -131,6 +132,22 @@
   let effSort = $derived(albumSortFor({ picked: pickedSort, artist, q, sort, order }))
   let albumSort = $derived(effSort.sort)
   let albumOrder = $derived(effSort.order)
+  // Sortierung der Alben und der Titel-Tabelle je Konto gemerkt (viewprefs, music:albums und
+  // music:tracks). Kommt der Stand vom Server erst nach dem ersten Laden, wird die offene Liste
+  // neu geladen. pickedSort bleibt dabei aus: mit Interpret oder Suche gilt weiter deren Vorgabe.
+  let categoryShown = false
+  const albumPref = useSectionViewPref('music:albums', { view: 'grid', sort: 'added', desc: true }, (p) => {
+    const changed = p.sort !== sort || (p.desc ? 'desc' : 'asc') !== order
+    sort = p.sort
+    order = p.desc ? 'desc' : 'asc'
+    if (changed && categoryShown && tab === 'albums' && !album && !list && !lyrion) loadAlbums()
+  })
+  const trackPref = useSectionViewPref('music:tracks', { view: 'list', sort: 'title', desc: false }, (p) => {
+    const changed = p.sort !== trackSort || (p.desc ? 'desc' : 'asc') !== trackOrder
+    trackSort = p.sort
+    trackOrder = p.desc ? 'desc' : 'asc'
+    if (changed && categoryShown && tab === 'tracks' && !album && !list && !lyrion) loadTracks()
+  })
   let loading = $state(true)
   let error = $state('')
   let message = $state('')
@@ -264,6 +281,7 @@
 
   async function loadCategory() {
     message = ''
+    categoryShown = true
     if (tab === 'genres') genres = await getGenres().catch(() => [])
     if (tab === 'years') {
       const res = await getYears().catch(() => null)
@@ -285,6 +303,7 @@
       trackSort = key
       trackOrder = ['plays', 'rating', 'year', 'duration', 'lastPlayed'].includes(key) ? 'desc' : 'asc'
     }
+    trackPref.save({ sort: trackSort, desc: trackOrder === 'desc' })
     loadTracks()
   }
 
@@ -682,6 +701,7 @@
     }
     if (sort === id) order = order === 'desc' ? 'asc' : 'desc'
     else sort = id
+    albumPref.save({ sort, desc: order === 'desc' })
     loadAlbums()
   }
 

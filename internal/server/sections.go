@@ -38,6 +38,11 @@ func sectionRule(module, path string, isAdmin bool) auth.SectionRule {
 				return all(auth.SectionDocs)
 			}
 			return auth.SectionRule{Any: []string{auth.SectionMail, auth.SectionDocs}}
+		case under("/viewprefs"), under("/viewpref"):
+			// Gemerkte Ansicht und Sortierung: Einstellung des Kontos für alle Bereiche (Musik,
+			// Lesezeichen, Beobachten usw. merken sich dort ihre Sortierung). Ordner prüft das
+			// Modul selbst über das Leserecht.
+			return auth.SectionRule{}
 		case under("/admin"):
 			// Bereiche, verwaiste Ordner, Bibliotheksordner: Verwaltung (nur Administratoren,
 			// das Modul prüft das selbst).

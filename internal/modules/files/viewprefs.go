@@ -17,8 +17,10 @@ import (
 
 const maxViewPrefs = 2000
 
-// specialViewKey sind die erlaubten Schlüssel für Ansichten ohne Ordner (Bereich 0).
-var specialViewKey = regexp.MustCompile(`^(kind:[a-z]{1,16}|search|shares|sites|docs|docs:inbox)$`)
+// specialViewKey sind die erlaubten Schlüssel der Ablage für Ansichten ohne Ordner (Bereich 0);
+// sie nehmen dieselben Werte wie Ordner. Die Schlüssel der übrigen Bereiche mit eigenen Werten
+// stehen in viewkeys.go (sectionViewKeys).
+var specialViewKey = regexp.MustCompile(`^(kind:[a-z]{1,16}|search|shares|sites)$`)
 
 type viewPref struct {
 	Area int64  `json:"area"`
@@ -35,7 +37,7 @@ func validSort(s string) bool { return s == "name" || s == "mtime" || s == "size
 // Konto den Ordner lesen dürfen. Liefert den bereinigten Pfad.
 func (m *Module) viewPrefTarget(ctx context.Context, v *Viewer, area int64, p string) (string, error) {
 	if area == 0 {
-		if !specialViewKey.MatchString(p) {
+		if _, ok := sectionViewKeys[p]; !ok && !specialViewKey.MatchString(p) {
 			return "", errBadRequest
 		}
 		return p, nil
@@ -97,7 +99,16 @@ func (m *Module) handleViewPrefSet(w http.ResponseWriter, r *http.Request) {
 		m.fail(w, err)
 		return
 	}
-	if !validView(req.View) || !validSort(req.Sort) || req.Area < 0 {
+	if req.Area < 0 {
+		m.fail(w, errBadRequest)
+		return
+	}
+	if _, section := sectionViewKeys[req.Path]; section && req.Area == 0 {
+		if !validSectionPref(req.Path, req.View, req.Sort) {
+			m.fail(w, errBadRequest)
+			return
+		}
+	} else if !validView(req.View) || !validSort(req.Sort) {
 		m.fail(w, errBadRequest)
 		return
 	}

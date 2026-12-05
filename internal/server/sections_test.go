@@ -116,6 +116,7 @@ func TestSectionsGuardModuleRoutes(t *testing.T) {
 	e.expect("GET", "/api/m/files/admin/areas", 200, "")
 	e.expect("GET", "/api/m/files/areas", 200, "")
 	e.expect("GET", "/api/m/files/list", 200, "")
+	e.expect("GET", "/api/m/files/viewprefs?area=0", 200, "")
 	e.expect("GET", "/api/m/system/info", 200, "")
 	if _, me := e.call("GET", "/api/me", nil); slices.ContainsFunc(me["sections"].([]any), func(v any) bool { return v == "files" || v == "docs" }) {
 		t.Fatalf("me sections without files: %v", me["sections"])

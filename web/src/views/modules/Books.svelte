@@ -8,6 +8,7 @@
   // oder Enter öffnet, der runde Knopf auf dem Cover öffnet direkt. Auf Geräten ohne Maus öffnet
   // ein Tipp, solange nichts ausgewählt ist.
   import SortMenu from '../SortMenu.svelte'
+  import { useSectionViewPref } from '../../lib/sectionviews.js'
   import ToolMenu from '../ToolMenu.svelte'
   import { useSectionSearch } from '../../lib/searchstore.svelte.js'
   import PageBar from '../PageBar.svelte'
@@ -174,7 +175,25 @@
     }
   }
 
-  onMount(load)
+  let mounted = false
+  onMount(() => {
+    mounted = true
+    load()
+  })
+
+  // Sortierung je Konto gemerkt (viewprefs, Schlüssel books); kommt sie nach dem ersten Laden,
+  // wird neu geladen.
+  const sortPref = useSectionViewPref('books', { view: 'grid', sort: 'title', desc: false }, (p) => {
+    const changed = p.sort !== sort
+    sort = p.sort
+    if (changed && mounted) load()
+  })
+
+  function pickSort(id) {
+    sort = id
+    sortPref.save({ sort })
+    load()
+  }
 
   // Andere Kategorie in der Adresse (Klick in der Leiste, Zurück im Browser): neu laden.
   $effect(() => {
@@ -512,7 +531,7 @@
   {:else}
   <!-- Die Leiste steht immer da, damit der Ort auch ohne Bücherordner in der Titelkarte steht. -->
   {#snippet bookTools()}
-    <SortMenu fields={['title', 'author', 'added', 'read'].map((id) => ({ id, label: t('books.sort.' + id) }))} key={sort} onpick={(id) => ((sort = id), load())} />
+    <SortMenu fields={['title', 'author', 'added', 'read'].map((id) => ({ id, label: t('books.sort.' + id) }))} key={sort} onpick={pickSort} />
     <ToolMenu icon="grid" label={t('docs.tileSize')} items={Object.keys(bookTileSizes).map((k) => ({ label: t('docs.tileSize.' + k), active: tileSize === k, action: () => setTileSize(k) }))} />
     <button title={t('files.details')} aria-label={t('files.details')} class:on={showDetails} onclick={toggleDetails}><Icon name="info" size={18} /></button>
   {/snippet}

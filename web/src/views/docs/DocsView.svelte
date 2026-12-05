@@ -21,6 +21,7 @@
   import { canSendMail, mailDocsPath } from '../../lib/docmail.js'
   import { layoutOf, docsPrefKey, tileSizes, tileWidth } from '../../lib/storagepaths.js'
   import { loadPrefs, cachedPrefs, rememberPref } from '../../lib/viewprefs.js'
+  import { sectionPrefFrom } from '../../lib/sectionviews.js'
   import { dateRanges, rangeDates, hasDocFilters } from '../../lib/docsearch.js'
   import { navigate } from '../../lib/router.svelte.js'
   import { createView, updateView, deleteView, viewBody, stateOf, sameState } from '../../lib/docviews.js'
@@ -97,10 +98,10 @@
 
   onMount(() => {
     ensureDocData()
-    // Gemerkte Darstellung (viewprefs, Bereich 0, Schlüssel docs bzw. docs:inbox); eine
-    // gespeicherte Ansicht bringt ihre eigene mit.
+    // Gemerkte Darstellung und Sortierung (viewprefs, Bereich 0, Schlüssel docs bzw.
+    // docs:inbox); eine gespeicherte Ansicht bringt ihre eigene mit.
     const apply = (list) => {
-      if (!view) layout = layoutOf(null, (list || []).find((e) => e.path === prefKey))
+      if (!view) applyPref(list, prefKey)
     }
     apply(cachedPrefs(0))
     loadPrefs(0).then(apply)
@@ -126,6 +127,23 @@
     reloadFacets()
   }
 
+  // applyPref übernimmt Darstellung und Sortierung des Schlüssels; ein ungültiger Wert (etwa die
+  // frühere Platzhalter-Sortierung "name") fällt auf die Vorgabe zurück.
+  const docsDefault = { view: 'list', sort: 'date', desc: true }
+  function applyPref(list, key) {
+    const entry = (list || []).find((e) => e.path === key)
+    const p = sectionPrefFrom(list, key, docsDefault)
+    layout = layoutOf(null, entry)
+    untrack(() => {
+      if (p.sort !== sort) sort = p.sort
+      if (p.desc !== desc) desc = p.desc
+    })
+  }
+
+  function savePref() {
+    if (!view) rememberPref(0, prefKey, { view: layout === 'tiles' ? 'grid' : 'list', sort, desc })
+  }
+
   function readTileSize() {
     try {
       const v = localStorage.getItem('fnx-doc-tiles')
@@ -149,7 +167,7 @@
   // speichern lässt.
   function setLayout(l) {
     layout = l
-    if (!view) rememberPref(0, prefKey, { view: l === 'tiles' ? 'grid' : 'list', sort: 'name', desc: false })
+    savePref()
   }
 
   // Gespeicherte Ansicht: beim Öffnen ihre Filter übernehmen, genau einmal je Ansicht, damit
@@ -183,7 +201,7 @@
     const key = prefKey
     if (view) return
     if (appliedView !== null || (lastKey !== null && lastKey !== key)) {
-      layout = layoutOf(null, (cachedPrefs(0) || []).find((e) => e.path === key))
+      applyPref(cachedPrefs(0), key)
     }
     lastKey = key
     appliedView = null
@@ -383,6 +401,7 @@
       sort = key
       desc = key === 'date' || key === 'added'
     }
+    savePref()
   }
 
   function filed(doc) {

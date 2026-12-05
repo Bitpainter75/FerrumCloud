@@ -10,6 +10,7 @@
   import Icon from '../Icon.svelte'
   import HeaderSlot from '../HeaderSlot.svelte'
   import SortMenu from '../SortMenu.svelte'
+  import { useSectionViewPref } from '../../lib/sectionviews.js'
   import ContextMenu from '../files/ContextMenu.svelte'
   import RowActions from '../RowActions.svelte'
   import WatchDialog from '../watch/WatchDialog.svelte'
@@ -52,7 +53,8 @@
   let filter = $state('all')
   let query = $state('')
   let dialog = $state(null)
-  // Sortierung der Liste, je Browser gemerkt.
+  // Sortierung der Liste, je Konto gemerkt (viewprefs, Schlüssel watch); die früher nur im
+  // Browser gemerkte Wahl (fnx-watch-sort) dient als Vorgabe, bis der Server einen Stand hat.
   const savedSort = (() => {
     try {
       const v = JSON.parse(localStorage.getItem('fnx-watch-sort') || 'null')
@@ -64,6 +66,10 @@
   })()
   let sortKey = $state(savedSort.key)
   let sortDesc = $state(!!savedSort.desc)
+  const sortPref = useSectionViewPref('watch', { view: 'list', sort: savedSort.key, desc: !!savedSort.desc }, (p) => {
+    sortKey = p.sort
+    sortDesc = p.desc
+  })
   let ctx = $state(null)
   let drawer = $state(false)
   let checking = $state(new Set())
@@ -100,11 +106,7 @@
       sortKey = key
       sortDesc = defaultWatchDesc(key)
     }
-    try {
-      localStorage.setItem('fnx-watch-sort', JSON.stringify({ key: sortKey, desc: sortDesc }))
-    } catch {
-      // nicht gemerkt
-    }
+    sortPref.save({ sort: sortKey, desc: sortDesc })
   }
 
   function matchesQuery(w, q) {

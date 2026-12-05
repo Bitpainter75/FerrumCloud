@@ -4,6 +4,7 @@
   // die Liste oder Kacheln. Die Adresse hält den Ordner fest (/m/bookmarks/folder/<id>);
   // /m/bookmarks/new nimmt Geteiltes vom Handy und vom Bookmarklet an.
   import SortMenu from '../SortMenu.svelte'
+  import { useSectionViewPref } from '../../lib/sectionviews.js'
   import { nearEnd } from '../../lib/paging.js'
   import { useSectionSearch, focusSearch } from '../../lib/searchstore.svelte.js'
   import { onMount, untrack } from 'svelte'
@@ -31,7 +32,7 @@
   import { t, errorText, currentLanguage } from '../../lib/i18n.js'
   import { askConfirm, askText } from '../../lib/ask.svelte.js'
   import { navigate } from '../../lib/router.svelte.js'
-  import { loadPref, savePref } from '../../lib/theme.js'
+  import { loadPref } from '../../lib/theme.js'
   import {
     listFolders,
     listTags,
@@ -78,12 +79,28 @@
   let selected = $state(new Set())
   let anchor = null
 
-  let view = $state(loadPref('bmView', 'list'))
+  // Ansicht und Sortierung je Konto gemerkt (viewprefs, Schlüssel bookmarks). Die früher nur im
+  // Browser gemerkte Wahl (fnx-bmView, fnx-bmSort, fnx-bmOrder) dient als Vorgabe, bis der Server
+  // einen Stand hat.
   const storedSort = loadPref('bmSort', 'created')
   const storedOrder = loadPref('bmOrder', '')
   const initialSort = sortFields.includes(storedSort) ? storedSort : 'created'
+  let view = $state('list')
   let sort = $state(initialSort)
-  let order = $state(storedOrder === 'asc' || storedOrder === 'desc' ? storedOrder : defaultOrder(initialSort))
+  let order = $state('desc')
+  const viewPref = useSectionViewPref(
+    'bookmarks',
+    {
+      view: loadPref('bmView', 'list'),
+      sort: initialSort,
+      desc: (storedOrder === 'asc' || storedOrder === 'desc' ? storedOrder : defaultOrder(initialSort)) === 'desc',
+    },
+    (p) => {
+      view = p.view
+      sort = p.sort
+      order = p.desc ? 'desc' : 'asc'
+    },
+  )
   let activeTags = $state([])
   let query = $state('')
   let q = $state('')
@@ -239,13 +256,12 @@
       sort = field
       order = defaultOrder(field)
     }
-    savePref('bmSort', sort)
-    savePref('bmOrder', order)
+    viewPref.save({ sort, desc: order === 'desc' })
   }
 
   function setView(v) {
     view = v
-    savePref('bmView', v)
+    viewPref.save({ view: v })
   }
 
   // --- Öffnen und Auswählen ---

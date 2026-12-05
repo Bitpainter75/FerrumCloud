@@ -12,6 +12,7 @@
   import { t } from '../../lib/i18n.js'
   import { formatBytes, formatDateTime } from '../../lib/format.js'
   import { moveCursor, targetsOf, toggleMark } from '../../lib/dualpane.js'
+  import { useSectionViewPref } from '../../lib/sectionviews.js'
   import { listRemote, remoteCrumbs, remoteJoin, remoteParent, sortRemote, remoteErrorText } from '../../lib/remote.js'
   import { startDrag, currentDrag, endDrag, finePointer } from './dnd.js'
 
@@ -37,6 +38,11 @@
   let cursor = $state(null)
   let sortBy = $state('name')
   let sortDesc = $state(false)
+  // Sortierung der Server-Hälfte je Konto gemerkt (viewprefs, Schlüssel remote).
+  const sortPref = useSectionViewPref('remote', { view: 'list', sort: 'name', desc: false }, (p) => {
+    sortBy = p.sort
+    sortDesc = p.desc
+  })
   let dropHere = $state(false)
   let dropKey = $state(null)
   let listEl = $state()
@@ -103,6 +109,7 @@
       sortBy = by
       sortDesc = by !== 'name'
     }
+    sortPref.save({ sort: sortBy, desc: sortDesc })
   }
 
   async function scrollToCursor() {
