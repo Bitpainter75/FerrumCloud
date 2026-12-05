@@ -35,6 +35,8 @@ type meResponse struct {
 	Sections []string `json:"sections"`
 	// NavLayout ist die eigene Anordnung der Symbolleiste (Reihenfolge, ausgeblendet).
 	NavLayout *auth.NavLayout `json:"navLayout,omitempty"`
+	// AppBadge: Zahl der ungelesenen Mails am Symbol der installierten App (Vorgabe an).
+	AppBadge bool `json:"appBadge"`
 }
 
 func toMe(u auth.User) meResponse {
@@ -57,6 +59,8 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		Dashboard      *[]auth.DashboardTile `json:"dashboard"`
 		// DashboardColumns: feste Spaltenzahl (0 automatisch); fehlt sie, bleibt die bisherige.
 		DashboardColumns *int `json:"dashboardColumns"`
+		// AppBadge: Zahl am Symbol der installierten App ein oder aus.
+		AppBadge *bool `json:"appBadge"`
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -118,6 +122,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		u.Dashboard = value
+	}
+	if req.AppBadge != nil {
+		if err := s.o.Users.SetAppBadge(r.Context(), u, *req.AppBadge); err != nil {
+			s.internal(w, "set app badge", err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, s.me(r.Context(), u))
 }

@@ -64,6 +64,9 @@ type Message struct {
 	Body  string `json:"body"`
 	Link  string `json:"link"`
 	Tag   string `json:"tag"`
+	// Badge ist die Zahl am Symbol der installierten App (0 entfernt sie); fehlt sie, ändert das
+	// Gerät nichts.
+	Badge *int `json:"badge,omitempty"`
 }
 
 type Service struct {
@@ -79,6 +82,10 @@ type Service struct {
 
 	sem chan struct{}
 	wg  sync.WaitGroup
+
+	// badge liefert die Zahl am App-Symbol für ein Konto (ok false: keine Angabe). Sie muss ohne
+	// langsame Abfragen auskommen, weil sie jede Nachricht begleitet.
+	badge func(ctx context.Context, userID int64) (int, bool)
 }
 
 // New baut den Dienst. Ausgehende Verbindungen gehen nur an öffentliche Adressen: der Endpunkt
@@ -369,6 +376,29 @@ func (s *Service) failed(id int64) {
 	s.db.Exec("DELETE FROM push_subscriptions WHERE id = ? AND failures >= ?", id, maxFailures)
 }
 
+// SetBadge setzt die Quelle der Zahl am App-Symbol, die jede Nachricht mitbringt.
+func (s *Service) SetBadge(f func(ctx context.Context, userID int64) (int, bool)) {
+	s.mu.Lock()
+	s.badge = f
+	s.mu.Unlock()
+}
+
+// badgeFor fragt die Quelle der Zahl am App-Symbol; ohne Quelle oder Angabe nil.
+func (s *Service) badgeFor(ctx context.Context, userID int64) *int {
+	s.mu.Lock()
+	f := s.badge
+	s.mu.Unlock()
+	if f == nil {
+		return nil
+	}
+	n, ok := f(ctx, userID)
+	if !ok {
+		return nil
+	}
+	n = max(n, 0)
+	return &n
+}
+
 // OnNotification ist der Haken für internal/notify: nach einem neuen Hinweis an ein Konto geht
 // im Hintergrund ein Push an dessen Geräte. Der Aufrufer wartet nicht; Fehler landen im Protokoll.
 func (s *Service) OnNotification(userID int64, kind, title, body, link string) {
@@ -377,8 +407,11 @@ func (s *Service) OnNotification(userID int64, kind, title, body, link string) {
 		defer s.wg.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
+		badge := s.badgeFor(ctx, userID)
 		if _, err := s.SendToUser(ctx, userID, func(lang string) Message {
-			return MessageFor(lang, kind, title, body, link)
+			msg := MessageFor(lang, kind, title, body, link)
+			msg.Badge = badge
+			return msg
 		}); err != nil {
 			s.log.Warn("push", "user", userID, "kind", kind, "error", err)
 		}

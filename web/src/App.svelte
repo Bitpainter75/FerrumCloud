@@ -10,7 +10,8 @@
   import { instance, loadInstance } from './lib/instance.svelte.js'
   import { offline, startOffline } from './lib/offlinestore.svelte.js'
   import { lockVault, sessionUserId } from './lib/vaultstore.svelte.js'
-  import { setNavLayout, setSections } from './lib/navstate.svelte.js'
+  import { setAppBadgeEnabled, setNavLayout, setSections } from './lib/navstate.svelte.js'
+  import { clearAppBadge } from './lib/appbadge.js'
   import Setup from './views/Setup.svelte'
   import Login from './views/Login.svelte'
   import TotpSetup from './views/TotpSetup.svelte'
@@ -53,6 +54,8 @@
       // Bereiche je Konto: was abgeschaltet ist, blendet die Oberfläche aus.
       setSections(me.sections)
       setNavLayout(me.navLayout)
+      // Zahl am App-Symbol (ungelesene Mails), je Konto abschaltbar.
+      setAppBadgeEnabled(me.appBadge)
       // Passwort-Tresor: ein anderes Konto sieht nie den entsperrten Tresor des vorigen.
       if (sessionUserId() && sessionUserId() !== me.id) lockVault()
       // Offline lesen: Konto merken, gespeicherte Einträge laden, Warteschlange senden. Kam die
@@ -67,7 +70,11 @@
       loginNotice = ''
     } catch (e) {
       phase = e instanceof ApiError && e.status === 401 ? 'login' : 'error'
-      if (phase === 'login') lockVault()
+      if (phase === 'login') {
+        lockVault()
+        // Abgemeldet: keine Zahl mehr am App-Symbol.
+        clearAppBadge()
+      }
     }
   }
 

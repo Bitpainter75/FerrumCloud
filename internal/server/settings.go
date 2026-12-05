@@ -44,6 +44,11 @@ func (s *Server) me(ctx context.Context, u auth.User) meResponse {
 	} else {
 		s.o.Log.Error("nav layout", "error", err)
 	}
+	on, err := s.o.Users.AppBadge(ctx, u)
+	if err != nil {
+		s.o.Log.Error("app badge", "error", err)
+	}
+	m.AppBadge = on
 	return m
 }
 

@@ -64,7 +64,7 @@
       {:else if current === 'password'}
         <PasswordPanel {me} />
       {:else if current === 'notifications'}
-        <PushPanel />
+        <PushPanel {me} />
       {:else if current === 'offline'}
         <OfflinePanel />
       {:else if current === 'devices'}

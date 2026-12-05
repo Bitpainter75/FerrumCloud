@@ -384,6 +384,44 @@ func TestOnNotificationSendsInBackground(t *testing.T) {
 	}
 }
 
+// Jede Nachricht bringt die Zahl am App-Symbol mit, wenn die Quelle eine nennt; sonst fehlt das
+// Feld ganz.
+func TestOnNotificationBadge(t *testing.T) {
+	e := newEnv(t)
+	e.subscribe("/push/badge", "en")
+	n, ok := 4, true
+	e.svc.SetBadge(func(ctx context.Context, userID int64) (int, bool) {
+		if userID != e.user.ID {
+			t.Errorf("badge for %d", userID)
+		}
+		return n, ok
+	})
+	e.svc.OnNotification(e.user.ID, "test", "", "", "")
+	e.svc.Wait()
+	ok = false
+	e.svc.OnNotification(e.user.ID, "test", "", "", "")
+	e.svc.Wait()
+	n, ok = 0, true
+	e.svc.OnNotification(e.user.ID, "test", "", "", "")
+	e.svc.Wait()
+	if len(e.fake.bodies) != 3 {
+		t.Fatalf("pushes: %d", len(e.fake.bodies))
+	}
+	var raw [3]map[string]any
+	for i := range raw {
+		json.Unmarshal(decrypt(t, e.fake.bodies[i], e.ua, e.auth), &raw[i])
+	}
+	if raw[0]["badge"] != float64(4) {
+		t.Fatalf("first: %v", raw[0])
+	}
+	if _, has := raw[1]["badge"]; has {
+		t.Fatalf("unknown sent a badge: %v", raw[1])
+	}
+	if v, has := raw[2]["badge"]; !has || v != float64(0) {
+		t.Fatalf("zero missing: %v", raw[2])
+	}
+}
+
 func TestRefusePrivate(t *testing.T) {
 	for _, addr := range []string{"127.0.0.1:443", "10.0.0.5:443", "192.168.1.1:443", "[::1]:443", "169.254.1.1:443", "0.0.0.0:443"} {
 		if refusePrivate("tcp", addr, nil) == nil {

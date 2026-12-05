@@ -30,6 +30,27 @@ func TestNavSeenRoutes(t *testing.T) {
 	}
 }
 
+func TestAppBadgeSetting(t *testing.T) {
+	e := newEnv(t)
+	e.setupAdminWithTOTP()
+	st, me := e.call("GET", "/api/me", nil)
+	if st != 200 || me["appBadge"] != true {
+		t.Fatalf("default: %d %v", st, me["appBadge"])
+	}
+	st, me = e.call("POST", "/api/me/settings", map[string]any{"appBadge": false})
+	if st != 200 || me["appBadge"] != false {
+		t.Fatalf("off: %d %v", st, me["appBadge"])
+	}
+	// Andere Felder lassen den Schalter unberührt.
+	e.call("POST", "/api/me/settings", map[string]any{"theme": "light"})
+	if _, me = e.call("GET", "/api/me", nil); me["appBadge"] != false {
+		t.Fatalf("kept: %v", me["appBadge"])
+	}
+	if _, me = e.call("POST", "/api/me/settings", map[string]any{"appBadge": true}); me["appBadge"] != true {
+		t.Fatalf("on: %v", me["appBadge"])
+	}
+}
+
 func TestNavLayoutRoutes(t *testing.T) {
 	e := newEnv(t)
 	if st, _ := e.call("GET", "/api/me/nav-layout", nil); st != 401 {

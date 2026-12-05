@@ -250,9 +250,25 @@ self.addEventListener('push', (event) => {
         .matchAll({ type: 'window', includeUncontrolled: true })
         .then((windows) => windows.forEach((w) => w.postMessage({ type: 'fnx-notify' })))
         .catch(() => {}),
+      setBadge(data.badge),
     ]),
   )
 })
+
+// setBadge: Zahl am Symbol der installierten App (ungelesene Mails, vom Server mitgeschickt).
+// Fehlt die Angabe, bleibt die Zahl, wie sie ist; 0 entfernt sie. Ohne Unterstützung nichts.
+async function setBadge(n) {
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return
+  const nav = self.navigator
+  if (!nav || typeof nav.setAppBadge !== 'function') return
+  try {
+    if (n > 0) await nav.setAppBadge(Math.floor(n))
+    else if (typeof nav.clearAppBadge === 'function') await nav.clearAppBadge()
+    else await nav.setAppBadge(0)
+  } catch {
+    // Ohne Erlaubnis lehnt der Browser ab: still nichts tun.
+  }
+}
 
 // appWindow: ist das Fenster die App (nicht eine Freigabe- oder veröffentlichte Seite mit
 // eigenem Einstieg)? Nur die App versteht "fnx-navigate".

@@ -1,10 +1,36 @@
 <script>
   // Seite Benachrichtigungen im Bereich Konto, gilt für dieses Gerät: Web-Push ein- und ausschalten, Test senden. Push geht nur
-  // über HTTPS und, auf iPhone und iPad, nur in der zum Homescreen hinzugefügten App.
+  // über HTTPS und, auf iPhone und iPad, nur in der zum Homescreen hinzugefügten App. Dazu der
+  // Schalter des Kontos für die Zahl der ungelesenen Mails am Symbol der installierten App.
   import { onMount } from 'svelte'
   import Icon from '../Icon.svelte'
   import { t, errorText } from '../../lib/i18n.js'
   import { support, currentState, enable, disable, sendTest } from '../../lib/push.js'
+  import { post } from '../../lib/api.js'
+  import { setAppBadgeEnabled } from '../../lib/navstate.svelte.js'
+  import { appBadgeSupported } from '../../lib/appbadge.js'
+
+  let { me } = $props()
+  let badgeOn = $state(me?.appBadge !== false)
+  let badgeBusy = $state(false)
+  let badgeError = $state('')
+  const badgeSupported = appBadgeSupported()
+
+  async function toggleBadge() {
+    const next = !badgeOn
+    badgeBusy = true
+    badgeError = ''
+    try {
+      const res = await post('/me/settings', { appBadge: next })
+      badgeOn = res.appBadge !== false
+      if (me) me.appBadge = badgeOn
+      setAppBadgeEnabled(badgeOn)
+    } catch (err) {
+      badgeError = errorText(err)
+    } finally {
+      badgeBusy = false
+    }
+  }
 
   let mode = $state(support())
   let subscribed = $state(false)
@@ -69,9 +95,28 @@
       {/if}
     </div>
   {/if}
+
+  <h3>{t('appBadge.title')}</h3>
+  <label class="check">
+    <input type="checkbox" checked={badgeOn} disabled={badgeBusy} onchange={toggleBadge} data-write />
+    {t('appBadge.toggle')}
+  </label>
+  {#if badgeError}<p class="error">{badgeError}</p>{/if}
+  <p class="dim small">{t('appBadge.hint')}</p>
+  {#if !badgeSupported}<p class="dim small">{t('appBadge.unsupported')}</p>{/if}
 </div>
 
 <style>
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .small {
+    font-size: 0.85rem;
+  }
+
   .state {
     display: flex;
     align-items: center;

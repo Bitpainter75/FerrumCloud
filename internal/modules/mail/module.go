@@ -82,6 +82,8 @@ type Module struct {
 	// Neue Mails sofort (changes.go): IDLE-Verbindungen der Ablage und Stand der Änderungen.
 	idle    Idle
 	changes changeLog
+	// Zuletzt bekannte Zahl der ungelesenen je Postfach für die Zahl am App-Symbol (badge.go).
+	badge badgeState
 	bodies  *bodyCache // zerlegte Mails im Arbeitsspeicher (bodycache.go)
 	// Neue Mails vorab in den Zwischenspeicher holen (prefetch.go).
 	prefetch *prefetcher

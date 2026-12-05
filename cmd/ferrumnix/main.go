@@ -262,6 +262,11 @@ func run() error {
 	// Neue Mails sofort: IDLE-Verbindungen hält die Ablage (Kennwörter bleiben dort), Änderungen
 	// im Posteingang gehen an den Mail-Client.
 	mailModule.SetIdle(filesModule)
+	// Zahl am Symbol der installierten App: jede Push-Nachricht bringt die ungelesenen Mails aus
+	// dem Zwischenspeicher mit (nie über IMAP, das würde den Versand verzögern).
+	pushService.SetBadge(func(ctx context.Context, userID int64) (int, bool) {
+		return users.AppBadgeCount(ctx, userID, mailModule.CachedUnread)
+	})
 	filesModule.SetMailChangeHook(mailModule.MailChanged)
 	// Schreiben (Etappe 2): Anhänge aus der Ablage über deren Rechte, hochgeladene Anhänge in
 	// einem eigenen Zwischenordner, den ein Job nach 24 Stunden leert.

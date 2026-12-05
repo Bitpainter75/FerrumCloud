@@ -12,11 +12,26 @@ import { sectionVisits, sinceQuery } from './navseen.js'
 import { refreshWikis, wikiData } from './wikistore.svelte.js'
 import { sectionOn } from './sections.js'
 import { CHANGES_POLL_MS, changesPath, readChanges } from './mailchanges.js'
+import { appBadgeCount, applyAppBadge } from './appbadge.js'
 
 // sections: die für das Konto eingeschalteten Bereiche aus GET /api/me (lib/sections.js); null,
 // solange unbekannt (dann gilt alles als an).
 // layout: eigene Anordnung der Symbolleiste (Reihenfolge, ausgeblendet; lib/appnav.js).
-export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0, watchErrors: 0 }, sections: null, layout: emptyNavLayout() })
+export const nav = $state({ modules: null, mail: null, watch: null, seen: null, fresh: { docs: 0, mail: 0, watch: 0, watchErrors: 0 }, sections: null, layout: emptyNavLayout(), appBadge: true })
+
+// syncAppBadge setzt die Zahl am Symbol der installierten App nach dem aktuellen Stand
+// (lib/appbadge.js). Ein gescheitertes Laden der Mail-Zahlen (failed) ändert sie nicht.
+function syncAppBadge() {
+  if (nav.mail?.failed) return
+  applyAppBadge(appBadgeCount({ enabled: nav.appBadge, mailOn: hasSection('mail'), mail: nav.mail }))
+}
+
+// setAppBadgeEnabled übernimmt den Schalter des Kontos (GET /api/me appBadge, Seite
+// Benachrichtigungen); aus entfernt die Zahl sofort.
+export function setAppBadgeEnabled(on) {
+  nav.appBadge = on !== false
+  if (!nav.appBadge || nav.mail || !hasSection('mail')) syncAppBadge()
+}
 
 // setNavLayout übernimmt die Anordnung aus GET /api/me (beim Start).
 export function setNavLayout(l) {
@@ -76,7 +91,7 @@ async function loadCounts() {
   const [mail, watch, docs] = await Promise.all([
     !hasSection('mail') ? null : unreadCounts(since.mail).then(
       (u) => ({ unseen: u?.total || 0, accounts: u?.accounts?.length || 0, fresh: u?.fresh || 0 }),
-      (err) => (err?.status === 404 ? null : { unseen: 0, accounts: 0, fresh: 0 }),
+      (err) => (err?.status === 404 ? null : { unseen: 0, accounts: 0, fresh: 0, failed: true }),
     ),
     !hasSection('watch') ? null : getSummaryCounts(since.watch).then(
       (s) => ({ unseen: s?.unseen || 0, errors: s?.errors || 0, fresh: s?.fresh || 0, freshErrors: s?.freshErrors || 0 }),
@@ -91,6 +106,7 @@ async function loadCounts() {
   ])
   nav.mail = mail
   nav.watch = watch
+  syncAppBadge()
   if (gen === visitGen) nav.fresh = { docs, mail: mail?.fresh || 0, watch: watch?.fresh || 0, watchErrors: watch?.freshErrors || 0 }
 }
 
@@ -150,6 +166,7 @@ export async function refreshMailCounts() {
   try {
     const u = await unreadCounts((nav.seen || {}).mail)
     nav.mail = { unseen: u?.total || 0, accounts: u?.accounts?.length || 0, fresh: u?.fresh || 0 }
+    syncAppBadge()
     if (gen === visitGen) nav.fresh = { ...nav.fresh, mail: u?.fresh || 0 }
   } catch {
     // Beim nächsten Auffrischen erneut.

@@ -14,6 +14,7 @@
   import { askConfirm } from '../lib/ask.svelte.js'
   import { t, languages, setLanguage, currentLanguage } from '../lib/i18n.js'
   import { post } from '../lib/api.js'
+  import { clearAppBadge } from '../lib/appbadge.js'
   import { navigate, route } from '../lib/router.svelte.js'
   import { untrack } from 'svelte'
   import SearchField from './SearchField.svelte'
@@ -107,6 +108,7 @@
     if (pending && !(await askConfirm(t('offline.logoutPending', { n: pending })))) return
     await forgetAll().catch(() => {})
     lockVault()
+    clearAppBadge()
     await post('/logout').catch(() => {})
     onLogout()
   }

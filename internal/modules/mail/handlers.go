@@ -105,6 +105,9 @@ func (m *Module) handleUnread(w http.ResponseWriter, r *http.Request) {
 		for _, a := range list {
 			key := poolKey{user: u.ID, account: a.ID, admin: u.IsAdmin}
 			ua := unreadAccount{ID: a.ID}
+			// Stand vor der Abfrage: kommt währenddessen eine Änderung, gilt die Zahl für das
+			// App-Symbol nicht mehr (badge.go).
+			version := m.changes.version(u.ID, a.ID)
 			err := m.withReadConn(r.Context(), key, func(pc *pconn) error {
 				st, err := pc.client.Status("INBOX", &imap.StatusOptions{NumUnseen: true}).Wait()
 				if err != nil {
@@ -124,6 +127,8 @@ func (m *Module) handleUnread(w http.ResponseWriter, r *http.Request) {
 			})
 			if err != nil {
 				ua.Failed = true
+			} else {
+				m.badge.put(u.ID, a.ID, statusSeen{unseen: ua.Unseen, version: version})
 			}
 			res.Total += ua.Unseen
 			res.Fresh += ua.Fresh
@@ -180,6 +185,7 @@ func (m *Module) forgetUnread(userID int64) {
 	m.unreadMu.Lock()
 	delete(m.unread, userID)
 	m.unreadMu.Unlock()
+	m.badge.drop(userID)
 }
 
 // --- Ordner ---

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Number on the app icon: the installed app now shows how many mails in the inbox of all your mailboxes are unread, the same number as "Mail: n unread" in the status bar. It updates while the app is open and, while it is closed, with every notification on the device. It shows on iPhone and iPad in the app added to the home screen with notifications allowed, and on Windows, macOS and ChromeOS when the app is installed; Android usually shows only a dot, Linux nothing. Switch it off under Account > Notifications ("Show unread mails on the icon of the installed app", on by default, applies to all devices of the account). Without the Mail section there is no number; signing out removes it.
+
 ## 0.8.9
 
 - The logo at the top left now opens the first visible menu entry after the overview, in your own order.
