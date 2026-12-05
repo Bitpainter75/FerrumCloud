@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - Number on the app icon: the installed app now shows how many mails in the inbox of all your mailboxes are unread, the same number as "Mail: n unread" in the status bar. It updates while the app is open and, while it is closed, with every notification on the device. It shows on iPhone and iPad in the app added to the home screen with notifications allowed, and on Windows, macOS and ChromeOS when the app is installed; Android usually shows only a dot, Linux nothing. Switch it off under Account > Notifications ("Show unread mails on the icon of the installed app", on by default, applies to all devices of the account). Without the Mail section there is no number; signing out removes it.
 - Fix (Mail): opening mails, loading mails in advance and "Available offline" no longer fail in bursts with "busy" when more requests come in than a mailbox has connections (two). A request now waits up to 15 seconds for a free connection, in the order it arrived; opening a mail still goes before loading in advance. Only after that the server answers "busy".
