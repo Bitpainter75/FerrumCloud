@@ -1,10 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - Fix: sort orders are now remembered per account and apply on every device, also after reloading or switching sections. This covers Music (albums and the track table), Lyrion, Books, Bookmarks (also list or grid), Watch, the Documents table and inboxes (sort as well as table or tiles), the pages for correspondents, tags, document types, storage paths and rules, the server half of the two-pane view and the comparison of two backup archives. Bookmarks and Watch take over the order this browser remembered so far. Categories with a fixed order, such as "Recently added" or "Most played", keep it. Tile sizes stay remembered per browser as before.
-
-## 0.9.0
 
 - Number on the app icon: the installed app now shows how many mails in the inbox of all your mailboxes are unread, the same number as "Mail: n unread" in the status bar. It updates while the app is open and, while it is closed, with every notification on the device. It shows on iPhone and iPad in the app added to the home screen with notifications allowed, and on Windows, macOS and ChromeOS when the app is installed; Android usually shows only a dot, Linux nothing. Switch it off under Account > Notifications ("Show unread mails on the icon of the installed app", on by default, applies to all devices of the account). Without the Mail section there is no number; signing out removes it.
 - Fix (Mail): opening mails, loading mails in advance and "Available offline" no longer fail in bursts with "busy" when more requests come in than a mailbox has connections (two). A request now waits up to 15 seconds for a free connection, in the order it arrived; opening a mail still goes before loading in advance. Only after that the server answers "busy".
